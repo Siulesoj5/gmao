@@ -1,7 +1,13 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import { porCodigo, ultimoNivel } from '#lib/features/activos/vistas.ts';
+  import ColumnasMes from '#lib/features/indicadores/ColumnasMes.svelte';
   import Indicador from '#lib/features/indicadores/Indicador.svelte';
+  import Jackknife from '#lib/features/indicadores/Jackknife.svelte';
+  import LineaMes from '#lib/features/indicadores/LineaMes.svelte';
+  import MatrizCriticidad from '#lib/features/indicadores/MatrizCriticidad.svelte';
   import Pareto from '#lib/features/indicadores/Pareto.svelte';
+  import { ultimosMeses } from '#lib/features/indicadores/serie.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
 
   type Dimension = 'activo' | 'clase' | 'elemento' | 'modo' | 'mecanismo' | 'causa';
@@ -33,6 +39,50 @@
   const periodo = $derived({ desde, hasta, activo_id: activo_id || undefined });
   const resumen = $derived(api('GET', '/api/indicadores/resumen', { query: periodo }));
   const pareto = $derived(api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension, medida } }));
+
+  // Evolución: los indicadores de cada uno de los últimos 12 meses (de la máquina elegida o de todo el taller).
+  const meses = ultimosMeses(12);
+  const evolucion = $derived(
+    Promise.all(
+      meses.map((m) =>
+        api('GET', '/api/indicadores/resumen', {
+          query: { desde: m.desde, hasta: m.hasta, activo_id: activo_id || undefined },
+        }).then((r) => ({ ...m, r })),
+      ),
+    ),
+  );
+
+  // Jack-knife: averías y horas de parada de cada categoría, en el periodo y la dimensión elegidos.
+  let dimensionJk = $state<Dimension>('activo');
+  const jk = $derived(
+    Promise.all([
+      api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension: dimensionJk, medida: 'numero' } }),
+      api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension: dimensionJk, medida: 'horas_parada' } }),
+    ]),
+  );
+  const nombreJk = $derived((c: string) =>
+    dimensionJk === 'activo'
+      ? c.split(' · ')[0]!
+      : dimensionJk === 'elemento'
+        ? ultimoNivel(c)
+        : c.split(' · ').at(-1)!,
+  );
+
+  // Matriz de criticidad: cada máquina por su criticidad y sus averías del periodo.
+  const matriz = $derived(
+    Promise.all([
+      activos,
+      api('GET', '/api/indicadores/pareto', { query: { desde, hasta, dimension: 'activo', medida: 'numero' } }),
+    ]).then(([lista, p]) => {
+      const n = porCodigo(p.barras);
+      return lista.map((a) => ({
+        id: a.id,
+        codigo: a.codigo,
+        criticidad: a.criticidad,
+        averias: n.get(a.codigo) ?? 0,
+      }));
+    }),
+  );
 </script>
 
 <h1>Indicadores</h1>
@@ -75,6 +125,70 @@
   {/snippet}
 </Cargando>
 
+<h2>Mes a mes <span class="muted sub">· últimos 12 meses</span></h2>
+<Cargando promesa={evolucion}>
+  {#snippet children(lista)}
+    <div class="graficas">
+      <LineaMes
+        titulo="Disponibilidad (%)"
+        unidad="%"
+        maximo={100}
+        minimo={Math.floor(Math.min(...lista.map((m) => m.r.disponibilidad ?? 100), 100) / 5) * 5 - 5}
+        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.disponibilidad }))}
+      />
+      <ColumnasMes
+        titulo="Averías"
+        meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, n: m.r.fallos }))}
+      />
+      <LineaMes
+        titulo="MTTR (h)"
+        unidad="h"
+        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.mttr }))}
+      />
+      <LineaMes
+        titulo="Preventivo (% de las horas de mantenimiento)"
+        unidad="%"
+        minimo={0}
+        maximo={100}
+        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.porcentaje_preventivo }))}
+      />
+    </div>
+  {/snippet}
+</Cargando>
+
+<h2>Diagrama Jack-knife</h2>
+<p class="muted explica">
+  Cada punto es una categoría: cuántas averías ha tenido y cuánto dura cada una de media. Arriba a la derecha está lo
+  que más parada causa y hay que atacar primero.
+</p>
+<div class="fila filtros">
+  <label class="campo">
+    <span>Por</span>
+    <select bind:value={dimensionJk}>
+      {#each Object.entries(DIMENSIONES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+    </select>
+  </label>
+</div>
+<Cargando promesa={jk}>
+  {#snippet children([n, d])}
+    <Jackknife
+      numero={n.barras}
+      parada={d.barras}
+      nombre={nombreJk}
+      titulo="Averías y MTTR por {DIMENSIONES[dimensionJk].toLowerCase()}"
+    />
+  {/snippet}
+</Cargando>
+
+{#if !activo_id}
+  <h2>Criticidad y averías</h2>
+  <Cargando promesa={matriz}>
+    {#snippet children(m)}
+      <MatrizCriticidad maquinas={m} />
+    {/snippet}
+  </Cargando>
+{/if}
+
 <h2>Diagrama de Pareto</h2>
 <div class="fila filtros">
   <label class="campo">
@@ -103,5 +217,18 @@
 <style>
   .filtros {
     margin-bottom: 16px;
+  }
+  .sub {
+    font-weight: 400;
+    font-size: 15px;
+  }
+  .explica {
+    margin-top: -4px;
+    max-width: 720px;
+  }
+  .graficas {
+    display: grid;
+    gap: 32px 48px;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   }
 </style>
