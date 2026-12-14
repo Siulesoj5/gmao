@@ -101,14 +101,15 @@ export function comparar(
   antes: number | null,
   mejorSiSube: boolean,
   unidad = '',
+  frente = 'que los 30 días anteriores',
 ): Cambio | null {
   if (actual === null || antes === null) return null;
   const d = Math.round((actual - antes) * 10) / 10;
-  if (d === 0) return { texto: 'igual que los 30 días anteriores', tono: 'igual' };
+  if (d === 0) return { texto: `igual ${frente}`, tono: 'igual' };
   const num = Math.abs(d).toLocaleString('es-ES', { maximumFractionDigits: 1 });
   const flecha = d > 0 ? '▲' : '▼';
   return {
-    texto: `${flecha} ${num}${unidad ? ` ${unidad}` : ''} ${d > 0 ? 'más' : 'menos'} que los 30 días anteriores`,
+    texto: `${flecha} ${num}${unidad ? ` ${unidad}` : ''} ${d > 0 ? 'más' : 'menos'} ${frente}`,
     tono: d > 0 === mejorSiSube ? 'mejor' : 'peor',
   };
 }
