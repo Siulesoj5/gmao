@@ -131,16 +131,14 @@
   .cierre {
     display: grid;
     gap: 12px;
+    margin-top: 28px;
   }
   h2 {
     margin: 0;
   }
   fieldset {
-    min-width: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
     display: grid;
     gap: 12px;
-    padding: 12px;
+    margin-top: 8px;
   }
 </style>

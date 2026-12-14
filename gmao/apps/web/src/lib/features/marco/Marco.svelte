@@ -49,38 +49,37 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 16px 10px;
-    background: var(--panel);
-    border-right: 1px solid var(--border);
+    padding: 20px 12px 20px 20px;
   }
   nav a {
-    padding: 8px 10px;
-    border-radius: 8px;
-    color: var(--text);
+    padding: 7px 0 7px 12px;
+    border-left: 3px solid transparent;
+    color: var(--muted);
     text-decoration: none;
   }
   nav a:hover {
-    background: var(--hover);
+    color: var(--text);
   }
   nav a[aria-current='page'] {
-    background: var(--accent-soft);
+    color: var(--text);
+    border-left-color: var(--accent);
     font-weight: 600;
   }
   .marca {
     font-weight: 700;
     font-size: 18px;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
+    color: var(--text);
+    border-left: 0;
   }
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 24px;
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
+    padding: 14px 32px 0;
   }
   main {
-    padding: 24px;
+    padding: 20px 32px 48px;
     max-width: 1200px;
   }
   .viendo {
@@ -98,8 +97,21 @@
     nav {
       flex-direction: row;
       overflow-x: auto;
-      border-right: 0;
-      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      gap: 4px 16px;
+      align-items: center;
+    }
+    nav a {
+      border-left: 0;
+      border-bottom: 2px solid transparent;
+      padding: 4px 0;
+      white-space: nowrap;
+    }
+    nav a[aria-current='page'] {
+      border-bottom-color: var(--accent);
+    }
+    header {
+      padding: 4px 16px 0;
     }
     .marca {
       margin: 0 8px 0 0;

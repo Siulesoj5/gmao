@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  /** El recuadro centrado de entrar, crear la primera cuenta o cambiar la contraseña. */
+  /** El formulario centrado de entrar, crear la primera cuenta o cambiar la contraseña. */
   let { titulo, onsubmit, children }: { titulo: string; onsubmit: (e: SubmitEvent) => void; children: Snippet } =
     $props();
 </script>
@@ -23,15 +23,10 @@
   .tarjeta {
     width: min(380px, 100%);
     display: grid;
-    gap: 14px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 24px;
-    box-shadow: var(--shadow);
+    gap: 18px;
   }
   h1 {
-    margin: 0;
-    font-size: 20px;
+    margin: 0 0 4px;
+    font-size: 24px;
   }
 </style>
