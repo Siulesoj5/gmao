@@ -42,6 +42,8 @@ export default defineConfig({
           name: 'repo',
           include: ['tests/contracts/**/*.test.ts', 'tests/scripts/**/*.test.ts'],
           environment: 'node',
+          // El generador de datos sintéticos (tests/scripts) también usa node:sqlite.
+          execArgv: ['--disable-warning=ExperimentalWarning'],
         },
       },
     ],

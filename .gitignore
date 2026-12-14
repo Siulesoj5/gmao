@@ -231,3 +231,6 @@ node_modules/
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# Salida del generador de datos sintéticos (gmao/scripts/datos-sinteticos)
+gmao/datos-sinteticos/
