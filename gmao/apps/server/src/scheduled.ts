@@ -1,0 +1,13 @@
+import type { Env } from './env.ts';
+import { generarPreventivas } from './features/preventivo/infra/generar.ts';
+
+export interface Trabajo {
+  nombre: string;
+  run(env: Env): Promise<unknown>;
+}
+
+/** Lo que se hace en cada ejecución de la tarea programada (cada hora, ver wrangler.toml). */
+export function trabajosProgramados(ahora: Date): Trabajo[] {
+  const hoy = ahora.toISOString().slice(0, 10);
+  return [{ nombre: 'generar preventivas', run: (env) => generarPreventivas(env.DB, hoy) }];
+}

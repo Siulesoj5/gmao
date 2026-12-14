@@ -1,0 +1,135 @@
+type: object
+properties:
+  id:
+    type: integer
+  activo_id:
+    type: integer
+  activo_codigo:
+    type: string
+  activo_nombre:
+    type: string
+  plan_id:
+    type:
+      - integer
+      - 'null'
+  tipo:
+    type: string
+    enum:
+      - correctiva
+      - preventiva
+      - mejora
+  prioridad:
+    type: integer
+    minimum: 1
+    maximum: 4
+  estado:
+    type: string
+    enum:
+      - aviso
+      - pendiente
+      - asignada
+      - en_curso
+      - en_espera
+      - terminada
+      - cerrada
+      - cancelada
+  titulo:
+    type: string
+  descripcion:
+    type: string
+  especialidad:
+    type: string
+  solicitante_id:
+    type:
+      - integer
+      - 'null'
+  solicitante:
+    type:
+      - string
+      - 'null'
+  asignado_id:
+    type:
+      - integer
+      - 'null'
+  asignado:
+    type:
+      - string
+      - 'null'
+  creada:
+    type: string
+  inicio:
+    type:
+      - string
+      - 'null'
+  fin:
+    type:
+      - string
+      - 'null'
+  trabajo_realizado:
+    type: string
+  horas_trabajo:
+    type:
+      - number
+      - 'null'
+  horas_parada:
+    type:
+      - number
+      - 'null'
+  coste_materiales:
+    type:
+      - number
+      - 'null'
+  elemento_id:
+    type:
+      - integer
+      - 'null'
+  modo:
+    type:
+      - string
+      - 'null'
+  mecanismo:
+    type:
+      - string
+      - 'null'
+  causa:
+    type:
+      - string
+      - 'null'
+  deteccion:
+    type:
+      - string
+      - 'null'
+  horas_uso_fallo:
+    type:
+      - number
+      - 'null'
+    description: Horas de uso de la máquina cuando se avisó de la avería
+required:
+  - id
+  - activo_id
+  - activo_codigo
+  - activo_nombre
+  - plan_id
+  - tipo
+  - prioridad
+  - estado
+  - titulo
+  - descripcion
+  - especialidad
+  - solicitante_id
+  - solicitante
+  - asignado_id
+  - asignado
+  - creada
+  - inicio
+  - fin
+  - trabajo_realizado
+  - horas_trabajo
+  - horas_parada
+  - coste_materiales
+  - elemento_id
+  - modo
+  - mecanismo
+  - causa
+  - deteccion
+  - horas_uso_fallo

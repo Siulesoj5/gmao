@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# GMAO (Node y Cloudflare)
+node_modules/
+**/build/
+**/.svelte-kit/
+.wrangler/
+.dev.vars
+.dev.vars.*

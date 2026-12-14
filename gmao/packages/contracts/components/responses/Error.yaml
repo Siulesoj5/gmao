@@ -1,0 +1,5 @@
+description: Algo ha fallado (código 4xx o 5xx)
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/ApiError.yaml

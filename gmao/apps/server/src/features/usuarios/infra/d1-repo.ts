@@ -1,0 +1,92 @@
+import { hashPassword } from '../../../shared/crypto.ts';
+import { fail } from '../../../shared/errors.ts';
+import type { Especialidad, Rol } from '../domain/roles.ts';
+
+export interface PersonaNueva {
+  nombre: string;
+  email: string;
+  password: string;
+  rol: Rol;
+  especialidad: Especialidad | '';
+  /** La contraseña la pone quien da de alta: la persona tendrá que cambiarla al entrar. */
+  contrasenaTemporal: boolean;
+}
+
+export interface FilaPersona {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  especialidad: Especialidad | '';
+  activo: 0 | 1;
+  ultima_conexion: string | null;
+}
+
+export const contarPersonas = async (db: D1Database): Promise<number> =>
+  (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
+
+export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<number> {
+  if (await db.prepare('SELECT 1 FROM usuarios WHERE lower(email) = ?').bind(p.email).first()) {
+    fail(409, 'Ya hay una persona con ese email');
+  }
+  const { hash, salt } = await hashPassword(p.password);
+  const fila = await db
+    .prepare(
+      `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    )
+    .bind(p.nombre, p.email, hash, salt, p.rol, p.especialidad, p.contrasenaTemporal ? 1 : 0)
+    .first<{ id: number }>();
+  return fila!.id;
+}
+
+export async function listarPersonas(db: D1Database): Promise<FilaPersona[]> {
+  const { results } = await db
+    .prepare('SELECT id, nombre, email, rol, especialidad, activo, ultima_conexion FROM usuarios ORDER BY nombre')
+    .all<FilaPersona>();
+  return results;
+}
+
+export const buscarPersona = (db: D1Database, id: number) =>
+  db
+    .prepare('SELECT id, nombre, email, rol, especialidad, activo, ultima_conexion FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<FilaPersona>();
+
+/** Cambia solo las columnas que llegan. Si se desactiva a alguien, se cierran sus sesiones. */
+export async function actualizarPersona(db: D1Database, id: number, cols: Record<string, string | number>) {
+  const claves = Object.keys(cols);
+  if (!claves.length) return;
+  const stmts = [
+    db
+      .prepare(`UPDATE usuarios SET ${claves.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...Object.values(cols), id),
+  ];
+  if (cols.activo === 0) stmts.push(db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(id));
+  await db.batch(stmts);
+}
+
+export async function cambiarContrasena(db: D1Database, id: number, password: string): Promise<void> {
+  const { hash, salt } = await hashPassword(password);
+  await db
+    .prepare('UPDATE usuarios SET password_hash = ?, password_salt = ?, debe_cambiar_contrasena = 0 WHERE id = ?')
+    .bind(hash, salt, id)
+    .run();
+}
+
+export const datosContrasena = (db: D1Database, id: number) =>
+  db
+    .prepare('SELECT password_hash, password_salt FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ password_hash: string; password_salt: string }>();
+
+/** Quien puede recibir órdenes (técnicos, responsables y administradores activos), para el desplegable de asignar. */
+export function listarAsignables(db: D1Database) {
+  return db
+    .prepare(
+      `SELECT id, nombre, rol, especialidad FROM usuarios
+       WHERE activo = 1 AND rol IN ('tecnico', 'responsable', 'administrador') ORDER BY nombre`,
+    )
+    .all<{ id: number; nombre: string; rol: Rol; especialidad: Especialidad | '' }>()
+    .then((r) => r.results);
+}

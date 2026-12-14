@@ -1,0 +1,145 @@
+# sesion: Entrar, salir, primera cuenta y «ver como» otra persona
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/estado-inicial:
+  get:
+    tags:
+      - sesion
+    operationId: getEstadoInicial
+    summary: ¿Falta crear la primera cuenta?
+    security: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                necesitaPrimeraCuenta:
+                  type: boolean
+              required:
+                - necesitaPrimeraCuenta
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/primera-cuenta:
+  post:
+    tags:
+      - sesion
+    operationId: postPrimeraCuenta
+    summary: Crear el primer administrador
+    description: Solo funciona con la base de datos vacía. Abre la sesión.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              email:
+                type: string
+              password:
+                type: string
+                minLength: 10
+            required:
+              - nombre
+              - email
+              - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entrar:
+  post:
+    tags:
+      - sesion
+    operationId: postEntrar
+    summary: Entrar
+    description: Con 5 fallos seguidos para un email (o 30 desde una conexión) en 15 minutos, responde 429.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              password:
+                type: string
+            required:
+              - email
+              - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/salir:
+  post:
+    tags:
+      - sesion
+    operationId: postSalir
+    summary: Salir
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ver-como:
+  post:
+    tags:
+      - sesion
+    operationId: postVerComo
+    summary: Ver el programa como otra persona
+    description: Administradores. Solo lectura hasta salir de la vista.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+            required:
+              - usuario_id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - sesion
+    operationId: deleteVerComo
+    summary: Salir de la vista de usuario
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -1,0 +1,61 @@
+type: object
+properties:
+  id:
+    type: integer
+  nombre:
+    type: string
+  email:
+    type: string
+  rol:
+    $ref: ./Rol.yaml
+  rol_nombre:
+    type: string
+  especialidad:
+    $ref: ./Especialidad.yaml
+  permisos:
+    type: array
+    items:
+      type: string
+      enum:
+        - usuarios.gestionar
+        - ajustes.gestionar
+        - activos.ver
+        - activos.editar
+        - uso.registrar
+        - ordenes.ver_todas
+        - ordenes.avisar
+        - ordenes.planificar
+        - ordenes.ejecutar
+        - preventivo.ver
+        - preventivo.gestionar
+        - taxonomia.ver
+        - indicadores.ver
+  debe_cambiar_contrasena:
+    type: integer
+    enum:
+      - 0
+      - 1
+  viendo_por:
+    oneOf:
+      - type: object
+        properties:
+          id:
+            type: integer
+          nombre:
+            type: string
+        required:
+          - id
+          - nombre
+      - type: 'null'
+    description: En la «vista de usuario», el administrador que mira.
+required:
+  - id
+  - nombre
+  - email
+  - rol
+  - rol_nombre
+  - especialidad
+  - permisos
+  - debe_cambiar_contrasena
+  - viendo_por
+description: La persona que ha entrado, con la lista de lo que puede hacer.

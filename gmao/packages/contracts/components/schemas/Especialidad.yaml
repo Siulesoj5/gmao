@@ -1,0 +1,10 @@
+type: string
+enum:
+  - mecanica
+  - electrica
+  - automatizacion
+  - neumatica_hidraulica
+  - lubricacion
+  - general
+  - ''
+description: "'' si el rol no lleva especialidad."

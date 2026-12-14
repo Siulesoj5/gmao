@@ -1,0 +1,23 @@
+import type { SessionUser } from './shared/user.ts';
+
+/** Lo que Cloudflare entrega al Worker: enlaces (base de datos, archivos estáticos) y variables de `wrangler.toml`. */
+export interface Env {
+  ASSETS: Fetcher;
+  /** Base de datos D1 con todos los datos. Sus tablas salen de `migrations/`. */
+  DB: D1Database;
+  /** '1': solo lectura (por ejemplo, al trasladar la base de datos). */
+  MAINTENANCE?: string;
+  /** Versión desplegada, que pone Cloudflare. */
+  CF_VERSION_METADATA?: { id: string };
+}
+
+/** Tipo de la aplicación Hono con su entorno, para compartirlo entre módulos. */
+export interface AppEnv {
+  Bindings: Env;
+  Variables: {
+    /** Quien hace la petición (o la persona que se está viendo en la «vista de usuario»). */
+    user: SessionUser;
+    /** En la «vista de usuario», el administrador que la está usando. */
+    viewer?: SessionUser;
+  };
+}

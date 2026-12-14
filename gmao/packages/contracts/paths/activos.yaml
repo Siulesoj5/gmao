@@ -1,0 +1,150 @@
+# activos: Máquinas e instalaciones y su uso
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/activos:
+  get:
+    tags:
+      - activos
+    operationId: getActivos
+    summary: Todos los activos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Activo.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivos
+    summary: Dar de alta un activo
+    description: Responsables y administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ActivoEntrada.yaml
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/codigo/{codigo}:
+  get:
+    tags:
+      - activos
+    operationId: getActivosCodigoByCodigo
+    summary: Un activo por su código (etiqueta QR)
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Activo.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}:
+  get:
+    tags:
+      - activos
+    operationId: getActivosById
+    summary: Un activo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Activo.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putActivosById
+    summary: Cambiar un activo
+    description: Responsables y administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ActivoEntrada.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/uso:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdUso
+    summary: Apuntar horas de uso
+    description: Suma las horas al contador de la máquina.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              horas:
+                type: number
+                minimum: 0.1
+                maximum: 24
+              fecha:
+                type: string
+                format: date
+              trabajo:
+                type: string
+                description: Práctica o trabajo hecho
+            required:
+              - horas
+    responses:
+      '201':
+        description: Apuntado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

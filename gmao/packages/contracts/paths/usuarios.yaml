@@ -1,0 +1,172 @@
+# usuarios: La propia cuenta y la gestión de personas
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/yo:
+  get:
+    tags:
+      - usuarios
+    operationId: getYo
+    summary: Quién soy y qué puedo hacer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Yo.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/contrasena:
+  post:
+    tags:
+      - usuarios
+    operationId: postYoContrasena
+    summary: Cambiar mi contraseña
+    description: Con la contraseña temporal no se pide la actual.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              password:
+                type: string
+              actual:
+                type: string
+            required:
+              - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios:
+  get:
+    tags:
+      - usuarios
+    operationId: getUsuarios
+    summary: Todas las personas
+    description: Administradores.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Persona.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuarios
+    summary: Dar de alta a una persona
+    description: 'Administradores. La contraseña es temporal: la persona la cambia al entrar.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              email:
+                type: string
+              password:
+                type: string
+                minLength: 10
+              rol:
+                $ref: ../components/schemas/Rol.yaml
+              especialidad:
+                $ref: ../components/schemas/Especialidad.yaml
+            required:
+              - nombre
+              - email
+              - password
+              - rol
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}:
+  patch:
+    tags:
+      - usuarios
+    operationId: patchUsuariosById
+    summary: Cambiar nombre, rol, especialidad o dar de baja
+    description: Administradores. Nadie se quita a sí mismo el rol de administrador ni se desactiva.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              rol:
+                $ref: ../components/schemas/Rol.yaml
+              especialidad:
+                $ref: ../components/schemas/Especialidad.yaml
+              activo:
+                type: boolean
+            required: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/asignables:
+  get:
+    tags:
+      - usuarios
+    operationId: getAsignables
+    summary: A quién se puede asignar una orden
+    description: Técnicos, responsables y administradores activos. Para quien planifica.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  rol:
+                    $ref: ../components/schemas/Rol.yaml
+                  especialidad:
+                    $ref: ../components/schemas/Especialidad.yaml
+                required:
+                  - id
+                  - nombre
+                  - rol
+                  - especialidad
+      default:
+        $ref: ../components/responses/Error.yaml

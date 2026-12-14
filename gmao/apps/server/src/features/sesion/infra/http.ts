@@ -1,0 +1,89 @@
+import { Hono } from 'hono';
+import { deleteCookie, getCookie } from 'hono/cookie';
+import type { AppEnv } from '../../../env.ts';
+import { reply } from '../../../shared/contract.ts';
+import { sha256, verifyPassword } from '../../../shared/crypto.ts';
+import { fail } from '../../../shared/errors.ts';
+import { readBody, text } from '../../../shared/http.ts';
+import { checkEmail, checkPassword } from '../../usuarios/domain/credenciales.ts';
+import { contarPersonas, crearPersona } from '../../usuarios/infra/d1-repo.ts';
+import { demasiadosFallos } from '../domain/limites.ts';
+import { COOKIE_SESION, COOKIE_VER_COMO } from '../domain/reglas.ts';
+import {
+  apuntarFallo,
+  borrarFallos,
+  borrarSesion,
+  candidataParaEntrar,
+  contarFallos,
+  personaActiva,
+} from './d1-repo.ts';
+import { abrirSesion, ponerCookieVerComo } from './sesion.ts';
+
+/** Entrar, salir, primer arranque y «vista de usuario». Se monta en /api. */
+export const sesion = new Hono<AppEnv>();
+
+sesion.get('/estado-inicial', async (c) =>
+  reply<'getEstadoInicial'>(c, { necesitaPrimeraCuenta: (await contarPersonas(c.env.DB)) === 0 }),
+);
+
+/** Primer arranque: crea el primer administrador y entra con él. */
+sesion.post('/primera-cuenta', async (c) => {
+  if ((await contarPersonas(c.env.DB)) > 0) fail(403, 'El programa ya está configurado');
+  const b = await readBody<{ nombre: string; email: string; password: string }>(c);
+  const id = await crearPersona(c.env.DB, {
+    nombre: text(b.nombre, 'el nombre', 100),
+    email: checkEmail(b.email),
+    password: checkPassword(b.password),
+    rol: 'administrador',
+    especialidad: '',
+    contrasenaTemporal: false,
+  });
+  await abrirSesion(c, id);
+  return reply<'postPrimeraCuenta'>(c, { ok: true });
+});
+
+sesion.post('/entrar', async (c) => {
+  const b = await readBody<{ email: string; password: string }>(c);
+  const db = c.env.DB;
+  const email = String(b.email ?? '')
+    .trim()
+    .toLowerCase()
+    .slice(0, 200);
+  const claveConexion = await sha256(`ip:${c.req.header('cf-connecting-ip') ?? ''}`);
+  const claveEmail = await sha256(`email:${email}`);
+  if (demasiadosFallos(...(await contarFallos(db, claveEmail, claveConexion)))) {
+    fail(429, 'Demasiados intentos fallidos. Espera 15 minutos y vuelve a probar.');
+  }
+  const p = await candidataParaEntrar(db, email);
+  if (!p || !(await verifyPassword(String(b.password ?? ''), p.password_hash, p.password_salt))) {
+    await apuntarFallo(db, claveEmail, claveConexion);
+    fail(401, 'Email o contraseña incorrectos');
+  }
+  await borrarFallos(db, claveEmail);
+  await abrirSesion(c, p.id);
+  return reply<'postEntrar'>(c, { ok: true });
+});
+
+sesion.post('/salir', async (c) => {
+  const token = getCookie(c, COOKIE_SESION);
+  if (token) await borrarSesion(c.env.DB, await sha256(token));
+  deleteCookie(c, COOKIE_SESION, { path: '/' });
+  deleteCookie(c, COOKIE_VER_COMO, { path: '/' });
+  return reply<'postSalir'>(c, { ok: true });
+});
+
+/** Un administrador pasa a ver el programa como otra persona, sin poder cambiar nada. Sirve para revisar permisos. */
+sesion.post('/ver-como', async (c) => {
+  const admin = c.get('viewer') ?? c.get('user');
+  if (admin.rol !== 'administrador') fail(403, 'Solo para administradores');
+  const id = Number((await readBody<{ usuario_id: number }>(c)).usuario_id);
+  const otra = Number.isInteger(id) && id !== admin.id ? await personaActiva(c.env.DB, id) : null;
+  if (!otra) fail(400, 'Elige otra persona activa');
+  ponerCookieVerComo(c, id);
+  return reply<'postVerComo'>(c, { ok: true });
+});
+
+sesion.delete('/ver-como', (c) => {
+  deleteCookie(c, COOKIE_VER_COMO, { path: '/' });
+  return reply<'deleteVerComo'>(c, { ok: true });
+});

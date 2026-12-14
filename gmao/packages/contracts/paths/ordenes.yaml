@@ -1,0 +1,244 @@
+# ordenes: Órdenes de trabajo: avisos, planificación, ejecución y cierre
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/ordenes:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenes
+    summary: Órdenes de trabajo
+    description: Quien no puede ver todas, solo ve las que ha pedido o tiene asignadas.
+    parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - aviso
+            - pendiente
+            - asignada
+            - en_curso
+            - en_espera
+            - terminada
+            - cerrada
+            - cancelada
+            - abiertas
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: mias
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - '1'
+        description: Solo las mías
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Orden.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenes
+    summary: Avisar de una avería o crear una orden
+    description: Quien solo puede avisar crea un aviso. Quien planifica la crea ya aprobada y puede asignarla.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              prioridad:
+                type: integer
+                minimum: 1
+                maximum: 4
+              tipo:
+                type: string
+                enum:
+                  - correctiva
+                  - preventiva
+                  - mejora
+              especialidad:
+                type: string
+              asignado_id:
+                type: integer
+            required:
+              - activo_id
+              - titulo
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesById
+    summary: Una orden, con su historial y lo que puedo hacer con ella
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Orden.yaml
+                - type: object
+                  properties:
+                    historial:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          de:
+                            type:
+                              - string
+                              - 'null'
+                          a:
+                            type: string
+                          comentario:
+                            type: string
+                          creado:
+                            type: string
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                        required:
+                          - de
+                          - a
+                          - comentario
+                          - creado
+                          - usuario
+                    acciones:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - aprobar
+                          - rechazar
+                          - asignar
+                          - iniciar
+                          - pausar
+                          - reanudar
+                          - terminar
+                          - cerrar
+                          - reabrir
+                          - cancelar
+                  required:
+                    - historial
+                    - acciones
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/acciones:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdAcciones
+    summary: Cambiar el estado de una orden
+    description: «asignar» necesita asignado_id. «terminar» necesita el cierre; en las correctivas, con los códigos de la taxonomía.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum:
+                  - aprobar
+                  - rechazar
+                  - asignar
+                  - iniciar
+                  - pausar
+                  - reanudar
+                  - terminar
+                  - cerrar
+                  - reabrir
+                  - cancelar
+              comentario:
+                type: string
+              asignado_id:
+                type: integer
+              trabajo_realizado:
+                type: string
+              horas_trabajo:
+                type: number
+              horas_parada:
+                type: number
+              coste_materiales:
+                type: number
+              elemento_id:
+                type: integer
+              modo:
+                type: string
+              mecanismo:
+                type: string
+              causa:
+                type: string
+              deteccion:
+                type: string
+            required:
+              - accion
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - aviso
+                    - pendiente
+                    - asignada
+                    - en_curso
+                    - en_espera
+                    - terminada
+                    - cerrada
+                    - cancelada
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml

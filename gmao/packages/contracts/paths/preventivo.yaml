@@ -1,0 +1,96 @@
+# preventivo: Planes de mantenimiento preventivo
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/planes:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanes
+    summary: Todos los planes, con cuándo tocan
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Plan.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanes
+    summary: Crear un plan
+    description: Responsables y administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/PlanEntrada.yaml
+              - type: object
+                properties:
+                  activo_id:
+                    type: integer
+                required:
+                  - activo_id
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/{id}:
+  put:
+    tags:
+      - preventivo
+    operationId: putPlanesById
+    summary: Cambiar un plan
+    description: Responsables y administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PlanEntrada.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/generar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesGenerar
+    summary: Generar ya las órdenes de los planes que tocan
+    description: Lo mismo que hace la tarea programada cada hora.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                creadas:
+                  type: integer
+              required:
+                - creadas
+      default:
+        $ref: ../components/responses/Error.yaml

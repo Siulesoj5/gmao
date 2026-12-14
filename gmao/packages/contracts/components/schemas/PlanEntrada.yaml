@@ -1,0 +1,26 @@
+type: object
+properties:
+  titulo:
+    type: string
+  instrucciones:
+    type: string
+  especialidad:
+    type: string
+  frecuencia_tipo:
+    type: string
+    enum:
+      - dias
+      - horas
+  frecuencia_valor:
+    type: number
+  ultima_fecha:
+    type: string
+    format: date
+  ultimas_horas:
+    type: number
+  activo:
+    type: boolean
+required:
+  - titulo
+  - frecuencia_tipo
+  - frecuencia_valor

@@ -1,0 +1,61 @@
+type: object
+properties:
+  id:
+    type: integer
+  activo_id:
+    type: integer
+  activo_codigo:
+    type: string
+  activo_nombre:
+    type: string
+  titulo:
+    type: string
+  instrucciones:
+    type: string
+  especialidad:
+    type: string
+  frecuencia_tipo:
+    type: string
+    enum:
+      - dias
+      - horas
+  frecuencia_valor:
+    type: number
+  ultima_fecha:
+    type: string
+  ultimas_horas:
+    type: number
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  horas_uso:
+    type: number
+  proxima_fecha:
+    type:
+      - string
+      - 'null'
+  proximas_horas:
+    type:
+      - number
+      - 'null'
+  vencido:
+    type: boolean
+required:
+  - id
+  - activo_id
+  - activo_codigo
+  - activo_nombre
+  - titulo
+  - instrucciones
+  - especialidad
+  - frecuencia_tipo
+  - frecuencia_valor
+  - ultima_fecha
+  - ultimas_horas
+  - activo
+  - horas_uso
+  - proxima_fecha
+  - proximas_horas
+  - vencido

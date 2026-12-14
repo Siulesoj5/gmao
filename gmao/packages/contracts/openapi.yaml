@@ -1,0 +1,95 @@
+# Índice del contrato
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+openapi: 3.1.0
+info:
+  title: API del GMAO
+  version: 0.1.0
+  license:
+    name: AGPL-3.0-only
+    identifier: AGPL-3.0-only
+  description: Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo
+    cumplen; las pruebas lo comprueban.
+servers:
+  - url: /
+    description: El mismo origen que la pantalla
+security:
+  - sesion: []
+tags:
+  - name: salud
+    description: Comprobar que el servidor responde
+  - name: ajustes
+    description: Ajustes generales y enlace al código fuente
+  - name: sesion
+    description: Entrar, salir, primera cuenta y «ver como» otra persona
+  - name: usuarios
+    description: La propia cuenta y la gestión de personas
+  - name: taxonomia
+    description: Taxonomía de fallos (ampliación de la ISO 14224)
+  - name: activos
+    description: Máquinas e instalaciones y su uso
+  - name: ordenes
+    description: 'Órdenes de trabajo: avisos, planificación, ejecución y cierre'
+  - name: preventivo
+    description: Planes de mantenimiento preventivo
+  - name: indicadores
+    description: Gráficas e indicadores de mantenimiento
+paths:
+  /api/acerca:
+    $ref: ./paths/ajustes.yaml#/~1api~1acerca
+  /api/activos:
+    $ref: ./paths/activos.yaml#/~1api~1activos
+  /api/activos/{id}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
+  /api/activos/{id}/uso:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
+  /api/activos/codigo/{codigo}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
+  /api/ajustes:
+    $ref: ./paths/ajustes.yaml#/~1api~1ajustes
+  /api/asignables:
+    $ref: ./paths/usuarios.yaml#/~1api~1asignables
+  /api/entrar:
+    $ref: ./paths/sesion.yaml#/~1api~1entrar
+  /api/estado-inicial:
+    $ref: ./paths/sesion.yaml#/~1api~1estado-inicial
+  /api/indicadores/pareto:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
+  /api/indicadores/resumen:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
+  /api/ordenes:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes
+  /api/ordenes/{id}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
+  /api/ordenes/{id}/acciones:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1acciones
+  /api/planes:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes
+  /api/planes/{id}:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/generar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
+  /api/primera-cuenta:
+    $ref: ./paths/sesion.yaml#/~1api~1primera-cuenta
+  /api/salir:
+    $ref: ./paths/sesion.yaml#/~1api~1salir
+  /api/salud:
+    $ref: ./paths/salud.yaml#/~1api~1salud
+  /api/taxonomia:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia
+  /api/usuarios:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios
+  /api/usuarios/{id}:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}
+  /api/ver-como:
+    $ref: ./paths/sesion.yaml#/~1api~1ver-como
+  /api/yo:
+    $ref: ./paths/usuarios.yaml#/~1api~1yo
+  /api/yo/contrasena:
+    $ref: ./paths/usuarios.yaml#/~1api~1yo~1contrasena
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: gmao_sesion
+      description: Cookie de sesión que pone POST /api/entrar.

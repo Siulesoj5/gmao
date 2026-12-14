@@ -1,0 +1,183 @@
+/* Estilos comunes de la pantalla. Colores como variables: el tema claro y el oscuro solo cambian estas. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel-2: #f8f9fb;
+  --hover: #eef1f5;
+  --text: #1a1f2b;
+  --muted: #5f6673;
+  --border: #e1e5eb;
+  --accent: #1f3a5f;
+  --accent-text: #ffffff;
+  --accent-soft: #e8eef7;
+  --link: #1f4f8f;
+  --danger: #b42318;
+  --ok: #1a7f37;
+  --warn: #9a6700;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.18);
+  --radius: 10px;
+  /* Gráficas: serie 1 (barras) y serie 2 (acumulado), validadas para daltonismo sobre --panel. */
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --panel: #161a21;
+  --panel-2: #1b2029;
+  --hover: #222833;
+  --text: #e6e8ec;
+  --muted: #9aa3b2;
+  --border: #2a303b;
+  --accent: #5b8fd6;
+  --accent-text: #0b1220;
+  --accent-soft: #1e2a3d;
+  --link: #8fb4ea;
+  --danger: #f87171;
+  --ok: #4ac26b;
+  --warn: #d4a72c;
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+a {
+  color: var(--link);
+}
+h1 {
+  font-size: 22px;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 17px;
+  margin: 24px 0 10px;
+}
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: var(--danger);
+}
+.campo {
+  display: grid;
+  gap: 4px;
+}
+.campo > input,
+.campo > select,
+.campo > textarea {
+  width: 100%;
+  min-width: 0;
+}
+.campo > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+textarea {
+  min-height: 80px;
+}
+.btn {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.btn:hover {
+  background: var(--hover);
+}
+.btn.primario {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.btn.sutil {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.rejilla {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.fila {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chapa {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.chapa.alerta {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.chapa.bien {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}

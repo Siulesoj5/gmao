@@ -1,0 +1,29 @@
+type: object
+properties:
+  id:
+    type: integer
+  nombre:
+    type: string
+  email:
+    type: string
+  rol:
+    $ref: ./Rol.yaml
+  especialidad:
+    $ref: ./Especialidad.yaml
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  ultima_conexion:
+    type:
+      - string
+      - 'null'
+required:
+  - id
+  - nombre
+  - email
+  - rol
+  - especialidad
+  - activo
+  - ultima_conexion

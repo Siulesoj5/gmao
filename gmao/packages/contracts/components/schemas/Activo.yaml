@@ -1,0 +1,61 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+    description: Lo que va en la etiqueta QR
+  nombre:
+    type: string
+  clase_id:
+    type:
+      - integer
+      - 'null'
+  clase:
+    type:
+      - string
+      - 'null'
+  fabricante:
+    type: string
+  modelo:
+    type: string
+  anio:
+    type:
+      - integer
+      - 'null'
+  ubicacion:
+    type: string
+  criticidad:
+    type: string
+    enum:
+      - A
+      - B
+      - C
+  estado:
+    type: string
+    enum:
+      - servicio
+      - parada
+      - baja
+  horas_uso:
+    type: number
+    description: Horas de funcionamiento acumuladas
+  notas:
+    type: string
+  ordenes_abiertas:
+    type: integer
+required:
+  - id
+  - codigo
+  - nombre
+  - clase_id
+  - clase
+  - fabricante
+  - modelo
+  - anio
+  - ubicacion
+  - criticidad
+  - estado
+  - horas_uso
+  - notas
+  - ordenes_abiertas

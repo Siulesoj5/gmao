@@ -1,0 +1,130 @@
+# taxonomia: Taxonomía de fallos (ampliación de la ISO 14224)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/taxonomia:
+  get:
+    tags:
+      - taxonomia
+    operationId: getTaxonomia
+    summary: La taxonomía completa
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clases:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      subunidades:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            codigo:
+                              type: string
+                            nombre:
+                              type: string
+                            elementos:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: integer
+                                  codigo:
+                                    type: string
+                                  nombre:
+                                    type: string
+                                  mecanismo_esperado:
+                                    type:
+                                      - string
+                                      - 'null'
+                                required:
+                                  - id
+                                  - codigo
+                                  - nombre
+                                  - mecanismo_esperado
+                          required:
+                            - id
+                            - codigo
+                            - nombre
+                            - elementos
+                    required:
+                      - id
+                      - codigo
+                      - nombre
+                      - subunidades
+                modos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - codigo
+                      - nombre
+                mecanismos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      grupo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - codigo
+                      - grupo
+                      - nombre
+                causas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      grupo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - codigo
+                      - grupo
+                      - nombre
+                deteccion:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - codigo
+                      - nombre
+              required:
+                - clases
+                - modos
+                - mecanismos
+                - causas
+                - deteccion
+      default:
+        $ref: ../components/responses/Error.yaml

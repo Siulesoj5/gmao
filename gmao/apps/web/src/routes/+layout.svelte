@@ -1,0 +1,62 @@
+<script lang="ts">
+  import '../app.css';
+  import { page } from '$app/state';
+  import type { Snippet } from 'svelte';
+  import CodigoFuente from '#lib/features/marco/CodigoFuente.svelte';
+  import Marco from '#lib/features/marco/Marco.svelte';
+  import CambiarContrasena from '#lib/features/sesion/CambiarContrasena.svelte';
+  import { ponerSesion } from '#lib/features/sesion/contexto.ts';
+  import Entrar from '#lib/features/sesion/Entrar.svelte';
+  import PrimeraCuenta from '#lib/features/sesion/PrimeraCuenta.svelte';
+  import { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
+  import { aplicarTema, leerTema } from '#lib/features/tema/tema.ts';
+  import Avisos from '#lib/ui/Avisos.svelte';
+
+  let { children }: { children: Snippet } = $props();
+
+  const sesion = ponerSesion(new Sesion());
+  aplicarTema(leerTema());
+  void sesion.cargar();
+  // La ficha rápida de la máquina (la que abre el QR) usa su propio marco, más sencillo, para el móvil.
+  const rapida = $derived(page.route.id === '/m/[codigo]');
+</script>
+
+{#if sesion.estado === 'cargando'}
+  <p class="centro muted" role="status">Cargando…</p>
+{:else if sesion.estado === 'sin-conexion'}
+  <div class="centro">
+    <p role="alert">No se puede conectar con el servidor.</p>
+    <button class="btn" type="button" onclick={() => sesion.cargar()}>Volver a intentarlo</button>
+  </div>
+{:else if sesion.estado === 'primera-cuenta'}
+  <PrimeraCuenta {sesion} />
+{:else if sesion.estado === 'fuera'}
+  <Entrar {sesion} />
+{:else if sesion.yo?.debe_cambiar_contrasena}
+  <CambiarContrasena {sesion} />
+{:else if rapida}
+  <main class="rapida">{@render children()}</main>
+{:else}
+  <Marco {sesion}>{@render children()}</Marco>
+{/if}
+<footer><CodigoFuente /></footer>
+<Avisos />
+
+<style>
+  .centro {
+    min-height: 80dvh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+  }
+  .rapida {
+    padding: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  footer {
+    text-align: center;
+    padding: 12px;
+  }
+</style>

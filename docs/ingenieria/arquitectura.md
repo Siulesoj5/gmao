@@ -1,0 +1,64 @@
+# Arquitectura del GMAO
+
+## Piezas
+
+```
+navegador ──▶ Cloudflare Worker (apps/server)
+                ├── /api/*  → Hono: sesión, permisos y rutas de cada funcionalidad → D1 (SQLite)
+                ├── resto   → archivos de la pantalla (apps/web/build, SPA)
+                └── cada hora → genera las órdenes preventivas que tocan
+```
+
+| Carpeta                   | Qué hay                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `gmao/apps/server`        | API (Hono). `src/features/<funcionalidad>/{domain,infra}`, `src/shared`, `migrations/`                  |
+| `gmao/apps/web`           | Pantalla (SvelteKit en modo SPA). `src/routes` (páginas), `src/lib/features` (piezas por funcionalidad) |
+| `gmao/packages/contracts` | Contrato OpenAPI 3.1 y tipos generados                                                                  |
+| `gmao/tests`              | Todas las pruebas (ver `pruebas.md`)                                                                    |
+| `gmao/scripts`            | Generar los tipos del contrato y comprobar el título de los PR                                          |
+
+Las decisiones y su porqué están en `adr/`.
+
+## Funcionalidades del servidor
+
+| Carpeta       | Rutas                                                                                      | Qué hace                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `sesion`      | `/api/entrar`, `/api/salir`, `/api/primera-cuenta`, `/api/estado-inicial`, `/api/ver-como` | Sesión con cookie, primer arranque, límite de intentos, «ver como»               |
+| `usuarios`    | `/api/yo`, `/api/usuarios`, `/api/asignables`                                              | Mi cuenta y mis permisos, gestión de personas, a quién se puede asignar          |
+| `ajustes`     | `/api/acerca`, `/api/ajustes`                                                              | Nombre del taller y enlace al código fuente                                      |
+| `taxonomia`   | `/api/taxonomia`                                                                           | Clases de equipo, subunidades y elementos; modos, mecanismos, causas y detección |
+| `activos`     | `/api/activos`                                                                             | Máquinas, búsqueda por código (QR) y registro de horas de uso                    |
+| `ordenes`     | `/api/ordenes`                                                                             | Avisos y órdenes de trabajo, su ciclo de vida y el parte de cierre               |
+| `preventivo`  | `/api/planes`                                                                              | Planes por calendario o por horas de uso y generación de sus órdenes             |
+| `indicadores` | `/api/indicadores`                                                                         | MTBF, MTTR, disponibilidad, proporción de preventivo y diagrama de Pareto        |
+
+## Seguridad
+
+- Contraseñas con PBKDF2-SHA256 (100 000 iteraciones) y sal por persona.
+- Sesión en cookie `HttpOnly`, `SameSite=Lax`; en la base de datos solo se guarda el resumen SHA-256 del token.
+- Tras 5 intentos fallidos con un email (o 30 desde una conexión) en 15 minutos, no se deja entrar durante 15 minutos.
+- Quien recibe una contraseña inicial solo puede cambiarla hasta que lo haga.
+- Lo que cambia datos tiene que venir del propio origen (protección CSRF) y hay cabeceras de seguridad en todo.
+- Los permisos se comprueban en el servidor en cada ruta (ver `roles.md`).
+- Modo mantenimiento (`MAINTENANCE = "1"`): se puede mirar, no cambiar.
+
+## Ciclo de vida de una orden
+
+```
+aviso ──aprobar──▶ pendiente ──asignar──▶ asignada ──iniciar──▶ en_curso ──terminar──▶ terminada ──cerrar──▶ cerrada
+  └─rechazar─▶ cancelada ◀──cancelar── (pendiente, asignada, en_espera)     en_curso ⇄ en_espera      terminada ─reabrir─▶ en_curso
+```
+
+Las reglas están en `apps/server/src/features/ordenes/domain/estados.ts` y la pantalla solo enseña los botones que
+devuelve el servidor (`acciones`).
+
+## Arrancar en local
+
+```sh
+cd gmao
+npm install
+npx wrangler d1 migrations apply gmao --local -c apps/server/wrangler.toml
+npm run dev        # servidor en :8787 y pantalla en :5173
+```
+
+La primera vez que se abre la pantalla pide crear la cuenta de administrador.

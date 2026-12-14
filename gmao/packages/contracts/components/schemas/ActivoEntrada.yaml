@@ -1,0 +1,37 @@
+type: object
+properties:
+  codigo:
+    type: string
+  nombre:
+    type: string
+  clase_id:
+    type:
+      - integer
+      - 'null'
+  fabricante:
+    type: string
+  modelo:
+    type: string
+  anio:
+    type:
+      - integer
+      - 'null'
+  ubicacion:
+    type: string
+  criticidad:
+    type: string
+    enum:
+      - A
+      - B
+      - C
+  estado:
+    type: string
+    enum:
+      - servicio
+      - parada
+      - baja
+  notas:
+    type: string
+required:
+  - codigo
+  - nombre
