@@ -131,26 +131,30 @@ INSERT INTO tax_subunidades (clase_id, codigo, nombre) VALUES
     ((SELECT id FROM tax_clases WHERE codigo = 'NEU'), 'MAN', 'Mando'),
     ((SELECT id FROM tax_clases WHERE codigo = 'NEU'), 'ACT', 'Actuadores');
 
+-- Se usa una lista VALUES y no UNION ALL: D1 limita el número de SELECT encadenados (error SQLITE_ERROR
+-- «too many terms in compound SELECT»), y las filas de VALUES no cuentan para ese límite.
 INSERT INTO tax_elementos (subunidad_id, codigo, nombre, mecanismo_esperado)
+WITH e (clase, sub, codigo, nombre, mecanismo) AS (
+    VALUES
+    ('TOR', 'CAB', 'ROD', 'Rodamientos del husillo', '2.6'),
+    ('TOR', 'TRA', 'COR', 'Correas y poleas', '2.4'),
+    ('TOR', 'TRA', 'MOT', 'Motor principal', '4.4'),
+    ('TOR', 'AVA', 'HUS', 'Husillo de bolas o de avance', '2.4'),
+    ('TOR', 'AVA', 'GUI', 'Guías y regletas', '2.4'),
+    ('TOR', 'LUB', 'BOM', 'Bomba de lubricación', '2.4'),
+    ('TOR', 'REF', 'BOM', 'Bomba de taladrina', '2.4'),
+    ('TOR', 'ELE', 'FDC', 'Finales de carrera', '5.2'),
+    ('FRE', 'CAB', 'ROD', 'Rodamientos del husillo', '2.6'),
+    ('FRE', 'VEL', 'ENG', 'Engranajes', '2.6'),
+    ('FRE', 'MES', 'HUS', 'Husillos de la mesa', '2.4'),
+    ('FRE', 'MES', 'GUI', 'Guías y regletas', '2.4'),
+    ('NEU', 'COM', 'VAL', 'Válvulas del compresor', '2.6'),
+    ('NEU', 'TRA', 'FIL', 'Filtros y purgadores', '5.2'),
+    ('NEU', 'DIS', 'RAC', 'Racores y tubos', '1.1'),
+    ('NEU', 'MAN', 'EVA', 'Electroválvulas', '2.4'),
+    ('NEU', 'ACT', 'CIL', 'Cilindros (juntas)', '2.4')
+)
 SELECT s.id, e.codigo, e.nombre, e.mecanismo
-FROM (
-    SELECT 'TOR' AS clase, 'CAB' AS sub, 'ROD' AS codigo, 'Rodamientos del husillo' AS nombre, '2.6' AS mecanismo
-    UNION ALL SELECT 'TOR', 'TRA', 'COR', 'Correas y poleas', '2.4'
-    UNION ALL SELECT 'TOR', 'TRA', 'MOT', 'Motor principal', '4.4'
-    UNION ALL SELECT 'TOR', 'AVA', 'HUS', 'Husillo de bolas o de avance', '2.4'
-    UNION ALL SELECT 'TOR', 'AVA', 'GUI', 'Guías y regletas', '2.4'
-    UNION ALL SELECT 'TOR', 'LUB', 'BOM', 'Bomba de lubricación', '2.4'
-    UNION ALL SELECT 'TOR', 'REF', 'BOM', 'Bomba de taladrina', '2.4'
-    UNION ALL SELECT 'TOR', 'ELE', 'FDC', 'Finales de carrera', '5.2'
-    UNION ALL SELECT 'FRE', 'CAB', 'ROD', 'Rodamientos del husillo', '2.6'
-    UNION ALL SELECT 'FRE', 'VEL', 'ENG', 'Engranajes', '2.6'
-    UNION ALL SELECT 'FRE', 'MES', 'HUS', 'Husillos de la mesa', '2.4'
-    UNION ALL SELECT 'FRE', 'MES', 'GUI', 'Guías y regletas', '2.4'
-    UNION ALL SELECT 'NEU', 'COM', 'VAL', 'Válvulas del compresor', '2.6'
-    UNION ALL SELECT 'NEU', 'TRA', 'FIL', 'Filtros y purgadores', '5.2'
-    UNION ALL SELECT 'NEU', 'DIS', 'RAC', 'Racores y tubos', '1.1'
-    UNION ALL SELECT 'NEU', 'MAN', 'EVA', 'Electroválvulas', '2.4'
-    UNION ALL SELECT 'NEU', 'ACT', 'CIL', 'Cilindros (juntas)', '2.4'
-) AS e
+FROM e
 JOIN tax_clases c ON c.codigo = e.clase
 JOIN tax_subunidades s ON s.clase_id = c.id AND s.codigo = e.sub;
