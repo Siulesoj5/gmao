@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { ESTADOS, fechaCorta, PRIORIDADES, tonoEstado, TIPOS, type Estado } from '#lib/features/ordenes/etiquetas.ts';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
@@ -9,9 +10,16 @@
 
   const sesion = leerSesion();
   const veTodas = sesion.puede('ordenes.ver_todas');
-  let filtro = $state<'abiertas' | Estado | ''>('abiertas');
-  let mias = $state(!veTodas);
-  let nueva = $state(false);
+  // Los enlaces del inicio llegan con el filtro puesto: ?estado=aviso, ?mias=1, ?nueva=1.
+  const q = page.url.searchParams;
+  const estadoInicial = q.get('estado');
+  let filtro = $state<'abiertas' | Estado | ''>(
+    estadoInicial && (estadoInicial in ESTADOS || estadoInicial === 'abiertas')
+      ? (estadoInicial as 'abiertas' | Estado)
+      : 'abiertas',
+  );
+  let mias = $state(!veTodas || q.get('mias') === '1');
+  let nueva = $state(q.get('nueva') === '1');
   const ordenes = $derived(
     api('GET', '/api/ordenes', { query: { estado: filtro || undefined, mias: mias ? '1' : undefined } }),
   );
