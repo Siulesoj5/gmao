@@ -12,7 +12,10 @@
   import RegistrarUso from '#lib/features/activos/RegistrarUso.svelte';
   import { ESTADOS, fechaCorta, tonoEstado, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import { euros, fecha, numero } from '#lib/ui/formato.ts';
+  import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
 
   const sesion = leerSesion();
   const id = $derived(Number(page.params.id));
@@ -23,6 +26,13 @@
   });
   const ordenes = $derived(api('GET', '/api/ordenes', { query: { activo_id: id } }));
   let todas = $state(false);
+  let editando = $state(false);
+  const repuestos = $derived(
+    sesion.puede('almacen.ver') ? api('GET', '/api/almacen/repuestos', { query: { activo_id: id } }) : null,
+  );
+  const puntos = $derived(
+    sesion.puede('preventivo.ver') ? api('GET', '/api/puntos', { query: { activo_id: id } }) : null,
+  );
   // Indicadores de esta máquina: el último año frente al anterior, y qué le falla más en los últimos tres años.
   const anio = periodos(365);
   const indicadores = $derived(
@@ -52,6 +62,16 @@
         </span>
       </div>
     </div>
+    {#if editando}
+      <AltaActivo
+        activo={a}
+        alGuardar={() => {
+          editando = false;
+          version++;
+        }}
+        alCancelar={() => (editando = false)}
+      />
+    {/if}
     <dl class="rejilla">
       <div>
         <dt>Clase</dt>
@@ -73,7 +93,42 @@
         <dt>Ubicación</dt>
         <dd>{a.ubicacion || '—'}</dd>
       </div>
+      {#if a.numero_serie}
+        <div>
+          <dt>N.º de serie</dt>
+          <dd>{a.numero_serie}</dd>
+        </div>
+      {/if}
+      <div>
+        <dt>Puesta en servicio</dt>
+        <dd>{fecha(a.fecha_puesta_servicio)}</dd>
+      </div>
+      {#if a.garantia_hasta}
+        <div>
+          <dt>Garantía hasta</dt>
+          <dd>{fecha(a.garantia_hasta)}</dd>
+        </div>
+      {/if}
+      <div>
+        <dt>Servicio técnico</dt>
+        <dd>{a.proveedor ?? '—'}</dd>
+      </div>
+      {#if a.valor_reposicion !== null}
+        <div>
+          <dt>Valor de reposición</dt>
+          <dd>{euros(a.valor_reposicion)}</dd>
+        </div>
+      {/if}
     </dl>
+    {#if a.notas}<p class="muted">{a.notas}</p>{/if}
+    <p class="fila">
+      {#if sesion.puede('activos.editar') && !editando}
+        <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar la ficha</button>
+      {/if}
+      {#if sesion.puede('ordenes.ver_todas')}
+        <a class="btn" href="{resolve('/averias')}?activo_id={a.id}">Historial de averías</a>
+      {/if}
+    </p>
     <p class="muted qr">
       Etiqueta QR: <a href={resolve('/m/[codigo]', { codigo: a.codigo })}>{enlaceQr(a.codigo)}</a>
     </p>
@@ -133,6 +188,56 @@
 
 {#if sesion.puede('uso.registrar')}
   <div class="uso"><RegistrarUso activoId={id} alRegistrar={() => version++} /></div>
+{/if}
+
+{#if puntos}
+  <Cargando promesa={puntos}>
+    {#snippet children(lista)}
+      {#if lista.length}
+        <h2>Puntos de medida <span class="muted sub">· mantenimiento basado en la condición</span></h2>
+        <table>
+          <thead><tr><th>Punto</th><th>Última medida</th><th>Estado</th><th>Alarma prevista</th></tr></thead>
+          <tbody>
+            {#each lista as p (p.id)}
+              <tr>
+                <td><a href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a></td>
+                <td>
+                  {p.ultimo_valor === null ? '—' : `${numero(p.ultimo_valor)} ${p.unidad} · ${fecha(p.ultima_fecha)}`}
+                </td>
+                <td><span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span></td>
+                <td>{fecha(p.fecha_alarma_prevista)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    {/snippet}
+  </Cargando>
+{/if}
+
+{#if repuestos}
+  <Cargando promesa={repuestos}>
+    {#snippet children(lista)}
+      {#if lista.length}
+        <h2>Repuestos de esta máquina</h2>
+        <table>
+          <thead><tr><th>Código</th><th>Descripción</th><th class="num">Existencias</th><th></th></tr></thead>
+          <tbody>
+            {#each lista as r (r.id)}
+              <tr>
+                <td><a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.codigo}</a></td>
+                <td>{r.descripcion}</td>
+                <td class="num">{numero(r.existencias)} {r.unidad}</td>
+                <td>
+                  {#if r.a_pedir}<span class="chapa alerta">Hay que pedir</span>{/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    {/snippet}
+  </Cargando>
 {/if}
 
 <h2>Órdenes de esta máquina</h2>

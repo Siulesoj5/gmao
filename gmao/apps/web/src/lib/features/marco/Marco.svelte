@@ -4,12 +4,12 @@
   import type { Snippet } from 'svelte';
   import BotonTema from '../tema/BotonTema.svelte';
   import type { Sesion } from '../sesion/sesion.svelte.ts';
-  import { seccionesPara } from './menu.ts';
+  import { gruposPara } from './menu.ts';
 
   /** El marco de la pantalla: menú lateral (según los permisos), cabecera con quién soy, y el contenido. */
   let { sesion, children }: { sesion: Sesion; children: Snippet } = $props();
   const yo = $derived(sesion.yo!);
-  const secciones = $derived(seccionesPara(yo.permisos));
+  const grupos = $derived(gruposPara(yo.permisos));
   const activa = (ruta: string) =>
     ruta === '/' ? page.url.pathname === resolve('/') : page.url.pathname.startsWith(resolve(ruta as '/'));
 </script>
@@ -23,8 +23,11 @@
 <div class="marco">
   <nav aria-label="Menú">
     <a class="marca" href={resolve('/')}>GMAO</a>
-    {#each secciones as s (s.ruta)}
-      <a href={resolve(s.ruta)} aria-current={activa(s.ruta) ? 'page' : undefined}>{s.nombre}</a>
+    {#each grupos as g (g.grupo)}
+      {#if g.grupo}<span class="grupo">{g.grupo}</span>{/if}
+      {#each g.secciones as s (s.ruta)}
+        <a href={resolve(s.ruta)} aria-current={activa(s.ruta) ? 'page' : undefined}>{s.nombre}</a>
+      {/each}
     {/each}
   </nav>
   <div class="cuerpo">
@@ -65,6 +68,14 @@
     border-left-color: var(--accent);
     font-weight: 600;
   }
+  .grupo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 14px 0 2px 15px;
+  }
   .marca {
     font-weight: 700;
     font-size: 18px;
@@ -100,6 +111,9 @@
       padding: 12px 16px;
       gap: 4px 16px;
       align-items: center;
+    }
+    .grupo {
+      display: none;
     }
     nav a {
       border-left: 0;

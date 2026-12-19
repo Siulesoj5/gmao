@@ -1,0 +1,47 @@
+/** Formatos de números para la pantalla, en español. */
+
+export const euros = (n: number | null | undefined): string =>
+  n === null || n === undefined
+    ? '—'
+    : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+
+export const numero = (n: number | null | undefined, decimales = 2): string =>
+  n === null || n === undefined ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: decimales });
+
+/** Una fecha AAAA-MM-DD (o el principio de un sello) como dd/mm/aaaa. */
+export function fecha(s: string | null | undefined): string {
+  if (!s) return '—';
+  const [a, m, d] = s.slice(0, 10).split('-');
+  return d && m && a ? `${d}/${m}/${a}` : s;
+}
+
+/** Convierte filas en un CSV con punto y coma (lo que abre bien Excel en español) y lo descarga. */
+export function descargarCsv(nombre: string, cabecera: string[], filas: (string | number | null | boolean)[][]): void {
+  const celda = (v: string | number | null | boolean) => {
+    if (v === null) return '';
+    const t = typeof v === 'number' ? v.toLocaleString('es-ES', { useGrouping: false }) : String(v);
+    return /[;"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
+  };
+  const texto = [cabecera, ...filas].map((f) => f.map(celda).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Un sello del servidor («2027-03-08 10:15:00», en UTC) en hora local, corto. */
+export function fechaHora(s: string | null | undefined): string {
+  if (!s) return '—';
+  const d = new Date(`${s.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime())
+    ? s
+    : d.toLocaleString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+}

@@ -26,8 +26,18 @@
   let tipo = $state<'correctiva' | 'preventiva' | 'mejora'>('correctiva');
   let prioridad = $state(3);
   let asignado_id = $state(0);
+  // Correctivo inmediato o diferido (UNE-EN 13306:2018, 7.7 y 7.8). Vacío: lo decide el servidor por la prioridad.
+  let modalidad = $state<'' | 'inmediato' | 'diferido'>('');
+  let especialidad = $state('');
   const form = new EstadoForm();
   const asignables = $derived(planifica ? api('GET', '/api/asignables') : Promise.resolve([]));
+  const especialidades = $derived(
+    planifica
+      ? api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } }).then((m) =>
+          m.filas.filter((f) => f.activo),
+        )
+      : Promise.resolve([]),
+  );
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -38,7 +48,14 @@
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
           prioridad,
-          ...(planifica ? { tipo, ...(asignado_id ? { asignado_id } : {}) } : {}),
+          ...(planifica
+            ? {
+                tipo,
+                ...(asignado_id ? { asignado_id } : {}),
+                ...(tipo === 'correctiva' && modalidad ? { modalidad } : {}),
+                ...(especialidad ? { especialidad } : {}),
+              }
+            : {}),
         },
       });
       avisos.ok(planifica ? 'Orden creada' : 'Aviso enviado: mantenimiento lo revisará');
@@ -79,13 +96,32 @@
         {#each Object.entries(TIPOS) as [valor, nombre] (valor)}<option value={valor}>{nombre}</option>{/each}
       </select>
     </label>
+    {#if tipo === 'correctiva'}
+      <label class="campo">
+        <span>Modalidad</span>
+        <select bind:value={modalidad}>
+          <option value="">Según la prioridad (urgente y alta: inmediato)</option>
+          <option value="inmediato">Correctivo inmediato</option>
+          <option value="diferido">Correctivo diferido</option>
+        </select>
+      </label>
+    {/if}
+    {#await especialidades then lista}
+      <label class="campo">
+        <span>Especialidad</span>
+        <select bind:value={especialidad}>
+          <option value="">Cualquiera</option>
+          {#each lista as e (e.codigo)}<option value={e.codigo}>{e.nombre}</option>{/each}
+        </select>
+      </label>
+    {/await}
     {#await asignables then personas}
       <label class="campo">
         <span>Asignar a</span>
         <select bind:value={asignado_id}>
           <option value={0}>Sin asignar todavía</option>
           {#each personas as p (p.id)}
-            <option value={p.id}>{p.nombre}{p.especialidad ? ` (${p.especialidad.replace('_', ' y ')})` : ''}</option>
+            <option value={p.id}>{p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''}</option>
           {/each}
         </select>
       </label>

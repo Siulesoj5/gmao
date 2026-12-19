@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
+  import Materiales from '#lib/features/ordenes/Materiales.svelte';
   import {
     ACCIONES,
     accionPrincipal,
@@ -13,10 +14,15 @@
     TIPOS,
     type Accion,
   } from '#lib/features/ordenes/etiquetas.ts';
+  import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { euros } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /** Estados en los que se pueden sacar repuestos para la orden. */
+  const CON_MATERIALES = ['asignada', 'en_curso', 'en_espera'];
 
   const sesion = leerSesion();
   const id = $derived(Number(page.params.id));
@@ -65,7 +71,11 @@
     <div class="fila">
       <span class="chapa {tonoEstado(o.estado)}">{ESTADOS[o.estado]}</span>
       <span>{TIPOS[o.tipo]}</span>
+      {#if o.modalidad}<span class="muted">· {MODALIDADES[o.modalidad] ?? o.modalidad}</span>{/if}
       <span class="muted">· {PRIORIDADES[o.prioridad]}</span>
+      {#if o.punto_id}
+        <a href={resolve('/preventivo/puntos/[id]', { id: String(o.punto_id) })}>Ver las medidas</a>
+      {/if}
     </div>
 
     <div class="rejilla datos">
@@ -99,7 +109,9 @@
         <p class="muted">
           {o.horas_trabajo} h de trabajo{o.horas_parada !== null
             ? ` · ${o.horas_parada} h de parada`
-            : ''}{o.coste_materiales !== null ? ` · ${o.coste_materiales} € en materiales` : ''}
+            : ''}{o.coste_materiales !== null ? ` · ${euros(o.coste_materiales)} en materiales` : ''}{o.proveedor
+            ? ` · ${o.proveedor}: ${euros(o.coste_externo)}`
+            : ''}
         </p>
         {#if o.modo}
           <p>
@@ -108,6 +120,18 @@
           </p>
         {/if}
       </div>
+    {/if}
+
+    {#if sesion.puede('almacen.ver') && (o.materiales.length || CON_MATERIALES.includes(o.estado))}
+      <Materiales
+        ordenId={o.id}
+        activoId={o.activo_id}
+        materiales={o.materiales}
+        puedeMover={sesion.puede('almacen.consumir') &&
+          CON_MATERIALES.includes(o.estado) &&
+          (sesion.puede('ordenes.planificar') || o.asignado_id === sesion.yo?.id)}
+        alCambiar={() => version++}
+      />
     {/if}
 
     {#if o.acciones.length}
