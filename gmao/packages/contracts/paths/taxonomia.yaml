@@ -5,7 +5,7 @@
     tags:
       - taxonomia
     operationId: getTaxonomia
-    summary: La taxonomía completa
+    summary: El maestro de codificación de averías completo (también lo dado de baja, con activo = 0)
     responses:
       '200':
         description: Correcto
@@ -51,21 +51,39 @@
                                     type:
                                       - string
                                       - 'null'
+                                  activo:
+                                    type: integer
+                                    enum:
+                                      - 0
+                                      - 1
                                 required:
                                   - id
                                   - codigo
                                   - nombre
                                   - mecanismo_esperado
+                                  - activo
+                            activo:
+                              type: integer
+                              enum:
+                                - 0
+                                - 1
                           required:
                             - id
                             - codigo
                             - nombre
                             - elementos
+                            - activo
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
                     required:
                       - id
                       - codigo
                       - nombre
                       - subunidades
+                      - activo
                 modos:
                   type: array
                   items:
@@ -75,9 +93,15 @@
                         type: string
                       nombre:
                         type: string
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
                     required:
                       - codigo
                       - nombre
+                      - activo
                 mecanismos:
                   type: array
                   items:
@@ -89,10 +113,16 @@
                         type: string
                       nombre:
                         type: string
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
                     required:
                       - codigo
                       - grupo
                       - nombre
+                      - activo
                 causas:
                   type: array
                   items:
@@ -104,10 +134,16 @@
                         type: string
                       nombre:
                         type: string
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
                     required:
                       - codigo
                       - grupo
                       - nombre
+                      - activo
                 deteccion:
                   type: array
                   items:
@@ -117,9 +153,15 @@
                         type: string
                       nombre:
                         type: string
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
                     required:
                       - codigo
                       - nombre
+                      - activo
               required:
                 - clases
                 - modos
@@ -128,3 +170,266 @@
                 - deteccion
       default:
         $ref: ../components/responses/Error.yaml
+/api/taxonomia/clases:
+  post:
+    tags:
+      - taxonomia
+    operationId: postTaxonomiaClases
+    summary: Añadir una clase de equipo
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: &a3
+              $ref: ../components/schemas/Id.yaml
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+/api/taxonomia/clases/{id}:
+  put:
+    tags:
+      - taxonomia
+    operationId: putTaxonomiaClasesById
+    summary: Cambiar una clase de equipo o darlo de baja
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              activo:
+                type: boolean
+            required:
+              - codigo
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: &a2
+              $ref: ../components/schemas/Ok.yaml
+      default: *a1
+  delete:
+    tags:
+      - taxonomia
+    operationId: deleteTaxonomiaClasesById
+    summary: Borrar una clase de equipo si no se ha usado nunca
+    description: 'Administradores. Si se ha usado, responde 409: hay que darlo de baja.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a2
+      default: *a1
+/api/taxonomia/subunidades:
+  post:
+    tags:
+      - taxonomia
+    operationId: postTaxonomiaSubunidades
+    summary: Añadir una subunidad
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              clase_id:
+                type: integer
+            required:
+              - codigo
+              - nombre
+              - clase_id
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a3
+      default: *a1
+/api/taxonomia/subunidades/{id}:
+  put:
+    tags:
+      - taxonomia
+    operationId: putTaxonomiaSubunidadesById
+    summary: Cambiar una subunidad o darlo de baja
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              activo:
+                type: boolean
+            required:
+              - codigo
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a2
+      default: *a1
+  delete:
+    tags:
+      - taxonomia
+    operationId: deleteTaxonomiaSubunidadesById
+    summary: Borrar una subunidad si no se ha usado nunca
+    description: 'Administradores. Si se ha usado, responde 409: hay que darlo de baja.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a2
+      default: *a1
+/api/taxonomia/elementos:
+  post:
+    tags:
+      - taxonomia
+    operationId: postTaxonomiaElementos
+    summary: Añadir un elemento mantenible
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              subunidad_id:
+                type: integer
+              mecanismo_esperado: &a4
+                type:
+                  - string
+                  - 'null'
+            required:
+              - codigo
+              - nombre
+              - subunidad_id
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a3
+      default: *a1
+/api/taxonomia/elementos/{id}:
+  put:
+    tags:
+      - taxonomia
+    operationId: putTaxonomiaElementosById
+    summary: Cambiar un elemento mantenible o darlo de baja
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              activo:
+                type: boolean
+              mecanismo_esperado: *a4
+            required:
+              - codigo
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a2
+      default: *a1
+  delete:
+    tags:
+      - taxonomia
+    operationId: deleteTaxonomiaElementosById
+    summary: Borrar un elemento mantenible si no se ha usado nunca
+    description: 'Administradores. Si se ha usado, responde 409: hay que darlo de baja.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a2
+      default: *a1

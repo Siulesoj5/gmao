@@ -4,8 +4,9 @@ import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalText, param } from '../../../shared/http.ts';
-import { camposActivo, horasDeUso } from '../domain/reglas.ts';
-import { activoPorCodigo, buscarActivo, claseExiste, codigoLibre, listarActivos } from './d1-repo.ts';
+import { comprobarProveedor } from '../../proveedores/infra/http.ts';
+import { camposActivo, COLUMNAS_ACTIVO, horasDeUso } from '../domain/reglas.ts';
+import { activoPorCodigo, buscarActivo, claseExiste, codigoLibre, listarActivos, ubicacionExiste } from './d1-repo.ts';
 
 /** Máquinas e instalaciones, y el registro de su uso. Se monta en /api/activos. */
 export const activos = new Hono<AppEnv>();
@@ -20,16 +21,22 @@ activos.get('/codigo/:codigo', async (c) =>
 
 activos.get('/:id', async (c) => reply<'getActivosById'>(c, await buscarActivo(c.env.DB, param(c))));
 
+async function comprobar(db: D1Database, f: ReturnType<typeof camposActivo>, id = 0): Promise<void> {
+  await codigoLibre(db, f.codigo, id);
+  await claseExiste(db, f.clase_id);
+  await ubicacionExiste(db, f.ubicacion_id);
+  await comprobarProveedor(db, f.proveedor_id);
+}
+
 activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
   const f = camposActivo(await readOpBody<'postActivos'>(c));
-  await codigoLibre(c.env.DB, f.codigo);
-  await claseExiste(c.env.DB, f.clase_id);
+  await comprobar(c.env.DB, f);
   const fila = await c.env.DB.prepare(
-    `INSERT INTO activos (codigo, nombre, clase_id, fabricante, modelo, anio, ubicacion, criticidad, estado, notas)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}) VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')})
+     RETURNING id`,
   )
-    .bind(f.codigo, f.nombre, f.clase_id, f.fabricante, f.modelo, f.anio, f.ubicacion, f.criticidad, f.estado, f.notas)
+    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]))
     .first<{ id: number }>();
   return reply<'postActivos'>(c, { id: fila!.id }, 201);
 });
@@ -38,25 +45,11 @@ activos.put('/:id', async (c) => {
   requirePermiso(c, 'activos.editar');
   const id = param(c);
   const f = camposActivo(await readOpBody<'putActivosById'>(c));
-  await codigoLibre(c.env.DB, f.codigo, id);
-  await claseExiste(c.env.DB, f.clase_id);
+  await comprobar(c.env.DB, f, id);
   const r = await c.env.DB.prepare(
-    `UPDATE activos SET codigo = ?, nombre = ?, clase_id = ?, fabricante = ?, modelo = ?, anio = ?, ubicacion = ?,
-       criticidad = ?, estado = ?, notas = ? WHERE id = ?`,
+    `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
   )
-    .bind(
-      f.codigo,
-      f.nombre,
-      f.clase_id,
-      f.fabricante,
-      f.modelo,
-      f.anio,
-      f.ubicacion,
-      f.criticidad,
-      f.estado,
-      f.notas,
-      id,
-    )
+    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese activo no existe');
   return reply<'putActivosById'>(c, { ok: true });

@@ -7,8 +7,7 @@ info:
   license:
     name: AGPL-3.0-only
     identifier: AGPL-3.0-only
-  description: Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo
-    cumplen; las pruebas lo comprueban.
+  description: Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
 servers:
   - url: /
     description: El mismo origen que la pantalla
@@ -24,15 +23,25 @@ tags:
   - name: usuarios
     description: La propia cuenta y la gestión de personas
   - name: taxonomia
-    description: Taxonomía de fallos (ampliación de la ISO 14224)
+    description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
     description: Máquinas e instalaciones y su uso
   - name: ordenes
     description: 'Órdenes de trabajo: avisos, planificación, ejecución y cierre'
   - name: preventivo
-    description: Planes de mantenimiento preventivo
+    description: 'Mantenimiento preventivo (UNE-EN 13306:2018): sistemático y basado en la condición, con el predictivo'
   - name: indicadores
     description: Gráficas e indicadores de mantenimiento
+  - name: correctivo
+    description: 'Mantenimiento correctivo: historial de averías y panel'
+  - name: maestros
+    description: Tablas maestras sencillas editables por el administrador
+  - name: ubicaciones
+    description: Tabla maestra de ubicaciones
+  - name: proveedores
+    description: Tabla maestra de proveedores y sus estadísticas
+  - name: almacen
+    description: Almacén de repuestos
 paths:
   /api/acerca:
     $ref: ./paths/ajustes.yaml#/~1api~1acerca
@@ -46,8 +55,32 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
   /api/ajustes:
     $ref: ./paths/ajustes.yaml#/~1api~1ajustes
+  /api/almacen/almacenes:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1almacenes
+  /api/almacen/almacenes/{id}:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1almacenes~1{id}
+  /api/almacen/movimientos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1movimientos
+  /api/almacen/pedidos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos
+  /api/almacen/pedidos/{id}:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos~1{id}
+  /api/almacen/pedidos/{id}/acciones:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos~1{id}~1acciones
+  /api/almacen/pedidos/{id}/recepcion:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos~1{id}~1recepcion
+  /api/almacen/repuestos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos
+  /api/almacen/repuestos/{id}:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}
+  /api/almacen/repuestos/{id}/maquinas:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1maquinas
   /api/asignables:
     $ref: ./paths/usuarios.yaml#/~1api~1asignables
+  /api/averias:
+    $ref: ./paths/correctivo.yaml#/~1api~1averias
+  /api/correctivo:
+    $ref: ./paths/correctivo.yaml#/~1api~1correctivo
   /api/entrar:
     $ref: ./paths/sesion.yaml#/~1api~1entrar
   /api/estado-inicial:
@@ -56,12 +89,18 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
+  /api/maestros/{lista}:
+    $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
+  /api/maestros/{lista}/{codigo}:
+    $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}~1{codigo}
   /api/ordenes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes
   /api/ordenes/{id}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
   /api/ordenes/{id}/acciones:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1acciones
+  /api/ordenes/{id}/materiales:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1materiales
   /api/planes:
     $ref: ./paths/preventivo.yaml#/~1api~1planes
   /api/planes/{id}:
@@ -70,16 +109,46 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
   /api/primera-cuenta:
     $ref: ./paths/sesion.yaml#/~1api~1primera-cuenta
+  /api/proveedores:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores
+  /api/proveedores/{id}:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1{id}
+  /api/puntos:
+    $ref: ./paths/preventivo.yaml#/~1api~1puntos
+  /api/puntos/{id}:
+    $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}
+  /api/puntos/{id}/lecturas:
+    $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}~1lecturas
+  /api/puntos/{id}/lecturas/{lectura}:
+    $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}~1lecturas~1{lectura}
   /api/salir:
     $ref: ./paths/sesion.yaml#/~1api~1salir
   /api/salud:
     $ref: ./paths/salud.yaml#/~1api~1salud
   /api/taxonomia:
     $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia
+  /api/taxonomia/clases:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1clases
+  /api/taxonomia/clases/{id}:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1clases~1{id}
+  /api/taxonomia/elementos:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1elementos
+  /api/taxonomia/elementos/{id}:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1elementos~1{id}
+  /api/taxonomia/subunidades:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1subunidades
+  /api/taxonomia/subunidades/{id}:
+    $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1subunidades~1{id}
+  /api/ubicaciones:
+    $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones
+  /api/ubicaciones/{id}:
+    $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1{id}
   /api/usuarios:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios
   /api/usuarios/{id}:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}
+  /api/usuarios/{id}/contrasena:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1contrasena
   /api/ver-como:
     $ref: ./paths/sesion.yaml#/~1api~1ver-como
   /api/yo:

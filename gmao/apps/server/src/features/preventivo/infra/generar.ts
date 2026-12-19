@@ -1,3 +1,4 @@
+import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '../domain/condicion.ts';
 import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
 
 interface PlanParaGenerar extends PlanVencimiento {
@@ -28,8 +29,8 @@ export async function generarPreventivas(db: D1Database, hoy: string): Promise<n
   const stmts = toca.flatMap((p) => [
     db
       .prepare(
-        `INSERT INTO ordenes (activo_id, plan_id, tipo, prioridad, estado, titulo, descripcion, especialidad)
-         VALUES (?, ?, 'preventiva', 3, 'pendiente', ?, ?, ?)`,
+        `INSERT INTO ordenes (activo_id, plan_id, tipo, prioridad, estado, titulo, descripcion, especialidad, modalidad)
+         VALUES (?, ?, 'preventiva', 3, 'pendiente', ?, ?, ?, 'sistematico')`,
       )
       .bind(p.activo_id, p.id, p.titulo, p.instrucciones, p.especialidad),
     db
@@ -40,4 +41,86 @@ export async function generarPreventivas(db: D1Database, hoy: string): Promise<n
   ]);
   await db.batch(stmts);
   return toca.length;
+}
+
+export interface PuntoParaGenerar extends PuntoCondicion {
+  id: number;
+  activo_id: number;
+  nombre: string;
+  unidad: string;
+  especialidad: string;
+  instrucciones: string;
+}
+
+/**
+ * Las medidas que cuentan para un punto: las que hay desde que terminó su último mantenimiento (una orden de ese punto
+ * terminada o cerrada), porque el mantenimiento devuelve el estado a su origen. Como mucho, las 20 últimas.
+ */
+export async function lecturasVigentes(db: D1Database, puntoId: number): Promise<Lectura[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT fecha, valor FROM lecturas WHERE punto_id = ? AND fecha >= COALESCE((
+         SELECT substr(MAX(o.fin), 1, 10) FROM ordenes o WHERE o.punto_id = ? AND o.estado IN ('terminada', 'cerrada')
+       ), '0000-00-00') ORDER BY fecha DESC, id DESC LIMIT 20`,
+    )
+    .bind(puntoId, puntoId)
+    .all<Lectura>();
+  return results.reverse();
+}
+
+const COLUMNAS_PUNTO = `p.id, p.activo_id, p.nombre, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
+  p.antelacion_dias, p.especialidad, p.instrucciones, m.unidad`;
+
+/**
+ * Crea una orden preventiva condicional o predictiva por cada punto de medida activo que la necesita y que no tiene
+ * otra orden abierta. `soloPunto` limita a un punto (al apuntar una medida). Devuelve cuántas ha creado.
+ */
+export async function generarCondicionales(db: D1Database, hoy: string, soloPunto?: number): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNAS_PUNTO} FROM puntos_medida p JOIN magnitudes m ON m.codigo = p.magnitud
+       JOIN activos a ON a.id = p.activo_id
+       WHERE p.activo = 1 AND a.estado != 'baja' AND (? IS NULL OR p.id = ?) AND NOT EXISTS (
+         SELECT 1 FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada'))`,
+    )
+    .bind(soloPunto ?? null, soloPunto ?? null)
+    .all<PuntoParaGenerar>();
+  const stmts: D1PreparedStatement[] = [];
+  for (const p of results) {
+    const e = estadoPunto(p, await lecturasVigentes(db, p.id), hoy);
+    const modalidad = ordenNecesaria(p, e, hoy);
+    if (!modalidad) continue;
+    const medida = `${e.ultimo_valor} ${p.unidad} el ${e.ultima_fecha} (alarma: ${p.valor_alarma} ${p.unidad})`;
+    const titulo =
+      modalidad === 'condicional'
+        ? `${p.nombre}: medida en alarma`
+        : `${p.nombre}: llegará a la alarma hacia el ${e.fecha_alarma_prevista}`;
+    const descripcion = [
+      modalidad === 'condicional'
+        ? `Última medida ${medida}.`
+        : `Última medida ${medida}. La tendencia (${e.pendiente_dia} ${p.unidad} al día) llega a la alarma hacia el ${e.fecha_alarma_prevista}.`,
+      p.instrucciones,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO ordenes (activo_id, punto_id, tipo, prioridad, estado, titulo, descripcion, especialidad, modalidad)
+           VALUES (?, ?, 'preventiva', ?, 'pendiente', ?, ?, ?, ?)`,
+        )
+        .bind(p.activo_id, p.id, modalidad === 'condicional' ? 2 : 3, titulo, descripcion, p.especialidad, modalidad),
+      db
+        .prepare(
+          "INSERT INTO ordenes_historial (orden_id, de, a, comentario) VALUES (last_insert_rowid(), NULL, 'pendiente', ?)",
+        )
+        .bind(
+          modalidad === 'condicional'
+            ? 'Generada por una medida en alarma'
+            : 'Generada por la previsión de la tendencia',
+        ),
+    );
+  }
+  if (stmts.length) await db.batch(stmts);
+  return stmts.length / 2;
 }

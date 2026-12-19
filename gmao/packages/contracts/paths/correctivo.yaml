@@ -1,0 +1,378 @@
+# correctivo: Mantenimiento correctivo: historial de averías y panel
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/averias:
+  get:
+    tags:
+      - correctivo
+    operationId: getAverias
+    summary: Historial de averías con filtros
+    description: Correctivas no rechazadas, con el tiempo entre fallos de su máquina y si son repetitivas.
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: clase_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: elemento_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: modo
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: causa
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Texto a buscar
+      - name: repetitivas
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - '1'
+        description: Solo las repetitivas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      creada:
+                        type: string
+                      inicio:
+                        type:
+                          - string
+                          - 'null'
+                      fin:
+                        type:
+                          - string
+                          - 'null'
+                      estado:
+                        type: string
+                      modalidad:
+                        type: string
+                      prioridad:
+                        type: integer
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      activo_nombre:
+                        type: string
+                      clase:
+                        type:
+                          - string
+                          - 'null'
+                      titulo:
+                        type: string
+                      elemento_id:
+                        type:
+                          - integer
+                          - 'null'
+                      elemento:
+                        type:
+                          - string
+                          - 'null'
+                      modo:
+                        type:
+                          - string
+                          - 'null'
+                      modo_nombre:
+                        type:
+                          - string
+                          - 'null'
+                      mecanismo:
+                        type:
+                          - string
+                          - 'null'
+                      mecanismo_nombre:
+                        type:
+                          - string
+                          - 'null'
+                      causa:
+                        type:
+                          - string
+                          - 'null'
+                      causa_nombre:
+                        type:
+                          - string
+                          - 'null'
+                      deteccion:
+                        type:
+                          - string
+                          - 'null'
+                      deteccion_nombre:
+                        type:
+                          - string
+                          - 'null'
+                      horas_parada:
+                        type:
+                          - number
+                          - 'null'
+                      horas_trabajo:
+                        type:
+                          - number
+                          - 'null'
+                      coste_materiales:
+                        type:
+                          - number
+                          - 'null'
+                      coste_externo:
+                        type:
+                          - number
+                          - 'null'
+                      coste_mano_obra:
+                        type:
+                          - number
+                          - 'null'
+                      horas_uso_fallo:
+                        type:
+                          - number
+                          - 'null'
+                      asignado:
+                        type:
+                          - string
+                          - 'null'
+                      proveedor:
+                        type:
+                          - string
+                          - 'null'
+                      trabajo_realizado:
+                        type: string
+                      tbf_horas:
+                        type:
+                          - number
+                          - 'null'
+                        description: Horas de uso desde la avería anterior de la máquina
+                      repetitiva:
+                        type: boolean
+                      coste_total:
+                        type: number
+                    required:
+                      - id
+                      - creada
+                      - inicio
+                      - fin
+                      - estado
+                      - modalidad
+                      - prioridad
+                      - activo_id
+                      - activo_codigo
+                      - activo_nombre
+                      - clase
+                      - titulo
+                      - elemento_id
+                      - elemento
+                      - modo
+                      - modo_nombre
+                      - mecanismo
+                      - mecanismo_nombre
+                      - causa
+                      - causa_nombre
+                      - deteccion
+                      - deteccion_nombre
+                      - horas_parada
+                      - horas_trabajo
+                      - coste_materiales
+                      - coste_externo
+                      - coste_mano_obra
+                      - horas_uso_fallo
+                      - asignado
+                      - proveedor
+                      - trabajo_realizado
+                      - tbf_horas
+                      - repetitiva
+                      - coste_total
+                resumen:
+                  type: object
+                  properties:
+                    averias:
+                      type: integer
+                    horas_parada:
+                      type: number
+                    coste_total:
+                      type: number
+                    repetitivas:
+                      type: integer
+                    tbf_medio_horas:
+                      type:
+                        - number
+                        - 'null'
+                    parada_media_horas:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - averias
+                    - horas_parada
+                    - coste_total
+                    - repetitivas
+                    - tbf_medio_horas
+                    - parada_media_horas
+              required:
+                - filas
+                - resumen
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+/api/correctivo:
+  get:
+    tags:
+      - correctivo
+    operationId: getCorrectivo
+    summary: 'Panel del correctivo: lo abierto, tiempos de 12 meses y averías repetitivas'
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                por_estado:
+                  type: object
+                  additionalProperties:
+                    type: integer
+                abiertas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      creada:
+                        type: string
+                      estado:
+                        type: string
+                      prioridad:
+                        type: integer
+                      modalidad:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      activo_nombre:
+                        type: string
+                      criticidad:
+                        type: string
+                      activo_estado:
+                        type: string
+                      titulo:
+                        type: string
+                      asignado:
+                        type:
+                          - string
+                          - 'null'
+                      dias_abierta:
+                        type: number
+                    required:
+                      - id
+                      - creada
+                      - estado
+                      - prioridad
+                      - modalidad
+                      - activo_id
+                      - activo_codigo
+                      - activo_nombre
+                      - criticidad
+                      - activo_estado
+                      - titulo
+                      - asignado
+                      - dias_abierta
+                ultimos_12_meses:
+                  type: object
+                  properties:
+                    averias:
+                      type: integer
+                    inmediatas:
+                      type: integer
+                    diferidas:
+                      type: integer
+                    horas_hasta_empezar:
+                      type:
+                        - number
+                        - 'null'
+                      description: Media de horas entre el aviso y el inicio de la reparación
+                    parada_media_horas:
+                      type:
+                        - number
+                        - 'null'
+                    horas_parada:
+                      type: number
+                    coste:
+                      type: number
+                  required:
+                    - averias
+                    - inmediatas
+                    - diferidas
+                    - horas_hasta_empezar
+                    - parada_media_horas
+                    - horas_parada
+                    - coste
+                repetitivas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      elemento_id:
+                        type: integer
+                      elemento:
+                        type: string
+                      averias:
+                        type: integer
+                      ultima:
+                        type: string
+                    required:
+                      - activo_id
+                      - activo_codigo
+                      - elemento_id
+                      - elemento
+                      - averias
+                      - ultima
+              required:
+                - por_estado
+                - abiertas
+                - ultimos_12_meses
+                - repetitivas
+      default: *a1

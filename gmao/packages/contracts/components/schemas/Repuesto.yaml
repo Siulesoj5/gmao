@@ -1,0 +1,91 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  descripcion:
+    type: string
+  familia:
+    type:
+      - string
+      - 'null'
+  familia_nombre:
+    type:
+      - string
+      - 'null'
+  unidad:
+    type: string
+  fabricante:
+    type: string
+  referencia_fabricante:
+    type: string
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  referencia_proveedor:
+    type: string
+  precio:
+    type: number
+    description: Precio medio ponderado, en euros
+  stock_minimo:
+    type: number
+  stock_maximo:
+    type:
+      - number
+      - 'null'
+  punto_pedido:
+    type:
+      - number
+      - 'null'
+  critico:
+    type: integer
+    enum:
+      - 0
+      - 1
+  notas:
+    type: string
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  existencias:
+    type: number
+  punto_efectivo:
+    type: number
+  a_pedir:
+    type: boolean
+  cantidad_sugerida:
+    type: number
+  valor:
+    type: number
+required:
+  - id
+  - codigo
+  - descripcion
+  - familia
+  - familia_nombre
+  - unidad
+  - fabricante
+  - referencia_fabricante
+  - proveedor_id
+  - proveedor
+  - referencia_proveedor
+  - precio
+  - stock_minimo
+  - stock_maximo
+  - punto_pedido
+  - critico
+  - notas
+  - activo
+  - existencias
+  - punto_efectivo
+  - a_pedir
+  - cantidad_sugerida
+  - valor

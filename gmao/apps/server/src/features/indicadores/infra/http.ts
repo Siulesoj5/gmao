@@ -23,7 +23,7 @@ const DIMENSIONES = {
 const MEDIDAS = {
   numero: 'COUNT(*)',
   horas_parada: 'COALESCE(SUM(o.horas_parada), 0)',
-  coste: 'COALESCE(SUM(o.coste_materiales), 0)',
+  coste: 'COALESCE(SUM(COALESCE(o.coste_materiales, 0) + COALESCE(o.coste_externo, 0)), 0)',
 } as const;
 
 /** El periodo pedido (por defecto, los últimos 365 días) y, si llega, la máquina. */

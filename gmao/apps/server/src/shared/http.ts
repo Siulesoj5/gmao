@@ -50,3 +50,24 @@ export const nowStamp = (now = new Date()): string => now.toISOString().replace(
 /** Una fecha `AAAA-MM-DD` válida, o null. */
 export const isoDate = (v: unknown): string | null =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+
+/** Una fecha `AAAA-MM-DD` opcional: vacía, null; mal escrita, 400. */
+export function optionalDate(v: unknown, field: string): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  return isoDate(v) ?? fail(400, `${field}: fecha no válida`);
+}
+
+/** El id de otra tabla, opcional: vacío o 0, null. */
+export const optionalId = (v: unknown, field: string): number | null =>
+  v === 0 || v === '0' ? null : optionalNumber(v, field, 1, Number.MAX_SAFE_INTEGER);
+
+/** Un sí/no que llega como booleano o 0/1. Si no llega, `porDefecto`. */
+export const flag = (v: unknown, porDefecto: boolean): 0 | 1 =>
+  (v === undefined || v === null ? porDefecto : Boolean(v)) ? 1 : 0;
+
+/** Un código de tabla maestra: en mayúsculas, letras, números, puntos, guiones y guiones bajos. */
+export function codigoMaestro(v: unknown, max = 20): string {
+  const c = text(v, 'el código', max).toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9._-]*$/.test(c)) fail(400, 'El código solo puede llevar letras, números, puntos y guiones');
+  return c;
+}

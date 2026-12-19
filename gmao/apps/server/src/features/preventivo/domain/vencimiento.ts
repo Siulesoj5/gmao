@@ -1,10 +1,11 @@
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, oneOf, optionalNumber, optionalText, text } from '../../../shared/http.ts';
-import { ESPECIALIDADES } from '../../usuarios/domain/roles.ts';
 
 /**
- * Cuándo toca un plan preventivo. Por calendario: cada N días desde la última vez. Por uso: cada N horas de
- * funcionamiento de la máquina desde la última vez. Más adelante habrá un tercer tipo, por vida consumida.
+ * Cuándo toca un plan de mantenimiento preventivo predeterminado o sistemático (UNE-EN 13306:2018, 7.3). Por
+ * calendario: cada N días desde la última vez. Por uso: cada N horas de funcionamiento de la máquina desde la última
+ * vez. Más adelante habrá un tercer tipo, por vida consumida. El preventivo basado en la condición y el predictivo
+ * están en `condicion.ts`.
  */
 
 export const FRECUENCIAS = ['dias', 'horas'] as const;
@@ -44,7 +45,6 @@ export const camposPlan = (b: Record<string, unknown>) => {
   return {
     titulo: text(b.titulo, 'el título', 160),
     instrucciones: optionalText(b.instrucciones, 4000),
-    especialidad: b.especialidad ? oneOf(b.especialidad, ESPECIALIDADES, 'Especialidad') : '',
     frecuencia_tipo,
     frecuencia_valor: optionalNumber(b.frecuencia_valor, 'Frecuencia', 1, max) ?? fail(400, 'Falta la frecuencia'),
     ultima_fecha: b.ultima_fecha === undefined ? null : (isoDate(b.ultima_fecha) ?? fail(400, 'Fecha no válida')),

@@ -6,7 +6,8 @@ import { fail } from '../../../shared/errors.ts';
 import { param } from '../../../shared/http.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { camposPlan, type Frecuencia, proxima, vencido } from '../domain/vencimiento.ts';
-import { generarPreventivas } from './generar.ts';
+import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { generarCondicionales, generarPreventivas } from './generar.ts';
 
 type Plan = OpResponse<'getPlanes'>[number];
 
@@ -42,6 +43,7 @@ planes.post('/', async (c) => {
   const b = await readOpBody<'postPlanes'>(c);
   const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'));
   const f = camposPlan(b);
+  const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
        ultima_fecha, ultimas_horas, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
@@ -50,7 +52,7 @@ planes.post('/', async (c) => {
       activo.id,
       f.titulo,
       f.instrucciones,
-      f.especialidad,
+      especialidad,
       f.frecuencia_tipo,
       f.frecuencia_valor,
       f.ultima_fecha ?? hoy(),
@@ -63,7 +65,9 @@ planes.post('/', async (c) => {
 
 planes.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
-  const f = camposPlan(await readOpBody<'putPlanesById'>(c));
+  const b = await readOpBody<'putPlanesById'>(c);
+  const f = camposPlan(b);
+  const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const r = await c.env.DB.prepare(
     `UPDATE planes SET titulo = ?, instrucciones = ?, especialidad = ?, frecuencia_tipo = ?, frecuencia_valor = ?,
        ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ? WHERE id = ?`,
@@ -71,7 +75,7 @@ planes.put('/:id', async (c) => {
     .bind(
       f.titulo,
       f.instrucciones,
-      f.especialidad,
+      especialidad,
       f.frecuencia_tipo,
       f.frecuencia_valor,
       f.ultima_fecha,
@@ -84,8 +88,13 @@ planes.put('/:id', async (c) => {
   return reply<'putPlanesById'>(c, { ok: true });
 });
 
-/** «Generar ahora»: lo mismo que hace la tarea programada, sin esperar a la hora en punto. */
+/**
+ * «Generar ahora»: lo mismo que hace la tarea programada, sin esperar a la hora en punto. Crea las órdenes de los
+ * planes sistemáticos que tocan y las condicionales y predictivas de los puntos de medida.
+ */
 planes.post('/generar', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
-  return reply<'postPlanesGenerar'>(c, { creadas: await generarPreventivas(c.env.DB, hoy()) });
+  const sistematicas = await generarPreventivas(c.env.DB, hoy());
+  const condicionales = await generarCondicionales(c.env.DB, hoy());
+  return reply<'postPlanesGenerar'>(c, { creadas: sistematicas + condicionales, sistematicas, condicionales });
 });

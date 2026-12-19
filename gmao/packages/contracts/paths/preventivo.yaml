@@ -78,8 +78,8 @@
     tags:
       - preventivo
     operationId: postPlanesGenerar
-    summary: Generar ya las órdenes de los planes que tocan
-    description: Lo mismo que hace la tarea programada cada hora.
+    summary: Generar ya las órdenes preventivas que tocan
+    description: 'Lo mismo que hace la tarea programada cada hora: planes sistemáticos y puntos de medida.'
     responses:
       '200':
         description: Correcto
@@ -90,7 +90,277 @@
               properties:
                 creadas:
                   type: integer
+                sistematicas:
+                  type: integer
+                condicionales:
+                  type: integer
               required:
                 - creadas
+                - sistematicas
+                - condicionales
       default:
         $ref: ../components/responses/Error.yaml
+/api/puntos:
+  get:
+    tags:
+      - preventivo
+    operationId: getPuntos
+    summary: Puntos de medida del mantenimiento basado en la condición, con su estado
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/PuntoMedida.yaml
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - preventivo
+    operationId: postPuntos
+    summary: Crear un punto de medida
+    description: Responsables y administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties: &a2
+              activo_id:
+                type: integer
+              nombre:
+                type: string
+              magnitud:
+                type: string
+              elemento_id:
+                type:
+                  - integer
+                  - 'null'
+              sentido:
+                type: string
+                enum:
+                  - sube
+                  - baja
+              valor_alerta:
+                type:
+                  - number
+                  - 'null'
+              valor_alarma:
+                type: number
+              frecuencia_dias:
+                type: integer
+                minimum: 1
+              antelacion_dias:
+                type: integer
+                minimum: 0
+              especialidad:
+                type: string
+              instrucciones:
+                type: string
+              activo:
+                type: boolean
+            required:
+              - activo_id
+              - nombre
+              - magnitud
+              - valor_alarma
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default: *a1
+/api/puntos/{id}:
+  get:
+    tags:
+      - preventivo
+    operationId: getPuntosById
+    summary: Un punto de medida con sus medidas y la recta de tendencia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/PuntoMedida.yaml
+                - type: object
+                  properties:
+                    lecturas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          fecha:
+                            type: string
+                          valor:
+                            type: number
+                          comentario:
+                            type: string
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                          nivel:
+                            type: string
+                            enum:
+                              - sin_datos
+                              - normal
+                              - alerta
+                              - alarma
+                        required:
+                          - id
+                          - fecha
+                          - valor
+                          - comentario
+                          - usuario
+                          - nivel
+                    tendencia:
+                      type:
+                        - object
+                        - 'null'
+                      properties:
+                        origen:
+                          type: string
+                        a:
+                          type: number
+                        b:
+                          type: number
+                        desde:
+                          type: string
+                      required:
+                        - origen
+                        - a
+                        - b
+                        - desde
+                      description: y = a + b·x, x en días desde origen
+                  required:
+                    - lecturas
+                    - tendencia
+      default: *a1
+  put:
+    tags:
+      - preventivo
+    operationId: putPuntosById
+    summary: Cambiar un punto de medida
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties: *a2
+            required:
+              - nombre
+              - magnitud
+              - valor_alarma
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: &a3
+              $ref: ../components/schemas/Ok.yaml
+      default: *a1
+/api/puntos/{id}/lecturas:
+  post:
+    tags:
+      - preventivo
+    operationId: postPuntosByIdLecturas
+    summary: Apuntar una medida
+    description: Si pasa de la alarma o la tendencia llega pronto a ella, genera en el momento la orden condicional o predictiva.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              valor:
+                type: number
+              fecha:
+                type: string
+                format: date
+              comentario:
+                type: string
+            required:
+              - valor
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nivel:
+                  type: string
+                  enum:
+                    - sin_datos
+                    - normal
+                    - alerta
+                    - alarma
+                orden_id:
+                  type:
+                    - integer
+                    - 'null'
+              required:
+                - nivel
+                - orden_id
+      default: *a1
+/api/puntos/{id}/lecturas/{lectura}:
+  delete:
+    tags:
+      - preventivo
+    operationId: deletePuntosByIdLecturasByLectura
+    summary: Borrar una medida mal apuntada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: lectura
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a3
+      default: *a1

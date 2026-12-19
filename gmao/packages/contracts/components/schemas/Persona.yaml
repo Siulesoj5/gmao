@@ -19,6 +19,17 @@ properties:
     type:
       - string
       - 'null'
+  telefono:
+    type: string
+  puesto:
+    type: string
+  coste_hora:
+    type:
+      - number
+      - 'null'
+    description: Euros por hora de trabajo
+  notas:
+    type: string
 required:
   - id
   - nombre
@@ -27,3 +38,7 @@ required:
   - especialidad
   - activo
   - ultima_conexion
+  - telefono
+  - puesto
+  - coste_hora
+  - notas

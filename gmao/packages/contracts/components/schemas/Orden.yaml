@@ -104,6 +104,36 @@ properties:
       - number
       - 'null'
     description: Horas de uso de la máquina cuando se avisó de la avería
+  modalidad:
+    type: string
+    enum:
+      - inmediato
+      - diferido
+      - sistematico
+      - condicional
+      - predictivo
+      - ''
+    description: 'UNE-EN 13306:2018: correctivo inmediato o diferido; preventivo sistemático, condicional o predictivo'
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  coste_externo:
+    type:
+      - number
+      - 'null'
+  punto_id:
+    type:
+      - integer
+      - 'null'
+    description: Punto de medida que generó la orden condicional o predictiva
+  coste_repuestos:
+    type: number
+    description: Repuestos sacados del almacén, en euros
 required:
   - id
   - activo_id
@@ -133,3 +163,9 @@ required:
   - causa
   - deteccion
   - horas_uso_fallo
+  - modalidad
+  - proveedor_id
+  - proveedor
+  - coste_externo
+  - punto_id
+  - coste_repuestos

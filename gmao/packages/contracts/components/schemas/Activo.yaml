@@ -25,6 +25,7 @@ properties:
       - 'null'
   ubicacion:
     type: string
+    description: Ruta completa de la ubicación («Nave 1 › Torneado»)
   criticidad:
     type: string
     enum:
@@ -44,6 +45,37 @@ properties:
     type: string
   ordenes_abiertas:
     type: integer
+  ubicacion_id:
+    type:
+      - integer
+      - 'null'
+  numero_serie:
+    type: string
+    description: Solo en el GMAO del taller; nunca se envía a la base global
+  fecha_puesta_servicio:
+    type:
+      - string
+      - 'null'
+    format: date
+  garantia_hasta:
+    type:
+      - string
+      - 'null'
+    format: date
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+    description: Servicio técnico habitual
+  valor_reposicion:
+    type:
+      - number
+      - 'null'
+    description: Euros que costaría una nueva equivalente
+  proveedor:
+    type:
+      - string
+      - 'null'
 required:
   - id
   - codigo
@@ -59,3 +91,10 @@ required:
   - horas_uso
   - notas
   - ordenes_abiertas
+  - ubicacion_id
+  - numero_serie
+  - fecha_puesta_servicio
+  - garantia_hasta
+  - proveedor_id
+  - valor_reposicion
+  - proveedor

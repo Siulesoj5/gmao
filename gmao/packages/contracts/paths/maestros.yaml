@@ -1,0 +1,158 @@
+# maestros: Tablas maestras sencillas (especialidades, familias, magnitudes y listas de la codificación de averías)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/maestros/{lista}:
+  get:
+    tags:
+      - maestros
+    operationId: getMaestrosByLista
+    summary: Una tabla maestra, con cuántas veces se usa cada código
+    parameters:
+      - &a1
+        name: lista
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+            - especialidades
+            - familias
+            - magnitudes
+            - modos
+            - mecanismos
+            - causas
+            - deteccion
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                detalle:
+                  type:
+                    - string
+                    - 'null'
+                  description: Nombre del dato de más de cada fila (grupo, unidad…), o null
+                filas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      detalle:
+                        type:
+                          - string
+                          - 'null'
+                      activo:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
+                      usos:
+                        type: integer
+                    required:
+                      - codigo
+                      - nombre
+                      - detalle
+                      - activo
+                      - usos
+              required:
+                - nombre
+                - detalle
+                - filas
+      default: &a2
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - maestros
+    operationId: postMaestrosByLista
+    summary: Añadir un código
+    description: Administradores.
+    parameters:
+      - *a1
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              detalle:
+                type: string
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: &a3
+              $ref: ../components/schemas/Ok.yaml
+      default: *a2
+/api/maestros/{lista}/{codigo}:
+  put:
+    tags:
+      - maestros
+    operationId: putMaestrosByListaByCodigo
+    summary: Cambiar el nombre o el dato de más de un código, o darlo de baja
+    description: Administradores. El código no cambia.
+    parameters:
+      - *a1
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              detalle:
+                type: string
+              activo:
+                type: boolean
+            required:
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a3
+      default: *a2
+  delete:
+    tags:
+      - maestros
+    operationId: deleteMaestrosByListaByCodigo
+    summary: Borrar un código que no se ha usado nunca
+    description: 'Administradores. Si se usa, responde 409: hay que darlo de baja.'
+    parameters:
+      - *a1
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a3
+      default: *a2

@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
 import { activos } from './features/activos/infra/http.ts';
+import { almacen } from './features/almacen/infra/http.ts';
+import { correctivo } from './features/correctivo/infra/http.ts';
+import { maestros } from './features/maestros/infra/http.ts';
+import { puntos } from './features/preventivo/infra/puntos.ts';
+import { proveedores } from './features/proveedores/infra/http.ts';
+import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
 import { indicadores } from './features/indicadores/infra/http.ts';
 import { ordenes } from './features/ordenes/infra/http.ts';
@@ -36,7 +42,13 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/activos', activos);
   app.route('/api/ordenes', ordenes);
   app.route('/api/planes', planes);
+  app.route('/api/puntos', puntos);
   app.route('/api/indicadores', indicadores);
+  app.route('/api/maestros', maestros);
+  app.route('/api/ubicaciones', ubicaciones);
+  app.route('/api/proveedores', proveedores);
+  app.route('/api/almacen', almacen);
+  app.route('/api', correctivo);
 
   app.all('/api/*', notFound);
   app.onError(handleError);

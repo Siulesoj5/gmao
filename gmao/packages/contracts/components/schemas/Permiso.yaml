@@ -1,0 +1,22 @@
+type: string
+enum:
+  - usuarios.gestionar
+  - ajustes.gestionar
+  - activos.ver
+  - activos.editar
+  - uso.registrar
+  - ordenes.ver_todas
+  - ordenes.avisar
+  - ordenes.planificar
+  - ordenes.ejecutar
+  - preventivo.ver
+  - preventivo.gestionar
+  - taxonomia.ver
+  - indicadores.ver
+  - maestros.gestionar
+  - proveedores.ver
+  - almacen.ver
+  - almacen.consumir
+  - almacen.gestionar
+  - preventivo.medir
+description: Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).

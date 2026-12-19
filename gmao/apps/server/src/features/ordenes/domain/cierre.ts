@@ -10,6 +10,36 @@ import { optionalNumber, optionalText } from '../../../shared/http.ts';
 export const TIPOS = ['correctiva', 'preventiva', 'mejora'] as const;
 export type Tipo = (typeof TIPOS)[number];
 
+/**
+ * Modalidades de cada tipo, con los términos de la UNE-EN 13306:2018 (apartado 7, «Tipos de mantenimiento»):
+ * - Correctivo inmediato (7.8): se hace sin esperar, nada más detectar la avería.
+ * - Correctivo diferido (7.7): se aplaza, según unas reglas, a cuando convenga.
+ * - Preventivo predeterminado o sistemático (7.3): a intervalos fijos de tiempo o de uso, sin mirar el estado.
+ * - Preventivo basado en la condición o condicional (7.4): porque una medida del estado lo pide.
+ * - Predictivo (7.5): un mantenimiento basado en la condición que se hace por la previsión de la evolución de las
+ *   medidas. La norma lo pone dentro del preventivo, no aparte.
+ */
+export const MODALIDADES = {
+  correctiva: ['inmediato', 'diferido'],
+  preventiva: ['sistematico', 'condicional', 'predictivo'],
+  mejora: [''],
+} as const satisfies Record<Tipo, readonly string[]>;
+export type Modalidad = (typeof MODALIDADES)[Tipo][number];
+
+/**
+ * La modalidad de una orden nueva. Si no llega: una avería urgente o de prioridad alta (1 o 2) es inmediata y el
+ * resto diferida; una preventiva hecha a mano es sistemática.
+ */
+export function modalidadPara(tipo: Tipo, valor: unknown, prioridad: number): Modalidad {
+  const validas: readonly string[] = MODALIDADES[tipo];
+  if (valor === undefined || valor === null || valor === '') {
+    if (tipo === 'correctiva') return prioridad <= 2 ? 'inmediato' : 'diferido';
+    return validas[0] as Modalidad;
+  }
+  if (typeof valor !== 'string' || !validas.includes(valor)) fail(400, 'Modalidad no válida para ese tipo de orden');
+  return valor as Modalidad;
+}
+
 export interface Cierre {
   trabajo_realizado: string;
   horas_trabajo: number;
@@ -20,6 +50,9 @@ export interface Cierre {
   mecanismo: string | null;
   causa: string | null;
   deteccion: string | null;
+  /** Proveedor que ha hecho el trabajo (servicio técnico, subcontrata) y lo que ha cobrado. */
+  proveedor_id: number | null;
+  coste_externo: number | null;
 }
 
 const codigo = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 10) : null);
@@ -38,6 +71,8 @@ export function leerCierre(tipo: Tipo, b: Record<string, unknown>): Cierre {
     mecanismo: codigo(b.mecanismo),
     causa: codigo(b.causa),
     deteccion: codigo(b.deteccion),
+    proveedor_id: optionalNumber(b.proveedor_id, 'Proveedor', 1, Number.MAX_SAFE_INTEGER),
+    coste_externo: optionalNumber(b.coste_externo, 'Coste del proveedor', 0, 10_000_000),
   };
   if (tipo === 'correctiva') {
     if (cierre.horas_parada === null) fail(400, 'En una avería hay que indicar las horas de parada');

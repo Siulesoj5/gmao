@@ -36,6 +36,15 @@
           enum:
             - '1'
         description: Solo las mías
+      - name: tipo
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - correctiva
+            - preventiva
+            - mejora
     responses:
       '200':
         description: Correcto
@@ -80,6 +89,16 @@
                 type: string
               asignado_id:
                 type: integer
+              modalidad:
+                type: string
+                enum:
+                  - inmediato
+                  - diferido
+                  - sistematico
+                  - condicional
+                  - predictivo
+                  - ''
+                description: 'UNE-EN 13306:2018: correctivo inmediato o diferido; preventivo sistemático, condicional o predictivo'
             required:
               - activo_id
               - titulo
@@ -154,9 +173,40 @@
                           - cerrar
                           - reabrir
                           - cancelar
+                    materiales:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          repuesto_id:
+                            type: integer
+                          codigo:
+                            type: string
+                          descripcion:
+                            type: string
+                          unidad:
+                            type: string
+                          almacen_id:
+                            type: integer
+                          almacen:
+                            type: string
+                          cantidad:
+                            type: number
+                          coste:
+                            type: number
+                        required:
+                          - repuesto_id
+                          - codigo
+                          - descripcion
+                          - unidad
+                          - almacen_id
+                          - almacen
+                          - cantidad
+                          - coste
                   required:
                     - historial
                     - acciones
+                    - materiales
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/acciones:
@@ -204,6 +254,7 @@
                 type: number
               coste_materiales:
                 type: number
+                description: Otros materiales, no sacados del almacén (los repuestos del almacén se suman solos)
               elemento_id:
                 type: integer
               modo:
@@ -214,6 +265,11 @@
                 type: string
               deteccion:
                 type: string
+              proveedor_id:
+                type: integer
+              coste_externo:
+                type: number
+                minimum: 0
             required:
               - accion
     responses:
@@ -240,5 +296,49 @@
               required:
                 - ok
                 - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/materiales:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdMateriales
+    summary: Sacar repuestos del almacén para la orden, o devolverlos
+    description: Quien ejecuta la orden, mientras está asignada o en curso. Salen al precio medio del repuesto.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              almacen_id:
+                type: integer
+              cantidad:
+                type: number
+                exclusiveMinimum: 0
+              devolver:
+                type: boolean
+              comentario:
+                type: string
+            required:
+              - repuesto_id
+              - almacen_id
+              - cantidad
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

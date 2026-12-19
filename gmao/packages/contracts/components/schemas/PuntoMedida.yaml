@@ -1,0 +1,112 @@
+type: object
+properties:
+  id:
+    type: integer
+  activo_id:
+    type: integer
+  activo_codigo:
+    type: string
+  activo_nombre:
+    type: string
+  elemento_id:
+    type:
+      - integer
+      - 'null'
+  elemento:
+    type:
+      - string
+      - 'null'
+  nombre:
+    type: string
+  magnitud:
+    type: string
+  magnitud_nombre:
+    type: string
+  unidad:
+    type: string
+  sentido:
+    type: string
+    enum:
+      - sube
+      - baja
+  valor_alerta:
+    type:
+      - number
+      - 'null'
+  valor_alarma:
+    type: number
+  frecuencia_dias:
+    type: integer
+  antelacion_dias:
+    type: integer
+  especialidad:
+    type: string
+  instrucciones:
+    type: string
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  orden_abierta:
+    type:
+      - integer
+      - 'null'
+  ultima_fecha:
+    type:
+      - string
+      - 'null'
+  ultimo_valor:
+    type:
+      - number
+      - 'null'
+  nivel:
+    type: string
+    enum:
+      - sin_datos
+      - normal
+      - alerta
+      - alarma
+  pendiente_dia:
+    type:
+      - number
+      - 'null'
+    description: Cambio de la medida por día según la tendencia
+  fecha_alarma_prevista:
+    type:
+      - string
+      - 'null'
+    description: Cuándo llegará a la alarma según la tendencia
+  proxima_medida:
+    type:
+      - string
+      - 'null'
+  toca_medir:
+    type: boolean
+required:
+  - id
+  - activo_id
+  - activo_codigo
+  - activo_nombre
+  - elemento_id
+  - elemento
+  - nombre
+  - magnitud
+  - magnitud_nombre
+  - unidad
+  - sentido
+  - valor_alerta
+  - valor_alarma
+  - frecuencia_dias
+  - antelacion_dias
+  - especialidad
+  - instrucciones
+  - activo
+  - orden_abierta
+  - ultima_fecha
+  - ultimo_valor
+  - nivel
+  - pendiente_dia
+  - fecha_alarma_prevista
+  - proxima_medida
+  - toca_medir
