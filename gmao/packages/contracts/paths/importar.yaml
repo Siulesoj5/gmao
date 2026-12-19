@@ -1,0 +1,128 @@
+# importar: Cargar máquinas y repuestos desde una hoja de cálculo
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/importar/activos:
+  post:
+    tags:
+      - importar
+    operationId: postImportarActivos
+    summary: Cargar máquinas
+    description: 'Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. O entran todas o ninguna.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type:
+                      - string
+                      - number
+                      - boolean
+                      - 'null'
+              validar:
+                type: boolean
+                description: Solo comprobar, sin crear nada
+            required:
+              - filas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                validas:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                        description: Fila de la hoja (la 1 es la de los títulos)
+                      error:
+                        type: string
+                    required:
+                      - fila
+                      - error
+                creadas:
+                  type: integer
+              required:
+                - total
+                - validas
+                - errores
+                - creadas
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/importar/repuestos:
+  post:
+    tags:
+      - importar
+    operationId: postImportarRepuestos
+    summary: Cargar repuestos
+    description: 'Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. O entran todas o ninguna.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type:
+                      - string
+                      - number
+                      - boolean
+                      - 'null'
+              validar:
+                type: boolean
+                description: Solo comprobar, sin crear nada
+            required:
+              - filas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                validas:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                        description: Fila de la hoja (la 1 es la de los títulos)
+                      error:
+                        type: string
+                    required:
+                      - fila
+                      - error
+                creadas:
+                  type: integer
+              required:
+                - total
+                - validas
+                - errores
+                - creadas
+      default:
+        $ref: ../components/responses/Error.yaml

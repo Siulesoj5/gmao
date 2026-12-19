@@ -13,6 +13,7 @@ export interface PersonaNueva {
   telefono?: string;
   puesto?: string;
   coste_hora?: number | null;
+  horas_semana?: number;
   notas?: string;
 }
 
@@ -27,11 +28,12 @@ export interface FilaPersona {
   telefono: string;
   puesto: string;
   coste_hora: number | null;
+  horas_semana: number;
   notas: string;
 }
 
 const COLUMNAS_PERSONA =
-  'id, nombre, email, rol, especialidad, activo, ultima_conexion, telefono, puesto, coste_hora, notas';
+  'id, nombre, email, rol, especialidad, activo, ultima_conexion, telefono, puesto, coste_hora, horas_semana, notas';
 
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
@@ -44,8 +46,8 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
   const fila = await db
     .prepare(
       `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena,
-         telefono, puesto, coste_hora, notas)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         telefono, puesto, coste_hora, horas_semana, notas)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       p.nombre,
@@ -58,6 +60,7 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
       p.telefono ?? '',
       p.puesto ?? '',
       p.coste_hora ?? null,
+      p.horas_semana ?? 40,
       p.notas ?? '',
     )
     .first<{ id: number }>();
@@ -117,9 +120,22 @@ export const datosContrasena = (db: D1Database, id: number) =>
 export function listarAsignables(db: D1Database) {
   return db
     .prepare(
-      `SELECT id, nombre, rol, especialidad FROM usuarios
-       WHERE activo = 1 AND rol IN ('tecnico', 'responsable', 'administrador') ORDER BY nombre`,
+      `SELECT u.id, u.nombre, u.rol, u.especialidad, u.horas_semana,
+         (SELECT COUNT(*) FROM ordenes o WHERE o.asignado_id = u.id
+            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS ordenes_abiertas,
+         (SELECT COALESCE(SUM(o.horas_estimadas), 0) FROM ordenes o WHERE o.asignado_id = u.id
+            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS horas_pendientes
+       FROM usuarios u WHERE u.activo = 1 AND u.rol IN ('tecnico', 'responsable', 'administrador')
+       ORDER BY u.rol = 'tecnico' DESC, u.nombre`,
     )
-    .all<{ id: number; nombre: string; rol: Rol; especialidad: Especialidad | '' }>()
+    .all<{
+      id: number;
+      nombre: string;
+      rol: Rol;
+      especialidad: Especialidad | '';
+      horas_semana: number;
+      ordenes_abiertas: number;
+      horas_pendientes: number;
+    }>()
     .then((r) => r.results);
 }

@@ -57,13 +57,19 @@ export interface Cierre {
 
 const codigo = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 10) : null);
 
-export function leerCierre(tipo: Tipo, b: Record<string, unknown>): Cierre {
+/**
+ * `horasPartes`: si la orden tiene partes de horas (varias personas), sus horas de trabajo son la suma de los partes
+ * y no hace falta escribirlas al cerrar.
+ */
+export function leerCierre(tipo: Tipo, b: Record<string, unknown>, horasPartes: number | null = null): Cierre {
   const trabajo_realizado = optionalText(b.trabajo_realizado, 4000);
   if (!trabajo_realizado) fail(400, 'Falta describir el trabajo realizado');
   const cierre: Cierre = {
     trabajo_realizado,
     horas_trabajo:
-      optionalNumber(b.horas_trabajo, 'Horas de trabajo', 0, 1000) ?? fail(400, 'Faltan las horas de trabajo'),
+      horasPartes ??
+      optionalNumber(b.horas_trabajo, 'Horas de trabajo', 0, 1000) ??
+      fail(400, 'Faltan las horas de trabajo'),
     horas_parada: optionalNumber(b.horas_parada, 'Horas de parada', 0, 10_000),
     coste_materiales: optionalNumber(b.coste_materiales, 'Coste de materiales', 0, 10_000_000),
     elemento_id: optionalNumber(b.elemento_id, 'Elemento', 1, Number.MAX_SAFE_INTEGER),

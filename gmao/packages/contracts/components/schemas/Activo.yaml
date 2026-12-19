@@ -76,6 +76,16 @@ properties:
     type:
       - string
       - 'null'
+  ciclo_ideal_s:
+    type:
+      - number
+      - 'null'
+    description: Tiempo de ciclo ideal por pieza, en segundos (para el OEE)
+  consignacion:
+    type: string
+    description: Cómo dejarla sin energía, bloqueada y señalizada
+  epis:
+    type: string
 required:
   - id
   - codigo
@@ -98,3 +108,6 @@ required:
   - proveedor_id
   - valor_reposicion
   - proveedor
+  - ciclo_ideal_s
+  - consignacion
+  - epis

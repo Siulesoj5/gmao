@@ -97,6 +97,8 @@
                 minimum: 0
               notas:
                 type: string
+              horas_semana:
+                type: number
             required:
               - nombre
               - email
@@ -152,6 +154,8 @@
                 minimum: 0
               notas:
                 type: string
+              horas_semana:
+                type: number
             required: []
     responses:
       '200':
@@ -168,7 +172,7 @@
       - usuarios
     operationId: getAsignables
     summary: A quién se puede asignar una orden
-    description: Técnicos, responsables y administradores activos. Para quien planifica.
+    description: Técnicos, responsables y administradores activos, con su carga (órdenes asignadas sin terminar y sus horas estimadas). Para quien planifica.
     responses:
       '200':
         description: Correcto
@@ -187,11 +191,20 @@
                     $ref: ../components/schemas/Rol.yaml
                   especialidad:
                     $ref: ../components/schemas/Especialidad.yaml
+                  horas_semana:
+                    type: number
+                  ordenes_abiertas:
+                    type: integer
+                  horas_pendientes:
+                    type: number
                 required:
                   - id
                   - nombre
                   - rol
                   - especialidad
+                  - horas_semana
+                  - ordenes_abiertas
+                  - horas_pendientes
       default:
         $ref: ../components/responses/Error.yaml
 /api/usuarios/{id}/contrasena:

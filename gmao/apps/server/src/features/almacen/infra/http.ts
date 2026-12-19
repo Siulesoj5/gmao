@@ -89,19 +89,27 @@ almacen.put('/almacenes/:id', async (c) => {
 const COLUMNAS_REPUESTO = `r.id, r.codigo, r.descripcion, r.familia, f.nombre AS familia_nombre, r.unidad, r.fabricante,
   r.referencia_fabricante, r.proveedor_id, p.nombre AS proveedor, r.referencia_proveedor, r.precio, r.stock_minimo,
   r.stock_maximo, r.punto_pedido, r.critico, r.notas, r.activo,
-  COALESCE((SELECT SUM(e.cantidad) FROM existencias e WHERE e.repuesto_id = r.id), 0) AS existencias`;
+  COALESCE((SELECT SUM(e.cantidad) FROM existencias e WHERE e.repuesto_id = r.id), 0) AS existencias,
+  COALESCE((SELECT SUM(MAX(0, x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
+      WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)))
+    FROM orden_reservas x JOIN ordenes o ON o.id = x.orden_id
+    WHERE x.repuesto_id = r.id AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')), 0) AS reservado`;
 const DESDE_REPUESTO = `FROM repuestos r LEFT JOIN familias_repuesto f ON f.codigo = r.familia
   LEFT JOIN proveedores p ON p.id = r.proveedor_id`;
 
 type FilaBase = Omit<FilaRepuesto, 'punto_efectivo' | 'a_pedir' | 'cantidad_sugerida' | 'valor'>;
 
-const completar = (r: FilaBase): FilaRepuesto => ({
-  ...r,
-  punto_efectivo: puntoEfectivo(r),
-  a_pedir: hayQuePedir(r),
-  cantidad_sugerida: cantidadAPedir(r),
-  valor: Math.round(r.existencias * r.precio * 100) / 100,
-});
+/** Para pedir cuenta lo disponible: las existencias menos lo reservado para órdenes abiertas y aún no sacado. */
+const completar = (r: FilaBase): FilaRepuesto => {
+  const disponible = { ...r, existencias: r.existencias - r.reservado };
+  return {
+    ...r,
+    punto_efectivo: puntoEfectivo(r),
+    a_pedir: hayQuePedir(disponible),
+    cantidad_sugerida: cantidadAPedir(disponible),
+    valor: Math.round(r.existencias * r.precio * 100) / 100,
+  };
+};
 
 almacen.get('/repuestos', async (c) => {
   const activoId = Number(c.req.query('activo_id')) || null;
@@ -165,7 +173,7 @@ almacen.get('/repuestos/:id', async (c) => {
   });
 });
 
-async function camposRepuesto(db: D1Database, b: Record<string, unknown>) {
+export async function camposRepuesto(db: D1Database, b: Record<string, unknown>) {
   const familia = optionalText(b.familia, 20) || null;
   if (familia && !(await db.prepare('SELECT 1 FROM familias_repuesto WHERE codigo = ?').bind(familia).first())) {
     fail(400, 'Esa familia no existe');
@@ -194,7 +202,24 @@ async function camposRepuesto(db: D1Database, b: Record<string, unknown>) {
   };
 }
 
-const COLS = [
+/** La misma pieza no se da de alta dos veces: la referencia del fabricante no se repite (sin mayúsculas). */
+async function referenciaLibre(
+  db: D1Database,
+  f: { fabricante: string; referencia_fabricante: string },
+  id = 0,
+): Promise<void> {
+  if (!f.referencia_fabricante) return;
+  const otro = await db
+    .prepare(
+      `SELECT codigo FROM repuestos WHERE id != ? AND lower(fabricante) = lower(?)
+         AND lower(referencia_fabricante) = lower(?)`,
+    )
+    .bind(id, f.fabricante, f.referencia_fabricante)
+    .first<{ codigo: string }>();
+  if (otro) fail(409, `Esa referencia del fabricante ya está dada de alta en el repuesto ${otro.codigo}`);
+}
+
+export const CAMPOS_REPUESTO = [
   'codigo',
   'descripcion',
   'familia',
@@ -218,11 +243,12 @@ almacen.post('/repuestos', async (c) => {
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ?').bind(f.codigo).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
+  await referenciaLibre(c.env.DB, f);
   const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? 0;
   const fila = await c.env.DB.prepare(
-    `INSERT INTO repuestos (${COLS.join(', ')}, precio) VALUES (${COLS.map(() => '?').join(', ')}, ?) RETURNING id`,
+    `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio) VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?) RETURNING id`,
   )
-    .bind(...COLS.map((k) => f[k]), precio)
+    .bind(...CAMPOS_REPUESTO.map((k) => f[k]), precio)
     .first<{ id: number }>();
   return reply<'postAlmacenRepuestos'>(c, { id: fila!.id }, 201);
 });
@@ -235,8 +261,11 @@ almacen.put('/repuestos/:id', async (c) => {
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
-  const r = await c.env.DB.prepare(`UPDATE repuestos SET ${COLS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
-    .bind(...COLS.map((k) => f[k]), id)
+  await referenciaLibre(c.env.DB, f, id);
+  const r = await c.env.DB.prepare(
+    `UPDATE repuestos SET ${CAMPOS_REPUESTO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
+  )
+    .bind(...CAMPOS_REPUESTO.map((k) => f[k]), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese repuesto no existe');
   return reply<'putAlmacenRepuestosById'>(c, { ok: true });

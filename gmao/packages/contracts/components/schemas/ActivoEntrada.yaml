@@ -57,6 +57,11 @@ properties:
       - number
       - 'null'
     description: Euros que costaría una nueva equivalente
+  ciclo_ideal_s:
+    type:
+      - number
+      - 'null'
+    description: Tiempo de ciclo ideal por pieza, en segundos
 required:
   - codigo
   - nombre

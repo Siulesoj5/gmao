@@ -52,6 +52,9 @@ export const PERMISOS = [
   'almacen.consumir',
   'almacen.gestionar',
   'preventivo.medir',
+  'costes.ver',
+  'costes.gestionar',
+  'produccion.registrar',
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
@@ -67,6 +70,8 @@ export type Permiso = (typeof PERMISOS)[number];
  * - Solo consulta (dirección, auditoría, tutoría): lo ve todo, no cambia nada.
  *
  * Quien gestiona el almacén también puede sacar repuestos; quien gestiona el preventivo también puede medir.
+ * Los costes y el presupuesto los ve dirección (consulta) y los fija el responsable. La producción (piezas y paradas
+ * de cada turno, para el OEE) la apunta quien trabaja en la máquina.
  */
 const MATRIZ: Record<Rol, readonly Permiso[]> = {
   administrador: PERMISOS,
@@ -87,6 +92,9 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'almacen.consumir',
     'almacen.gestionar',
     'preventivo.medir',
+    'costes.ver',
+    'costes.gestionar',
+    'produccion.registrar',
   ],
   tecnico: [
     'activos.ver',
@@ -102,7 +110,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'almacen.consumir',
     'preventivo.medir',
   ],
-  operador: ['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver'],
+  operador: ['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver', 'produccion.registrar'],
   consulta: [
     'activos.ver',
     'ordenes.ver_todas',
@@ -111,6 +119,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'indicadores.ver',
     'proveedores.ver',
     'almacen.ver',
+    'costes.ver',
   ],
 };
 

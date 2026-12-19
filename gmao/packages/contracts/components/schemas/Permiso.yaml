@@ -19,4 +19,7 @@ enum:
   - almacen.consumir
   - almacen.gestionar
   - preventivo.medir
+  - costes.ver
+  - costes.gestionar
+  - produccion.registrar
 description: Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).

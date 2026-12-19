@@ -42,17 +42,45 @@ tags:
     description: Tabla maestra de proveedores y sus estadísticas
   - name: almacen
     description: Almacén de repuestos
+  - name: plan
+    description: Plan semanal y carga de trabajo
+  - name: gamas
+    description: Gamas de mantenimiento con checklist
+  - name: costes
+    description: Costes de mantenimiento frente al presupuesto
+  - name: notificaciones
+    description: Avisos a cada persona
+  - name: adjuntos
+    description: Fotos y documentos
+  - name: rondas
+    description: Rondas de medida
+  - name: mejora
+    description: Análisis de causa raíz y acciones de mejora
+  - name: produccion
+    description: Producción por turno y OEE
+  - name: importar
+    description: Cargar datos desde una hoja de cálculo
 paths:
+  /api/acciones:
+    $ref: ./paths/mejora.yaml#/~1api~1acciones
+  /api/acciones/{id}:
+    $ref: ./paths/mejora.yaml#/~1api~1acciones~1{id}
   /api/acerca:
     $ref: ./paths/ajustes.yaml#/~1api~1acerca
   /api/activos:
     $ref: ./paths/activos.yaml#/~1api~1activos
-  /api/activos/{id}:
-    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
-  /api/activos/{id}/uso:
-    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
   /api/activos/codigo/{codigo}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
+  /api/activos/{id}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
+  /api/activos/{id}/seguridad:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1seguridad
+  /api/activos/{id}/uso:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
+  /api/adjuntos:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
+  /api/adjuntos/{id}:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}
   /api/ajustes:
     $ref: ./paths/ajustes.yaml#/~1api~1ajustes
   /api/almacen/almacenes:
@@ -75,16 +103,36 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}
   /api/almacen/repuestos/{id}/maquinas:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1maquinas
+  /api/analisis:
+    $ref: ./paths/mejora.yaml#/~1api~1analisis
+  /api/analisis/candidatos:
+    $ref: ./paths/mejora.yaml#/~1api~1analisis~1candidatos
+  /api/analisis/{id}:
+    $ref: ./paths/mejora.yaml#/~1api~1analisis~1{id}
   /api/asignables:
     $ref: ./paths/usuarios.yaml#/~1api~1asignables
   /api/averias:
     $ref: ./paths/correctivo.yaml#/~1api~1averias
   /api/correctivo:
     $ref: ./paths/correctivo.yaml#/~1api~1correctivo
+  /api/costes:
+    $ref: ./paths/costes.yaml#/~1api~1costes
+  /api/costes/presupuestos:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos
+  /api/costes/presupuestos/{id}:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1{id}
   /api/entrar:
     $ref: ./paths/sesion.yaml#/~1api~1entrar
   /api/estado-inicial:
     $ref: ./paths/sesion.yaml#/~1api~1estado-inicial
+  /api/gamas:
+    $ref: ./paths/gamas.yaml#/~1api~1gamas
+  /api/gamas/{id}:
+    $ref: ./paths/gamas.yaml#/~1api~1gamas~1{id}
+  /api/importar/activos:
+    $ref: ./paths/importar.yaml#/~1api~1importar~1activos
+  /api/importar/repuestos:
+    $ref: ./paths/importar.yaml#/~1api~1importar~1repuestos
   /api/indicadores/pareto:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:
@@ -93,22 +141,52 @@ paths:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}~1{codigo}
+  /api/notificaciones:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
+  /api/notificaciones/leidas:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1leidas
+  /api/oee:
+    $ref: ./paths/produccion.yaml#/~1api~1oee
   /api/ordenes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes
+  /api/ordenes/en-maquina/{activo}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1en-maquina~1{activo}
   /api/ordenes/{id}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
   /api/ordenes/{id}/acciones:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1acciones
+  /api/ordenes/{id}/ayudantes:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1ayudantes
   /api/ordenes/{id}/materiales:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1materiales
+  /api/ordenes/{id}/partes:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes
+  /api/ordenes/{id}/partes/{parte}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes~1{parte}
+  /api/ordenes/{id}/permiso:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1permiso
+  /api/ordenes/{id}/planificacion:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
+  /api/ordenes/{id}/tareas/{tarea}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}
+  /api/plan:
+    $ref: ./paths/plan.yaml#/~1api~1plan
+  /api/plan/ventanas:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas
+  /api/plan/ventanas/{id}:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas~1{id}
   /api/planes:
     $ref: ./paths/preventivo.yaml#/~1api~1planes
-  /api/planes/{id}:
-    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
   /api/planes/generar:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
+  /api/planes/{id}:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
   /api/primera-cuenta:
     $ref: ./paths/sesion.yaml#/~1api~1primera-cuenta
+  /api/produccion:
+    $ref: ./paths/produccion.yaml#/~1api~1produccion
+  /api/produccion/{id}:
+    $ref: ./paths/produccion.yaml#/~1api~1produccion~1{id}
   /api/proveedores:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores
   /api/proveedores/{id}:
@@ -121,6 +199,10 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}~1lecturas
   /api/puntos/{id}/lecturas/{lectura}:
     $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}~1lecturas~1{lectura}
+  /api/rondas:
+    $ref: ./paths/rondas.yaml#/~1api~1rondas
+  /api/rondas/{id}:
+    $ref: ./paths/rondas.yaml#/~1api~1rondas~1{id}
   /api/salir:
     $ref: ./paths/sesion.yaml#/~1api~1salir
   /api/salud:

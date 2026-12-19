@@ -1,5 +1,14 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
+import { adjuntos } from './features/adjuntos/infra/http.ts';
+import { costes } from './features/costes/infra/http.ts';
+import { gamas } from './features/gamas/infra/http.ts';
+import { importar } from './features/importar/infra/http.ts';
+import { mejora } from './features/mejora/infra/http.ts';
+import { notificaciones } from './features/notificaciones/infra/http.ts';
+import { plan } from './features/plan/infra/http.ts';
+import { produccion } from './features/produccion/infra/http.ts';
+import { rondas } from './features/rondas/infra/http.ts';
 import { activos } from './features/activos/infra/http.ts';
 import { almacen } from './features/almacen/infra/http.ts';
 import { correctivo } from './features/correctivo/infra/http.ts';
@@ -49,6 +58,15 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/proveedores', proveedores);
   app.route('/api/almacen', almacen);
   app.route('/api', correctivo);
+  app.route('/api/plan', plan);
+  app.route('/api/gamas', gamas);
+  app.route('/api/costes', costes);
+  app.route('/api/notificaciones', notificaciones);
+  app.route('/api/adjuntos', adjuntos);
+  app.route('/api/rondas', rondas);
+  app.route('/api', mejora);
+  app.route('/api', produccion);
+  app.route('/api/importar', importar);
 
   app.all('/api/*', notFound);
   app.onError(handleError);

@@ -45,6 +45,17 @@
             - correctiva
             - preventiva
             - mejora
+      - name: asignado_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Texto en el título o la descripción
     responses:
       '200':
         description: Correcto
@@ -99,6 +110,24 @@
                   - predictivo
                   - ''
                 description: 'UNE-EN 13306:2018: correctivo inmediato o diferido; preventivo sistemático, condicional o predictivo'
+              maquina_parada:
+                type: boolean
+                description: 'La máquina no puede trabajar: la avería es urgente y la máquina pasa a «parada»'
+              gama_id:
+                type: integer
+              fecha_programada:
+                type: string
+                format: date
+              horas_estimadas:
+                type: number
+              permiso:
+                type: string
+                enum:
+                  - ''
+                  - caliente
+                  - altura
+                  - confinado
+                  - electrico
             required:
               - activo_id
               - titulo
@@ -203,10 +232,172 @@
                           - almacen
                           - cantidad
                           - coste
+                    tareas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          posicion:
+                            type: integer
+                          texto:
+                            type: string
+                          tipo:
+                            type: string
+                            enum:
+                              - check
+                              - medida
+                          unidad:
+                            type: string
+                          minimo:
+                            type:
+                              - number
+                              - 'null'
+                          maximo:
+                            type:
+                              - number
+                              - 'null'
+                          resultado:
+                            type: string
+                            enum:
+                              - ''
+                              - ok
+                              - mal
+                              - na
+                          valor:
+                            type:
+                              - number
+                              - 'null'
+                          comentario:
+                            type: string
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                          hecho:
+                            type:
+                              - string
+                              - 'null'
+                        required:
+                          - id
+                          - posicion
+                          - texto
+                          - tipo
+                          - unidad
+                          - minimo
+                          - maximo
+                          - resultado
+                          - valor
+                          - comentario
+                          - usuario
+                          - hecho
+                    partes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          usuario_id:
+                            type: integer
+                          usuario:
+                            type: string
+                          fecha:
+                            type: string
+                          horas:
+                            type: number
+                          comentario:
+                            type: string
+                        required:
+                          - id
+                          - usuario_id
+                          - usuario
+                          - fecha
+                          - horas
+                          - comentario
+                    ayudantes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                        required:
+                          - id
+                          - nombre
+                    reservas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          repuesto_id:
+                            type: integer
+                          codigo:
+                            type: string
+                          descripcion:
+                            type: string
+                          unidad:
+                            type: string
+                          cantidad:
+                            type: number
+                          sacada:
+                            type: number
+                        required:
+                          - repuesto_id
+                          - codigo
+                          - descripcion
+                          - unidad
+                          - cantidad
+                          - sacada
+                    seguridad:
+                      type: object
+                      properties:
+                        riesgos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              codigo:
+                                type: string
+                              nombre:
+                                type: string
+                            required:
+                              - codigo
+                              - nombre
+                        consignacion:
+                          type: string
+                        epis:
+                          type: string
+                        confirmada_por:
+                          type:
+                            - string
+                            - 'null'
+                        permiso_autorizado_por:
+                          type:
+                            - string
+                            - 'null'
+                      required:
+                        - riesgos
+                        - consignacion
+                        - epis
+                        - confirmada_por
+                        - permiso_autorizado_por
+                    pide_seguridad:
+                      type: boolean
+                      description: Hay que confirmar la consignación y los EPI antes de empezar
                   required:
                     - historial
                     - acciones
                     - materiales
+                    - tareas
+                    - partes
+                    - ayudantes
+                    - reservas
+                    - seguridad
+                    - pide_seguridad
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/acciones:
@@ -215,7 +406,7 @@
       - ordenes
     operationId: postOrdenesByIdAcciones
     summary: Cambiar el estado de una orden
-    description: «asignar» necesita asignado_id. «terminar» necesita el cierre; en las correctivas, con los códigos de la taxonomía.
+    description: '«asignar» necesita asignado_id y «aprobar» lo admite. «iniciar» necesita seguridad: true si la máquina tiene riesgos o consignación, y el permiso de trabajo autorizado si lo pide. «terminar» necesita el cierre (en las correctivas, con los códigos de la taxonomía), todas las tareas marcadas y, en las inspecciones obligatorias, el resultado.'
     parameters:
       - name: id
         in: path
@@ -270,6 +461,15 @@
               coste_externo:
                 type: number
                 minimum: 0
+              seguridad:
+                type: boolean
+                description: Confirmo la consignación y los EPI
+              resultado_inspeccion:
+                type: string
+                enum:
+                  - favorable
+                  - condicionada
+                  - desfavorable
             required:
               - accion
     responses:
@@ -340,5 +540,293 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/en-maquina/{activo}:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesEnMaquinaByActivo
+    summary: Averías abiertas de una máquina
+    description: Para que quien avisa vea si ya hay un aviso de lo mismo y no lo duplique.
+    parameters:
+      - name: activo
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  estado:
+                    type: string
+                    enum:
+                      - aviso
+                      - pendiente
+                      - asignada
+                      - en_curso
+                      - en_espera
+                      - terminada
+                      - cerrada
+                      - cancelada
+                  prioridad:
+                    type: integer
+                  creada:
+                    type: string
+                  maquina_parada:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                required:
+                  - id
+                  - titulo
+                  - estado
+                  - prioridad
+                  - creada
+                  - maquina_parada
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/planificacion:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdPlanificacion
+    summary: Programar, estimar, priorizar o asignar una orden
+    description: Quien planifica. Solo cambia lo que llega. Cambiar el permiso de trabajo quita su autorización.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha_programada:
+                type:
+                  - string
+                  - 'null'
+              horas_estimadas:
+                type:
+                  - number
+                  - 'null'
+              prioridad:
+                type: integer
+              permiso:
+                type: string
+                enum:
+                  - ''
+                  - caliente
+                  - altura
+                  - confinado
+                  - electrico
+              asignado_id:
+                type:
+                  - integer
+                  - 'null'
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/permiso:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdPermiso
+    summary: Autorizar el permiso de trabajo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/ayudantes:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdAyudantes
+    summary: Quién ayuda en la orden además de la persona asignada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuarios:
+                type: array
+                items:
+                  type: integer
+            required:
+              - usuarios
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/partes:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdPartes
+    summary: Apuntar horas de trabajo en la orden
+    description: Quien trabaja en ella apunta las suyas; quien planifica, las de cualquiera.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha:
+                type: string
+                format: date
+              horas:
+                type: number
+              comentario:
+                type: string
+              usuario_id:
+                type: integer
+            required:
+              - horas
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/partes/{parte}:
+  delete:
+    tags:
+      - ordenes
+    operationId: deleteOrdenesByIdPartesByParte
+    summary: Borrar un parte de horas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: parte
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/tareas/{tarea}:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdTareasByTarea
+    summary: Marcar una tarea del checklist
+    description: En las de medida, con el valor el resultado sale solo (bien si está dentro de los límites).
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: tarea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: string
+                enum:
+                  - ''
+                  - ok
+                  - mal
+                  - na
+              valor:
+                type:
+                  - number
+                  - 'null'
+              comentario:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                resultado:
+                  type: string
+                  enum:
+                    - ''
+                    - ok
+                    - mal
+                    - na
+              required:
+                - ok
+                - resultado
       default:
         $ref: ../components/responses/Error.yaml

@@ -8,6 +8,21 @@ import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { camposPlan, type Frecuencia, proxima, vencido } from '../domain/vencimiento.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
+import { comprobarGama } from '../../ordenes/infra/crear.ts';
+import { comprobarProveedor } from '../../proveedores/infra/http.ts';
+import { optionalId } from '../../../shared/http.ts';
+
+/** Gama, inspección obligatoria y proveedor de un plan: existen y están en uso. */
+async function extrasPlan(db: D1Database, b: Record<string, unknown>) {
+  const gama_id = optionalId(b.gama_id, 'Gama');
+  await comprobarGama(db, gama_id);
+  const tipo = typeof b.tipo_inspeccion === 'string' && b.tipo_inspeccion ? b.tipo_inspeccion : null;
+  if (tipo && !(await db.prepare('SELECT 1 FROM tipos_inspeccion WHERE codigo = ?').bind(tipo).first()))
+    fail(400, 'Ese tipo de inspección no existe');
+  const proveedor_id = optionalId(b.proveedor_id, 'Proveedor');
+  await comprobarProveedor(db, proveedor_id);
+  return { gama_id, tipo_inspeccion: tipo, proveedor_id };
+}
 
 type Plan = OpResponse<'getPlanes'>[number];
 
@@ -20,8 +35,16 @@ planes.use('*', conPermiso('preventivo.ver'));
 planes.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
-       p.especialidad, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas, p.activo, a.horas_uso
-     FROM planes p JOIN activos a ON a.id = p.activo_id ORDER BY a.codigo, p.titulo`,
+       p.especialidad, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas, p.activo, a.horas_uso,
+       p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
+       ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
+       (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
+         ORDER BY o.fin DESC LIMIT 1) AS ultimo_resultado,
+       (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')
+         ORDER BY o.id DESC LIMIT 1) AS orden_abierta
+     FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
+       LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
+     ORDER BY a.codigo, p.titulo`,
   ).all<Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido'> & { frecuencia_tipo: Frecuencia }>();
   const d = hoy();
   return reply<'getPlanes'>(
@@ -44,9 +67,11 @@ planes.post('/', async (c) => {
   const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'));
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
+  const x = await extrasPlan(c.env.DB, b);
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
-       ultima_fecha, ultimas_horas, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -58,6 +83,9 @@ planes.post('/', async (c) => {
       f.ultima_fecha ?? hoy(),
       f.ultimas_horas ?? activo.horas_uso,
       f.activo ? 1 : 0,
+      x.gama_id,
+      x.tipo_inspeccion,
+      x.proveedor_id,
     )
     .first<{ id: number }>();
   return reply<'postPlanes'>(c, { id: fila!.id }, 201);
@@ -68,9 +96,11 @@ planes.put('/:id', async (c) => {
   const b = await readOpBody<'putPlanesById'>(c);
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
+  const x = await extrasPlan(c.env.DB, b);
   const r = await c.env.DB.prepare(
     `UPDATE planes SET titulo = ?, instrucciones = ?, especialidad = ?, frecuencia_tipo = ?, frecuencia_valor = ?,
-       ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ? WHERE id = ?`,
+       ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ?,
+       gama_id = ?, tipo_inspeccion = ?, proveedor_id = ? WHERE id = ?`,
   )
     .bind(
       f.titulo,
@@ -81,6 +111,9 @@ planes.put('/:id', async (c) => {
       f.ultima_fecha,
       f.ultimas_horas,
       f.activo ? 1 : 0,
+      x.gama_id,
+      x.tipo_inspeccion,
+      x.proveedor_id,
       param(c),
     )
     .run();

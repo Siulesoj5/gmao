@@ -65,6 +65,9 @@ properties:
     type: number
   valor:
     type: number
+  reservado:
+    type: number
+    description: Reservado para órdenes abiertas y aún no sacado
 required:
   - id
   - codigo
@@ -89,3 +92,4 @@ required:
   - a_pedir
   - cantidad_sugerida
   - valor
+  - reservado

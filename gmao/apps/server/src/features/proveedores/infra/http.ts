@@ -5,6 +5,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
 import { repetido } from '../../maestros/domain/normalizar.ts';
+import { limpiarNif, nifValido } from '../domain/nif.ts';
 import { estadisticasPedidos, type PedidoParaEstadistica } from '../domain/estadisticas.ts';
 
 type Proveedor = OpResponse<'getProveedoresById'>;
@@ -80,6 +81,12 @@ proveedores.get('/:id', async (c) => {
   });
 });
 
+/** El NIF, limpio de espacios y guiones; si la letra o el control no cuadran, 400. */
+function comprobarNif(v: string): string {
+  if (!nifValido(v)) fail(400, 'El NIF no es válido: revisa la letra o el número');
+  return limpiarNif(v);
+}
+
 function campos(b: Record<string, unknown>) {
   const email = optionalText(b.email, 120);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'El email no es válido');
@@ -88,7 +95,7 @@ function campos(b: Record<string, unknown>) {
   return {
     codigo: codigoMaestro(b.codigo),
     nombre: text(b.nombre, 'el nombre', 160),
-    nif: optionalText(b.nif, 20).toUpperCase(),
+    nif: comprobarNif(optionalText(b.nif, 20)),
     tipo: oneOf(b.tipo ?? 'repuestos', TIPOS_PROVEEDOR, 'Tipo de proveedor'),
     contacto: optionalText(b.contacto, 120),
     telefono: optionalText(b.telefono, 40),

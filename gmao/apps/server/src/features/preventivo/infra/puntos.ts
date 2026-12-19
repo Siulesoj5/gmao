@@ -9,8 +9,8 @@ import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
 import { generarCondicionales, lecturasVigentes } from './generar.ts';
 
-type Punto = OpResponse<'getPuntos'>[number];
-type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto>>;
+export type Punto = OpResponse<'getPuntos'>[number];
+export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto>>;
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -21,23 +21,23 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 export const puntos = new Hono<AppEnv>();
 puntos.use('*', conPermiso('preventivo.ver'));
 
-const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.elemento_id,
+export const COLUMNAS_PUNTO = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.elemento_id,
   CASE WHEN e.id IS NULL THEN NULL ELSE su.nombre || ' › ' || e.nombre END AS elemento, p.nombre, p.magnitud,
   m.nombre AS magnitud_nombre, m.unidad, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
   p.antelacion_dias, p.especialidad, p.instrucciones, p.activo,
   (SELECT o.id FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada')
    ORDER BY o.id DESC LIMIT 1) AS orden_abierta`;
-const DESDE = `FROM puntos_medida p JOIN activos a ON a.id = p.activo_id JOIN magnitudes m ON m.codigo = p.magnitud
+export const DESDE_PUNTO = `FROM puntos_medida p JOIN activos a ON a.id = p.activo_id JOIN magnitudes m ON m.codigo = p.magnitud
   LEFT JOIN tax_elementos e ON e.id = p.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id`;
 
-async function conEstado(db: D1Database, p: PuntoBase): Promise<Punto> {
+export async function conEstado(db: D1Database, p: PuntoBase): Promise<Punto> {
   return { ...p, ...estadoPunto(p, await lecturasVigentes(db, p.id), hoy()) };
 }
 
 puntos.get('/', async (c) => {
   const activoId = Number(c.req.query('activo_id')) || null;
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COLUMNAS} ${DESDE} WHERE (? IS NULL OR p.activo_id = ?) ORDER BY a.codigo, p.nombre`,
+    `SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE (? IS NULL OR p.activo_id = ?) ORDER BY a.codigo, p.nombre`,
   )
     .bind(activoId, activoId)
     .all<PuntoBase>();
@@ -46,7 +46,7 @@ puntos.get('/', async (c) => {
 
 async function buscarPunto(db: D1Database, id: number): Promise<PuntoBase> {
   return (
-    (await db.prepare(`SELECT ${COLUMNAS} ${DESDE} WHERE p.id = ?`).bind(id).first<PuntoBase>()) ??
+    (await db.prepare(`SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE p.id = ?`).bind(id).first<PuntoBase>()) ??
     fail(404, 'Ese punto de medida no existe')
   );
 }

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso } from '../../../shared/acceso.ts';
+import { manoObraSql } from '../../costes/domain/coste.ts';
 import { type OpResponse, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate } from '../../../shared/http.ts';
@@ -42,7 +43,7 @@ correctivo.get('/averias', async (c) => {
        CASE WHEN e.id IS NULL THEN NULL ELSE su.nombre || ' › ' || e.nombre END AS elemento,
        f.modo, m.nombre AS modo_nombre, f.mecanismo, me.nombre AS mecanismo_nombre, f.causa, ca.nombre AS causa_nombre,
        f.deteccion, de.nombre AS deteccion_nombre, f.horas_parada, f.horas_trabajo, f.coste_materiales,
-       f.coste_externo, round(f.horas_trabajo * pu.coste_hora, 2) AS coste_mano_obra, f.horas_uso_fallo,
+       f.coste_externo, round(${manoObraSql('f')}, 2) AS coste_mano_obra, f.horas_uso_fallo,
        pu.nombre AS asignado, pr.nombre AS proveedor, f.trabajo_realizado, f.horas_anterior, f.anterior_mismo_elemento
      FROM f JOIN activos a ON a.id = f.activo_id LEFT JOIN tax_clases cl ON cl.id = a.clase_id
      LEFT JOIN tax_elementos e ON e.id = f.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id

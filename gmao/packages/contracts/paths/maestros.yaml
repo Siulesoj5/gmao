@@ -21,6 +21,8 @@
             - mecanismos
             - causas
             - deteccion
+            - riesgos
+            - inspecciones
     responses:
       '200':
         description: Correcto

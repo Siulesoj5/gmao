@@ -7,6 +7,7 @@ import { isoDate, oneOf } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { indicadores as calcular } from '../domain/kpi.ts';
 import { pareto } from '../domain/pareto.ts';
+import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 
 /** Gráficas e indicadores de mantenimiento. Se monta en /api/indicadores. */
 export const indicadores = new Hono<AppEnv>();
@@ -23,7 +24,8 @@ const DIMENSIONES = {
 const MEDIDAS = {
   numero: 'COUNT(*)',
   horas_parada: 'COALESCE(SUM(o.horas_parada), 0)',
-  coste: 'COALESCE(SUM(COALESCE(o.coste_materiales, 0) + COALESCE(o.coste_externo, 0)), 0)',
+  // Mano de obra propia, materiales y servicios externos.
+  coste: `COALESCE(SUM(${SQL_COSTE_TOTAL}), 0)`,
 } as const;
 
 /** El periodo pedido (por defecto, los últimos 365 días) y, si llega, la máquina. */

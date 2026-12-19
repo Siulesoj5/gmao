@@ -1,5 +1,7 @@
 import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '../domain/condicion.ts';
 import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
+import { crearOrden } from '../../ordenes/infra/crear.ts';
+import { notificar } from '../../notificaciones/infra/notificar.ts';
 
 interface PlanParaGenerar extends PlanVencimiento {
   id: number;
@@ -8,6 +10,9 @@ interface PlanParaGenerar extends PlanVencimiento {
   instrucciones: string;
   especialidad: string;
   horas_uso: number;
+  gama_id: number | null;
+  horas_gama: number | null;
+  tipo_inspeccion: string | null;
 }
 
 /**
@@ -18,28 +23,30 @@ export async function generarPreventivas(db: D1Database, hoy: string): Promise<n
   const { results } = await db
     .prepare(
       `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, p.frecuencia_tipo, p.frecuencia_valor,
-         p.ultima_fecha, p.ultimas_horas, a.horas_uso
-       FROM planes p JOIN activos a ON a.id = p.activo_id
+         p.ultima_fecha, p.ultimas_horas, a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
+       FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND NOT EXISTS (
          SELECT 1 FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada'))`,
     )
     .all<PlanParaGenerar>();
   const toca = results.filter((p) => vencido(p, p.horas_uso, hoy));
-  if (!toca.length) return 0;
-  const stmts = toca.flatMap((p) => [
-    db
-      .prepare(
-        `INSERT INTO ordenes (activo_id, plan_id, tipo, prioridad, estado, titulo, descripcion, especialidad, modalidad)
-         VALUES (?, ?, 'preventiva', 3, 'pendiente', ?, ?, ?, 'sistematico')`,
-      )
-      .bind(p.activo_id, p.id, p.titulo, p.instrucciones, p.especialidad),
-    db
-      .prepare(
-        "INSERT INTO ordenes_historial (orden_id, de, a, comentario) VALUES (last_insert_rowid(), NULL, 'pendiente', ?)",
-      )
-      .bind('Generada por el plan preventivo'),
-  ]);
-  await db.batch(stmts);
+  // Una a una: cada orden copia las tareas y los repuestos de su gama.
+  for (const p of toca) {
+    await crearOrden(db, {
+      activo_id: p.activo_id,
+      plan_id: p.id,
+      tipo: 'preventiva',
+      prioridad: p.tipo_inspeccion ? 2 : 3,
+      estado: 'pendiente',
+      titulo: p.titulo,
+      descripcion: p.instrucciones,
+      especialidad: p.especialidad,
+      modalidad: 'sistematico',
+      gama_id: p.gama_id,
+      horas_estimadas: p.horas_gama,
+      comentario: p.tipo_inspeccion ? 'Generada por la inspección obligatoria' : 'Generada por el plan preventivo',
+    });
+  }
   return toca.length;
 }
 
@@ -85,7 +92,7 @@ export async function generarCondicionales(db: D1Database, hoy: string, soloPunt
     )
     .bind(soloPunto ?? null, soloPunto ?? null)
     .all<PuntoParaGenerar>();
-  const stmts: D1PreparedStatement[] = [];
+  let creadas = 0;
   for (const p of results) {
     const e = estadoPunto(p, await lecturasVigentes(db, p.id), hoy);
     const modalidad = ordenNecesaria(p, e, hoy);
@@ -103,24 +110,26 @@ export async function generarCondicionales(db: D1Database, hoy: string, soloPunt
     ]
       .filter(Boolean)
       .join('\n\n');
-    stmts.push(
-      db
-        .prepare(
-          `INSERT INTO ordenes (activo_id, punto_id, tipo, prioridad, estado, titulo, descripcion, especialidad, modalidad)
-           VALUES (?, ?, 'preventiva', ?, 'pendiente', ?, ?, ?, ?)`,
-        )
-        .bind(p.activo_id, p.id, modalidad === 'condicional' ? 2 : 3, titulo, descripcion, p.especialidad, modalidad),
-      db
-        .prepare(
-          "INSERT INTO ordenes_historial (orden_id, de, a, comentario) VALUES (last_insert_rowid(), NULL, 'pendiente', ?)",
-        )
-        .bind(
-          modalidad === 'condicional'
-            ? 'Generada por una medida en alarma'
-            : 'Generada por la previsión de la tendencia',
-        ),
-    );
+    const id = await crearOrden(db, {
+      activo_id: p.activo_id,
+      punto_id: p.id,
+      tipo: 'preventiva',
+      prioridad: modalidad === 'condicional' ? 2 : 3,
+      estado: 'pendiente',
+      titulo,
+      descripcion,
+      especialidad: p.especialidad,
+      modalidad,
+      comentario:
+        modalidad === 'condicional' ? 'Generada por una medida en alarma' : 'Generada por la previsión de la tendencia',
+    });
+    await notificar(db, {
+      para: 'ordenes.planificar',
+      tipo: 'alarma',
+      texto: titulo,
+      enlace: `/ordenes/${id}`,
+    });
+    creadas++;
   }
-  if (stmts.length) await db.batch(stmts);
-  return stmts.length / 2;
+  return creadas;
 }

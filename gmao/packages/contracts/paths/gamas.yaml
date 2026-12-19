@@ -1,0 +1,309 @@
+# gamas: Gamas de mantenimiento: procedimientos con checklist, tiempo y repuestos
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/gamas:
+  get:
+    tags:
+      - gamas
+    operationId: getGamas
+    summary: Gamas de mantenimiento
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  descripcion:
+                    type: string
+                  horas_estimadas:
+                    type:
+                      - number
+                      - 'null'
+                  especialidad:
+                    type: string
+                  activo:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  tareas:
+                    type: integer
+                  repuestos:
+                    type: integer
+                  planes:
+                    type: integer
+                required:
+                  - id
+                  - codigo
+                  - nombre
+                  - descripcion
+                  - horas_estimadas
+                  - especialidad
+                  - activo
+                  - tareas
+                  - repuestos
+                  - planes
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - gamas
+    operationId: postGamas
+    summary: Crear una gama
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              descripcion:
+                type: string
+              horas_estimadas:
+                type:
+                  - number
+                  - 'null'
+              especialidad:
+                type: string
+              activo:
+                type: boolean
+              tareas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    texto:
+                      type: string
+                    tipo:
+                      type: string
+                      enum:
+                        - check
+                        - medida
+                    unidad:
+                      type: string
+                    minimo:
+                      type:
+                        - number
+                        - 'null'
+                    maximo:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - texto
+              repuestos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                  required:
+                    - repuesto_id
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/gamas/{id}:
+  get:
+    tags:
+      - gamas
+    operationId: getGamasById
+    summary: Una gama con sus tareas y repuestos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                nombre:
+                  type: string
+                descripcion:
+                  type: string
+                horas_estimadas:
+                  type:
+                    - number
+                    - 'null'
+                especialidad:
+                  type: string
+                activo:
+                  type: integer
+                  enum:
+                    - 0
+                    - 1
+                tareas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      texto:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - check
+                          - medida
+                      unidad:
+                        type: string
+                      minimo:
+                        type:
+                          - number
+                          - 'null'
+                      maximo:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - texto
+                      - tipo
+                      - unidad
+                      - minimo
+                      - maximo
+                repuestos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                    required:
+                      - repuesto_id
+                      - codigo
+                      - descripcion
+                      - unidad
+                      - cantidad
+              required:
+                - id
+                - codigo
+                - nombre
+                - descripcion
+                - horas_estimadas
+                - especialidad
+                - activo
+                - tareas
+                - repuestos
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - gamas
+    operationId: putGamasById
+    summary: Cambiar una gama
+    description: Las tareas y los repuestos se sustituyen. Las órdenes ya creadas guardan los suyos.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              descripcion:
+                type: string
+              horas_estimadas:
+                type:
+                  - number
+                  - 'null'
+              especialidad:
+                type: string
+              activo:
+                type: boolean
+              tareas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    texto:
+                      type: string
+                    tipo:
+                      type: string
+                      enum:
+                        - check
+                        - medida
+                    unidad:
+                      type: string
+                    minimo:
+                      type:
+                        - number
+                        - 'null'
+                    maximo:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - texto
+              repuestos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                  required:
+                    - repuesto_id
+            required:
+              - codigo
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

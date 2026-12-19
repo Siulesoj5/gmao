@@ -30,6 +30,9 @@ properties:
     description: Euros por hora de trabajo
   notas:
     type: string
+  horas_semana:
+    type: number
+    description: Horas de trabajo por semana, para el plan semanal
 required:
   - id
   - nombre
@@ -42,3 +45,4 @@ required:
   - puesto
   - coste_hora
   - notas
+  - horas_semana

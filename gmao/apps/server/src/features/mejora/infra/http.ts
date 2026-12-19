@@ -1,0 +1,304 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../../../env.ts';
+import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
+import { fail } from '../../../shared/errors.ts';
+import { nowStamp, oneOf, optionalDate, optionalId, optionalText, param, text } from '../../../shared/http.ts';
+import { notificar } from '../../notificaciones/infra/notificar.ts';
+import { puede } from '../../usuarios/domain/roles.ts';
+import {
+  EFICACIAS,
+  ESTADOS_ACCION,
+  ESTADOS_ANALISIS,
+  ishikawaGuardado,
+  leerIshikawa,
+  leerPorques,
+  METODOS,
+} from '../domain/analisis.ts';
+
+type Accion = OpResponse<'getAcciones'>[number];
+
+/**
+ * Mejora: análisis de causa raíz de las averías que se repiten y las acciones que salen de ellos (o sueltas), con su
+ * responsable, fecha límite y si han sido eficaces. Se monta en /api (rutas /analisis y /acciones).
+ */
+export const mejora = new Hono<AppEnv>();
+mejora.use('/analisis/*', conPermiso('ordenes.ver_todas'));
+mejora.use('/analisis', conPermiso('ordenes.ver_todas'));
+mejora.use('/acciones/*', conPermiso('ordenes.ver_todas'));
+mejora.use('/acciones', conPermiso('ordenes.ver_todas'));
+
+const COLUMNAS_ANALISIS = `n.id, n.titulo, n.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, n.elemento_id,
+  CASE WHEN e.id IS NULL THEN NULL ELSE su.nombre || ' › ' || e.nombre END AS elemento, n.metodo, n.problema,
+  n.causa_raiz, n.estado, n.responsable_id, r.nombre AS responsable, n.creado, n.cerrado,
+  (SELECT COUNT(*) FROM acciones x WHERE x.analisis_id = n.id) AS acciones,
+  (SELECT COUNT(*) FROM acciones x WHERE x.analisis_id = n.id AND x.estado IN ('pendiente', 'en_curso')) AS acciones_abiertas`;
+const DESDE_ANALISIS = `FROM analisis n LEFT JOIN activos a ON a.id = n.activo_id
+  LEFT JOIN tax_elementos e ON e.id = n.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id
+  LEFT JOIN usuarios r ON r.id = n.responsable_id`;
+
+const COLUMNAS_ACCION = `x.id, x.analisis_id, n.titulo AS analisis, x.titulo, x.descripcion, x.responsable_id,
+  u.nombre AS responsable, x.fecha_limite, x.estado, x.eficacia, x.creado, x.hecha`;
+const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_id LEFT JOIN usuarios u ON u.id = x.responsable_id`;
+
+mejora.get('/analisis', async (c) => {
+  const estado = c.req.query('estado') || null;
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${COLUMNAS_ANALISIS} ${DESDE_ANALISIS} WHERE (? IS NULL OR n.estado = ?)
+     ORDER BY n.estado = 'abierto' DESC, n.creado DESC`,
+  )
+    .bind(estado, estado)
+    .all<OpResponse<'getAnalisis'>[number]>();
+  return reply<'getAnalisis'>(c, results);
+});
+
+/**
+ * Averías que piden un análisis: el mismo elemento de la misma máquina con 3 averías o más en los últimos 180 días y
+ * sin un análisis abierto.
+ */
+mejora.get('/analisis/candidatos', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT o.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, o.elemento_id,
+       su.nombre || ' › ' || e.nombre AS elemento, COUNT(*) AS averias, MAX(o.creada) AS ultima,
+       group_concat(o.id) AS ordenes
+     FROM ordenes o JOIN activos a ON a.id = o.activo_id JOIN tax_elementos e ON e.id = o.elemento_id
+     JOIN tax_subunidades su ON su.id = e.subunidad_id
+     WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-180 days')
+       AND NOT EXISTS (SELECT 1 FROM analisis n WHERE n.activo_id = o.activo_id AND n.elemento_id = o.elemento_id
+                       AND n.estado = 'abierto')
+     GROUP BY o.activo_id, o.elemento_id HAVING COUNT(*) >= 3 ORDER BY averias DESC, ultima DESC LIMIT 20`,
+  ).all<Omit<OpResponse<'getAnalisisCandidatos'>[number], 'ordenes'> & { ordenes: string }>();
+  return reply<'getAnalisisCandidatos'>(
+    c,
+    results.map((r) => ({ ...r, ordenes: r.ordenes.split(',').map(Number) })),
+  );
+});
+
+async function buscarAnalisis(db: D1Database, id: number) {
+  return (
+    (await db
+      .prepare(`SELECT ${COLUMNAS_ANALISIS}, n.porques, n.ishikawa ${DESDE_ANALISIS} WHERE n.id = ?`)
+      .bind(id)
+      .first<
+        Omit<OpResponse<'getAnalisisById'>, 'porques' | 'ishikawa' | 'ordenes' | 'lista_acciones'> & {
+          porques: string;
+          ishikawa: string;
+        }
+      >()) ?? fail(404, 'Ese análisis no existe')
+  );
+}
+
+mejora.get('/analisis/:id', async (c) => {
+  const db = c.env.DB;
+  const n = await buscarAnalisis(db, param(c));
+  const [ordenes, acciones] = await Promise.all([
+    db
+      .prepare(
+        `SELECT o.id, o.titulo, o.estado, o.creada, o.horas_parada FROM analisis_ordenes ao
+         JOIN ordenes o ON o.id = ao.orden_id WHERE ao.analisis_id = ? ORDER BY o.creada DESC`,
+      )
+      .bind(n.id)
+      .all<OpResponse<'getAnalisisById'>['ordenes'][number]>(),
+    db
+      .prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.analisis_id = ? ORDER BY x.id`)
+      .bind(n.id)
+      .all<Accion>(),
+  ]);
+  return reply<'getAnalisisById'>(c, {
+    ...n,
+    porques: n.porques ? n.porques.split('\n') : [],
+    ishikawa: ishikawaGuardado(n.ishikawa),
+    ordenes: ordenes.results,
+    lista_acciones: acciones.results,
+  });
+});
+
+async function comprobarPersona(db: D1Database, id: number | null): Promise<void> {
+  if (id !== null && !(await db.prepare('SELECT 1 FROM usuarios WHERE id = ? AND activo = 1').bind(id).first())) {
+    fail(400, 'Esa persona no existe o está dada de baja');
+  }
+}
+
+async function camposAnalisis(db: D1Database, b: Record<string, unknown>) {
+  const activo_id = optionalId(b.activo_id, 'Máquina');
+  const elemento_id = optionalId(b.elemento_id, 'Elemento');
+  if (activo_id !== null && !(await db.prepare('SELECT 1 FROM activos WHERE id = ?').bind(activo_id).first())) {
+    fail(400, 'Esa máquina no existe');
+  }
+  if (
+    elemento_id !== null &&
+    !(await db.prepare('SELECT 1 FROM tax_elementos WHERE id = ?').bind(elemento_id).first())
+  ) {
+    fail(400, 'Ese elemento no existe');
+  }
+  const responsable_id = optionalId(b.responsable_id, 'Responsable');
+  await comprobarPersona(db, responsable_id);
+  const ordenes = Array.isArray(b.ordenes) ? [...new Set(b.ordenes.map(Number))] : [];
+  if (ordenes.length > 50 || ordenes.some((n) => !Number.isInteger(n) || n <= 0)) fail(400, 'Órdenes no válidas');
+  if (ordenes.length) {
+    const { results } = await db
+      .prepare(`SELECT id FROM ordenes WHERE id IN (${ordenes.map(() => '?').join(', ')})`)
+      .bind(...ordenes)
+      .all();
+    if (results.length !== ordenes.length) fail(400, 'Alguna orden no existe');
+  }
+  return {
+    titulo: text(b.titulo, 'el título', 160),
+    activo_id,
+    elemento_id,
+    metodo: oneOf(b.metodo ?? '5porques', METODOS, 'Método'),
+    problema: optionalText(b.problema, 2000),
+    porques: leerPorques(b.porques).join('\n'),
+    ishikawa: JSON.stringify(leerIshikawa(b.ishikawa)),
+    causa_raiz: optionalText(b.causa_raiz, 2000),
+    responsable_id,
+    ordenes,
+  };
+}
+
+const sentenciasOrdenes = (db: D1Database, id: number, ordenes: number[]) => [
+  db.prepare('DELETE FROM analisis_ordenes WHERE analisis_id = ?').bind(id),
+  ...ordenes.map((o) => db.prepare('INSERT INTO analisis_ordenes (analisis_id, orden_id) VALUES (?, ?)').bind(id, o)),
+];
+
+mejora.post('/analisis', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const db = c.env.DB;
+  const f = await camposAnalisis(db, await readOpBody<'postAnalisis'>(c));
+  const fila = await db
+    .prepare(
+      `INSERT INTO analisis (titulo, activo_id, elemento_id, metodo, problema, porques, ishikawa, causa_raiz,
+         responsable_id, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    )
+    .bind(
+      f.titulo,
+      f.activo_id,
+      f.elemento_id,
+      f.metodo,
+      f.problema,
+      f.porques,
+      f.ishikawa,
+      f.causa_raiz,
+      f.responsable_id,
+      c.get('user').id,
+    )
+    .first<{ id: number }>();
+  await db.batch(sentenciasOrdenes(db, fila!.id, f.ordenes));
+  return reply<'postAnalisis'>(c, { id: fila!.id }, 201);
+});
+
+mejora.put('/analisis/:id', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const db = c.env.DB;
+  const n = await buscarAnalisis(db, param(c));
+  const b = await readOpBody<'putAnalisisById'>(c);
+  const f = await camposAnalisis(db, b);
+  const estado = oneOf(b.estado ?? n.estado, ESTADOS_ANALISIS, 'Estado');
+  if (estado === 'cerrado' && !f.causa_raiz) fail(400, 'Para cerrar el análisis escribe la causa raíz');
+  const cerrado = estado === 'cerrado' ? (n.cerrado ?? nowStamp()) : null;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE analisis SET titulo = ?, activo_id = ?, elemento_id = ?, metodo = ?, problema = ?, porques = ?,
+           ishikawa = ?, causa_raiz = ?, responsable_id = ?, estado = ?, cerrado = ? WHERE id = ?`,
+      )
+      .bind(
+        f.titulo,
+        f.activo_id,
+        f.elemento_id,
+        f.metodo,
+        f.problema,
+        f.porques,
+        f.ishikawa,
+        f.causa_raiz,
+        f.responsable_id,
+        estado,
+        cerrado,
+        n.id,
+      ),
+    ...sentenciasOrdenes(db, n.id, f.ordenes),
+  ]);
+  return reply<'putAnalisisById'>(c, { ok: true });
+});
+
+/** Las acciones de mejora. `mias=1`: solo las de quien pregunta; `abiertas=1`: pendientes o en curso. */
+mejora.get('/acciones', async (c) => {
+  const mias = c.req.query('mias') === '1' ? c.get('user').id : null;
+  const abiertas = c.req.query('abiertas') === '1' ? 1 : null;
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION}
+     WHERE (? IS NULL OR x.responsable_id = ?) AND (? IS NULL OR x.estado IN ('pendiente', 'en_curso'))
+     ORDER BY x.estado IN ('pendiente', 'en_curso') DESC, x.fecha_limite IS NULL, x.fecha_limite, x.id DESC`,
+  )
+    .bind(mias, mias, abiertas)
+    .all<Accion>();
+  return reply<'getAcciones'>(c, results);
+});
+
+mejora.post('/acciones', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const db = c.env.DB;
+  const b = await readOpBody<'postAcciones'>(c);
+  const analisis_id = optionalId(b.analisis_id, 'Análisis');
+  if (analisis_id !== null) await buscarAnalisis(db, analisis_id);
+  const responsable_id = optionalId(b.responsable_id, 'Responsable');
+  await comprobarPersona(db, responsable_id);
+  const titulo = text(b.titulo, 'qué hay que hacer', 200);
+  const fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
+  const fila = await db
+    .prepare(
+      `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite) VALUES (?, ?, ?, ?, ?)
+       RETURNING id`,
+    )
+    .bind(analisis_id, titulo, optionalText(b.descripcion, 2000), responsable_id, fecha_limite)
+    .first<{ id: number }>();
+  if (responsable_id !== null && responsable_id !== c.get('user').id) {
+    await notificar(db, {
+      para: [responsable_id],
+      tipo: 'accion',
+      texto: `Te han encargado una acción de mejora: «${titulo}»${fecha_limite ? ` antes del ${fecha_limite}` : ''}`,
+      enlace: '/mejora',
+    });
+  }
+  return reply<'postAcciones'>(c, { id: fila!.id }, 201);
+});
+
+/**
+ * Cambiar una acción. Quien planifica cambia todo; la persona responsable solo su estado y su eficacia (por ejemplo,
+ * marcarla como hecha).
+ */
+mejora.put('/acciones/:id', async (c) => {
+  const db = c.env.DB;
+  const user = c.get('user');
+  const x =
+    (await db.prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.id = ?`).bind(param(c)).first<Accion>()) ??
+    fail(404, 'Esa acción no existe');
+  const planifica = puede(user.rol, 'ordenes.planificar');
+  if (!planifica && x.responsable_id !== user.id) fail(403, 'Solo puede cambiarla quien la tiene encargada');
+  const b = await readOpBody<'putAccionesById'>(c);
+  const estado = oneOf(b.estado ?? x.estado, ESTADOS_ACCION, 'Estado');
+  const eficacia = oneOf(b.eficacia ?? x.eficacia, EFICACIAS, 'Eficacia');
+  if (eficacia && estado !== 'hecha') fail(400, 'La eficacia se valora cuando la acción está hecha');
+  const hecha = estado === 'hecha' ? (x.hecha ?? nowStamp()) : null;
+  let titulo = x.titulo;
+  let descripcion = x.descripcion;
+  let responsable_id = x.responsable_id;
+  let fecha_limite = x.fecha_limite;
+  if (planifica) {
+    if (b.titulo !== undefined) titulo = text(b.titulo, 'qué hay que hacer', 200);
+    if (b.descripcion !== undefined) descripcion = optionalText(b.descripcion, 2000);
+    if (b.responsable_id !== undefined) {
+      responsable_id = optionalId(b.responsable_id, 'Responsable');
+      await comprobarPersona(db, responsable_id);
+    }
+    if (b.fecha_limite !== undefined) fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
+  }
+  await db
+    .prepare(
+      `UPDATE acciones SET titulo = ?, descripcion = ?, responsable_id = ?, fecha_limite = ?, estado = ?, eficacia = ?,
+         hecha = ? WHERE id = ?`,
+    )
+    .bind(titulo, descripcion, responsable_id, fecha_limite, estado, eficacia, hecha, x.id)
+    .run();
+  return reply<'putAccionesById'>(c, { ok: true });
+});

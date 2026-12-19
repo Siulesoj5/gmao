@@ -30,6 +30,7 @@ export const camposActivo = (b: Record<string, unknown>) => ({
   garantia_hasta: optionalDate(b.garantia_hasta, 'Garantía'),
   proveedor_id: optionalId(b.proveedor_id, 'Servicio técnico'),
   valor_reposicion: optionalNumber(b.valor_reposicion, 'Valor de reposición', 0, 100_000_000),
+  ciclo_ideal_s: optionalNumber(b.ciclo_ideal_s, 'Tiempo de ciclo ideal', 0.01, 1_000_000),
 });
 
 /** Las columnas que se guardan, en el orden de INSERT y UPDATE. */
@@ -49,10 +50,24 @@ export const COLUMNAS_ACTIVO = [
   'garantia_hasta',
   'proveedor_id',
   'valor_reposicion',
+  'ciclo_ideal_s',
 ] as const;
 
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */
 export function horasDeUso(v: unknown): number {
   const h = optionalNumber(v, 'Horas', 0.1, 24) ?? fail(400, 'Faltan las horas');
   return Math.round(h * 100) / 100;
+}
+
+/**
+ * Horas desde una lectura del contador de horas (horómetro) de la máquina: lo que marca ahora menos lo que se tenía
+ * apuntado. Tiene que haber avanzado, y no más de 10 000 h (un error al teclear).
+ */
+export function horasDesdeContador(lectura: unknown, horasActuales: number): number {
+  const l =
+    optionalNumber(lectura, 'Lectura del contador', 0, 10_000_000) ?? fail(400, 'Falta la lectura del contador');
+  const h = Math.round((l - horasActuales) * 100) / 100;
+  if (h <= 0) fail(400, `El contador tiene que marcar más de ${horasActuales} h, lo que ya estaba apuntado`);
+  if (h > 10_000) fail(400, 'La lectura está muy por encima de lo apuntado: revísala');
+  return h;
 }

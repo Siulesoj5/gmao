@@ -1,0 +1,76 @@
+# notificaciones: Avisos a cada persona dentro de la aplicación
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/notificaciones:
+  get:
+    tags:
+      - notificaciones
+    operationId: getNotificaciones
+    summary: Mis avisos (los 50 últimos)
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sin_leer:
+                  type: integer
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      tipo:
+                        type: string
+                      texto:
+                        type: string
+                      enlace:
+                        type: string
+                      creada:
+                        type: string
+                      leida:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - tipo
+                      - texto
+                      - enlace
+                      - creada
+                      - leida
+              required:
+                - sin_leer
+                - lista
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/notificaciones/leidas:
+  post:
+    tags:
+      - notificaciones
+    operationId: postNotificacionesLeidas
+    summary: Marcar avisos como leídos
+    description: Sin ids, todos.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ids:
+                type: array
+                items:
+                  type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

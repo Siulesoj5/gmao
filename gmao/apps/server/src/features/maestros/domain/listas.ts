@@ -65,6 +65,18 @@ export const LISTAS = {
     detalle: null,
     usos: ['SELECT COUNT(*) FROM ordenes WHERE deteccion = ?'],
   },
+  riesgos: {
+    tabla: 'riesgos',
+    nombre: 'Riesgos de las máquinas',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM activo_riesgos WHERE riesgo = ?'],
+  },
+  inspecciones: {
+    tabla: 'tipos_inspeccion',
+    nombre: 'Inspecciones obligatorias',
+    detalle: { columna: 'normativa', nombre: 'Norma' },
+    usos: ['SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?'],
+  },
 } as const satisfies Record<string, Lista>;
 
 export type NombreLista = keyof typeof LISTAS;

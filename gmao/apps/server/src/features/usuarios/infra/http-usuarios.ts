@@ -20,11 +20,12 @@ async function especialidadPara(db: D1Database, rol: Rol, valor: unknown): Promi
   return (await comprobarEspecialidad(db, valor ?? 'general')) || 'general';
 }
 
-/** Teléfono, puesto, coste por hora y notas: los parámetros de cada persona. */
+/** Teléfono, puesto, coste por hora, horas por semana (para el plan) y notas: los parámetros de cada persona. */
 const parametros = (b: Record<string, unknown>) => ({
   telefono: optionalText(b.telefono, 40),
   puesto: optionalText(b.puesto, 120),
   coste_hora: optionalNumber(b.coste_hora, 'Coste por hora', 0, 1000),
+  horas_semana: optionalNumber(b.horas_semana, 'Horas por semana', 0, 80) ?? 40,
   notas: optionalText(b.notas, 2000),
 });
 
@@ -70,7 +71,8 @@ usuarios.patch('/:id', async (c) => {
     cols.especialidad = await especialidadPara(db, rolFinal, b.especialidad ?? (actual.especialidad || undefined));
   }
   const p = parametros(b);
-  for (const k of ['telefono', 'puesto', 'coste_hora', 'notas'] as const) if (b[k] !== undefined) cols[k] = p[k];
+  for (const k of ['telefono', 'puesto', 'coste_hora', 'horas_semana', 'notas'] as const)
+    if (b[k] !== undefined) cols[k] = p[k];
   await actualizarPersona(db, id, cols);
   return reply<'patchUsuariosById'>(c, { ok: true });
 });
