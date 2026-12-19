@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { api, type Respuesta } from '#lib/api/client.ts';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { numero } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { PERMISOS_TRABAJO, PRIORIDADES } from './etiquetas.ts';
+
+  type Detalle = Respuesta<'/api/ordenes/{id}'>;
+  type Persona = Respuesta<'/api/asignables'>[number];
+
+  /** Lo que decide quien planifica: el día, las horas, la prioridad, el permiso de trabajo y quién ayuda. */
+  let { orden, personas, alCambiar }: { orden: Detalle; personas: Persona[]; alCambiar: () => void } = $props();
+  const inicial = untrack(() => orden);
+  let fecha_programada = $state(inicial.fecha_programada ?? '');
+  let horas_estimadas = $state<number | null>(inicial.horas_estimadas);
+  let prioridad = $state(inicial.prioridad);
+  let permiso = $state(inicial.permiso);
+  let ayudantes = $state<number[]>(inicial.ayudantes.map((a) => a.id));
+  const form = new EstadoForm();
+
+  function guardar(e: SubmitEvent) {
+    e.preventDefault();
+    void form.run(async () => {
+      await api('PUT', '/api/ordenes/{id}/planificacion', {
+        params: { id: orden.id },
+        body: { fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso },
+      });
+      await api('PUT', '/api/ordenes/{id}/ayudantes', { params: { id: orden.id }, body: { usuarios: ayudantes } });
+      avisos.ok('Planificación guardada');
+      alCambiar();
+    });
+  }
+  const carga = (p: Persona) =>
+    `${p.ordenes_abiertas} ${p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}${p.horas_pendientes ? `, ${numero(p.horas_pendientes)} h` : ''}`;
+</script>
+
+<details class="planificacion">
+  <summary>Planificación{orden.fecha_programada ? '' : ' (sin programar)'}</summary>
+  <form class="formulario" onsubmit={guardar}>
+    <div class="rejilla">
+      <label class="campo"><span>Día programado</span><input type="date" bind:value={fecha_programada} /></label>
+      <label class="campo">
+        <span>Horas estimadas</span><input type="number" min="0" step="0.25" bind:value={horas_estimadas} />
+      </label>
+      <label class="campo">
+        <span>Prioridad</span>
+        <select bind:value={prioridad}>
+          {#each Object.entries(PRIORIDADES) as [v, n] (v)}<option value={Number(v)}>{n}</option>{/each}
+        </select>
+      </label>
+      <label class="campo">
+        <span>Permiso de trabajo</span>
+        <select bind:value={permiso}>
+          {#each Object.entries(PERMISOS_TRABAJO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        </select>
+      </label>
+    </div>
+    <fieldset>
+      <legend>Ayudan además de {orden.asignado ?? 'la persona asignada'}</legend>
+      <div class="ayudantes">
+        {#each personas.filter((p) => p.id !== orden.asignado_id) as p (p.id)}
+          <label>
+            <input type="checkbox" value={p.id} bind:group={ayudantes} />
+            {p.nombre} <span class="muted">· {carga(p)}</span>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    <div><button class="btn" disabled={form.ocupado}>Guardar planificación</button></div>
+  </form>
+</details>
+
+<style>
+  .planificacion {
+    margin: 16px 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 8px 0;
+  }
+  .ayudantes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 4px 16px;
+  }
+</style>

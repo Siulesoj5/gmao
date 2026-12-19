@@ -45,3 +45,18 @@ export function fechaHora(s: string | null | undefined): string {
         minute: '2-digit',
       });
 }
+
+/**
+ * La fecha de hoy (o de `d`) en la hora de la persona, como AAAA-MM-DD. No vale `toISOString()`, que da la fecha en
+ * UTC: en España, de medianoche a la 1 o las 2 de la madrugada todavía sería «ayer».
+ */
+export function fechaLocal(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Suma días a una fecha AAAA-MM-DD (sin que influya el cambio de hora). */
+export function sumarDias(fecha: string, dias: number): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}

@@ -10,6 +10,8 @@
   import Indicador from '#lib/features/indicadores/Indicador.svelte';
   import { comparar, periodos } from '#lib/features/inicio/resumen.ts';
   import RegistrarUso from '#lib/features/activos/RegistrarUso.svelte';
+  import SeguridadMaquina from '#lib/features/activos/SeguridadMaquina.svelte';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import { ESTADOS, fechaCorta, tonoEstado, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
@@ -24,7 +26,12 @@
     void version;
     return api('GET', '/api/activos/{id}', { params: { id } });
   });
-  const ordenes = $derived(api('GET', '/api/ordenes', { query: { activo_id: id } }));
+  // El historial de la máquina, de la más reciente a la más antigua (el servidor ordena por prioridad).
+  const ordenes = $derived(
+    api('GET', '/api/ordenes', { query: { activo_id: id } }).then((l) =>
+      l.toSorted((a, b) => b.creada.localeCompare(a.creada)),
+    ),
+  );
   let todas = $state(false);
   let editando = $state(false);
   const repuestos = $derived(
@@ -83,7 +90,7 @@
       </div>
       <div>
         <dt>Horas de uso</dt>
-        <dd>{a.horas_uso.toLocaleString('es-ES')} h</dd>
+        <dd>{numero(a.horas_uso)} h</dd>
       </div>
       <div>
         <dt>Fabricante y modelo</dt>
@@ -113,6 +120,12 @@
         <dt>Servicio técnico</dt>
         <dd>{a.proveedor ?? '—'}</dd>
       </div>
+      {#if a.ciclo_ideal_s !== null}
+        <div>
+          <dt>Ciclo ideal por pieza</dt>
+          <dd>{numero(a.ciclo_ideal_s, 1)} s</dd>
+        </div>
+      {/if}
       {#if a.valor_reposicion !== null}
         <div>
           <dt>Valor de reposición</dt>
@@ -186,9 +199,16 @@
   </Cargando>
 {/if}
 
-{#if sesion.puede('uso.registrar')}
-  <div class="uso"><RegistrarUso activoId={id} alRegistrar={() => version++} /></div>
-{/if}
+<Cargando promesa={activo}>
+  {#snippet children(a)}
+    <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+    {#if sesion.puede('uso.registrar')}
+      <div class="uso">
+        <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => version++} />
+      </div>
+    {/if}
+  {/snippet}
+</Cargando>
 
 {#if puntos}
   <Cargando promesa={puntos}>
@@ -239,6 +259,14 @@
     {/snippet}
   </Cargando>
 {/if}
+
+<Adjuntos
+  entidad="activo"
+  {id}
+  yo={sesion.yo!.id}
+  puedeSubir={sesion.puede('activos.editar')}
+  puedeBorrarTodo={sesion.puede('activos.editar')}
+/>
 
 <h2>Órdenes de esta máquina</h2>
 <Cargando promesa={ordenes}>

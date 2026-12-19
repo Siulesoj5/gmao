@@ -4,6 +4,8 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
+  import Gamas from '#lib/features/preventivo/Gamas.svelte';
+  import Reglamentario from '#lib/features/preventivo/Reglamentario.svelte';
   import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -18,17 +20,24 @@
    *   extrapola la tendencia de las medidas y crea la orden antes de que se llegue a la alarma.
    * Cada hora el servidor crea las órdenes que tocan; aquí también se puede pedir en el momento.
    */
+  const FRECUENCIA = { dias: 'días', meses: 'meses', horas: 'h de uso' } as const;
   const sesion = leerSesion();
   const gestiona = sesion.puede('preventivo.gestionar');
   const mide = sesion.puede('preventivo.medir');
-  let pestana = $state<'sistematico' | 'condicion'>(
-    page.url.searchParams.get('vista') === 'condicion' ? 'condicion' : 'sistematico',
-  );
+  type Pestana = 'sistematico' | 'condicion' | 'gamas' | 'reglamentario';
+  const VISTAS: readonly Pestana[] = ['sistematico', 'condicion', 'gamas', 'reglamentario'];
+  const vista = page.url.searchParams.get('vista') as Pestana | null;
+  let pestana = $state<Pestana>(vista && VISTAS.includes(vista) ? vista : 'sistematico');
   let version = $state(0);
   const planes = $derived.by(() => {
     void version;
-    return api('GET', '/api/planes');
+    return api('GET', '/api/planes').then((l) => l.filter((p) => !p.tipo_inspeccion));
   });
+  const gamas = gestiona
+    ? api('GET', '/api/gamas')
+        .then((l) => l.filter((g) => g.activo))
+        .catch(() => [])
+    : Promise.resolve([]);
   const puntos = $derived.by(() => {
     void version;
     return pestana === 'condicion' ? api('GET', '/api/puntos') : Promise.resolve([]);
@@ -61,8 +70,9 @@
   let activo_id = $state(0);
   let titulo = $state('');
   let instrucciones = $state('');
-  let frecuencia_tipo = $state<'dias' | 'horas'>('dias');
+  let frecuencia_tipo = $state<'dias' | 'meses' | 'horas'>('dias');
   let frecuencia_valor = $state<number | null>(null);
+  let gama_id = $state(0);
   const form = new EstadoForm();
 
   function crear(e: SubmitEvent) {
@@ -76,6 +86,7 @@
           frecuencia_tipo,
           frecuencia_valor: frecuencia_valor ?? 0,
           especialidad,
+          ...(gama_id ? { gama_id } : {}),
         },
       });
       avisos.ok('Plan creado');
@@ -104,7 +115,7 @@
       <button class="btn" type="button" onclick={generar}>Generar las que tocan</button>
       {#if pestana === 'sistematico'}
         <button class="btn primario" type="button" onclick={() => (nuevo = !nuevo)}>Nuevo plan</button>
-      {:else}
+      {:else if pestana === 'condicion'}
         <button class="btn primario" type="button" onclick={() => (nuevoPunto = !nuevoPunto)}>
           Nuevo punto de medida
         </button>
@@ -119,6 +130,10 @@
   </button>
   <button type="button" aria-pressed={pestana === 'condicion'} onclick={() => (pestana = 'condicion')}>
     Condicional y predictivo
+  </button>
+  <button type="button" aria-pressed={pestana === 'gamas'} onclick={() => (pestana = 'gamas')}>Gamas</button>
+  <button type="button" aria-pressed={pestana === 'reglamentario'} onclick={() => (pestana = 'reglamentario')}>
+    Inspecciones obligatorias
   </button>
 </div>
 
@@ -142,6 +157,7 @@
             <input type="number" min="1" required bind:value={frecuencia_valor} />
             <select bind:value={frecuencia_tipo}>
               <option value="dias">días</option>
+              <option value="meses">meses</option>
               <option value="horas">horas de uso</option>
             </select>
           </span>
@@ -156,6 +172,17 @@
           </select>
         </label>
       </div>
+      {#await gamas then lista}
+        {#if lista.length}
+          <label class="campo">
+            <span>Gama (checklist, horas y repuestos de cada orden)</span>
+            <select bind:value={gama_id}>
+              <option value={0}>Sin gama</option>
+              {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      {/await}
       <label class="campo"><span>Instrucciones</span><textarea bind:value={instrucciones}></textarea></label>
       {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
       <div><button class="btn primario" disabled={form.ocupado}>Crear plan</button></div>
@@ -172,14 +199,24 @@
           {#each lista as p (p.id)}
             <tr>
               <td>{p.activo_codigo}</td>
-              <td>{p.titulo}</td>
-              <td>cada {p.frecuencia_valor} {p.frecuencia_tipo === 'dias' ? 'días' : 'h de uso'}</td>
-              <td>{p.frecuencia_tipo === 'dias' ? p.ultima_fecha : `${p.ultimas_horas} h`}</td>
-              <td>{p.proxima_fecha ?? `${p.proximas_horas} h (ahora ${p.horas_uso} h)`}</td>
+              <td>
+                {p.titulo}
+                {#if p.gama}<div class="muted">Gama: {p.gama}</div>{/if}
+              </td>
+              <td>cada {numero(p.frecuencia_valor)} {FRECUENCIA[p.frecuencia_tipo]}</td>
+              <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : fecha(p.ultima_fecha)}</td>
+              <td>
+                {p.proxima_fecha
+                  ? fecha(p.proxima_fecha)
+                  : `${numero(p.proximas_horas)} h (ahora ${numero(p.horas_uso)} h)`}
+              </td>
               <td>
                 {#if !p.activo}<span class="chapa">Parado</span>
                 {:else if p.vencido}<span class="chapa alerta">Toca</span>
                 {:else}<span class="chapa bien">Al día</span>{/if}
+                {#if p.orden_abierta}
+                  <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>OT {p.orden_abierta}</a>
+                {/if}
               </td>
             </tr>
           {:else}
@@ -189,6 +226,10 @@
       </table>
     {/snippet}
   </Cargando>
+{:else if pestana === 'gamas'}
+  <Gamas {gestiona} />
+{:else if pestana === 'reglamentario'}
+  <Reglamentario {gestiona} {version} alCambiar={() => version++} />
 {:else}
   {#if nuevoPunto}
     <FormPunto

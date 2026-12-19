@@ -15,3 +15,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0008](0008-roles-y-permisos-en-el-servidor.md)             | Cinco roles con permisos, comprobados en el servidor     |
 | [0009](0009-cierre-en-dos-pasos.md)                         | El cierre de una orden lo valida una segunda persona     |
 | [0010](0010-modulos-de-mantenimiento-segun-une-en-13306.md) | Los módulos de mantenimiento siguen la UNE-EN 13306:2018 |
+| [0011](0011-planificacion-y-planta.md)                      | Planificación y planta sin servicios externos            |

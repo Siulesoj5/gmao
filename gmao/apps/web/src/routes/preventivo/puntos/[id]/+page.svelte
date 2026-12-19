@@ -8,7 +8,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fecha, numero } from '#lib/ui/formato.ts';
+  import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
@@ -27,7 +27,7 @@
   });
   let editando = $state(false);
 
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = fechaLocal();
   let valor = $state<number | null>(null);
   let dia = $state(hoy);
   let comentario = $state('');

@@ -1,0 +1,172 @@
+<script lang="ts">
+  import { api } from '#lib/api/client.ts';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { fechaHora } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { subirArchivo } from './subir.ts';
+
+  /** Fotos y documentos de una orden o una máquina: verlos, añadir (desde la cámara del móvil) y borrar. */
+  let {
+    entidad,
+    id,
+    yo,
+    puedeSubir,
+    puedeBorrarTodo = false,
+  }: { entidad: 'orden' | 'activo'; id: number; yo: number; puedeSubir: boolean; puedeBorrarTodo?: boolean } = $props();
+
+  let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
+  let ampliada = $state<number | null>(null);
+  const form = new EstadoForm();
+
+  function cargar() {
+    return api('GET', '/api/adjuntos', { query: { entidad, id } });
+  }
+  async function recargar() {
+    lista = await cargar();
+  }
+  $effect(() => {
+    void id;
+    void recargar();
+  });
+
+  function elegir(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const archivos = [...(input.files ?? [])];
+    input.value = '';
+    void form.run(async () => {
+      for (const a of archivos) await subirArchivo(entidad, id, a);
+      avisos.ok(archivos.length === 1 ? 'Archivo añadido' : `${archivos.length} archivos añadidos`);
+      await recargar();
+    });
+  }
+
+  function borrar(a: (typeof lista)[number]) {
+    if (!confirm(`¿Borrar «${a.nombre}»?`)) return;
+    void form.run(async () => {
+      await api('DELETE', '/api/adjuntos/{id}', { params: { id: a.id } });
+      await recargar();
+    });
+  }
+  const url = (a: { id: number }) => `/api/adjuntos/${a.id}`;
+</script>
+
+<section class="adjuntos">
+  <div class="fila cabeza">
+    <h3>Fotos y documentos</h3>
+    {#if puedeSubir}
+      <label class="btn">
+        {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
+        <input type="file" accept="image/*,application/pdf" multiple hidden onchange={elegir} disabled={form.ocupado} />
+      </label>
+    {/if}
+  </div>
+  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+  {#if lista.length === 0}
+    <p class="muted">
+      Sin fotos ni documentos.{entidad === 'activo'
+        ? ' Aquí van el manual, los esquemas, la placa de características o el certificado CE.'
+        : ''}
+    </p>
+  {:else}
+    <ul>
+      {#each lista as a (a.id)}
+        <li>
+          {#if a.tipo.startsWith('image/')}
+            <button type="button" class="miniatura" onclick={() => (ampliada = a.id)} aria-label={`Ver ${a.nombre}`}>
+              <img src={url(a)} alt={a.nombre} loading="lazy" />
+            </button>
+          {:else}
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- es un archivo de la API, no una pantalla -->
+            <a class="pdf" href={url(a)} target="_blank" rel="noopener">PDF</a>
+          {/if}
+          <span class="pie">
+            <span>{a.nombre}</span>
+            <span class="muted">{a.subido_por ?? '—'} · {fechaHora(a.creado)}</span>
+            {#if puedeBorrarTodo || a.subido_por_id === yo}
+              <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
+            {/if}
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
+
+{#if ampliada !== null}
+  <div
+    class="visor"
+    role="dialog"
+    aria-label="Foto"
+    tabindex="-1"
+    onkeydown={(e) => e.key === 'Escape' && (ampliada = null)}
+  >
+    <button class="btn" type="button" onclick={() => (ampliada = null)}>Cerrar</button>
+    <img src={url({ id: ampliada })} alt="" />
+  </div>
+{/if}
+
+<style>
+  .cabeza {
+    justify-content: space-between;
+  }
+  h3 {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  li {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .miniatura {
+    padding: 0;
+    border: 0;
+    background: var(--panel-2);
+    cursor: zoom-in;
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .miniatura img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pdf {
+    display: grid;
+    place-content: center;
+    aspect-ratio: 4 / 3;
+    background: var(--panel-2);
+    border-radius: 6px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .pie {
+    display: grid;
+    gap: 2px;
+    word-break: break-word;
+  }
+  .visor {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 0.85);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    justify-items: end;
+    padding: 16px;
+    z-index: 50;
+  }
+  .visor img {
+    max-width: 100%;
+    max-height: 85vh;
+    justify-self: center;
+    align-self: center;
+  }
+</style>

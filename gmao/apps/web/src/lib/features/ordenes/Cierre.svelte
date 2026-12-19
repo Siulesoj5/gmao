@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { numero } from '#lib/ui/formato.ts';
+  import { horasDesde, RESULTADOS_INSPECCION } from './etiquetas.ts';
 
   type Taxonomia = Awaited<ReturnType<typeof cargarTaxonomia>>;
   const cargarTaxonomia = () => api('GET', '/api/taxonomia');
@@ -16,18 +19,24 @@
     orden,
     alTerminar,
   }: {
-    orden: Esquema<'Orden'> & { clase_id?: number | null };
+    orden: Esquema<'Orden'> & { clase_id?: number | null; partes?: { horas: number }[] };
     alTerminar: (datos: Record<string, unknown>) => Promise<void>;
   } = $props();
 
   const averia = $derived(orden.tipo === 'correctiva');
+  // Si hay partes de horas, las horas de trabajo son su suma y no se vuelven a escribir.
+  const horasPartes = $derived(
+    orden.partes?.length ? Math.round(orden.partes.reduce((s, p) => s + p.horas, 0) * 100) / 100 : null,
+  );
   let trabajo_realizado = $state('');
   let horas_trabajo = $state<number | null>(null);
-  let horas_parada = $state<number | null>(null);
+  // Con la máquina parada desde el aviso, se propone ese tiempo (se puede corregir).
+  let horas_parada = $state<number | null>(untrack(() => (orden.maquina_parada ? horasDesde(orden.creada) : null)));
+  let resultado_inspeccion = $state('');
   let coste_materiales = $state<number | null>(null);
   let proveedor_id = $state(0);
   let coste_externo = $state<number | null>(null);
-  let elemento_id = $state(0);
+  let elemento_id = $state<number | ''>('');
   let modo = $state('');
   let mecanismo = $state('');
   let causa = $state('');
@@ -49,7 +58,7 @@
       (s) => s.activo,
     );
 
-  function elegirElemento(t: Taxonomia, id: number) {
+  function elegirElemento(t: Taxonomia, id: number | '') {
     const e = t.clases.flatMap((c) => c.subunidades.flatMap((s) => s.elementos)).find((x) => x.id === id);
     if (e?.mecanismo_esperado && !mecanismo) mecanismo = e.mecanismo_esperado;
   }
@@ -59,7 +68,8 @@
     void form.run(() =>
       alTerminar({
         trabajo_realizado: trabajo_realizado.trim(),
-        horas_trabajo: horas_trabajo ?? undefined,
+        horas_trabajo: horasPartes ?? horas_trabajo ?? undefined,
+        ...(orden.tipo_inspeccion ? { resultado_inspeccion } : {}),
         horas_parada: horas_parada ?? undefined,
         coste_materiales: coste_materiales ?? undefined,
         ...(proveedor_id ? { proveedor_id, coste_externo: coste_externo ?? 0 } : {}),
@@ -79,9 +89,16 @@
     <span>Trabajo realizado</span><textarea required bind:value={trabajo_realizado}></textarea>
   </label>
   <div class="rejilla">
-    <label class="campo">
-      <span>Horas de trabajo</span><input type="number" min="0" step="0.25" required bind:value={horas_trabajo} />
-    </label>
+    {#if horasPartes !== null}
+      <div class="campo">
+        <span>Horas de trabajo</span>
+        <span>{numero(horasPartes)} h <span class="muted">(suma de los partes)</span></span>
+      </div>
+    {:else}
+      <label class="campo">
+        <span>Horas de trabajo</span><input type="number" min="0" step="0.25" required bind:value={horas_trabajo} />
+      </label>
+    {/if}
     <label class="campo">
       <span>Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
       <input type="number" min="0" step="0.25" required={averia} bind:value={horas_parada} />
@@ -114,7 +131,7 @@
       <label class="campo">
         <span>Elemento</span>
         <select required={averia} bind:value={elemento_id} onchange={() => elegirElemento(t, elemento_id)}>
-          <option value={0}>Elige…</option>
+          <option value="">Elige…</option>
           {#each elementosDe(t, orden.clase_id) as s (s.id)}
             <optgroup label={s.nombre}>
               {#each vigente(s.elementos) as e (e.id)}<option value={e.id}>{e.nombre}</option>{/each}
@@ -158,6 +175,15 @@
       </div>
     </fieldset>
   {/await}
+  {#if orden.tipo_inspeccion}
+    <label class="campo">
+      <span>Resultado de la inspección</span>
+      <select required bind:value={resultado_inspeccion}>
+        <option value="">Elige…</option>
+        {#each Object.entries(RESULTADOS_INSPECCION) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+      </select>
+    </label>
+  {/if}
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div><button class="btn primario" disabled={form.ocupado}>Terminar</button></div>
 </form>

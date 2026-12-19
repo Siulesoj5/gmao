@@ -32,6 +32,7 @@
   let garantia_hasta = $state(a?.garantia_hasta ?? '');
   let proveedor_id = $state(a?.proveedor_id ?? 0);
   let valor_reposicion = $state<number | null>(a?.valor_reposicion ?? null);
+  let ciclo_ideal_s = $state<number | null>(a?.ciclo_ideal_s ?? null);
   let notas = $state(a?.notas ?? '');
   const form = new EstadoForm();
   const sesion = leerSesion();
@@ -59,6 +60,7 @@
         garantia_hasta: garantia_hasta || null,
         proveedor_id: proveedor_id || null,
         valor_reposicion: valor_reposicion ?? null,
+        ciclo_ideal_s: ciclo_ideal_s ?? null,
         notas,
       };
       if (a) {
@@ -135,6 +137,10 @@
     <label class="campo">
       <span>Valor de reposición (€)</span>
       <input type="number" min="0" step="0.01" bind:value={valor_reposicion} />
+    </label>
+    <label class="campo">
+      <span>Ciclo ideal por pieza (s), para el OEE</span>
+      <input type="number" min="0.1" step="0.1" bind:value={ciclo_ideal_s} />
     </label>
   </div>
   <label class="campo"><span>Notas</span><textarea maxlength="2000" bind:value={notas}></textarea></label>

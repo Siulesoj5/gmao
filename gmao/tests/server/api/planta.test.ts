@@ -457,7 +457,7 @@ describe('cargar desde una hoja de cálculo', () => {
     const { s, admin, jefe } = await escenario();
     const nave = await s.api('POST', '/api/ubicaciones', { as: admin, body: { nombre: 'Nave 1' } });
     expect(nave.status).toBe(201);
-    const filas = [
+    const filas: Record<string, string>[] = [
       { codigo: 'FRE-01', nombre: 'Fresadora', clase: 'TOR', ubicacion: 'nave 1', anio: '2015', criticidad: 'a' },
       { codigo: 'FRE-02', nombre: 'Fresadora 2', ubicacion: 'Nave 9' },
       { codigo: 'fre-01', nombre: 'Repetida' },
@@ -521,5 +521,27 @@ describe('proveedores', () => {
     expect(bien.status).toBe(201);
     const p = await s.api('GET', '/api/proveedores/{id}', { as: admin, params: { id: bien.data.id } });
     expect(p.data.nif).toBe('B12345674');
+  });
+});
+
+describe('órdenes de un periodo (para el informe mensual)', () => {
+  it('trae las creadas hasta «hasta» que no se terminaron antes de «desde»', async () => {
+    const { s, jefe, torno } = await escenario();
+    const crear = async (titulo: string, creada: string, fin: string | null) => {
+      const r = await s.api('POST', '/api/ordenes', { as: jefe, body: { activo_id: torno, titulo } });
+      await s.db.prepare('UPDATE ordenes SET creada = ?, fin = ? WHERE id = ?').bind(creada, fin, r.data.id).run();
+      return r.data.id;
+    };
+    const antigua = await crear('Terminada en octubre', '2026-10-01 08:00:00', '2026-10-20 10:00:00');
+    const cruza = await crear('De octubre, terminada en noviembre', '2026-10-25 08:00:00', '2026-11-02 10:00:00');
+    const pendiente = await crear('Abierta en noviembre', '2026-11-20 08:00:00', null);
+    const futura = await crear('De diciembre', '2026-12-03 08:00:00', null);
+    const r = await s.api('GET', '/api/ordenes', { as: jefe, query: { desde: '2026-11-01', hasta: '2026-11-30' } });
+    const ids = r.data.map((o) => o.id);
+    expect(ids).toEqual(expect.arrayContaining([cruza, pendiente]));
+    expect(ids).not.toContain(antigua);
+    expect(ids).not.toContain(futura);
+    const mal = await s.request('GET', '/api/ordenes?desde=noviembre', { as: jefe });
+    expect(mal.status).toBe(400);
   });
 });

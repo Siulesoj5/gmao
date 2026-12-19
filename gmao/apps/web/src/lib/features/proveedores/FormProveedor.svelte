@@ -66,7 +66,11 @@
     <label class="campo">
       <span>Nombre o razón social</span><input required maxlength="160" bind:value={nombre} />
     </label>
-    <label class="campo"><span>NIF</span><input maxlength="20" bind:value={nif} /></label>
+    <label class="campo">
+      <span>NIF</span>
+      <input maxlength="20" bind:value={nif} placeholder="B12345674" autocomplete="off" />
+      <small class="muted">Se comprueba la letra de control (DNI, NIE o empresa).</small>
+    </label>
     <label class="campo">
       <span>Tipo</span>
       <select bind:value={tipo}>

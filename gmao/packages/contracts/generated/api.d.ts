@@ -4316,7 +4316,11 @@ export interface operations {
             query?: {
                 activo_id?: number;
                 asignado_id?: number;
+                /** @description Con «hasta», solo las que no se terminaron antes de esta fecha */
+                desde?: string;
                 estado?: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada" | "abiertas";
+                /** @description Solo las creadas hasta esta fecha */
+                hasta?: string;
                 /** @description Solo las mías */
                 mias?: "1";
                 /** @description Texto en el título o la descripción */

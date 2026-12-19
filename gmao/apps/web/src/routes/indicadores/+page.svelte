@@ -9,6 +9,7 @@
   import Pareto from '#lib/features/indicadores/Pareto.svelte';
   import { ultimosMeses } from '#lib/features/indicadores/serie.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import { fechaLocal, sumarDias } from '#lib/ui/formato.ts';
 
   type Dimension = 'activo' | 'clase' | 'elemento' | 'modo' | 'mecanismo' | 'causa';
   type Medida = 'numero' | 'horas_parada' | 'coste';
@@ -27,8 +28,8 @@
     coste: { nombre: 'Coste de materiales', unidad: '€' },
   };
 
-  const hoy = new Date().toISOString().slice(0, 10);
-  const haceUnAnio = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const hoy = fechaLocal();
+  const haceUnAnio = sumarDias(hoy, -365);
   let desde = $state(haceUnAnio);
   let hasta = $state(hoy);
   let activo_id = $state(0);

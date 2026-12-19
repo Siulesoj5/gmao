@@ -141,7 +141,11 @@
                   {r.descripcion}{#if r.critico}<span class="muted"> · crítico</span>{/if}
                 </td>
                 <td>{r.familia_nombre ?? '—'}</td>
-                <td class="num">{numero(r.existencias)} {r.unidad}</td>
+                <td class="num">
+                  {numero(r.existencias)}
+                  {r.unidad}
+                  {#if r.reservado > 0}<br /><span class="muted reservado">{numero(r.reservado)} reservado</span>{/if}
+                </td>
                 <td class="num">{numero(r.punto_efectivo)}</td>
                 <td class="num">{euros(r.precio)}</td>
                 <td class="num">{euros(r.valor)}</td>
@@ -234,6 +238,9 @@
 {/if}
 
 <style>
+  .reservado {
+    font-size: 12px;
+  }
   .filtros {
     gap: 8px 24px;
     margin-bottom: 8px;

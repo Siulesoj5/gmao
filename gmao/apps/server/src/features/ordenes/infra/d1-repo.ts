@@ -29,6 +29,9 @@ export interface Filtro {
   asignadoId?: number;
   /** Texto en el título o la descripción. */
   q?: string;
+  /** Solo las que han tenido vida en el periodo: creadas antes de «hasta» y no terminadas antes de «desde». */
+  desde?: string;
+  hasta?: string;
 }
 
 const like = (t: string) => t.replace(/[\\%_]/g, (m) => `\\${m}`);
@@ -53,6 +56,8 @@ export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrde
       f.de,
     );
   if (f.asignadoId) y('o.asignado_id = ?', f.asignadoId);
+  if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
+  if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
   if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
   const sql = `SELECT ${COLUMNAS} ${DESDE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY o.prioridad, o.creada DESC LIMIT 500`;

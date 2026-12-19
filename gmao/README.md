@@ -24,7 +24,21 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Ficha rápida de cada máquina para su etiqueta QR: avisar de una avería o apuntar horas desde el móvil.
 - Indicadores (MTBF, MTTR, disponibilidad, proporción de preventivo) y diagrama de Pareto por máquina, clase, elemento,
   modo, mecanismo o causa, en número de averías, horas de parada o coste.
-- Tema claro y oscuro, y enlace «Código fuente» (AGPL).
+- Plan semanal: cartera de trabajo en semanas del equipo, órdenes por programar (se eligen o se arrastran a una
+  persona y un día), carga de cada persona según sus horas a la semana y ventanas de parada de producción.
+- Gamas de trabajo reutilizables (tareas, medidas con tolerancia, repuestos y horas): la orden trae su checklist y
+  reserva los repuestos. Partes de horas de varias personas por orden.
+- Seguridad: riesgos, pasos de consignación y EPI de cada máquina, confirmación al empezar y permiso de trabajo
+  (Ley 31/1995, RD 614/2001, RD 1215/1997).
+- Inspecciones obligatorias (baja tensión, contra incendios, aparatos a presión…) con su caducidad y resultado.
+- Rondas de medida: varios puntos seguidos, en orden, desde el móvil.
+- Causa raíz (5 porqués o espina de pescado) con acciones de mejora, responsable, plazo y eficacia; propone analizar
+  las averías que se repiten.
+- Costes por mano de obra, repuestos, materiales y servicios externos frente al presupuesto, por mes, tipo y máquina.
+- Producción por turno y OEE (ISO 22400-2:2014). Informe mensual para imprimir o guardar en PDF.
+- Avisos dentro del programa (campana) y en el navegador; fotos y PDF en órdenes y máquinas.
+- Carga de máquinas y repuestos desde Excel (.xlsx o CSV), validando todo antes de crear nada.
+- Tema claro y oscuro, menú plegable en el móvil, y enlace «Código fuente» (AGPL).
 
 ## Previsto
 

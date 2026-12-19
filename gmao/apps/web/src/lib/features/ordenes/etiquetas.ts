@@ -77,3 +77,48 @@ export function fechaCorta(s: string | null): string {
         minute: '2-digit',
       });
 }
+
+/** Permisos de trabajo (Ley 31/1995, art. 16; RD 614/2001 para el riesgo eléctrico; RD 1215/1997). */
+export const PERMISOS_TRABAJO: Record<Orden['permiso'], string> = {
+  '': 'No hace falta',
+  caliente: 'Trabajo en caliente (soldar, cortar, amolar)',
+  altura: 'Trabajo en altura',
+  confinado: 'Espacio confinado',
+  electrico: 'Trabajo eléctrico (sin tensión o en proximidad)',
+};
+
+export const RESULTADOS_INSPECCION: Record<Exclude<Orden['resultado_inspeccion'], ''>, string> = {
+  favorable: 'Favorable',
+  condicionada: 'Condicionada (con defectos a corregir)',
+  desfavorable: 'Desfavorable',
+};
+
+/**
+ * Lo que pregunta el aviso en vez de la prioridad: quien avisa sabe cómo está la máquina, no qué prioridad tiene una
+ * orden. Cada respuesta lleva su prioridad; «parada» además marca la máquina como parada.
+ */
+export const ESTADOS_MAQUINA = [
+  { valor: 'parada', texto: 'Está parada: no puede trabajar', prioridad: 1 },
+  { valor: 'fallos', texto: 'Funciona, pero con fallos', prioridad: 2 },
+  { valor: 'bien', texto: 'Funciona bien, pero hay que mirarlo', prioridad: 3 },
+] as const;
+
+/** Síntomas frecuentes, para escribir el aviso con un toque desde el móvil. */
+export const SINTOMAS = [
+  'Ruido raro',
+  'Vibra mucho',
+  'Pierde aceite',
+  'Fuga de aire',
+  'Se calienta',
+  'Huele a quemado',
+  'No arranca',
+  'Se para sola',
+  'Alarma en el control',
+  'Medidas fuera de tolerancia',
+] as const;
+
+/** Horas (redondeadas al cuarto de hora) desde un sello del servidor hasta ahora. */
+export function horasDesde(s: string, ahora = new Date()): number {
+  const t = new Date(`${s.replace(' ', 'T')}Z`).getTime();
+  return Number.isNaN(t) ? 0 : Math.max(0, Math.round(((ahora.getTime() - t) / 3_600_000) * 4) / 4);
+}

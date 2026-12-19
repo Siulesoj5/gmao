@@ -56,6 +56,20 @@
         schema:
           type: string
         description: Texto en el título o la descripción
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Con «hasta», solo las que no se terminaron antes de esta fecha
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Solo las creadas hasta esta fecha
     responses:
       '200':
         description: Correcto

@@ -1,26 +1,38 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
    * Apuntar las horas que ha funcionado la máquina. Es el «reloj» de la fiabilidad: sin horas de uso no se puede
-   * calcular el MTBF ni saber cuándo toca un preventivo por uso.
+   * calcular el MTBF ni saber cuándo toca un preventivo por uso. Se puede apuntar lo de una sesión o, si la máquina
+   * tiene cuentahoras, copiar lo que marca y el programa calcula la diferencia (así no se acumulan errores de suma).
    */
-  let { activoId, alRegistrar }: { activoId: number; alRegistrar: () => void } = $props();
+  let { activoId, horasActuales, alRegistrar }: { activoId: number; horasActuales: number; alRegistrar: () => void } =
+    $props();
+  let modo = $state<'sesion' | 'contador'>('sesion');
   let horas = $state<number | null>(null);
+  let lectura = $state<number | null>(null);
+  let dia = $state(fechaLocal());
   let trabajo = $state('');
   const form = new EstadoForm();
+  const avance = $derived(lectura === null ? null : Math.round((lectura - horasActuales) * 100) / 100);
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
+      const apuntadas = modo === 'sesion' ? (horas ?? 0) : (avance ?? 0);
       await api('POST', '/api/activos/{id}/uso', {
         params: { id: activoId },
-        body: { horas: horas ?? 0, trabajo: trabajo.trim() },
+        body:
+          modo === 'sesion'
+            ? { horas: horas ?? 0, fecha: dia, trabajo: trabajo.trim() }
+            : { lectura_contador: lectura ?? 0, fecha: dia, trabajo: trabajo.trim() },
       });
-      avisos.ok(`Apuntadas ${horas} h`);
+      avisos.ok(`Apuntadas ${numero(apuntadas)} h`);
       horas = null;
+      lectura = null;
       trabajo = '';
       alRegistrar();
     });
@@ -29,16 +41,26 @@
 
 <form class="panel uso" onsubmit={enviar}>
   <h2>Registrar uso</h2>
-  <label class="campo">
-    <span>Horas de funcionamiento</span><input
-      type="number"
-      min="0.1"
-      max="24"
-      step="0.1"
-      required
-      bind:value={horas}
-    />
-  </label>
+  <div class="fila modos" role="radiogroup" aria-label="Cómo apuntar">
+    <label class="fila"><input type="radio" bind:group={modo} value="sesion" /> Horas de esta sesión</label>
+    <label class="fila"><input type="radio" bind:group={modo} value="contador" /> Lo que marca el cuentahoras</label>
+  </div>
+  {#if modo === 'sesion'}
+    <label class="campo">
+      <span>Horas de funcionamiento</span>
+      <input type="number" min="0.1" max="24" step="0.1" required bind:value={horas} />
+    </label>
+  {:else}
+    <label class="campo">
+      <span>Lectura del cuentahoras (h)</span>
+      <input type="number" min={horasActuales} step="0.1" required bind:value={lectura} />
+    </label>
+    <p class="muted">
+      Apuntadas hasta ahora: {numero(horasActuales)} h.
+      {#if avance !== null && avance > 0}Se sumarán <strong>{numero(avance)} h</strong>.{/if}
+    </p>
+  {/if}
+  <label class="campo"><span>Día</span><input type="date" max={fechaLocal()} required bind:value={dia} /></label>
   <label class="campo"><span>Trabajo o práctica (opcional)</span><input maxlength="200" bind:value={trabajo} /></label>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div><button class="btn primario" disabled={form.ocupado}>Apuntar</button></div>
@@ -50,6 +72,13 @@
     gap: 12px;
   }
   h2 {
+    margin: 0;
+  }
+  .modos {
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+  p {
     margin: 0;
   }
 </style>

@@ -60,6 +60,8 @@ ordenes.get('/', async (c) => {
       activoId: Number(c.req.query('activo_id')) || undefined,
       asignadoId: Number(c.req.query('asignado_id')) || undefined,
       q: c.req.query('q')?.trim().slice(0, 100) || undefined,
+      desde: optionalDate(c.req.query('desde'), 'desde') ?? undefined,
+      hasta: optionalDate(c.req.query('hasta'), 'hasta') ?? undefined,
       de: soloMias ? u.id : undefined,
     }),
   );

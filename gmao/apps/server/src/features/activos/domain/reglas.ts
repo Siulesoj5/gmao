@@ -67,7 +67,11 @@ export function horasDesdeContador(lectura: unknown, horasActuales: number): num
   const l =
     optionalNumber(lectura, 'Lectura del contador', 0, 10_000_000) ?? fail(400, 'Falta la lectura del contador');
   const h = Math.round((l - horasActuales) * 100) / 100;
-  if (h <= 0) fail(400, `El contador tiene que marcar más de ${horasActuales} h, lo que ya estaba apuntado`);
+  if (h <= 0)
+    fail(
+      400,
+      `El contador tiene que marcar más de ${horasActuales.toLocaleString('es-ES')} h, lo que ya estaba apuntado`,
+    );
   if (h > 10_000) fail(400, 'La lectura está muy por encima de lo apuntado: revísala');
   return h;
 }

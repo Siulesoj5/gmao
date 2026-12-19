@@ -4,13 +4,10 @@ import { gruposPara, seccionesPara } from '#lib/features/marco/menu.ts';
 const nombres = (permisos: string[]) => seccionesPara(permisos).map((s) => s.nombre);
 
 describe('menú según los permisos', () => {
-  it('el operador ve sus avisos, las máquinas y la codificación; no los indicadores ni la gestión', () => {
-    expect(nombres(['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver'])).toEqual([
-      'Inicio',
-      'Órdenes de trabajo',
-      'Máquinas',
-      'Codificación de averías',
-    ]);
+  it('el operador ve sus avisos, las máquinas, la producción y la codificación; no los indicadores ni la gestión', () => {
+    expect(
+      nombres(['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver', 'produccion.registrar']),
+    ).toEqual(['Inicio', 'Órdenes de trabajo', 'Máquinas', 'Producción y OEE', 'Codificación de averías']);
   });
 
   it('la consulta ve las órdenes, el correctivo, el historial, el almacén y los proveedores aunque no pueda avisar', () => {
@@ -23,6 +20,7 @@ describe('menú según los permisos', () => {
         'indicadores.ver',
         'almacen.ver',
         'proveedores.ver',
+        'costes.ver',
       ]),
     ).toEqual([
       'Inicio',
@@ -30,12 +28,20 @@ describe('menú según los permisos', () => {
       'Correctivo',
       'Preventivo',
       'Historial de averías',
+      'Causa raíz y mejora',
       'Máquinas',
       'Almacén',
       'Proveedores',
+      'Producción y OEE',
       'Indicadores',
+      'Costes y presupuesto',
+      'Informe mensual',
       'Codificación de averías',
     ]);
+  });
+
+  it('quien planifica ve el plan semanal y quien mide, las rondas', () => {
+    expect(nombres(['ordenes.planificar', 'preventivo.medir'])).toEqual(['Inicio', 'Plan semanal', 'Rondas de medida']);
   });
 
   it('solo con los permisos de administración salen Tablas maestras, Personas y Configuración', () => {

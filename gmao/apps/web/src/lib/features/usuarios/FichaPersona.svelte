@@ -18,6 +18,7 @@
   let telefono = $state(p.telefono);
   let puesto = $state(p.puesto);
   let coste_hora = $state<number | null>(p.coste_hora);
+  let horas_semana = $state<number | null>(p.horas_semana);
   let notas = $state(p.notas);
   let temporal = $state('');
   const form = new EstadoForm();
@@ -28,7 +29,15 @@
     void form.run(async () => {
       await api('PATCH', '/api/usuarios/{id}', {
         params: { id: p.id },
-        body: { nombre: nombre.trim(), email: email.trim(), telefono, puesto, coste_hora, notas },
+        body: {
+          nombre: nombre.trim(),
+          email: email.trim(),
+          telefono,
+          puesto,
+          coste_hora,
+          horas_semana: horas_semana ?? 40,
+          notas,
+        },
       });
       avisos.ok('Datos guardados');
       alGuardar();
@@ -55,6 +64,10 @@
       <label class="campo">
         <span>Coste por hora (€)</span>
         <input type="number" min="0" step="0.01" bind:value={coste_hora} />
+      </label>
+      <label class="campo">
+        <span>Horas a la semana para mantenimiento</span>
+        <input type="number" min="0" max="80" step="0.5" bind:value={horas_semana} />
       </label>
     </div>
     <label class="campo"><span>Notas</span><textarea bind:value={notas}></textarea></label>

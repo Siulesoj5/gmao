@@ -32,7 +32,7 @@
         />
       {/if}
       {#if sesion.puede('uso.registrar')}
-        <RegistrarUso activoId={a.id} alRegistrar={() => (hecho = 'Horas apuntadas.')} />
+        <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => (hecho = 'Horas apuntadas.')} />
       {/if}
     </div>
     <p><a href={resolve('/activos/[id]', { id: String(a.id) })}>Ver la ficha completa</a></p>

@@ -34,7 +34,7 @@ export function averiasPorMes(
 ): Mes[] {
   const lista: Mes[] = [];
   for (let i = meses - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
+    const d = new Date(Date.UTC(ahora.getFullYear(), ahora.getMonth() - i, 1));
     const clave = d.toISOString().slice(0, 7);
     lista.push({ clave, etiqueta: MESES[d.getUTCMonth()]!, n: 0 });
   }
