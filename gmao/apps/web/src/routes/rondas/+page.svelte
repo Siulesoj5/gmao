@@ -1,0 +1,167 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { api } from '#lib/api/client.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /**
+   * Rondas de medida: recorridos por la planta con varios puntos de medida en orden (por ejemplo, «vibraciones del
+   * lunes»). Se hacen desde el móvil, punto a punto.
+   */
+  const sesion = leerSesion();
+  const gestiona = sesion.puede('preventivo.gestionar');
+  let version = $state(0);
+  const rondas = $derived.by(() => {
+    void version;
+    return api('GET', '/api/rondas');
+  });
+  const puntos = gestiona ? api('GET', '/api/puntos').then((l) => l.filter((p) => p.activo)) : Promise.resolve([]);
+
+  let editando = $state<number | 'nueva' | null>(null);
+  let nombre = $state('');
+  let descripcion = $state('');
+  let activo = $state(true);
+  let elegidos = $state<number[]>([]);
+  const form = new EstadoForm();
+
+  async function abrir(id: number | 'nueva') {
+    if (id === 'nueva') [nombre, descripcion, activo, elegidos] = ['', '', true, []];
+    else {
+      const r = await api('GET', '/api/rondas/{id}', { params: { id } });
+      [nombre, descripcion, activo, elegidos] = [r.nombre, r.descripcion, Boolean(r.activo), r.puntos.map((p) => p.id)];
+    }
+    editando = id;
+  }
+  function alternar(id: number) {
+    elegidos = elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id];
+  }
+  function mover(i: number, d: -1 | 1) {
+    const j = i + d;
+    if (j < 0 || j >= elegidos.length) return;
+    const l = [...elegidos];
+    [l[i], l[j]] = [l[j]!, l[i]!];
+    elegidos = l;
+  }
+  function guardar(e: SubmitEvent) {
+    e.preventDefault();
+    void form.run(async () => {
+      const body = { nombre: nombre.trim(), descripcion, activo, puntos: elegidos };
+      if (editando === 'nueva') await api('POST', '/api/rondas', { body });
+      else if (editando !== null) await api('PUT', '/api/rondas/{id}', { params: { id: editando }, body });
+      avisos.ok('Ronda guardada');
+      editando = null;
+      version++;
+    });
+  }
+</script>
+
+<div class="fila cabeza">
+  <h1>Rondas de medida</h1>
+  {#if gestiona && editando === null}
+    <button class="btn primario" type="button" onclick={() => abrir('nueva')}>Nueva ronda</button>
+  {/if}
+</div>
+
+{#if editando !== null}
+  <form class="formulario ronda" onsubmit={guardar}>
+    <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
+    <label class="campo">
+      <span>Descripción (por dónde empezar, qué llevar…)</span><textarea bind:value={descripcion}></textarea>
+    </label>
+    {#await puntos then lista}
+      <div class="dos">
+        <div>
+          <h3>Puntos de medida</h3>
+          {#each lista as p (p.id)}
+            <label class="fila">
+              <input type="checkbox" checked={elegidos.includes(p.id)} onchange={() => alternar(p.id)} />
+              {p.activo_codigo} · {p.nombre}
+            </label>
+          {:else}
+            <p class="muted">Primero crea puntos de medida en Preventivo › Condicional y predictivo.</p>
+          {/each}
+        </div>
+        <div>
+          <h3>Orden del recorrido</h3>
+          <ol>
+            {#each elegidos as id, i (id)}
+              {@const p = lista.find((x) => x.id === id)}
+              <li class="fila">
+                <span class="crece">{p ? `${p.activo_codigo} · ${p.nombre}` : id}</span>
+                <button class="btn sutil" type="button" aria-label="Subir" onclick={() => mover(i, -1)}>↑</button>
+                <button class="btn sutil" type="button" aria-label="Bajar" onclick={() => mover(i, 1)}>↓</button>
+              </li>
+            {/each}
+          </ol>
+        </div>
+      </div>
+    {/await}
+    {#if editando !== 'nueva'}<label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>{/if}
+    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    <div class="fila">
+      <button class="btn primario" disabled={form.ocupado}>Guardar</button>
+      <button class="btn sutil" type="button" onclick={() => (editando = null)}>Cancelar</button>
+    </div>
+  </form>
+{/if}
+
+<Cargando promesa={rondas}>
+  {#snippet children(lista)}
+    <ul class="rondas">
+      {#each lista as r (r.id)}
+        <li class:inactiva={!r.activo}>
+          <div>
+            <strong>{r.nombre}</strong>
+            <div class="muted">{r.puntos} puntos{r.descripcion ? ` · ${r.descripcion}` : ''}</div>
+          </div>
+          <span class="fila">
+            {#if r.toca_medir}<span class="chapa aviso">{r.toca_medir} toca medir</span>{:else}<span class="chapa bien">
+                Al día
+              </span>{/if}
+            <a class="btn primario" href={resolve('/rondas/[id]', { id: String(r.id) })}>Hacer la ronda</a>
+            {#if gestiona}<button class="btn sutil" type="button" onclick={() => abrir(r.id)}>Editar</button>{/if}
+          </span>
+        </li>
+      {:else}
+        <li class="muted">No hay rondas todavía.</li>
+      {/each}
+    </ul>
+  {/snippet}
+</Cargando>
+
+<style>
+  .cabeza {
+    justify-content: space-between;
+  }
+  .ronda {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .dos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .crece {
+    flex: 1;
+  }
+  .rondas {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .rondas li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border-radius: var(--radius);
+  }
+</style>

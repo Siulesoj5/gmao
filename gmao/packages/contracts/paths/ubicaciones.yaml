@@ -1,0 +1,132 @@
+# ubicaciones: Tabla maestra de ubicaciones de máquinas y almacenes
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/ubicaciones:
+  get:
+    tags:
+      - ubicaciones
+    operationId: getUbicaciones
+    summary: Todas las ubicaciones, con su ruta y cuántas máquinas tienen
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  padre_id:
+                    type:
+                      - integer
+                      - 'null'
+                  ruta:
+                    type: string
+                  descripcion:
+                    type: string
+                  activo:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  activos:
+                    type: integer
+                required:
+                  - id
+                  - nombre
+                  - padre_id
+                  - ruta
+                  - descripcion
+                  - activo
+                  - activos
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ubicaciones
+    operationId: postUbicaciones
+    summary: Añadir una ubicación
+    description: Administradores. No se repite el nombre en el mismo sitio (sin mirar tildes ni mayúsculas).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre: &a2
+                type: string
+              padre_id: &a3
+                type:
+                  - integer
+                  - 'null'
+              descripcion: &a4
+                type: string
+            required:
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default: *a1
+/api/ubicaciones/{id}:
+  put:
+    tags:
+      - ubicaciones
+    operationId: putUbicacionesById
+    summary: Cambiar una ubicación o darla de baja
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre: *a2
+              padre_id: *a3
+              descripcion: *a4
+              activo:
+                type: boolean
+            required:
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: &a5
+              $ref: ../components/schemas/Ok.yaml
+      default: *a1
+  delete:
+    tags:
+      - ubicaciones
+    operationId: deleteUbicacionesById
+    summary: Borrar una ubicación vacía
+    description: Administradores. Si tiene máquinas, almacenes u otras ubicaciones dentro, responde 409.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1

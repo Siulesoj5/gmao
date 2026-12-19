@@ -1,0 +1,161 @@
+# adjuntos: Fotos y documentos de órdenes y máquinas
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/adjuntos:
+  get:
+    tags:
+      - adjuntos
+    operationId: getAdjuntos
+    summary: Fotos y documentos de una orden o máquina
+    parameters:
+      - name: entidad
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - orden
+            - activo
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  tipo:
+                    type: string
+                  tamano:
+                    type: integer
+                  subido_por:
+                    type:
+                      - string
+                      - 'null'
+                  subido_por_id:
+                    type:
+                      - integer
+                      - 'null'
+                  creado:
+                    type: string
+                required:
+                  - id
+                  - nombre
+                  - tipo
+                  - tamano
+                  - subido_por
+                  - subido_por_id
+                  - creado
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - adjuntos
+    operationId: postAdjuntos
+    summary: Subir una foto o un PDF
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              entidad:
+                type: string
+                enum:
+                  - orden
+                  - activo
+              entidad_id:
+                type: integer
+              nombre:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - image/jpeg
+                  - image/png
+                  - image/webp
+                  - application/pdf
+              datos:
+                type: string
+                description: El archivo en base64; como mucho 1,5 MB
+            required:
+              - entidad
+              - entidad_id
+              - nombre
+              - tipo
+              - datos
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/adjuntos/{id}:
+  get:
+    tags:
+      - adjuntos
+    operationId: getAdjuntosById
+    summary: El archivo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - adjuntos
+    operationId: deleteAdjuntosById
+    summary: Borrar un archivo
+    description: Quien lo subió, o quien gestiona la máquina o planifica la orden.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

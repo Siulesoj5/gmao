@@ -80,7 +80,7 @@ describe('cierre técnico', () => {
   };
 
   it('una avería bien clasificada se acepta tal cual', () => {
-    expect(leerCierre('correctiva', averia)).toEqual(averia);
+    expect(leerCierre('correctiva', averia)).toEqual({ ...averia, proveedor_id: null, coste_externo: null });
   });
 
   it('en una avería son obligatorias las horas de parada y la clasificación del fallo', () => {

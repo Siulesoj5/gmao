@@ -14,6 +14,7 @@
     frasePendientes,
     loSiguiente,
     periodos,
+    preventivoParaMi,
   } from '#lib/features/inicio/resumen.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -85,9 +86,13 @@
       {/if}
     </div>
 
-    <h2>{ejecuta ? 'Lo siguiente' : 'Mis avisos abiertos'}</h2>
+    <h2>{planifica ? 'Asignado a mí' : ejecuta ? 'Lo siguiente' : 'Mis avisos abiertos'}</h2>
     {#if siguiente.length === 0}
-      <p class="muted">Nada pendiente.</p>
+      <p class="muted">
+        {planifica && total > 0
+          ? 'No tienes órdenes asignadas a ti. Lo que espera tu decisión está más abajo.'
+          : 'Nada pendiente.'}
+      </p>
     {:else}
       <ul class="lista">
         {#each siguiente.slice(0, 8) as o (o.id)}<FilaOrden orden={o} />{/each}
@@ -124,12 +129,15 @@
     {/if}
 
     {#if planes}
-      {@const proximos = listaPlanes
-        .filter((p) => p.proxima_fecha)
-        .toSorted((a, b) => a.proxima_fecha!.localeCompare(b.proxima_fecha!))
-        .slice(0, 5)}
+      {@const proximos = (
+        planifica
+          ? listaPlanes
+              .filter((p) => p.proxima_fecha)
+              .toSorted((a, b) => a.proxima_fecha!.localeCompare(b.proxima_fecha!))
+          : preventivoParaMi(listaPlanes, yo.especialidad)
+      ).slice(0, 5)}
       {#if proximos.length}
-        <h2>Preventivo próximo</h2>
+        <h2>{planifica ? 'Preventivo próximo' : 'Preventivo de esta semana'}</h2>
         <ul class="planes">
           {#each proximos as p (p.id)}
             <li class:vencido={p.vencido}>

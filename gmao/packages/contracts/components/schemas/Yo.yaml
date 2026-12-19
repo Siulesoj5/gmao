@@ -15,21 +15,7 @@ properties:
   permisos:
     type: array
     items:
-      type: string
-      enum:
-        - usuarios.gestionar
-        - ajustes.gestionar
-        - activos.ver
-        - activos.editar
-        - uso.registrar
-        - ordenes.ver_todas
-        - ordenes.avisar
-        - ordenes.planificar
-        - ordenes.ejecutar
-        - preventivo.ver
-        - preventivo.gestionar
-        - taxonomia.ver
-        - indicadores.ver
+      $ref: ./Permiso.yaml
   debe_cambiar_contrasena:
     type: integer
     enum:

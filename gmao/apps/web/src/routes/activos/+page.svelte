@@ -55,7 +55,12 @@
     {/if}
   </div>
 </div>
-{#if alta}<AltaActivo alCrear={(id) => goto(resolve('/activos/[id]', { id: String(id) }))} />{/if}
+{#if alta}
+  <AltaActivo
+    alGuardar={(id) => goto(resolve('/activos/[id]', { id: String(id) }))}
+    alCancelar={() => (alta = false)}
+  />
+{/if}
 
 <Cargando promesa={datos}>
   {#snippet children([lista, averias, paradas, porClase])}
@@ -131,7 +136,9 @@
       <table>
         <thead>
           <tr>
-            <th>Código</th><th>Nombre</th><th>Clase</th><th>Criticidad</th><th>Estado</th><th class="num">
+            <th>Código</th><th>Nombre</th><th>Clase</th><th>Ubicación</th><th>Criticidad</th><th>Estado</th><th
+              class="num"
+            >
               Horas de uso
             </th><th class="num">OT abiertas</th>
           </tr>
@@ -142,6 +149,7 @@
               <td><a href={resolve('/activos/[id]', { id: String(a.id) })}>{a.codigo}</a></td>
               <td>{a.nombre}</td>
               <td>{a.clase ?? '—'}</td>
+              <td>{a.ubicacion || '—'}</td>
               <td>{a.criticidad}</td>
               <td><span class="chapa" class:alerta={a.estado === 'parada'}>{ESTADOS_ACTIVO[a.estado]}</span></td>
               <td class="num">{a.horas_uso.toLocaleString('es-ES')}</td>
@@ -149,7 +157,7 @@
             </tr>
           {:else}
             <tr>
-              <td colspan="7" class="muted">No hay máquinas{buscar || clase ? ' que coincidan' : ' todavía'}.</td>
+              <td colspan="8" class="muted">No hay máquinas{buscar || clase ? ' que coincidan' : ' todavía'}.</td>
             </tr>
           {/each}
         </tbody>

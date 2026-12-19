@@ -1,5 +1,6 @@
 import type { Env } from './env.ts';
-import { generarPreventivas } from './features/preventivo/infra/generar.ts';
+import { revisarAvisos } from './features/notificaciones/infra/revisar.ts';
+import { generarCondicionales, generarPreventivas } from './features/preventivo/infra/generar.ts';
 
 export interface Trabajo {
   nombre: string;
@@ -9,5 +10,9 @@ export interface Trabajo {
 /** Lo que se hace en cada ejecución de la tarea programada (cada hora, ver wrangler.toml). */
 export function trabajosProgramados(ahora: Date): Trabajo[] {
   const hoy = ahora.toISOString().slice(0, 10);
-  return [{ nombre: 'generar preventivas', run: (env) => generarPreventivas(env.DB, hoy) }];
+  return [
+    { nombre: 'generar preventivas', run: (env) => generarPreventivas(env.DB, hoy) },
+    { nombre: 'generar condicionales y predictivas', run: (env) => generarCondicionales(env.DB, hoy) },
+    { nombre: 'revisar avisos', run: (env) => revisarAvisos(env.DB, hoy) },
+  ];
 }

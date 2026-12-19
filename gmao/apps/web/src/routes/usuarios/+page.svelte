@@ -1,13 +1,13 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import { fechaHora } from '#lib/ui/formato.ts';
+  import FichaPersona from '#lib/features/usuarios/FichaPersona.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta';
-  type Especialidad = 'mecanica' | 'electrica' | 'automatizacion' | 'neumatica_hidraulica' | 'lubricacion' | 'general';
-
   /** Las mismas cinco figuras que define el servidor (features/usuarios/domain/roles.ts). */
   const ROLES: Record<Rol, string> = {
     administrador: 'Administrador',
@@ -16,17 +16,17 @@
     operador: 'Operador de máquina',
     consulta: 'Solo consulta',
   };
-  const ESPECIALIDADES: Record<Especialidad, string> = {
-    mecanica: 'Mecánica',
-    electrica: 'Eléctrica',
-    automatizacion: 'Automatización',
-    neumatica_hidraulica: 'Neumática e hidráulica',
-    lubricacion: 'Lubricación',
-    general: 'General',
-  };
   const llevaEspecialidad = (r: Rol) => r === 'tecnico' || r === 'operador';
 
+  /**
+   * Personas que entran en la aplicación: rol (fija qué puede hacer cada una, ver docs/ingenieria/roles.md),
+   * especialidad (de la tabla maestra) y sus datos: teléfono, puesto, coste por hora y notas.
+   */
   const sesion = leerSesion();
+  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } }).then((m) =>
+    m.filas.filter((f) => f.activo),
+  );
+  let abierta = $state(0);
   let version = $state(0);
   const personas = $derived.by(() => {
     void version;
@@ -38,7 +38,10 @@
   let email = $state('');
   let password = $state('');
   let rol = $state<Rol>('operador');
-  let especialidad = $state<Especialidad>('mecanica');
+  let especialidad = $state('general');
+  let puesto = $state('');
+  let telefono = $state('');
+  let coste_hora = $state<number | null>(null);
   const form = new EstadoForm();
 
   function crear(e: SubmitEvent) {
@@ -51,16 +54,20 @@
           password,
           rol,
           ...(llevaEspecialidad(rol) ? { especialidad } : {}),
+          puesto,
+          telefono,
+          coste_hora,
         },
       });
       avisos.ok(`Alta hecha. ${nombre} cambiará la contraseña al entrar.`);
-      nombre = email = password = '';
+      nombre = email = password = puesto = telefono = '';
+      coste_hora = null;
       alta = false;
       version++;
     });
   }
 
-  async function cambiar(id: number, cambios: { rol?: Rol; especialidad?: Especialidad; activo?: boolean }) {
+  async function cambiar(id: number, cambios: { rol?: Rol; especialidad?: string; activo?: boolean }) {
     try {
       await api('PATCH', '/api/usuarios/{id}', { params: { id }, body: cambios });
       avisos.ok('Guardado');
@@ -94,10 +101,17 @@
         <label class="campo">
           <span>Especialidad</span>
           <select bind:value={especialidad}>
-            {#each Object.entries(ESPECIALIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+            {#await especialidades then lista}
+              {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
+            {/await}
           </select>
         </label>
       {/if}
+      <label class="campo"><span>Puesto</span><input maxlength="80" bind:value={puesto} /></label>
+      <label class="campo"><span>Teléfono</span><input type="tel" maxlength="40" bind:value={telefono} /></label>
+      <label class="campo">
+        <span>Coste por hora (€)</span><input type="number" min="0" step="0.01" bind:value={coste_hora} />
+      </label>
     </div>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div><button class="btn primario" disabled={form.ocupado}>Dar de alta</button></div>
@@ -107,12 +121,18 @@
 <Cargando promesa={personas}>
   {#snippet children(lista)}
     <table>
-      <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Especialidad</th><th>Activa</th><th></th></tr></thead>
+      <thead>
+        <tr><th>Nombre</th><th>Rol</th><th>Especialidad</th><th>Última conexión</th><th>Activa</th><th></th></tr>
+      </thead>
       <tbody>
         {#each lista as p (p.id)}
           <tr class:inactiva={!p.activo}>
-            <td>{p.nombre}</td>
-            <td>{p.email}</td>
+            <td>
+              <button class="enlace" type="button" onclick={() => (abierta = abierta === p.id ? 0 : p.id)}>
+                {p.nombre}
+              </button>
+              <div class="muted">{p.puesto || p.email}</div>
+            </td>
             <td>
               <select value={p.rol} onchange={(e) => cambiar(p.id, { rol: e.currentTarget.value as Rol })}>
                 {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
@@ -120,14 +140,17 @@
             </td>
             <td>
               {#if llevaEspecialidad(p.rol)}
-                <select
-                  value={p.especialidad}
-                  onchange={(e) => cambiar(p.id, { especialidad: e.currentTarget.value as Especialidad })}
-                >
-                  {#each Object.entries(ESPECIALIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+                <select value={p.especialidad} onchange={(e) => cambiar(p.id, { especialidad: e.currentTarget.value })}>
+                  {#await especialidades then lista}
+                    {#if !lista.some((x) => x.codigo === p.especialidad)}
+                      <option value={p.especialidad}>{p.especialidad}</option>
+                    {/if}
+                    {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
+                  {/await}
                 </select>
               {:else}—{/if}
             </td>
+            <td>{fechaHora(p.ultima_conexion)}</td>
             <td>
               <input
                 type="checkbox"
@@ -141,6 +164,20 @@
               {/if}
             </td>
           </tr>
+          {#if abierta === p.id}
+            <tr>
+              <td colspan="6">
+                <FichaPersona
+                  persona={p}
+                  alGuardar={() => {
+                    abierta = 0;
+                    version++;
+                  }}
+                  alCerrar={() => (abierta = 0)}
+                />
+              </td>
+            </tr>
+          {/if}
         {/each}
       </tbody>
     </table>
@@ -158,5 +195,14 @@
   }
   .inactiva {
     opacity: 0.55;
+  }
+  .enlace {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--link);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
   }
 </style>

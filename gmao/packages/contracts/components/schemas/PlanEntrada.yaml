@@ -10,6 +10,7 @@ properties:
     type: string
     enum:
       - dias
+      - meses
       - horas
   frecuencia_valor:
     type: number
@@ -20,6 +21,18 @@ properties:
     type: number
   activo:
     type: boolean
+  gama_id:
+    type:
+      - integer
+      - 'null'
+  tipo_inspeccion:
+    type:
+      - string
+      - 'null'
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
 required:
   - titulo
   - frecuencia_tipo

@@ -2,21 +2,33 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
+  import Checklist from '#lib/features/ordenes/Checklist.svelte';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
+  import Materiales from '#lib/features/ordenes/Materiales.svelte';
+  import Partes from '#lib/features/ordenes/Partes.svelte';
+  import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
+  import Seguridad from '#lib/features/ordenes/Seguridad.svelte';
   import {
     ACCIONES,
     accionPrincipal,
     ESTADOS,
     fechaCorta,
     PRIORIDADES,
+    RESULTADOS_INSPECCION,
     tonoEstado,
     TIPOS,
     type Accion,
   } from '#lib/features/ordenes/etiquetas.ts';
+  import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /** Estados en los que se pueden sacar repuestos para la orden. */
+  const CON_MATERIALES = ['asignada', 'en_curso', 'en_espera'];
 
   const sesion = leerSesion();
   const id = $derived(Number(page.params.id));
@@ -32,7 +44,12 @@
   let asignado_id = $state(0);
   let comentario = $state('');
   let cerrando = $state(false);
+  // Antes de empezar en una máquina con riesgos o consignación, se confirma que está consignada y con los EPI.
+  let confirmando = $state(false);
+  let consignada = $state(false);
   const form = new EstadoForm();
+  const yo = $derived(sesion.yo!.id);
+  const planifica = $derived(sesion.puede('ordenes.planificar'));
 
   async function hacer(accion: Accion, extra: Record<string, unknown> = {}) {
     const r = await api('POST', '/api/ordenes/{id}/acciones', {
@@ -45,9 +62,18 @@
     version++;
   }
 
-  function pulsar(accion: Accion) {
+  /** ¿Trabaja esta persona en la orden? Quien planifica, quien la tiene asignada o quien ayuda. */
+  const trabaja = (o: { asignado_id: number | null; ayudantes: { id: number }[] }) =>
+    planifica || o.asignado_id === yo || o.ayudantes.some((a) => a.id === yo);
+
+  function pulsar(accion: Accion, pideSeguridad: boolean) {
     if (accion === 'terminar') {
       cerrando = true;
+      return;
+    }
+    if (accion === 'iniciar' && pideSeguridad) {
+      consignada = false;
+      confirmando = true;
       return;
     }
     if (accion === 'asignar' && !asignado_id) {
@@ -62,10 +88,18 @@
 <Cargando promesa={datos}>
   {#snippet children({ orden: o, activo })}
     <h1>OT {o.id} · {o.titulo}</h1>
-    <div class="fila">
+    <div class="fila cabecera">
       <span class="chapa {tonoEstado(o.estado)}">{ESTADOS[o.estado]}</span>
+      {#if o.maquina_parada && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
+        <span class="chapa alerta">Máquina parada</span>
+      {/if}
+      {#if o.tipo_inspeccion}<span class="chapa aviso">Inspección obligatoria</span>{/if}
       <span>{TIPOS[o.tipo]}</span>
+      {#if o.modalidad}<span class="muted">· {MODALIDADES[o.modalidad] ?? o.modalidad}</span>{/if}
       <span class="muted">· {PRIORIDADES[o.prioridad]}</span>
+      {#if o.punto_id}
+        <a href={resolve('/preventivo/puntos/[id]', { id: String(o.punto_id) })}>Ver las medidas</a>
+      {/if}
     </div>
 
     <div class="rejilla datos">
@@ -75,13 +109,22 @@
         <div class="muted">{activo.clase ?? 'Sin clase'} · criticidad {activo.criticidad}</div>
       </div>
       <div class="panel">
-        <div class="muted">Avisó</div>
-        {o.solicitante ?? '—'} · {fechaCorta(o.creada)}
+        <div class="muted">{o.solicitante ? 'Avisó' : 'Creada'}</div>
+        {o.solicitante ?? (o.plan_id ? 'Plan preventivo' : '—')} · {fechaCorta(o.creada)}
       </div>
       <div class="panel">
         <div class="muted">Asignada a</div>
         {o.asignado ?? 'Nadie todavía'}
+        {#if o.ayudantes.length}<div class="muted">Con {o.ayudantes.map((a) => a.nombre).join(', ')}</div>{/if}
       </div>
+      {#if o.fecha_programada || o.horas_estimadas !== null}
+        <div class="panel">
+          <div class="muted">Programada</div>
+          {o.fecha_programada ? fecha(o.fecha_programada) : 'Sin día'}{o.horas_estimadas !== null
+            ? ` · ${numero(o.horas_estimadas)} h previstas`
+            : ''}
+        </div>
+      {/if}
       {#if o.horas_uso_fallo !== null}
         <div class="panel">
           <div class="muted">Horas de la máquina al fallar</div>
@@ -90,16 +133,32 @@
       {/if}
     </div>
 
-    {#if o.descripcion}<p class="panel">{o.descripcion}</p>{/if}
+    {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
+
+    {#if planifica && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
+      {#await asignables then personas}
+        <Planificacion orden={o} {personas} alCambiar={() => version++} />
+      {/await}
+    {/if}
+
+    <Seguridad orden={o} {planifica} alCambiar={() => version++} />
 
     {#if o.trabajo_realizado}
       <h2>Cierre</h2>
       <div class="panel">
         <p>{o.trabajo_realizado}</p>
+        {#if o.resultado_inspeccion}
+          <p>
+            Resultado de la inspección:
+            <strong>{RESULTADOS_INSPECCION[o.resultado_inspeccion]}</strong>
+          </p>
+        {/if}
         <p class="muted">
-          {o.horas_trabajo} h de trabajo{o.horas_parada !== null
-            ? ` · ${o.horas_parada} h de parada`
-            : ''}{o.coste_materiales !== null ? ` · ${o.coste_materiales} € en materiales` : ''}
+          {numero(o.horas_trabajo)} h de trabajo{o.horas_parada !== null
+            ? ` · ${numero(o.horas_parada)} h de parada`
+            : ''}{o.coste_materiales !== null ? ` · ${euros(o.coste_materiales)} en materiales` : ''}{o.proveedor
+            ? ` · ${o.proveedor}: ${euros(o.coste_externo)}`
+            : ''}
         </p>
         {#if o.modo}
           <p>
@@ -108,6 +167,61 @@
           </p>
         {/if}
       </div>
+    {/if}
+
+    {#if o.tareas.length}
+      <Checklist
+        ordenId={o.id}
+        tareas={o.tareas}
+        editable={o.estado === 'en_curso' && trabaja(o)}
+        alCambiar={() => version++}
+      />
+    {/if}
+
+    {#if o.reservas.length}
+      <section>
+        <h2>Repuestos previstos</h2>
+        <p class="muted">Reservados en el almacén para esta orden hasta que se saquen.</p>
+        <ul>
+          {#each o.reservas as r (r.repuesto_id)}
+            <li>
+              {r.codigo} · {r.descripcion}: {numero(r.cantidad)}
+              {r.unidad}
+              {#if r.sacada >= r.cantidad}<span class="chapa bien">Sacado</span>{:else if r.sacada > 0}<span
+                  class="muted"
+                >
+                  (sacado {numero(r.sacada)})
+                </span>{/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if o.partes.length || (sesion.puede('ordenes.ejecutar') && ['asignada', 'en_curso', 'en_espera', 'terminada'].includes(o.estado) && trabaja(o))}
+      {#await asignables then personas}
+        <Partes
+          ordenId={o.id}
+          partes={o.partes}
+          {yo}
+          {planifica}
+          {personas}
+          puedeApuntar={sesion.puede('ordenes.ejecutar') &&
+            ['asignada', 'en_curso', 'en_espera', 'terminada'].includes(o.estado) &&
+            trabaja(o)}
+          alCambiar={() => version++}
+        />
+      {/await}
+    {/if}
+
+    {#if sesion.puede('almacen.ver') && (o.materiales.length || CON_MATERIALES.includes(o.estado))}
+      <Materiales
+        ordenId={o.id}
+        activoId={o.activo_id}
+        materiales={o.materiales}
+        puedeMover={sesion.puede('almacen.consumir') && CON_MATERIALES.includes(o.estado) && trabaja(o)}
+        alCambiar={() => version++}
+      />
     {/if}
 
     {#if o.acciones.length}
@@ -119,7 +233,14 @@
               <span>Asignar a</span>
               <select bind:value={asignado_id}>
                 <option value={0}>Elige…</option>
-                {#each personas as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+                {#each personas as p (p.id)}
+                  <option value={p.id}>
+                    {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
+                    {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
+                      ? `, ${numero(p.horas_pendientes)} h`
+                      : ''}
+                  </option>
+                {/each}
               </select>
             </label>
           {/await}
@@ -132,7 +253,7 @@
               class:primario={a === accionPrincipal(o.acciones)}
               type="button"
               disabled={form.ocupado}
-              onclick={() => pulsar(a)}
+              onclick={() => pulsar(a, o.pide_seguridad)}
             >
               {ACCIONES[a]}
             </button>
@@ -140,10 +261,44 @@
         </div>
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
       </div>
+      {#if confirmando}
+        <div class="panel confirmar" role="dialog" aria-label="Confirmar la seguridad">
+          <h3>Antes de empezar</h3>
+          {#if o.seguridad.consignacion}<p class="texto">{o.seguridad.consignacion}</p>{/if}
+          {#if o.seguridad.epis}<p><strong>EPI:</strong> {o.seguridad.epis}</p>{/if}
+          <label class="fila">
+            <input type="checkbox" bind:checked={consignada} />
+            He consignado la máquina (sin energía, bloqueada y señalizada) y llevo los EPI.
+          </label>
+          <div class="fila">
+            <button
+              class="btn primario"
+              type="button"
+              disabled={!consignada || form.ocupado}
+              onclick={() =>
+                form.run(async () => {
+                  await hacer('iniciar', { seguridad: true });
+                  confirmando = false;
+                })}
+            >
+              Empezar
+            </button>
+            <button class="btn sutil" type="button" onclick={() => (confirmando = false)}>Cancelar</button>
+          </div>
+        </div>
+      {/if}
       {#if cerrando}
         <Cierre orden={{ ...o, clase_id: activo.clase_id }} alTerminar={(d) => hacer('terminar', d)} />
       {/if}
     {/if}
+
+    <Adjuntos
+      entidad="orden"
+      id={o.id}
+      {yo}
+      puedeSubir={sesion.puede('ordenes.avisar') && !['cerrada', 'cancelada'].includes(o.estado)}
+      puedeBorrarTodo={planifica}
+    />
 
     <h2>Historial</h2>
     <ol class="historial">
@@ -175,5 +330,24 @@
   .historial {
     display: grid;
     gap: 8px;
+  }
+  .cabecera {
+    flex-wrap: wrap;
+  }
+  .descripcion,
+  .texto {
+    white-space: pre-line;
+  }
+  .confirmar {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 16px;
+    border-left: 4px solid var(--warn);
+  }
+  .confirmar h3 {
+    margin: 0;
+  }
+  section {
+    margin: 24px 0;
   }
 </style>

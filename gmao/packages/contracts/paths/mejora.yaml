@@ -1,0 +1,621 @@
+# mejora: Análisis de causa raíz de las averías y acciones de mejora
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/analisis:
+  get:
+    tags:
+      - mejora
+    operationId: getAnalisis
+    summary: Análisis de causa raíz
+    parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - abierto
+            - cerrado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  activo_id:
+                    type:
+                      - integer
+                      - 'null'
+                  activo_codigo:
+                    type:
+                      - string
+                      - 'null'
+                  activo_nombre:
+                    type:
+                      - string
+                      - 'null'
+                  elemento_id:
+                    type:
+                      - integer
+                      - 'null'
+                  elemento:
+                    type:
+                      - string
+                      - 'null'
+                  metodo:
+                    type: string
+                    enum:
+                      - 5porques
+                      - ishikawa
+                  problema:
+                    type: string
+                  causa_raiz:
+                    type: string
+                  estado:
+                    type: string
+                    enum:
+                      - abierto
+                      - cerrado
+                  responsable_id:
+                    type:
+                      - integer
+                      - 'null'
+                  responsable:
+                    type:
+                      - string
+                      - 'null'
+                  creado:
+                    type: string
+                  cerrado:
+                    type:
+                      - string
+                      - 'null'
+                  acciones:
+                    type: integer
+                  acciones_abiertas:
+                    type: integer
+                required:
+                  - id
+                  - titulo
+                  - activo_id
+                  - activo_codigo
+                  - activo_nombre
+                  - elemento_id
+                  - elemento
+                  - metodo
+                  - problema
+                  - causa_raiz
+                  - estado
+                  - responsable_id
+                  - responsable
+                  - creado
+                  - cerrado
+                  - acciones
+                  - acciones_abiertas
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - mejora
+    operationId: postAnalisis
+    summary: Empezar un análisis
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              elemento_id:
+                type:
+                  - integer
+                  - 'null'
+              metodo:
+                type: string
+                enum:
+                  - 5porques
+                  - ishikawa
+              problema:
+                type: string
+              porques:
+                type: array
+                items:
+                  type: string
+                description: De 1 a 7 «¿por qué?» encadenados
+              ishikawa:
+                type: object
+                properties:
+                  mano_obra:
+                    type: array
+                    items:
+                      type: string
+                  metodo:
+                    type: array
+                    items:
+                      type: string
+                  maquina:
+                    type: array
+                    items:
+                      type: string
+                  material:
+                    type: array
+                    items:
+                      type: string
+                  medicion:
+                    type: array
+                    items:
+                      type: string
+                  medio_ambiente:
+                    type: array
+                    items:
+                      type: string
+                description: Causas por cada una de las 6 M
+              causa_raiz:
+                type: string
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              ordenes:
+                type: array
+                items:
+                  type: integer
+                description: Averías que estudia
+            required:
+              - titulo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/analisis/candidatos:
+  get:
+    tags:
+      - mejora
+    operationId: getAnalisisCandidatos
+    summary: Averías que se repiten y piden un análisis
+    description: El mismo elemento de la misma máquina con 3 averías o más en 180 días y sin análisis abierto.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  activo_id:
+                    type: integer
+                  activo_codigo:
+                    type: string
+                  activo_nombre:
+                    type: string
+                  elemento_id:
+                    type: integer
+                  elemento:
+                    type: string
+                  averias:
+                    type: integer
+                  ultima:
+                    type: string
+                  ordenes:
+                    type: array
+                    items:
+                      type: integer
+                required:
+                  - activo_id
+                  - activo_codigo
+                  - activo_nombre
+                  - elemento_id
+                  - elemento
+                  - averias
+                  - ultima
+                  - ordenes
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/analisis/{id}:
+  get:
+    tags:
+      - mejora
+    operationId: getAnalisisById
+    summary: Un análisis con sus porqués, su diagrama, sus averías y sus acciones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                activo_id:
+                  type:
+                    - integer
+                    - 'null'
+                activo_codigo:
+                  type:
+                    - string
+                    - 'null'
+                activo_nombre:
+                  type:
+                    - string
+                    - 'null'
+                elemento_id:
+                  type:
+                    - integer
+                    - 'null'
+                elemento:
+                  type:
+                    - string
+                    - 'null'
+                metodo:
+                  type: string
+                  enum:
+                    - 5porques
+                    - ishikawa
+                problema:
+                  type: string
+                causa_raiz:
+                  type: string
+                estado:
+                  type: string
+                  enum:
+                    - abierto
+                    - cerrado
+                responsable_id:
+                  type:
+                    - integer
+                    - 'null'
+                responsable:
+                  type:
+                    - string
+                    - 'null'
+                creado:
+                  type: string
+                cerrado:
+                  type:
+                    - string
+                    - 'null'
+                acciones:
+                  type: integer
+                acciones_abiertas:
+                  type: integer
+                porques:
+                  type: array
+                  items:
+                    type: string
+                ishikawa:
+                  type: object
+                  properties:
+                    mano_obra:
+                      type: array
+                      items:
+                        type: string
+                    metodo:
+                      type: array
+                      items:
+                        type: string
+                    maquina:
+                      type: array
+                      items:
+                        type: string
+                    material:
+                      type: array
+                      items:
+                        type: string
+                    medicion:
+                      type: array
+                      items:
+                        type: string
+                    medio_ambiente:
+                      type: array
+                      items:
+                        type: string
+                  required:
+                    - mano_obra
+                    - metodo
+                    - maquina
+                    - material
+                    - medicion
+                    - medio_ambiente
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                      creada:
+                        type: string
+                      horas_parada:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - id
+                      - titulo
+                      - estado
+                      - creada
+                      - horas_parada
+                lista_acciones:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Accion.yaml
+              required:
+                - id
+                - titulo
+                - activo_id
+                - activo_codigo
+                - activo_nombre
+                - elemento_id
+                - elemento
+                - metodo
+                - problema
+                - causa_raiz
+                - estado
+                - responsable_id
+                - responsable
+                - creado
+                - cerrado
+                - acciones
+                - acciones_abiertas
+                - porques
+                - ishikawa
+                - ordenes
+                - lista_acciones
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - mejora
+    operationId: putAnalisisById
+    summary: Cambiar o cerrar un análisis
+    description: Para cerrarlo hace falta la causa raíz.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              elemento_id:
+                type:
+                  - integer
+                  - 'null'
+              metodo:
+                type: string
+                enum:
+                  - 5porques
+                  - ishikawa
+              problema:
+                type: string
+              porques:
+                type: array
+                items:
+                  type: string
+                description: De 1 a 7 «¿por qué?» encadenados
+              ishikawa:
+                type: object
+                properties:
+                  mano_obra:
+                    type: array
+                    items:
+                      type: string
+                  metodo:
+                    type: array
+                    items:
+                      type: string
+                  maquina:
+                    type: array
+                    items:
+                      type: string
+                  material:
+                    type: array
+                    items:
+                      type: string
+                  medicion:
+                    type: array
+                    items:
+                      type: string
+                  medio_ambiente:
+                    type: array
+                    items:
+                      type: string
+                description: Causas por cada una de las 6 M
+              causa_raiz:
+                type: string
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              ordenes:
+                type: array
+                items:
+                  type: integer
+                description: Averías que estudia
+              estado:
+                type: string
+                enum:
+                  - abierto
+                  - cerrado
+            required:
+              - titulo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/acciones:
+  get:
+    tags:
+      - mejora
+    operationId: getAcciones
+    summary: Acciones de mejora
+    parameters:
+      - name: mias
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - '1'
+        description: Solo las mías
+      - name: abiertas
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - '1'
+        description: Solo pendientes o en curso
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Accion.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - mejora
+    operationId: postAcciones
+    summary: Encargar una acción de mejora
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              analisis_id:
+                type:
+                  - integer
+                  - 'null'
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              fecha_limite:
+                type:
+                  - string
+                  - 'null'
+            required:
+              - titulo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/acciones/{id}:
+  put:
+    tags:
+      - mejora
+    operationId: putAccionesById
+    summary: Cambiar una acción
+    description: Quien planifica cambia todo; la persona responsable, solo el estado y la eficacia.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              fecha_limite:
+                type:
+                  - string
+                  - 'null'
+              estado:
+                type: string
+                enum:
+                  - pendiente
+                  - en_curso
+                  - hecha
+                  - descartada
+              eficacia:
+                type: string
+                enum:
+                  - ''
+                  - eficaz
+                  - no_eficaz
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

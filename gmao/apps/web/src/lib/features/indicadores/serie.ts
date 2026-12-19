@@ -1,3 +1,5 @@
+import { fechaLocal } from '#lib/ui/formato.ts';
+
 /** Utilidades de las gráficas por meses: los meses de un periodo y las marcas de un eje lineal. */
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -14,10 +16,10 @@ export interface MesPeriodo {
  * solo hasta hoy.
  */
 export function ultimosMeses(n: number, ahora = new Date()): MesPeriodo[] {
-  const hoy = ahora.toISOString().slice(0, 10);
+  const hoy = fechaLocal(ahora);
   const lista: MesPeriodo[] = [];
   for (let i = n - 1; i >= 0; i--) {
-    const ini = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
+    const ini = new Date(Date.UTC(ahora.getFullYear(), ahora.getMonth() - i, 1));
     const fin = new Date(Date.UTC(ini.getUTCFullYear(), ini.getUTCMonth() + 1, 0));
     const hasta = fin.toISOString().slice(0, 10);
     lista.push({

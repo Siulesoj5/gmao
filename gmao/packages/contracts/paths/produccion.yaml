@@ -1,0 +1,286 @@
+# produccion: Producción por turno y OEE (ISO 22400-2:2014)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/produccion:
+  get:
+    tags:
+      - produccion
+    operationId: getProduccion
+    summary: Producción apuntada (por defecto, los últimos 30 días)
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  activo_id:
+                    type: integer
+                  activo_codigo:
+                    type: string
+                  fecha:
+                    type: string
+                  turno:
+                    type: string
+                  minutos_planificados:
+                    type: number
+                  minutos_parada:
+                    type: number
+                  piezas:
+                    type: number
+                  piezas_buenas:
+                    type: number
+                  usuario:
+                    type:
+                      - string
+                      - 'null'
+                  usuario_id:
+                    type:
+                      - integer
+                      - 'null'
+                required:
+                  - id
+                  - activo_id
+                  - activo_codigo
+                  - fecha
+                  - turno
+                  - minutos_planificados
+                  - minutos_parada
+                  - piezas
+                  - piezas_buenas
+                  - usuario
+                  - usuario_id
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - produccion
+    operationId: postProduccion
+    summary: Apuntar la producción de un turno
+    description: Si ya estaba (misma máquina, día y turno), se corrige.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              fecha:
+                type: string
+                format: date
+              turno:
+                type: string
+              minutos_planificados:
+                type: number
+              minutos_parada:
+                type: number
+              piezas:
+                type: number
+              piezas_buenas:
+                type: number
+            required:
+              - activo_id
+              - fecha
+              - minutos_planificados
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/produccion/{id}:
+  delete:
+    tags:
+      - produccion
+    operationId: deleteProduccionById
+    summary: Borrar un registro de producción
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/oee:
+  get:
+    tags:
+      - produccion
+    operationId: getOee
+    summary: OEE de la planta, de cada máquina y de cada día
+    description: Disponibilidad × rendimiento × calidad, de 0 a 1. Sin tiempo de ciclo ideal no hay rendimiento ni OEE.
+    parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                planta:
+                  type: object
+                  properties:
+                    disponibilidad:
+                      type:
+                        - number
+                        - 'null'
+                    rendimiento:
+                      type:
+                        - number
+                        - 'null'
+                    calidad:
+                      type:
+                        - number
+                        - 'null'
+                    oee:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - disponibilidad
+                    - rendimiento
+                    - calidad
+                    - oee
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      ciclo_ideal_s:
+                        type:
+                          - number
+                          - 'null'
+                      registros:
+                        type: integer
+                      minutos_planificados:
+                        type: number
+                      minutos_parada:
+                        type: number
+                      piezas:
+                        type: number
+                      piezas_buenas:
+                        type: number
+                      disponibilidad:
+                        type:
+                          - number
+                          - 'null'
+                      rendimiento:
+                        type:
+                          - number
+                          - 'null'
+                      calidad:
+                        type:
+                          - number
+                          - 'null'
+                      oee:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - activo_id
+                      - codigo
+                      - nombre
+                      - ciclo_ideal_s
+                      - registros
+                      - minutos_planificados
+                      - minutos_parada
+                      - piezas
+                      - piezas_buenas
+                      - disponibilidad
+                      - rendimiento
+                      - calidad
+                      - oee
+                por_dia:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fecha:
+                        type: string
+                      disponibilidad:
+                        type:
+                          - number
+                          - 'null'
+                      rendimiento:
+                        type:
+                          - number
+                          - 'null'
+                      calidad:
+                        type:
+                          - number
+                          - 'null'
+                      oee:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - fecha
+                      - disponibilidad
+                      - rendimiento
+                      - calidad
+                      - oee
+              required:
+                - desde
+                - hasta
+                - planta
+                - maquinas
+                - por_dia
+      default:
+        $ref: ../components/responses/Error.yaml

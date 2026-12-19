@@ -1,17 +1,22 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
+  import Campana from '../notificaciones/Campana.svelte';
   import BotonTema from '../tema/BotonTema.svelte';
   import type { Sesion } from '../sesion/sesion.svelte.ts';
-  import { seccionesPara } from './menu.ts';
+  import { gruposPara } from './menu.ts';
 
   /** El marco de la pantalla: menú lateral (según los permisos), cabecera con quién soy, y el contenido. */
   let { sesion, children }: { sesion: Sesion; children: Snippet } = $props();
   const yo = $derived(sesion.yo!);
-  const secciones = $derived(seccionesPara(yo.permisos));
+  const grupos = $derived(gruposPara(yo.permisos));
   const activa = (ruta: string) =>
     ruta === '/' ? page.url.pathname === resolve('/') : page.url.pathname.startsWith(resolve(ruta as '/'));
+  // En el móvil el menú va plegado: se abre con «Menú» y se cierra al ir a otra pantalla.
+  let menuAbierto = $state(false);
+  afterNavigate(() => (menuAbierto = false));
 </script>
 
 {#if yo.viendo_por}
@@ -20,17 +25,30 @@
     <button class="btn" type="button" onclick={() => sesion.dejarDeVerComo()}>Volver a mi cuenta</button>
   </div>
 {/if}
-<div class="marco">
-  <nav aria-label="Menú">
+<div class="marco" class:abierto={menuAbierto}>
+  <div class="barra-movil">
     <a class="marca" href={resolve('/')}>GMAO</a>
-    {#each secciones as s (s.ruta)}
-      <a href={resolve(s.ruta)} aria-current={activa(s.ruta) ? 'page' : undefined}>{s.nombre}</a>
+    <span class="fila">
+      <Campana />
+      <button class="btn" type="button" aria-expanded={menuAbierto} onclick={() => (menuAbierto = !menuAbierto)}>
+        {menuAbierto ? 'Cerrar' : 'Menú'}
+      </button>
+    </span>
+  </div>
+  <nav aria-label="Menú">
+    <a class="marca solo-ancho" href={resolve('/')}>GMAO</a>
+    {#each grupos as g (g.grupo)}
+      {#if g.grupo}<span class="grupo">{g.grupo}</span>{/if}
+      {#each g.secciones as s (s.ruta)}
+        <a href={resolve(s.ruta)} aria-current={activa(s.ruta) ? 'page' : undefined}>{s.nombre}</a>
+      {/each}
     {/each}
   </nav>
   <div class="cuerpo">
     <header>
       <span><strong>{yo.nombre}</strong> <span class="muted">· {yo.rol_nombre}</span></span>
       <span class="fila">
+        <span class="solo-ancho"><Campana /></span>
         <BotonTema />
         <button class="btn sutil" type="button" onclick={() => sesion.salir()}>Salir</button>
       </span>
@@ -43,7 +61,15 @@
   .marco {
     display: grid;
     grid-template-columns: 220px 1fr;
+    align-items: start;
     min-height: 100dvh;
+  }
+  .barra-movil {
+    display: none;
+  }
+  /* Sin esto, una tabla ancha estira toda la página en el móvil en vez de desplazarse dentro de su caja. */
+  .cuerpo {
+    min-width: 0;
   }
   nav {
     display: flex;
@@ -64,6 +90,14 @@
     color: var(--text);
     border-left-color: var(--accent);
     font-weight: 600;
+  }
+  .grupo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 14px 0 2px 15px;
   }
   .marca {
     font-weight: 700;
@@ -93,31 +127,69 @@
   @media (max-width: 720px) {
     .marco {
       grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+    }
+    .solo-ancho {
+      display: none;
+    }
+    .barra-movil {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 20;
+      box-shadow: var(--shadow);
+    }
+    .barra-movil .marca {
+      margin: 0;
     }
     nav {
-      flex-direction: row;
-      overflow-x: auto;
-      padding: 12px 16px;
-      gap: 4px 16px;
-      align-items: center;
+      display: none;
+      padding: 4px 16px 16px;
+      column-count: 2;
+      column-gap: 24px;
+    }
+    .abierto nav {
+      display: block;
     }
     nav a {
-      border-left: 0;
-      border-bottom: 2px solid transparent;
-      padding: 4px 0;
-      white-space: nowrap;
+      display: block;
+      padding: 9px 0 9px 12px;
+      break-inside: avoid;
     }
-    nav a[aria-current='page'] {
-      border-bottom-color: var(--accent);
+    .grupo {
+      display: block;
+      margin: 12px 0 2px 15px;
+      break-after: avoid;
     }
     header {
-      padding: 4px 16px 0;
-    }
-    .marca {
-      margin: 0 8px 0 0;
+      padding: 8px 16px 0;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     main {
-      padding: 16px;
+      padding: 12px 16px 32px;
+    }
+  }
+  /* Al imprimir (el informe mensual, por ejemplo) solo sale el contenido. */
+  @media print {
+    .marco {
+      display: block;
+      min-height: 0;
+    }
+    nav,
+    header,
+    .barra-movil,
+    .viendo {
+      display: none !important;
+    }
+    main {
+      padding: 0;
+      max-width: none;
     }
   }
 </style>

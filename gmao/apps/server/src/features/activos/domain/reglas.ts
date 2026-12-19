@@ -1,5 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
-import { oneOf, optionalNumber, optionalText, text } from '../../../shared/http.ts';
+import { oneOf, optionalDate, optionalId, optionalNumber, optionalText, text } from '../../../shared/http.ts';
 
 /** Reglas de los activos (máquinas e instalaciones), sin base de datos. */
 
@@ -21,14 +21,57 @@ export const camposActivo = (b: Record<string, unknown>) => ({
   fabricante: optionalText(b.fabricante, 120),
   modelo: optionalText(b.modelo, 120),
   anio: optionalNumber(b.anio, 'Año', 1900, 2100),
-  ubicacion: optionalText(b.ubicacion, 120),
+  ubicacion_id: optionalId(b.ubicacion_id, 'Ubicación'),
   criticidad: oneOf(b.criticidad ?? 'B', CRITICIDADES, 'Criticidad'),
   estado: oneOf(b.estado ?? 'servicio', ESTADOS_ACTIVO, 'Estado'),
   notas: optionalText(b.notas, 2000),
+  numero_serie: optionalText(b.numero_serie, 80),
+  fecha_puesta_servicio: optionalDate(b.fecha_puesta_servicio, 'Puesta en servicio'),
+  garantia_hasta: optionalDate(b.garantia_hasta, 'Garantía'),
+  proveedor_id: optionalId(b.proveedor_id, 'Servicio técnico'),
+  valor_reposicion: optionalNumber(b.valor_reposicion, 'Valor de reposición', 0, 100_000_000),
+  ciclo_ideal_s: optionalNumber(b.ciclo_ideal_s, 'Tiempo de ciclo ideal', 0.01, 1_000_000),
 });
+
+/** Las columnas que se guardan, en el orden de INSERT y UPDATE. */
+export const COLUMNAS_ACTIVO = [
+  'codigo',
+  'nombre',
+  'clase_id',
+  'fabricante',
+  'modelo',
+  'anio',
+  'ubicacion_id',
+  'criticidad',
+  'estado',
+  'notas',
+  'numero_serie',
+  'fecha_puesta_servicio',
+  'garantia_hasta',
+  'proveedor_id',
+  'valor_reposicion',
+  'ciclo_ideal_s',
+] as const;
 
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */
 export function horasDeUso(v: unknown): number {
   const h = optionalNumber(v, 'Horas', 0.1, 24) ?? fail(400, 'Faltan las horas');
   return Math.round(h * 100) / 100;
+}
+
+/**
+ * Horas desde una lectura del contador de horas (horómetro) de la máquina: lo que marca ahora menos lo que se tenía
+ * apuntado. Tiene que haber avanzado, y no más de 10 000 h (un error al teclear).
+ */
+export function horasDesdeContador(lectura: unknown, horasActuales: number): number {
+  const l =
+    optionalNumber(lectura, 'Lectura del contador', 0, 10_000_000) ?? fail(400, 'Falta la lectura del contador');
+  const h = Math.round((l - horasActuales) * 100) / 100;
+  if (h <= 0)
+    fail(
+      400,
+      `El contador tiene que marcar más de ${horasActuales.toLocaleString('es-ES')} h, lo que ya estaba apuntado`,
+    );
+  if (h > 10_000) fail(400, 'La lectura está muy por encima de lo apuntado: revísala');
+  return h;
 }

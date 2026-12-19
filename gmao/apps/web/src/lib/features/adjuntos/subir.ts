@@ -1,0 +1,45 @@
+import { api, ApiError } from '#lib/api/client.ts';
+
+/** Lado mayor de las fotos al subirlas: suficiente para ver una avería y pesa poco (unos 200-400 kB). */
+const LADO_MAXIMO = 1600;
+const TAMANO_MAXIMO = 1_572_864;
+
+type Tipo = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
+function aBase64(datos: ArrayBuffer): string {
+  const bytes = new Uint8Array(datos);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Reduce una foto a JPEG de como mucho 1600 px de lado. Las fotos del móvil pasan de 4 MB a unos cientos de kB. */
+async function reducir(archivo: File): Promise<Blob> {
+  const img = await createImageBitmap(archivo);
+  const escala = Math.min(1, LADO_MAXIMO / Math.max(img.width, img.height));
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round(img.width * escala);
+  lienzo.height = Math.round(img.height * escala);
+  lienzo.getContext('2d')!.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  img.close();
+  return new Promise((ok, mal) =>
+    lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se ha podido leer la foto'))), 'image/jpeg', 0.82),
+  );
+}
+
+/** Sube una foto (reducida antes en el propio móvil) o un PDF a una orden o una máquina. */
+export async function subirArchivo(entidad: 'orden' | 'activo', id: number, archivo: File): Promise<void> {
+  let blob: Blob = archivo;
+  let tipo: Tipo;
+  let nombre = archivo.name || 'foto.jpg';
+  if (archivo.type === 'application/pdf') tipo = 'application/pdf';
+  else if (archivo.type.startsWith('image/')) {
+    blob = await reducir(archivo);
+    tipo = 'image/jpeg';
+    nombre = nombre.replace(/\.[^.]+$/, '') + '.jpg';
+  } else throw new ApiError(400, 'Solo se pueden subir fotos o PDF');
+  if (blob.size > TAMANO_MAXIMO) throw new ApiError(413, 'El archivo pasa de 1,5 MB');
+  await api('POST', '/api/adjuntos', {
+    body: { entidad, entidad_id: id, nombre, tipo, datos: aBase64(await blob.arrayBuffer()) },
+  });
+}

@@ -18,6 +18,7 @@ properties:
     type: string
     enum:
       - dias
+      - meses
       - horas
   frecuencia_valor:
     type: number
@@ -42,6 +43,47 @@ properties:
       - 'null'
   vencido:
     type: boolean
+  gama_id:
+    type:
+      - integer
+      - 'null'
+  gama:
+    type:
+      - string
+      - 'null'
+  horas_estimadas:
+    type:
+      - number
+      - 'null'
+  tipo_inspeccion:
+    type:
+      - string
+      - 'null'
+    description: Inspección obligatoria por ley, si lo es
+  tipo_inspeccion_nombre:
+    type:
+      - string
+      - 'null'
+  normativa:
+    type:
+      - string
+      - 'null'
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  ultimo_resultado:
+    type:
+      - string
+      - 'null'
+  orden_abierta:
+    type:
+      - integer
+      - 'null'
 required:
   - id
   - activo_id
@@ -59,3 +101,13 @@ required:
   - proxima_fecha
   - proximas_horas
   - vencido
+  - gama_id
+  - gama
+  - horas_estimadas
+  - tipo_inspeccion
+  - tipo_inspeccion_nombre
+  - normativa
+  - proveedor_id
+  - proveedor
+  - ultimo_resultado
+  - orden_abierta

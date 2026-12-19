@@ -104,6 +104,89 @@ properties:
       - number
       - 'null'
     description: Horas de uso de la máquina cuando se avisó de la avería
+  modalidad:
+    type: string
+    enum:
+      - inmediato
+      - diferido
+      - sistematico
+      - condicional
+      - predictivo
+      - ''
+    description: 'UNE-EN 13306:2018: correctivo inmediato o diferido; preventivo sistemático, condicional o predictivo'
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  coste_externo:
+    type:
+      - number
+      - 'null'
+  punto_id:
+    type:
+      - integer
+      - 'null'
+    description: Punto de medida que generó la orden condicional o predictiva
+  coste_repuestos:
+    type: number
+    description: Repuestos sacados del almacén, en euros
+  maquina_parada:
+    type: integer
+    enum:
+      - 0
+      - 1
+    description: Quien avisó dijo que la máquina no puede trabajar
+  fecha_programada:
+    type:
+      - string
+      - 'null'
+    description: Día en que se hará, en el plan semanal
+  horas_estimadas:
+    type:
+      - number
+      - 'null'
+  gama_id:
+    type:
+      - integer
+      - 'null'
+  permiso:
+    type: string
+    enum:
+      - ''
+      - caliente
+      - altura
+      - confinado
+      - electrico
+    description: Permiso de trabajo que pide (Ley 31/1995, RD 614/2001, RD 1215/1997)
+  permiso_autorizado:
+    type:
+      - string
+      - 'null'
+  seguridad_confirmada:
+    type:
+      - string
+      - 'null'
+    description: Cuándo se confirmaron la consignación y los EPI al empezar
+  resultado_inspeccion:
+    type: string
+    enum:
+      - ''
+      - favorable
+      - condicionada
+      - desfavorable
+  tipo_inspeccion:
+    type:
+      - string
+      - 'null'
+    description: Si sale de un plan de inspección obligatoria, su tipo
+  tareas_total:
+    type: integer
+  tareas_hechas:
+    type: integer
 required:
   - id
   - activo_id
@@ -133,3 +216,20 @@ required:
   - causa
   - deteccion
   - horas_uso_fallo
+  - modalidad
+  - proveedor_id
+  - proveedor
+  - coste_externo
+  - punto_id
+  - coste_repuestos
+  - maquina_parada
+  - fecha_programada
+  - horas_estimadas
+  - gama_id
+  - permiso
+  - permiso_autorizado
+  - seguridad_confirmada
+  - resultado_inspeccion
+  - tipo_inspeccion
+  - tareas_total
+  - tareas_hechas

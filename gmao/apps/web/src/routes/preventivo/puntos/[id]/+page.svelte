@@ -1,0 +1,210 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { api } from '#lib/api/client.ts';
+  import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
+  import GraficaPunto from '#lib/features/preventivo/GraficaPunto.svelte';
+  import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /**
+   * Un punto de medida del preventivo basado en la condición: la gráfica de sus medidas con los umbrales y la
+   * tendencia, apuntar una medida nueva (si pasa la alarma o la tendencia llegará pronto, se crea la orden) y la
+   * lista de medidas.
+   */
+  const sesion = leerSesion();
+  const gestiona = sesion.puede('preventivo.gestionar');
+  const mide = sesion.puede('preventivo.medir');
+  const id = $derived(Number(page.params.id));
+  let version = $state(0);
+  const punto = $derived.by(() => {
+    void version;
+    return api('GET', '/api/puntos/{id}', { params: { id } });
+  });
+  let editando = $state(false);
+
+  const hoy = fechaLocal();
+  let valor = $state<number | null>(null);
+  let dia = $state(hoy);
+  let comentario = $state('');
+  const form = new EstadoForm();
+
+  function medir(e: SubmitEvent) {
+    e.preventDefault();
+    void form.run(async () => {
+      const r = await api('POST', '/api/puntos/{id}/lecturas', {
+        params: { id },
+        body: { valor: valor ?? 0, fecha: dia, comentario },
+      });
+      avisos.ok(
+        r.orden_id
+          ? `Medida guardada (${NIVELES[r.nivel].nombre.toLowerCase()}): se ha creado la orden ${r.orden_id}`
+          : `Medida guardada (${NIVELES[r.nivel].nombre.toLowerCase()})`,
+      );
+      valor = null;
+      comentario = '';
+      version++;
+    });
+  }
+
+  const borrar = new EstadoForm();
+  function quitar(lectura: number) {
+    void borrar.run(async () => {
+      await api('DELETE', '/api/puntos/{id}/lecturas/{lectura}', { params: { id, lectura } });
+      avisos.ok('Medida borrada');
+      version++;
+    });
+  }
+</script>
+
+<p><a href="{resolve('/preventivo')}?vista=condicion">← Preventivo condicional y predictivo</a></p>
+<Cargando promesa={punto}>
+  {#snippet children(p)}
+    <h1>{p.nombre}</h1>
+    <div class="fila">
+      <span class="muted">
+        <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
+        {#if p.elemento}
+          · {p.elemento}{/if}
+      </span>
+      <span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span>
+      {#if !p.activo}<span class="chapa">Fuera de uso</span>{/if}
+      {#if p.orden_abierta}
+        <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>Orden abierta {p.orden_abierta}</a>
+      {/if}
+    </div>
+
+    {#if editando}
+      <FormPunto
+        punto={p}
+        alGuardar={() => {
+          editando = false;
+          version++;
+        }}
+        alCancelar={() => (editando = false)}
+      />
+    {/if}
+
+    <div class="cifras">
+      <div>
+        <span class="grande">{p.ultimo_valor === null ? '—' : numero(p.ultimo_valor)}</span>
+        {p.unidad} última medida
+      </div>
+      <div>
+        <span class="grande">{p.pendiente_dia === null ? '—' : numero(p.pendiente_dia * 30, 3)}</span>
+        {p.unidad} al mes de tendencia
+      </div>
+      <div class:alerta={p.fecha_alarma_prevista !== null}>
+        <span class="grande">{fecha(p.fecha_alarma_prevista)}</span> alarma prevista
+      </div>
+      <div class:alerta={p.toca_medir}>
+        <span class="grande">{p.toca_medir ? 'Hoy' : fecha(p.proxima_medida)}</span> próxima medida
+      </div>
+    </div>
+
+    <GraficaPunto
+      lecturas={p.lecturas}
+      unidad={p.unidad}
+      valorAlerta={p.valor_alerta}
+      valorAlarma={p.valor_alarma}
+      tendencia={p.tendencia}
+      fechaAlarma={p.fecha_alarma_prevista}
+    />
+
+    <dl class="rejilla datos">
+      <div>
+        <dt>Magnitud</dt>
+        <dd>{p.magnitud_nombre} ({p.unidad})</dd>
+      </div>
+      <div>
+        <dt>Empeora cuando</dt>
+        <dd>{p.sentido === 'sube' ? 'sube' : 'baja'}</dd>
+      </div>
+      <div>
+        <dt>Alerta</dt>
+        <dd>{p.valor_alerta === null ? '—' : `${numero(p.valor_alerta)} ${p.unidad}`}</dd>
+      </div>
+      <div>
+        <dt>Alarma</dt>
+        <dd>{numero(p.valor_alarma)} {p.unidad}</dd>
+      </div>
+      <div>
+        <dt>Se mide cada</dt>
+        <dd>{p.frecuencia_dias} días</dd>
+      </div>
+      <div>
+        <dt>Antelación de la orden predictiva</dt>
+        <dd>{p.antelacion_dias} días</dd>
+      </div>
+      <div>
+        <dt>Especialidad</dt>
+        <dd>{p.especialidad || 'Cualquiera'}</dd>
+      </div>
+    </dl>
+    {#if p.instrucciones}<p class="instrucciones">{p.instrucciones}</p>{/if}
+    {#if gestiona && !editando}
+      <p><button class="btn" type="button" onclick={() => (editando = true)}>Cambiar el punto</button></p>
+    {/if}
+    <p class="muted nota">
+      La tendencia es la recta de mínimos cuadrados de las medidas desde la última intervención (hasta 20), con tres
+      como mínimo. Se prolonga hasta el umbral de alarma para estimar cuándo se llegará (ISO 13381-1:2015).
+    </p>
+
+    {#if mide && p.activo}
+      <h2>Apuntar una medida</h2>
+      <form class="formulario" onsubmit={medir}>
+        <div class="rejilla">
+          <label class="campo">
+            <span>Valor ({p.unidad})</span>
+            <input type="number" step="any" required bind:value={valor} />
+          </label>
+          <label class="campo"><span>Fecha</span><input type="date" required max={hoy} bind:value={dia} /></label>
+          <label class="campo"><span>Comentario</span><input maxlength="300" bind:value={comentario} /></label>
+        </div>
+        {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+        <div><button class="btn primario" disabled={form.ocupado}>Guardar la medida</button></div>
+      </form>
+    {/if}
+
+    <h2>Medidas</h2>
+    {#if borrar.error}<p class="error" role="alert">{borrar.error}</p>{/if}
+    <table>
+      <thead>
+        <tr><th>Fecha</th><th class="num">Valor</th><th>Nivel</th><th>Quién</th><th>Comentario</th><th></th></tr>
+      </thead>
+      <tbody>
+        {#each [...p.lecturas].sort((x, y) => y.fecha.localeCompare(x.fecha) || y.id - x.id) as l (l.id)}
+          <tr>
+            <td>{fecha(l.fecha)}</td>
+            <td class="num">{numero(l.valor)} {p.unidad}</td>
+            <td><span class="chapa {NIVELES[l.nivel].tono}">{NIVELES[l.nivel].nombre}</span></td>
+            <td>{l.usuario ?? '—'}</td>
+            <td>{l.comentario}</td>
+            <td>
+              {#if gestiona}
+                <button class="btn sutil" type="button" disabled={borrar.ocupado} onclick={() => quitar(l.id)}>
+                  Borrar
+                </button>
+              {/if}
+            </td>
+          </tr>
+        {:else}
+          <tr><td colspan="6" class="muted">Todavía no hay medidas.</td></tr>
+        {/each}
+      </tbody>
+    </table>
+  {/snippet}
+</Cargando>
+
+<style>
+  .nota {
+    font-size: 13px;
+  }
+  .instrucciones {
+    white-space: pre-line;
+  }
+</style>

@@ -6,7 +6,7 @@
  * - MTTR, tiempo medio de restablecimiento: tiempo total de parada por fallo / número de fallos.
  * - Disponibilidad operativa: tiempo de funcionamiento / (tiempo de funcionamiento + tiempo de parada por fallo).
  *
- * Proporción de mantenimiento preventivo (indicador del tipo de los de la UNE-EN 15341:2020): horas de trabajo en
+ * Proporción de mantenimiento preventivo (indicador del tipo de los de la UNE-EN 15341:2019+A1:2022): horas de trabajo en
  * preventivo / horas de trabajo totales de mantenimiento, en %.
  *
  * Aquí «fallo» es una orden correctiva terminada o cerrada en el periodo, y el tiempo de funcionamiento son las horas

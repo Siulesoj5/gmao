@@ -1,90 +1,189 @@
 import { Hono } from 'hono';
+import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { nowStamp, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
-import { ESPECIALIDADES, puede } from '../../usuarios/domain/roles.ts';
+import {
+  isoDate,
+  nowStamp,
+  oneOf,
+  optionalDate,
+  optionalId,
+  optionalNumber,
+  optionalText,
+  param,
+  text,
+} from '../../../shared/http.ts';
+import { puede } from '../../usuarios/domain/roles.ts';
+import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
+import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
-import { leerCierre, TIPOS, type Tipo } from '../domain/cierre.ts';
+import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
+import { leerCierre, modalidadPara, TIPOS, type Tipo } from '../domain/cierre.ts';
 import { ACCIONES, accionesPosibles, comprobarTransicion, ESTADOS, type Estado } from '../domain/estados.ts';
+import { PERMISOS_TRABAJO, RESULTADOS_INSPECCION, resultadoTarea } from '../domain/trabajo.ts';
+import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import {
   apunteHistorial,
   buscarOrden,
   comprobarAsignable,
   comprobarCodigos,
+  detalleOrden,
+  esAyudante,
+  type FilaOrden,
   historial,
   listarOrdenes,
+  materiales,
+  pideSeguridad,
 } from './d1-repo.ts';
 
 /** Órdenes de trabajo: avisos, planificación, ejecución y cierre. Se monta en /api/ordenes. */
 export const ordenes = new Hono<AppEnv>();
+
+const enlace = (id: number) => `/ordenes/${id}`;
 
 ordenes.get('/', async (c) => {
   const u = c.get('user');
   const estado = c.req.query('estado');
   if (estado && estado !== 'abiertas' && !(ESTADOS as readonly string[]).includes(estado))
     fail(400, 'Estado no válido');
+  const tipo = c.req.query('tipo');
+  if (tipo && !(TIPOS as readonly string[]).includes(tipo)) fail(400, 'Tipo no válido');
   const soloMias = c.req.query('mias') === '1' || !puede(u.rol, 'ordenes.ver_todas');
   return reply<'getOrdenes'>(
     c,
     await listarOrdenes(c.env.DB, {
       estado,
+      tipo,
       activoId: Number(c.req.query('activo_id')) || undefined,
+      asignadoId: Number(c.req.query('asignado_id')) || undefined,
+      q: c.req.query('q')?.trim().slice(0, 100) || undefined,
+      desde: optionalDate(c.req.query('desde'), 'desde') ?? undefined,
+      hasta: optionalDate(c.req.query('hasta'), 'hasta') ?? undefined,
       de: soloMias ? u.id : undefined,
     }),
   );
 });
 
 /**
+ * Las averías abiertas de una máquina, para que quien va a avisar vea si ya lo ha hecho otra persona (y no se
+ * dupliquen los avisos). Solo título, estado y fecha: no hay datos personales.
+ */
+ordenes.get('/en-maquina/:activo', async (c) => {
+  requirePermiso(c, 'ordenes.avisar');
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, titulo, estado, prioridad, creada, maquina_parada FROM ordenes
+     WHERE activo_id = ? AND tipo = 'correctiva' AND estado NOT IN ('terminada', 'cerrada', 'cancelada')
+     ORDER BY creada DESC`,
+  )
+    .bind(param(c, 'activo'))
+    .all<{ id: number; titulo: string; estado: Estado; prioridad: number; creada: string; maquina_parada: 0 | 1 }>();
+  return reply<'getOrdenesEnMaquinaByActivo'>(c, results);
+});
+
+/**
  * Quien solo puede avisar crea un aviso de avería («aviso»). Quien planifica crea la orden ya aprobada, de cualquier
- * tipo, y puede asignarla en el mismo paso.
+ * tipo, y puede asignarla, programarla y darle una gama en el mismo paso. Si la máquina está parada, la avería es
+ * urgente, la máquina pasa a «parada» y se avisa a quien planifica.
  */
 ordenes.post('/', async (c) => {
   requirePermiso(c, 'ordenes.avisar');
   const u = c.get('user');
+  const db = c.env.DB;
   const b = await readOpBody<'postOrdenes'>(c);
-  const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'));
+  const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'));
   const planifica = puede(u.rol, 'ordenes.planificar');
   const tipo: Tipo = planifica ? oneOf(b.tipo ?? 'correctiva', TIPOS, 'Tipo') : 'correctiva';
-  const asignado = planifica ? optionalNumber(b.asignado_id, 'Persona asignada', 1, Number.MAX_SAFE_INTEGER) : null;
-  if (asignado) await comprobarAsignable(c.env.DB, asignado);
+  const asignado = planifica ? optionalId(b.asignado_id, 'Persona asignada') : null;
+  if (asignado) await comprobarAsignable(db, asignado);
+  const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
-  const fila = await c.env.DB.prepare(
-    `INSERT INTO ordenes (activo_id, tipo, prioridad, estado, titulo, descripcion, especialidad, solicitante_id,
-       asignado_id, horas_uso_fallo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-  )
-    .bind(
-      activo.id,
-      tipo,
-      optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? 3,
-      estado,
-      text(b.titulo, 'el título', 160),
-      optionalText(b.descripcion, 4000),
-      b.especialidad ? oneOf(b.especialidad, ESPECIALIDADES, 'Especialidad') : '',
-      u.id,
-      asignado,
-      tipo === 'correctiva' ? activo.horas_uso : null,
-    )
-    .first<{ id: number }>();
-  await apunteHistorial(c.env.DB, fila!.id, u.id, null, estado).run();
-  return reply<'postOrdenes'>(c, { id: fila!.id }, 201);
+  const prioridad = parada && !planifica ? 1 : (optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
+  const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
+  const gama = await comprobarGama(db, gamaId);
+  const id = await crearOrden(db, {
+    activo_id: activo.id,
+    tipo,
+    prioridad,
+    estado,
+    titulo: text(b.titulo, 'el título', 160),
+    descripcion: optionalText(b.descripcion, 4000),
+    especialidad: await comprobarEspecialidad(db, b.especialidad),
+    solicitante_id: u.id,
+    asignado_id: asignado,
+    horas_uso_fallo: tipo === 'correctiva' ? activo.horas_uso : null,
+    modalidad: modalidadPara(tipo, planifica ? b.modalidad : undefined, prioridad),
+    gama_id: gamaId,
+    maquina_parada: parada,
+    fecha_programada: planifica ? optionalDate(b.fecha_programada, 'Fecha programada') : null,
+    horas_estimadas: planifica
+      ? (optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000) ?? gama?.horas ?? null)
+      : null,
+    permiso: planifica && b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '',
+  });
+  const avisos = [
+    ...(prioridad === 1 && tipo === 'correctiva'
+      ? sentenciasNotificar(db, {
+          para: 'ordenes.planificar',
+          tipo: 'averia_urgente',
+          texto: `${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
+          enlace: enlace(id),
+          salvo: u.id,
+        })
+      : []),
+    ...(asignado
+      ? sentenciasNotificar(db, {
+          para: [asignado],
+          tipo: 'asignada',
+          texto: `Te han asignado la orden ${id} (${activo.codigo})`,
+          enlace: enlace(id),
+          salvo: u.id,
+        })
+      : []),
+  ];
+  if (avisos.length) await db.batch(avisos);
+  return reply<'postOrdenes'>(c, { id }, 201);
 });
+
+/** ¿Puede esta persona ver la orden? Quien ve todas, o quien la pidió, la tiene asignada o ayuda en ella. */
+async function puedeVer(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
+  const u = c.get('user');
+  return (
+    puede(u.rol, 'ordenes.ver_todas') ||
+    o.solicitante_id === u.id ||
+    o.asignado_id === u.id ||
+    (await esAyudante(c.env.DB, o.id, u.id))
+  );
+}
+
+/** ¿Trabaja esta persona en la orden? La asignada, quien ayuda o quien planifica. */
+async function trabajaEn(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
+  const u = c.get('user');
+  return puede(u.rol, 'ordenes.planificar') || o.asignado_id === u.id || (await esAyudante(c.env.DB, o.id, u.id));
+}
 
 ordenes.get('/:id', async (c) => {
   const u = c.get('user');
-  const o = await buscarOrden(c.env.DB, param(c));
-  if (!puede(u.rol, 'ordenes.ver_todas') && o.solicitante_id !== u.id && o.asignado_id !== u.id) {
-    fail(404, 'Esa orden no existe');
-  }
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (!(await puedeVer(c, o))) fail(404, 'Esa orden no existe');
   return reply<'getOrdenesById'>(c, {
     ...o,
-    historial: await historial(c.env.DB, o.id),
+    historial: await historial(db, o.id),
+    materiales: await materiales(db, o.id),
+    ...(await detalleOrden(db, o)),
+    pide_seguridad: await pideSeguridad(db, o.activo_id),
     acciones: accionesPosibles({ estado: o.estado as Estado, asignado_id: o.asignado_id }, u),
   });
 });
 
-/** Cambia el estado de la orden. «asignar» necesita `asignado_id`; «terminar», los datos del cierre. */
+/**
+ * Cambia el estado de la orden. «asignar» necesita `asignado_id` (y «aprobar» lo admite, para aprobar y asignar de
+ * una vez); «iniciar» pide confirmar la seguridad si la máquina tiene riesgos o consignación, y que el permiso de
+ * trabajo, si lo hay, esté autorizado; «terminar» lleva los datos del cierre y el checklist completo.
+ */
 ordenes.post('/:id/acciones', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
@@ -92,43 +191,95 @@ ordenes.post('/:id/acciones', async (c) => {
   const b = await readOpBody<'postOrdenesByIdAcciones'>(c);
   const accion = oneOf(b.accion, ACCIONES, 'Acción');
   const de = o.estado as Estado;
-  const a = comprobarTransicion({ estado: de, asignado_id: o.asignado_id }, accion, u);
+  let a = comprobarTransicion({ estado: de, asignado_id: o.asignado_id }, accion, u);
   const ahora = nowStamp();
   const stmts: D1PreparedStatement[] = [];
 
-  if (accion === 'asignar') {
-    const quien =
-      optionalNumber(b.asignado_id, 'Persona asignada', 1, Number.MAX_SAFE_INTEGER) ??
-      fail(400, 'Elige a quién asignarla');
+  const asignarA = async (quien: number) => {
     await comprobarAsignable(db, quien);
     stmts.push(db.prepare('UPDATE ordenes SET asignado_id = ? WHERE id = ?').bind(quien, o.id));
+    stmts.push(
+      ...sentenciasNotificar(db, {
+        para: [quien],
+        tipo: 'asignada',
+        texto: `Te han asignado la orden ${o.id} (${o.activo_codigo}): ${o.titulo}`,
+        enlace: enlace(o.id),
+        salvo: u.id,
+      }),
+    );
+  };
+
+  if (accion === 'asignar') {
+    await asignarA(optionalId(b.asignado_id, 'Persona asignada') ?? fail(400, 'Elige a quién asignarla'));
   }
-  if (accion === 'iniciar')
+  if (accion === 'aprobar' && b.asignado_id) {
+    await asignarA(optionalId(b.asignado_id, 'Persona asignada')!);
+    a = 'asignada';
+  }
+  if (accion === 'iniciar') {
+    if (o.permiso && !o.permiso_autorizado) fail(409, 'Falta que el responsable autorice el permiso de trabajo');
+    if (await pideSeguridad(db, o.activo_id)) {
+      if (b.seguridad !== true) fail(409, 'Confirma la consignación y los EPI antes de empezar');
+      stmts.push(
+        db
+          .prepare('UPDATE ordenes SET seguridad_confirmada_por = ?, seguridad_confirmada = ? WHERE id = ?')
+          .bind(u.id, ahora, o.id),
+      );
+    }
     stmts.push(db.prepare('UPDATE ordenes SET inicio = COALESCE(inicio, ?) WHERE id = ?').bind(ahora, o.id));
+  }
   if (accion === 'terminar') {
-    const cierre = leerCierre(o.tipo as Tipo, b);
+    const faltan = await db
+      .prepare("SELECT COUNT(*) AS n FROM orden_tareas WHERE orden_id = ? AND resultado = ''")
+      .bind(o.id)
+      .first<{ n: number }>();
+    if (faltan?.n) fail(409, `Faltan ${faltan.n} tareas del checklist por marcar`);
+    const partes = await db
+      .prepare('SELECT COUNT(*) AS n, SUM(horas) AS horas FROM orden_partes WHERE orden_id = ?')
+      .bind(o.id)
+      .first<{ n: number; horas: number | null }>();
+    const cierre = leerCierre(o.tipo as Tipo, b, partes?.n ? Math.round((partes.horas ?? 0) * 100) / 100 : null);
     await comprobarCodigos(db, o.activo_id, cierre);
+    const resultado = o.tipo_inspeccion
+      ? oneOf(b.resultado_inspeccion, RESULTADOS_INSPECCION, 'Resultado de la inspección')
+      : '';
     stmts.push(
       db
         .prepare(
-          `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?, coste_materiales = ?,
-             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ? WHERE id = ?`,
+          `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
+             coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
+               WHERE m.orden_id = ordenes.id), 0), 2),
+             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, proveedor_id = ?, coste_externo = ?,
+             resultado_inspeccion = ?
+           WHERE id = ?`,
         )
         .bind(
           ahora,
           cierre.trabajo_realizado,
           cierre.horas_trabajo,
           cierre.horas_parada,
-          cierre.coste_materiales,
+          // Lo que se escribe a mano son los otros materiales (no sacados del almacén); se suman los repuestos.
+          cierre.coste_materiales ?? 0,
           cierre.elemento_id,
           cierre.modo,
           cierre.mecanismo,
           cierre.causa,
           cierre.deteccion,
+          cierre.proveedor_id,
+          cierre.coste_externo,
+          resultado,
           o.id,
         ),
+      ...sentenciasNotificar(db, {
+        para: 'ordenes.planificar',
+        tipo: 'parte_por_validar',
+        texto: `Parte de la orden ${o.id} (${o.activo_codigo}) por validar`,
+        enlace: enlace(o.id),
+        salvo: u.id,
+      }),
     );
   }
+  if (a === 'terminada' || a === 'cancelada') stmts.push(sentenciaVolverAServicio(db, o.id, o.activo_id));
   // Al cerrar una preventiva, el plan cuenta desde ahora (fecha y horas de uso de la máquina).
   if (accion === 'cerrar' && o.plan_id) {
     stmts.push(
@@ -143,4 +294,218 @@ ordenes.post('/:id/acciones', async (c) => {
   stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
   await db.batch(stmts);
   return reply<'postOrdenesByIdAcciones'>(c, { ok: true, estado: a });
+});
+
+/**
+ * Planificación de una orden abierta: cuándo se hace, cuánto trabajo lleva, quién, su prioridad y si pide permiso de
+ * trabajo. Asignar una orden pendiente la pasa a «asignada». Es lo que mueve el plan semanal.
+ */
+ordenes.put('/:id/planificacion', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (!['pendiente', 'asignada', 'en_curso', 'en_espera'].includes(o.estado))
+    fail(409, 'Solo se planifican órdenes aprobadas y sin terminar');
+  const b = await readOpBody<'putOrdenesByIdPlanificacion'>(c);
+  const stmts: D1PreparedStatement[] = [];
+  const set: string[] = [];
+  const args: (string | number | null)[] = [];
+  const poner = (col: string, v: string | number | null) => {
+    set.push(`${col} = ?`);
+    args.push(v);
+  };
+  if (b.fecha_programada !== undefined)
+    poner(
+      'fecha_programada',
+      b.fecha_programada === null ? null : (isoDate(b.fecha_programada) ?? fail(400, 'Fecha no válida')),
+    );
+  if (b.horas_estimadas !== undefined)
+    poner('horas_estimadas', optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000));
+  if (b.prioridad !== undefined) poner('prioridad', optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? 3);
+  if (b.permiso !== undefined) {
+    const permiso = b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '';
+    if (permiso !== o.permiso) {
+      poner('permiso', permiso);
+      poner('permiso_autorizado', null);
+      poner('permiso_autorizado_por', null);
+    }
+  }
+  if (b.asignado_id !== undefined && b.asignado_id !== o.asignado_id) {
+    const quien = optionalId(b.asignado_id, 'Persona asignada');
+    if (quien === null) {
+      if (o.estado !== 'asignada') fail(409, 'Solo se quita la persona de una orden asignada sin empezar');
+      poner('asignado_id', null);
+      poner('estado', 'pendiente');
+      stmts.push(apunteHistorial(db, o.id, u.id, 'asignada', 'pendiente', 'Sin asignar desde el plan'));
+    } else {
+      await comprobarAsignable(db, quien);
+      poner('asignado_id', quien);
+      if (o.estado === 'pendiente') {
+        poner('estado', 'asignada');
+        stmts.push(apunteHistorial(db, o.id, u.id, 'pendiente', 'asignada', 'Asignada desde el plan'));
+      }
+      stmts.push(
+        ...sentenciasNotificar(db, {
+          para: [quien],
+          tipo: 'asignada',
+          texto: `Te han asignado la orden ${o.id} (${o.activo_codigo}): ${o.titulo}`,
+          enlace: enlace(o.id),
+          salvo: u.id,
+        }),
+      );
+    }
+  }
+  if (!set.length) return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
+  await db.batch([db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id), ...stmts]);
+  return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
+});
+
+/** Quien planifica autoriza el permiso de trabajo (trabajo en caliente, en altura, espacio confinado, eléctrico). */
+ordenes.post('/:id/permiso', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const o = await buscarOrden(c.env.DB, param(c));
+  if (!o.permiso) fail(409, 'Esta orden no pide permiso de trabajo');
+  if (!['pendiente', 'asignada', 'en_espera'].includes(o.estado)) fail(409, 'El permiso se autoriza antes de empezar');
+  await c.env.DB.prepare('UPDATE ordenes SET permiso_autorizado_por = ?, permiso_autorizado = ? WHERE id = ?')
+    .bind(c.get('user').id, nowStamp(), o.id)
+    .run();
+  return reply<'postOrdenesByIdPermiso'>(c, { ok: true });
+});
+
+/** Quién ayuda en la orden además de la persona asignada. */
+ordenes.put('/:id/ayudantes', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  const b = await readOpBody<'putOrdenesByIdAyudantes'>(c);
+  const ids = [...new Set((Array.isArray(b.usuarios) ? b.usuarios : []).map(Number))].filter(
+    (id) => Number.isInteger(id) && id > 0 && id !== o.asignado_id,
+  );
+  for (const id of ids) await comprobarAsignable(db, id);
+  await db.batch([
+    db.prepare('DELETE FROM orden_ayudantes WHERE orden_id = ?').bind(o.id),
+    ...ids.map((id) => db.prepare('INSERT INTO orden_ayudantes (orden_id, usuario_id) VALUES (?, ?)').bind(o.id, id)),
+  ]);
+  return reply<'putOrdenesByIdAyudantes'>(c, { ok: true });
+});
+
+const EN_TRABAJO: readonly Estado[] = ['asignada', 'en_curso', 'en_espera'];
+
+/**
+ * Parte de horas: cada persona que trabaja en la orden apunta sus horas. Quien planifica puede apuntarlas por otra
+ * persona (por ejemplo, de un ayudante sin móvil).
+ */
+ordenes.post('/:id/partes', async (c) => {
+  requirePermiso(c, 'ordenes.ejecutar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (![...EN_TRABAJO, 'terminada'].includes(o.estado as Estado)) fail(409, 'Esta orden no está en marcha');
+  if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
+  const b = await readOpBody<'postOrdenesByIdPartes'>(c);
+  let quien = u.id;
+  if (b.usuario_id !== undefined && b.usuario_id !== u.id) {
+    if (!puede(u.rol, 'ordenes.planificar')) fail(403, 'Solo apuntas tus horas');
+    quien = optionalId(b.usuario_id, 'Persona') ?? u.id;
+    await comprobarAsignable(db, quien);
+  }
+  const fecha = optionalDate(b.fecha, 'Fecha') ?? nowStamp().slice(0, 10);
+  const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? fail(400, 'Faltan las horas');
+  const fila = await db
+    .prepare(
+      'INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario) VALUES (?, ?, ?, ?, ?) RETURNING id',
+    )
+    .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300))
+    .first<{ id: number }>();
+  return reply<'postOrdenesByIdPartes'>(c, { id: fila!.id }, 201);
+});
+
+ordenes.delete('/:id/partes/:parte', async (c) => {
+  requirePermiso(c, 'ordenes.ejecutar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
+  const p = await db
+    .prepare('SELECT usuario_id FROM orden_partes WHERE id = ? AND orden_id = ?')
+    .bind(param(c, 'parte'), o.id)
+    .first<{ usuario_id: number }>();
+  if (!p) fail(404, 'Ese parte no existe');
+  if (p.usuario_id !== u.id && !puede(u.rol, 'ordenes.planificar')) fail(403, 'Solo borras tus partes');
+  await db.prepare('DELETE FROM orden_partes WHERE id = ?').bind(param(c, 'parte')).run();
+  return reply<'deleteOrdenesByIdPartesByParte'>(c, { ok: true });
+});
+
+/**
+ * Marcar una tarea del checklist: bien, mal o no aplica; en las de medida, el valor (y si está fuera de sus límites,
+ * queda como «mal»). Se hace con la orden en curso.
+ */
+ordenes.put('/:id/tareas/:tarea', async (c) => {
+  requirePermiso(c, 'ordenes.ejecutar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (o.estado !== 'en_curso') fail(409, 'El checklist se rellena con la orden en curso');
+  if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
+  const t = await db
+    .prepare('SELECT id, tipo, minimo, maximo FROM orden_tareas WHERE id = ? AND orden_id = ?')
+    .bind(param(c, 'tarea'), o.id)
+    .first<{ id: number; tipo: 'check' | 'medida'; minimo: number | null; maximo: number | null }>();
+  if (!t) fail(404, 'Esa tarea no existe');
+  const b = await readOpBody<'putOrdenesByIdTareasByTarea'>(c);
+  const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9);
+  const resultado = resultadoTarea(t, b.resultado, valor);
+  await db
+    .prepare('UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ? WHERE id = ?')
+    .bind(
+      resultado,
+      valor,
+      optionalText(b.comentario, 500),
+      resultado ? u.id : null,
+      resultado ? nowStamp() : null,
+      t.id,
+    )
+    .run();
+  return reply<'putOrdenesByIdTareasByTarea'>(c, { ok: true, resultado });
+});
+
+/**
+ * Sacar repuestos del almacén para la orden (o devolver los que sobran). Lo hace quien trabaja en ella mientras está
+ * abierta; salen al precio medio del repuesto y su coste se suma a los materiales de la orden al terminarla.
+ */
+ordenes.post('/:id/materiales', async (c) => {
+  requirePermiso(c, 'almacen.consumir');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c));
+  if (!EN_TRABAJO.includes(o.estado as Estado)) fail(409, 'Solo se sacan repuestos para órdenes asignadas o en curso');
+  if (!(await trabajaEn(c, o))) fail(403, 'Esta orden está asignada a otra persona');
+  const b = await readOpBody<'postOrdenesByIdMateriales'>(c);
+  const almacenId = Number(b.almacen_id);
+  const r = await estadoRepuesto(db, Number(b.repuesto_id), almacenId);
+  const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 100_000) ?? fail(400, 'Falta la cantidad');
+  // Lo devuelto vuelve al precio al que salió, para que el coste de la orden quede bien.
+  let precio = r.precio;
+  if (b.devolver) {
+    const usada = (await materiales(db, o.id)).find((m) => m.repuesto_id === r.id && m.almacen_id === almacenId);
+    if (!usada || usada.cantidad < cantidad) fail(400, 'No se puede devolver más de lo que se sacó para esta orden');
+    precio = Math.round((usada.coste / usada.cantidad) * 10_000) / 10_000;
+  } else if (r.enAlmacen < cantidad) {
+    fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
+  }
+  await db.batch(
+    sentenciasMovimiento(db, {
+      repuesto_id: r.id,
+      almacen_id: almacenId,
+      tipo: b.devolver ? 'devolucion' : 'salida',
+      cantidad: b.devolver ? cantidad : -cantidad,
+      precio,
+      orden_id: o.id,
+      usuario_id: u.id,
+      comentario: optionalText(b.comentario, 300),
+    }),
+  );
+  if (!b.devolver) await avisoStockBajo(db, r.id);
+  return reply<'postOrdenesByIdMateriales'>(c, { ok: true }, 201);
 });

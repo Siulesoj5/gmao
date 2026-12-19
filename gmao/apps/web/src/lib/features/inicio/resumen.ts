@@ -1,3 +1,4 @@
+import { fechaLocal } from '#lib/ui/formato.ts';
 import type { Orden } from '../ordenes/etiquetas.ts';
 
 /**
@@ -29,13 +30,19 @@ export function cuentasResponsable(abiertas: readonly OrdenInicio[], planes: rea
 }
 
 /**
- * «Lo siguiente»: las órdenes que aún me toca mover, de la más urgente a la menos y, a igual prioridad, la más antigua
- * primero. Las terminadas ya no son trabajo mío (esperan a que las validen).
+ * «Lo siguiente»: las órdenes que aún me toca mover. Primero las que tengo empezadas (es lo que estoy haciendo), y
+ * después de la más urgente a la menos y, a igual prioridad, la más antigua primero. Las terminadas ya no son trabajo
+ * mío (esperan a que las validen).
  */
 export function loSiguiente<T extends OrdenInicio>(lista: readonly T[]): T[] {
   return lista
     .filter((o) => o.estado !== 'terminada')
-    .toSorted((a, b) => a.prioridad - b.prioridad || a.creada.localeCompare(b.creada));
+    .toSorted(
+      (a, b) =>
+        Number(b.estado === 'en_curso') - Number(a.estado === 'en_curso') ||
+        a.prioridad - b.prioridad ||
+        a.creada.localeCompare(b.creada),
+    );
 }
 
 /** La frase de arriba del todo. */
@@ -82,7 +89,7 @@ export function cuandoToca(fecha: string, ahora = new Date()): string {
 
 /** Intervalo de N días que acaba hoy y el mismo intervalo justo antes, como fechas «AAAA-MM-DD». */
 export function periodos(dias: number, ahora = new Date()) {
-  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const iso = (t: number) => fechaLocal(new Date(t));
   const hoy = ahora.getTime();
   return {
     actual: { desde: iso(hoy - dias * DIA), hasta: iso(hoy) },
@@ -120,3 +127,25 @@ export const fechaLarga = (d = new Date()) =>
 
 /** Clase del color de cada prioridad (1 urgente … 4 baja). */
 export const TONO_PRIORIDAD: Record<number, string> = { 1: 'urgente', 2: 'alta', 3: 'normal', 4: 'baja' };
+
+interface PlanInicio {
+  proxima_fecha: string | null;
+  especialidad: string;
+  orden_abierta: number | null;
+}
+
+/**
+ * El preventivo que le interesa a un técnico en el inicio: lo vencido y lo de los próximos 7 días, de su especialidad
+ * (o de cualquiera si no tiene), y sin lo que ya tiene orden abierta, que le sale en su lista de órdenes.
+ */
+export function preventivoParaMi<P extends PlanInicio>(planes: P[], especialidad: string, ahora = new Date()): P[] {
+  return planes
+    .filter(
+      (p) =>
+        p.proxima_fecha &&
+        p.orden_abierta === null &&
+        diasHasta(p.proxima_fecha, ahora) <= 7 &&
+        (!especialidad || !p.especialidad || p.especialidad === especialidad),
+    )
+    .toSorted((a, b) => a.proxima_fecha!.localeCompare(b.proxima_fecha!));
+}

@@ -16,8 +16,6 @@ properties:
     type:
       - integer
       - 'null'
-  ubicacion:
-    type: string
   criticidad:
     type: string
     enum:
@@ -32,6 +30,38 @@ properties:
       - baja
   notas:
     type: string
+  ubicacion_id:
+    type:
+      - integer
+      - 'null'
+  numero_serie:
+    type: string
+    description: Solo en el GMAO del taller; nunca se envía a la base global
+  fecha_puesta_servicio:
+    type:
+      - string
+      - 'null'
+    format: date
+  garantia_hasta:
+    type:
+      - string
+      - 'null'
+    format: date
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+    description: Servicio técnico habitual
+  valor_reposicion:
+    type:
+      - number
+      - 'null'
+    description: Euros que costaría una nueva equivalente
+  ciclo_ideal_s:
+    type:
+      - number
+      - 'null'
+    description: Tiempo de ciclo ideal por pieza, en segundos
 required:
   - codigo
   - nombre

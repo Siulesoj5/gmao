@@ -8,17 +8,33 @@ export type FilaOrden = OpResponse<'getOrdenes'>[number];
 const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, o.plan_id, o.tipo,
   o.prioridad, o.estado, o.titulo, o.descripcion, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
   o.asignado_id, p.nombre AS asignado, o.creada, o.inicio, o.fin, o.trabajo_realizado, o.horas_trabajo,
-  o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion, o.horas_uso_fallo`;
+  o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion, o.horas_uso_fallo,
+  o.modalidad, o.proveedor_id, pr.nombre AS proveedor, o.coste_externo, o.punto_id,
+  COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m WHERE m.orden_id = o.id), 0) AS coste_repuestos,
+  o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
+  o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion,
+  (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id) AS tareas_total,
+  (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id AND t.resultado <> '') AS tareas_hechas`;
 
 const DESDE = `FROM ordenes o JOIN activos a ON a.id = o.activo_id
-  LEFT JOIN usuarios s ON s.id = o.solicitante_id LEFT JOIN usuarios p ON p.id = o.asignado_id`;
+  LEFT JOIN usuarios s ON s.id = o.solicitante_id LEFT JOIN usuarios p ON p.id = o.asignado_id
+  LEFT JOIN proveedores pr ON pr.id = o.proveedor_id LEFT JOIN planes pl ON pl.id = o.plan_id`;
 
 export interface Filtro {
   estado?: string;
+  tipo?: string;
   activoId?: number;
-  /** Solo las que ha pedido o tiene asignadas esta persona. */
+  /** Solo las que ha pedido, tiene asignadas o en las que ayuda esta persona. */
   de?: number;
+  asignadoId?: number;
+  /** Texto en el título o la descripción. */
+  q?: string;
+  /** Solo las que han tenido vida en el periodo: creadas antes de «hasta» y no terminadas antes de «desde». */
+  desde?: string;
+  hasta?: string;
 }
+
+const like = (t: string) => t.replace(/[\\%_]/g, (m) => `\\${m}`);
 
 export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrden[]> {
   const where: string[] = [];
@@ -30,7 +46,19 @@ export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrde
   if (f.estado === 'abiertas') y("o.estado NOT IN ('cerrada', 'cancelada')");
   else if (f.estado) y('o.estado = ?', f.estado);
   if (f.activoId) y('o.activo_id = ?', f.activoId);
-  if (f.de) y('(o.solicitante_id = ? OR o.asignado_id = ?)', f.de, f.de);
+  if (f.tipo) y('o.tipo = ?', f.tipo);
+  if (f.de)
+    y(
+      `(o.solicitante_id = ? OR o.asignado_id = ? OR EXISTS (
+         SELECT 1 FROM orden_ayudantes x WHERE x.orden_id = o.id AND x.usuario_id = ?))`,
+      f.de,
+      f.de,
+      f.de,
+    );
+  if (f.asignadoId) y('o.asignado_id = ?', f.asignadoId);
+  if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
+  if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
+  if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
   const sql = `SELECT ${COLUMNAS} ${DESDE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY o.prioridad, o.creada DESC LIMIT 500`;
   return (
@@ -85,10 +113,16 @@ export async function comprobarAsignable(db: D1Database, id: number): Promise<vo
 /** Los códigos del cierre existen y el elemento es de la clase de equipo de ese activo. */
 export async function comprobarCodigos(db: D1Database, activoId: number, c: Cierre): Promise<void> {
   const existe = async (tabla: string, codigo: string | null, nombre: string) => {
-    if (codigo && !(await db.prepare(`SELECT 1 FROM ${tabla} WHERE codigo = ?`).bind(codigo).first())) {
-      fail(400, `${nombre} no existe en la taxonomía`);
+    if (codigo && !(await db.prepare(`SELECT 1 FROM ${tabla} WHERE codigo = ? AND activo = 1`).bind(codigo).first())) {
+      fail(400, `${nombre} no existe en la codificación de averías o está dado de baja`);
     }
   };
+  if (
+    c.proveedor_id !== null &&
+    !(await db.prepare('SELECT 1 FROM proveedores WHERE id = ?').bind(c.proveedor_id).first())
+  ) {
+    fail(400, 'Ese proveedor no existe');
+  }
   await existe('tax_modos', c.modo, 'Ese modo de fallo');
   await existe('tax_mecanismos', c.mecanismo, 'Ese mecanismo');
   await existe('tax_causas', c.causa, 'Esa causa');
@@ -97,10 +131,116 @@ export async function comprobarCodigos(db: D1Database, activoId: number, c: Cier
     const ok = await db
       .prepare(
         `SELECT 1 FROM tax_elementos e JOIN tax_subunidades s ON s.id = e.subunidad_id
-         JOIN activos a ON a.clase_id = s.clase_id WHERE e.id = ? AND a.id = ?`,
+         JOIN activos a ON a.clase_id = s.clase_id WHERE e.id = ? AND a.id = ? AND e.activo = 1`,
       )
       .bind(c.elemento_id, activoId)
       .first();
     if (!ok) fail(400, 'Ese elemento no es de la clase de equipo de esta máquina');
   }
+}
+
+/** Los repuestos sacados del almacén para la orden, sumados por repuesto y almacén (lo devuelto ya está restado). */
+export async function materiales(db: D1Database, ordenId: number) {
+  const { results } = await db
+    .prepare(
+      `SELECT m.repuesto_id, r.codigo, r.descripcion, r.unidad, m.almacen_id, a.codigo AS almacen,
+         round(SUM(-m.cantidad), 4) AS cantidad, round(SUM(-m.cantidad * m.precio), 2) AS coste
+       FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
+       WHERE m.orden_id = ? GROUP BY m.repuesto_id, m.almacen_id HAVING round(SUM(-m.cantidad), 4) != 0
+       ORDER BY r.codigo`,
+    )
+    .bind(ordenId)
+    .all<OpResponse<'getOrdenesById'>['materiales'][number]>();
+  return results;
+}
+
+/** ¿Ayuda esta persona en la orden (sin ser la asignada)? */
+export async function esAyudante(db: D1Database, ordenId: number, usuarioId: number): Promise<boolean> {
+  return Boolean(
+    await db
+      .prepare('SELECT 1 FROM orden_ayudantes WHERE orden_id = ? AND usuario_id = ?')
+      .bind(ordenId, usuarioId)
+      .first(),
+  );
+}
+
+/** Lo que acompaña a la orden en su ficha: checklist, partes de horas, ayudantes, reservas y la seguridad. */
+export async function detalleOrden(db: D1Database, o: FilaOrden) {
+  type D = OpResponse<'getOrdenesById'>;
+  const [tareas, partes, ayudantes, reservas, riesgos, activo] = await Promise.all([
+    db
+      .prepare(
+        `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
+           u.nombre AS usuario, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
+         WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
+      )
+      .bind(o.id)
+      .all<D['tareas'][number]>(),
+    db
+      .prepare(
+        `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario FROM orden_partes p
+         JOIN usuarios u ON u.id = p.usuario_id WHERE p.orden_id = ? ORDER BY p.fecha, p.id`,
+      )
+      .bind(o.id)
+      .all<D['partes'][number]>(),
+    db
+      .prepare(
+        `SELECT u.id, u.nombre FROM orden_ayudantes x JOIN usuarios u ON u.id = x.usuario_id
+         WHERE x.orden_id = ? ORDER BY u.nombre`,
+      )
+      .bind(o.id)
+      .all<D['ayudantes'][number]>(),
+    db
+      .prepare(
+        `SELECT x.repuesto_id, r.codigo, r.descripcion, r.unidad, x.cantidad,
+           COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m WHERE m.orden_id = x.orden_id
+             AND m.repuesto_id = x.repuesto_id), 0) AS sacada
+         FROM orden_reservas x JOIN repuestos r ON r.id = x.repuesto_id WHERE x.orden_id = ? ORDER BY r.codigo`,
+      )
+      .bind(o.id)
+      .all<D['reservas'][number]>(),
+    db
+      .prepare(
+        `SELECT r.codigo, r.nombre FROM activo_riesgos x JOIN riesgos r ON r.codigo = x.riesgo
+         WHERE x.activo_id = ? ORDER BY r.nombre`,
+      )
+      .bind(o.activo_id)
+      .all<{ codigo: string; nombre: string }>(),
+    db
+      .prepare('SELECT consignacion, epis FROM activos WHERE id = ?')
+      .bind(o.activo_id)
+      .first<{ consignacion: string; epis: string }>(),
+  ]);
+  const quien = async (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
+    (
+      await db
+        .prepare(`SELECT u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.${col} WHERE o.id = ?`)
+        .bind(o.id)
+        .first<{ nombre: string }>()
+    )?.nombre ?? null;
+  return {
+    tareas: tareas.results,
+    partes: partes.results,
+    ayudantes: ayudantes.results,
+    reservas: reservas.results,
+    seguridad: {
+      riesgos: riesgos.results,
+      consignacion: activo?.consignacion ?? '',
+      epis: activo?.epis ?? '',
+      confirmada_por: await quien('seguridad_confirmada_por'),
+      permiso_autorizado_por: await quien('permiso_autorizado_por'),
+    },
+  };
+}
+
+/** ¿Hay que confirmar la seguridad antes de empezar? Sí, si la máquina tiene riesgos o procedimiento de consignación. */
+export async function pideSeguridad(db: D1Database, activoId: number): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `SELECT (consignacion <> '' OR epis <> '' OR EXISTS (SELECT 1 FROM activo_riesgos WHERE activo_id = ?)) AS pide
+       FROM activos WHERE id = ?`,
+    )
+    .bind(activoId, activoId)
+    .first<{ pide: number }>();
+  return Boolean(r?.pide);
 }

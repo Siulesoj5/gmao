@@ -9,6 +9,7 @@ import {
   haceCuanto,
   loSiguiente,
   periodos,
+  preventivoParaMi,
 } from '#lib/features/inicio/resumen.ts';
 
 type O = {
@@ -47,14 +48,15 @@ describe('cuentas del inicio', () => {
     });
   });
 
-  it('lo siguiente: por prioridad y, a igual prioridad, la más antigua; sin las terminadas', () => {
+  it('lo siguiente: lo empezado primero, luego por prioridad y la más antigua; sin las terminadas', () => {
     const l = [
       o(1, 'asignada', 3, '2026-12-01 10:00:00'),
-      o(2, 'en_curso', 1, '2026-12-05 10:00:00'),
+      o(2, 'en_curso', 3, '2026-12-05 10:00:00'),
       o(3, 'asignada', 1, '2026-12-02 10:00:00'),
+      o(5, 'asignada', 1, '2026-12-01 10:00:00'),
       o(4, 'terminada', 1, '2026-11-01 10:00:00'),
     ];
-    expect(loSiguiente(l).map((x) => x.id)).toEqual([3, 2, 1]);
+    expect(loSiguiente(l).map((x) => x.id)).toEqual([2, 5, 3, 1]);
   });
 });
 
@@ -105,5 +107,29 @@ describe('textos del inicio', () => {
     });
     expect(comparar(2, 2, true)?.tono).toBe('igual');
     expect(comparar(null, 2, true)).toBeNull();
+  });
+});
+
+describe('preventivo del técnico en el inicio', () => {
+  const hoy = new Date(2026, 11, 19, 9, 0);
+  const p = (id: number, proxima_fecha: string | null, especialidad = 'MEC', orden_abierta: number | null = null) => ({
+    id,
+    proxima_fecha,
+    especialidad,
+    orden_abierta,
+  });
+  it('lo vencido y lo de 7 días, de su especialidad y sin orden abierta, por fecha', () => {
+    const planes = [
+      p(1, '2026-12-30'), // dentro de 11 días: no
+      p(2, '2026-12-26'), // dentro de 7 días: sí
+      p(3, '2026-12-10'), // vencido: sí
+      p(4, '2026-12-20', 'ELE'), // de otra especialidad: no
+      p(5, '2026-12-20', 'MEC', 77), // ya tiene orden: no
+      p(6, null), // por horas, sin fecha: no
+      p(7, '2026-12-21', ''), // sin especialidad: para cualquiera
+    ];
+    expect(preventivoParaMi(planes, 'MEC', hoy).map((x) => x.id)).toEqual([3, 7, 2]);
+    // Sin especialidad propia ve también los de otras.
+    expect(preventivoParaMi(planes, '', hoy).map((x) => x.id)).toEqual([3, 4, 7, 2]);
   });
 });

@@ -1,0 +1,272 @@
+# costes: Costes de mantenimiento frente al presupuesto
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/costes:
+  get:
+    tags:
+      - costes
+    operationId: getCostes
+    summary: Costes de un año por mes, máquina y tipo, frente al presupuesto
+    description: 'Órdenes terminadas o cerradas, en el mes en que se terminaron. Mano de obra: partes de horas (o las horas del cierre) por el coste por hora de cada persona.'
+    parameters:
+      - name: anio
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anio:
+                  type: integer
+                presupuesto:
+                  type: number
+                real:
+                  type: number
+                desviacion_pct:
+                  type:
+                    - number
+                    - 'null'
+                  description: Positiva si se gasta más de lo previsto; null sin presupuesto
+                por_mes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mano_obra:
+                        type: number
+                      repuestos:
+                        type: number
+                      otros_materiales:
+                        type: number
+                      externo:
+                        type: number
+                      total:
+                        type: number
+                      mes:
+                        type: string
+                      presupuesto:
+                        type: number
+                    required:
+                      - mano_obra
+                      - repuestos
+                      - otros_materiales
+                      - externo
+                      - total
+                      - mes
+                      - presupuesto
+                por_maquina:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mano_obra:
+                        type: number
+                      repuestos:
+                        type: number
+                      otros_materiales:
+                        type: number
+                      externo:
+                        type: number
+                      total:
+                        type: number
+                      activo_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      presupuesto:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - mano_obra
+                      - repuestos
+                      - otros_materiales
+                      - externo
+                      - total
+                      - activo_id
+                      - codigo
+                      - nombre
+                      - presupuesto
+                por_tipo:
+                  type: object
+                  properties:
+                    correctiva:
+                      type: object
+                      properties:
+                        mano_obra:
+                          type: number
+                        repuestos:
+                          type: number
+                        otros_materiales:
+                          type: number
+                        externo:
+                          type: number
+                        total:
+                          type: number
+                      required:
+                        - mano_obra
+                        - repuestos
+                        - otros_materiales
+                        - externo
+                        - total
+                    preventiva:
+                      type: object
+                      properties:
+                        mano_obra:
+                          type: number
+                        repuestos:
+                          type: number
+                        otros_materiales:
+                          type: number
+                        externo:
+                          type: number
+                        total:
+                          type: number
+                      required:
+                        - mano_obra
+                        - repuestos
+                        - otros_materiales
+                        - externo
+                        - total
+                    mejora:
+                      type: object
+                      properties:
+                        mano_obra:
+                          type: number
+                        repuestos:
+                          type: number
+                        otros_materiales:
+                          type: number
+                        externo:
+                          type: number
+                        total:
+                          type: number
+                      required:
+                        - mano_obra
+                        - repuestos
+                        - otros_materiales
+                        - externo
+                        - total
+                  required:
+                    - correctiva
+                    - preventiva
+                    - mejora
+              required:
+                - anio
+                - presupuesto
+                - real
+                - desviacion_pct
+                - por_mes
+                - por_maquina
+                - por_tipo
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos:
+  get:
+    tags:
+      - costes
+    operationId: getCostesPresupuestos
+    summary: Presupuestos de un año
+    parameters:
+      - name: anio
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  anio:
+                    type: integer
+                  activo_id:
+                    type:
+                      - integer
+                      - 'null'
+                  activo_codigo:
+                    type:
+                      - string
+                      - 'null'
+                  importe:
+                    type: number
+                  notas:
+                    type: string
+                required:
+                  - id
+                  - anio
+                  - activo_id
+                  - activo_codigo
+                  - importe
+                  - notas
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - costes
+    operationId: putCostesPresupuestos
+    summary: Poner el presupuesto de un año (de la planta o de una máquina)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              importe:
+                type: number
+              notas:
+                type: string
+            required:
+              - anio
+              - importe
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos/{id}:
+  delete:
+    tags:
+      - costes
+    operationId: deleteCostesPresupuestosById
+    summary: Quitar un presupuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

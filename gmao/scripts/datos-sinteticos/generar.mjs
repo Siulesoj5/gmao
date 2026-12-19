@@ -529,6 +529,25 @@ export function generar({ semilla = 2026, desde = '2020-09-01', hasta = '2026-12
       };
     }),
   );
+  // Ubicaciones como tabla maestra: «Nave de mecanizado · zona de tornos» → «Nave de mecanizado» › «Zona de tornos».
+  const ubicaciones = new Map();
+  const filasUbicacion = [];
+  const ubicacionDe = (texto) => {
+    let padre = null;
+    let ruta = '';
+    for (const parte of texto.split(' · ')) {
+      const nombre = parte.charAt(0).toUpperCase() + parte.slice(1);
+      ruta = ruta ? `${ruta} › ${nombre}` : nombre;
+      if (!ubicaciones.has(ruta)) {
+        ubicaciones.set(ruta, filasUbicacion.length + 1);
+        filasUbicacion.push({ id: filasUbicacion.length + 1, nombre, padre_id: padre });
+      }
+      padre = ubicaciones.get(ruta);
+    }
+    return padre;
+  };
+  const ubicacionDeActivo = new Map(activos.map((a) => [a.id, a.ubicacion ? ubicacionDe(a.ubicacion) : null]));
+  insertar('ubicaciones', filasUbicacion);
   insertar(
     'activos',
     activos.map((a) => ({
@@ -539,7 +558,7 @@ export function generar({ semilla = 2026, desde = '2020-09-01', hasta = '2026-12
       fabricante: a.fabricante,
       modelo: a.modelo,
       anio: a.anio,
-      ubicacion: a.ubicacion,
+      ubicacion_id: ubicacionDeActivo.get(a.id),
       criticidad: a.criticidad,
       estado: a.abiertaConParada ? 'parada' : 'servicio',
       horas_uso: a.horas,
@@ -592,6 +611,15 @@ export function generar({ semilla = 2026, desde = '2020-09-01', hasta = '2026-12
       causa: o.cierre?.causa ?? null,
       deteccion: o.cierre?.deteccion ?? null,
       horas_uso_fallo: o.horas_uso_fallo,
+      // Tipos de la UNE-EN 13306:2018: las averías urgentes o de prioridad alta se atienden al momento (inmediato).
+      modalidad:
+        o.tipo === 'preventiva'
+          ? 'sistematico'
+          : o.tipo === 'correctiva'
+            ? o.prioridad <= 2
+              ? 'inmediato'
+              : 'diferido'
+            : '',
     })),
   );
   insertar(
@@ -663,7 +691,7 @@ const literal = (v) =>
 
 /** Los datos (sin las tablas de la taxonomía, que ya ponen las migraciones) como sentencias INSERT. */
 export function volcarSql(db) {
-  const tablas = ['usuarios', 'activos', 'planes', 'ordenes', 'ordenes_historial', 'usos'];
+  const tablas = ['usuarios', 'ubicaciones', 'activos', 'planes', 'ordenes', 'ordenes_historial', 'usos'];
   const lineas = [
     '-- Datos sintéticos del GMAO: taller de mecanizado de un centro de FP. Generados por',
     '-- scripts/datos-sinteticos/generar.mjs. Se cargan sobre una base VACÍA con todas las migraciones aplicadas.',

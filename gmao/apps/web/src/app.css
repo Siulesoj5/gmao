@@ -252,3 +252,115 @@ th.num {
 .chapa.bien::before {
   background: var(--ok);
 }
+
+/* Pestañas y filtros: texto que se rellena suavemente cuando está elegido. */
+.pestanas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.pestanas button {
+  font: inherit;
+  font-size: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.pestanas button:hover {
+  color: var(--text);
+}
+.pestanas button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Cifras grandes de un resumen, sin recuadros. */
+.cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  color: var(--muted);
+  margin: 4px 0 20px;
+}
+.cifras .grande {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.cifras .alerta .grande {
+  color: var(--danger);
+}
+
+/* Formularios desplegados en una página: separados del resto con espacio. */
+.formulario {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.formulario h2 {
+  margin: 0;
+}
+.cabeza {
+  justify-content: space-between;
+}
+.inactiva {
+  opacity: 0.55;
+}
+dl.datos {
+  margin: 0 0 16px;
+}
+dl.datos dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+dl.datos dd {
+  margin: 2px 0 0;
+}
+.tabla-ancha {
+  overflow-x: auto;
+}
+.chapa.aviso::before {
+  background: var(--warn);
+}
+
+/* Impresión: papel blanco, tinta negra y fuera los botones y los controles de pantalla. */
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    --bg: #fff;
+    --panel: #fff;
+    --panel-2: #f4f4f4;
+    --text: #111;
+    --muted: #555;
+    --linea: #ccc;
+  }
+  body {
+    background: #fff;
+    color: #111;
+  }
+  .no-imprimir,
+  button {
+    display: none !important;
+  }
+  section,
+  table,
+  .cifras {
+    break-inside: avoid;
+  }
+}
+
+/* En el móvil, una tabla que no cabe se desplaza de lado dentro de sí misma; la página no se ensancha. */
+@media screen and (max-width: 720px) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}

@@ -77,7 +77,24 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Activo.yaml
+              allOf:
+                - $ref: ../components/schemas/Activo.yaml
+                - type: object
+                  properties:
+                    riesgos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                        required:
+                          - codigo
+                          - nombre
+                  required:
+                    - riesgos
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -137,11 +154,48 @@
               trabajo:
                 type: string
                 description: Práctica o trabajo hecho
-            required:
-              - horas
+              lectura_contador:
+                type: number
+                description: 'Lo que marca el contador de horas: se apuntan las horas que ha avanzado'
     responses:
       '201':
         description: Apuntado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/seguridad:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdSeguridad
+    summary: Riesgos, consignación y EPI de la máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              riesgos:
+                type: array
+                items:
+                  type: string
+              consignacion:
+                type: string
+              epis:
+                type: string
+    responses:
+      '200':
+        description: Correcto
         content:
           application/json:
             schema:

@@ -1,13 +1,15 @@
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, oneOf, optionalNumber, optionalText, text } from '../../../shared/http.ts';
-import { ESPECIALIDADES } from '../../usuarios/domain/roles.ts';
 
 /**
- * Cuándo toca un plan preventivo. Por calendario: cada N días desde la última vez. Por uso: cada N horas de
- * funcionamiento de la máquina desde la última vez. Más adelante habrá un tercer tipo, por vida consumida.
+ * Cuándo toca un plan de mantenimiento preventivo predeterminado o sistemático (UNE-EN 13306:2018, 7.3). Por
+ * calendario: cada N días o cada N meses desde la última vez (las inspecciones obligatorias se cuentan en meses, como
+ * en sus reglamentos). Por uso: cada N horas de funcionamiento de la máquina desde la última vez. Más adelante habrá
+ * otro tipo, por vida consumida. El preventivo basado en la condición y el predictivo
+ * están en `condicion.ts`.
  */
 
-export const FRECUENCIAS = ['dias', 'horas'] as const;
+export const FRECUENCIAS = ['dias', 'meses', 'horas'] as const;
 export type Frecuencia = (typeof FRECUENCIAS)[number];
 
 export interface PlanVencimiento {
@@ -25,11 +27,24 @@ export function sumarDias(fecha: string, dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Suma meses de calendario a una fecha AAAA-MM-DD. Si el día no existe en el mes de llegada, se queda en el último
+ * día de ese mes (31 de enero + 1 mes = 28 de febrero, o 29 en año bisiesto).
+ */
+export function sumarMeses(fecha: string, meses: number): string {
+  const [a, m, d] = fecha.split('-').map(Number) as [number, number, number];
+  const total = a * 12 + (m - 1) + Math.round(meses);
+  const anio = Math.floor(total / 12);
+  const mes = total - anio * 12;
+  const ultimo = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  return `${String(anio).padStart(4, '0')}-${String(mes + 1).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`;
+}
+
 /** La próxima vez que toca: una fecha (por calendario) o unas horas de uso de la máquina (por uso). */
 export function proxima(p: PlanVencimiento): { fecha: string | null; horas: number | null } {
-  return p.frecuencia_tipo === 'dias'
-    ? { fecha: sumarDias(p.ultima_fecha, p.frecuencia_valor), horas: null }
-    : { fecha: null, horas: p.ultimas_horas + p.frecuencia_valor };
+  if (p.frecuencia_tipo === 'dias') return { fecha: sumarDias(p.ultima_fecha, p.frecuencia_valor), horas: null };
+  if (p.frecuencia_tipo === 'meses') return { fecha: sumarMeses(p.ultima_fecha, p.frecuencia_valor), horas: null };
+  return { fecha: null, horas: p.ultimas_horas + p.frecuencia_valor };
 }
 
 /** ¿Toca ya? `hoy` en AAAA-MM-DD; `horasUso`, el contador actual de la máquina. */
@@ -40,11 +55,10 @@ export function vencido(p: PlanVencimiento, horasUso: number, hoy: string): bool
 
 export const camposPlan = (b: Record<string, unknown>) => {
   const frecuencia_tipo = oneOf(b.frecuencia_tipo, FRECUENCIAS, 'Tipo de frecuencia');
-  const max = frecuencia_tipo === 'dias' ? 3650 : 100_000;
+  const max = frecuencia_tipo === 'dias' ? 3650 : frecuencia_tipo === 'meses' ? 240 : 100_000;
   return {
     titulo: text(b.titulo, 'el título', 160),
     instrucciones: optionalText(b.instrucciones, 4000),
-    especialidad: b.especialidad ? oneOf(b.especialidad, ESPECIALIDADES, 'Especialidad') : '',
     frecuencia_tipo,
     frecuencia_valor: optionalNumber(b.frecuencia_valor, 'Frecuencia', 1, max) ?? fail(400, 'Falta la frecuencia'),
     ultima_fecha: b.ultima_fecha === undefined ? null : (isoDate(b.ultima_fecha) ?? fail(400, 'Fecha no válida')),

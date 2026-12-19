@@ -12,7 +12,19 @@ export default defineConfig({
     }),
   ],
   server: {
-    // En desarrollo, la API la atiende `wrangler dev` (apps/server) en el puerto 8787.
-    proxy: { '/api': 'http://localhost:8787' },
+    // En desarrollo, la API la atiende `wrangler dev` (apps/server) en el puerto 8787. El servidor rechaza las
+    // escrituras cuyo origen no es el suyo (protección CSRF), así que el proxy presenta la petición como si viniera
+    // de 8787; si no, cualquier guardado desde el puerto 5173 respondía «Origen no permitido».
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (req) => {
+            if (req.getHeader('origin')) req.setHeader('origin', 'http://localhost:8787');
+          });
+        },
+      },
+    },
   },
 });

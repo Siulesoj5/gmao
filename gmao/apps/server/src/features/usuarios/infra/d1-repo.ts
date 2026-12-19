@@ -10,6 +10,11 @@ export interface PersonaNueva {
   especialidad: Especialidad | '';
   /** La contraseña la pone quien da de alta: la persona tendrá que cambiarla al entrar. */
   contrasenaTemporal: boolean;
+  telefono?: string;
+  puesto?: string;
+  coste_hora?: number | null;
+  horas_semana?: number;
+  notas?: string;
 }
 
 export interface FilaPersona {
@@ -20,7 +25,15 @@ export interface FilaPersona {
   especialidad: Especialidad | '';
   activo: 0 | 1;
   ultima_conexion: string | null;
+  telefono: string;
+  puesto: string;
+  coste_hora: number | null;
+  horas_semana: number;
+  notas: string;
 }
+
+const COLUMNAS_PERSONA =
+  'id, nombre, email, rol, especialidad, activo, ultima_conexion, telefono, puesto, coste_hora, horas_semana, notas';
 
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
@@ -32,29 +45,38 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
   const { hash, salt } = await hashPassword(p.password);
   const fila = await db
     .prepare(
-      `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena)
-       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena,
+         telefono, puesto, coste_hora, horas_semana, notas)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(p.nombre, p.email, hash, salt, p.rol, p.especialidad, p.contrasenaTemporal ? 1 : 0)
+    .bind(
+      p.nombre,
+      p.email,
+      hash,
+      salt,
+      p.rol,
+      p.especialidad,
+      p.contrasenaTemporal ? 1 : 0,
+      p.telefono ?? '',
+      p.puesto ?? '',
+      p.coste_hora ?? null,
+      p.horas_semana ?? 40,
+      p.notas ?? '',
+    )
     .first<{ id: number }>();
   return fila!.id;
 }
 
 export async function listarPersonas(db: D1Database): Promise<FilaPersona[]> {
-  const { results } = await db
-    .prepare('SELECT id, nombre, email, rol, especialidad, activo, ultima_conexion FROM usuarios ORDER BY nombre')
-    .all<FilaPersona>();
+  const { results } = await db.prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios ORDER BY nombre`).all<FilaPersona>();
   return results;
 }
 
 export const buscarPersona = (db: D1Database, id: number) =>
-  db
-    .prepare('SELECT id, nombre, email, rol, especialidad, activo, ultima_conexion FROM usuarios WHERE id = ?')
-    .bind(id)
-    .first<FilaPersona>();
+  db.prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios WHERE id = ?`).bind(id).first<FilaPersona>();
 
 /** Cambia solo las columnas que llegan. Si se desactiva a alguien, se cierran sus sesiones. */
-export async function actualizarPersona(db: D1Database, id: number, cols: Record<string, string | number>) {
+export async function actualizarPersona(db: D1Database, id: number, cols: Record<string, string | number | null>) {
   const claves = Object.keys(cols);
   if (!claves.length) return;
   const stmts = [
@@ -74,6 +96,20 @@ export async function cambiarContrasena(db: D1Database, id: number, password: st
     .run();
 }
 
+/**
+ * El administrador pone una contraseña temporal (por ejemplo, si alguien la ha olvidado): la persona tendrá que
+ * cambiarla al entrar, y se cierran sus sesiones abiertas.
+ */
+export async function ponerContrasenaTemporal(db: D1Database, id: number, password: string): Promise<void> {
+  const { hash, salt } = await hashPassword(password);
+  await db.batch([
+    db
+      .prepare('UPDATE usuarios SET password_hash = ?, password_salt = ?, debe_cambiar_contrasena = 1 WHERE id = ?')
+      .bind(hash, salt, id),
+    db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(id),
+  ]);
+}
+
 export const datosContrasena = (db: D1Database, id: number) =>
   db
     .prepare('SELECT password_hash, password_salt FROM usuarios WHERE id = ?')
@@ -84,9 +120,22 @@ export const datosContrasena = (db: D1Database, id: number) =>
 export function listarAsignables(db: D1Database) {
   return db
     .prepare(
-      `SELECT id, nombre, rol, especialidad FROM usuarios
-       WHERE activo = 1 AND rol IN ('tecnico', 'responsable', 'administrador') ORDER BY nombre`,
+      `SELECT u.id, u.nombre, u.rol, u.especialidad, u.horas_semana,
+         (SELECT COUNT(*) FROM ordenes o WHERE o.asignado_id = u.id
+            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS ordenes_abiertas,
+         (SELECT COALESCE(SUM(o.horas_estimadas), 0) FROM ordenes o WHERE o.asignado_id = u.id
+            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS horas_pendientes
+       FROM usuarios u WHERE u.activo = 1 AND u.rol IN ('tecnico', 'responsable', 'administrador')
+       ORDER BY u.rol = 'tecnico' DESC, u.nombre`,
     )
-    .all<{ id: number; nombre: string; rol: Rol; especialidad: Especialidad | '' }>()
+    .all<{
+      id: number;
+      nombre: string;
+      rol: Rol;
+      especialidad: Especialidad | '';
+      horas_semana: number;
+      ordenes_abiertas: number;
+      horas_pendientes: number;
+    }>()
     .then((r) => r.results);
 }

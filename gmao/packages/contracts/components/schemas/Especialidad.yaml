@@ -1,10 +1,2 @@
 type: string
-enum:
-  - mecanica
-  - electrica
-  - automatizacion
-  - neumatica_hidraulica
-  - lubricacion
-  - general
-  - ''
-description: "'' si el rol no lleva especialidad."
+description: Código de la tabla maestra de especialidades, o '' si el rol no lleva.

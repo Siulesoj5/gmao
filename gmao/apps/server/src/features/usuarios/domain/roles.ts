@@ -17,7 +17,11 @@ export const ROL_NOMBRES: Record<Rol, string> = {
   consulta: 'Solo consulta',
 };
 
-export const ESPECIALIDADES = [
+/**
+ * Especialidades: son una tabla maestra (`especialidades`) que el administrador amplía desde la web. Estas son las que
+ * trae la migración 0008.
+ */
+export const ESPECIALIDADES_BASE = [
   'mecanica',
   'electrica',
   'automatizacion',
@@ -25,7 +29,8 @@ export const ESPECIALIDADES = [
   'lubricacion',
   'general',
 ] as const;
-export type Especialidad = (typeof ESPECIALIDADES)[number];
+/** El código de una fila de la tabla `especialidades`. */
+export type Especialidad = string;
 
 export const PERMISOS = [
   'usuarios.gestionar',
@@ -41,17 +46,32 @@ export const PERMISOS = [
   'preventivo.gestionar',
   'taxonomia.ver',
   'indicadores.ver',
+  'maestros.gestionar',
+  'proveedores.ver',
+  'almacen.ver',
+  'almacen.consumir',
+  'almacen.gestionar',
+  'preventivo.medir',
+  'costes.ver',
+  'costes.gestionar',
+  'produccion.registrar',
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 /**
- * - Administrador: todo, y además gestiona personas y ajustes.
- * - Responsable de mantenimiento: aprueba avisos, planifica y asigna órdenes, valida los cierres, gestiona activos y
- *   planes preventivos, y ve los indicadores.
- * - Técnico: ve todas las órdenes, ejecuta las que tiene asignadas y las cierra con la taxonomía; puede avisar.
+ * - Administrador: todo, y además gestiona personas, ajustes y las tablas maestras (ubicaciones, proveedores,
+ *   almacenes, especialidades, familias de repuestos, magnitudes y codificación de averías).
+ * - Responsable de mantenimiento: aprueba avisos, planifica y asigna órdenes, valida los cierres, gestiona activos,
+ *   planes preventivos, puntos de medida y el almacén (repuestos, entradas, pedidos), y ve indicadores y proveedores.
+ * - Técnico: ve todas las órdenes, ejecuta las que tiene asignadas y las cierra con la taxonomía; puede avisar, saca
+ *   repuestos del almacén para sus órdenes y apunta las medidas del mantenimiento basado en la condición.
  * - Operador de máquina (por ejemplo, profesorado o alumnado del taller): avisa de averías y registra el uso.
  *   Solo ve sus propios avisos.
  * - Solo consulta (dirección, auditoría, tutoría): lo ve todo, no cambia nada.
+ *
+ * Quien gestiona el almacén también puede sacar repuestos; quien gestiona el preventivo también puede medir.
+ * Los costes y el presupuesto los ve dirección (consulta) y los fija el responsable. La producción (piezas y paradas
+ * de cada turno, para el OEE) la apunta quien trabaja en la máquina.
  */
 const MATRIZ: Record<Rol, readonly Permiso[]> = {
   administrador: PERMISOS,
@@ -67,6 +87,14 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'preventivo.gestionar',
     'taxonomia.ver',
     'indicadores.ver',
+    'proveedores.ver',
+    'almacen.ver',
+    'almacen.consumir',
+    'almacen.gestionar',
+    'preventivo.medir',
+    'costes.ver',
+    'costes.gestionar',
+    'produccion.registrar',
   ],
   tecnico: [
     'activos.ver',
@@ -77,9 +105,22 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'preventivo.ver',
     'taxonomia.ver',
     'indicadores.ver',
+    'proveedores.ver',
+    'almacen.ver',
+    'almacen.consumir',
+    'preventivo.medir',
   ],
-  operador: ['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver'],
-  consulta: ['activos.ver', 'ordenes.ver_todas', 'preventivo.ver', 'taxonomia.ver', 'indicadores.ver'],
+  operador: ['activos.ver', 'uso.registrar', 'ordenes.avisar', 'taxonomia.ver', 'produccion.registrar'],
+  consulta: [
+    'activos.ver',
+    'ordenes.ver_todas',
+    'preventivo.ver',
+    'taxonomia.ver',
+    'indicadores.ver',
+    'proveedores.ver',
+    'almacen.ver',
+    'costes.ver',
+  ],
 };
 
 export const permisosDe = (rol: Rol): Permiso[] => [...MATRIZ[rol]];
@@ -87,6 +128,3 @@ export const permisosDe = (rol: Rol): Permiso[] => [...MATRIZ[rol]];
 export const puede = (rol: Rol, permiso: Permiso): boolean => MATRIZ[rol].includes(permiso);
 
 export const esRol = (v: unknown): v is Rol => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
-
-export const esEspecialidad = (v: unknown): v is Especialidad =>
-  typeof v === 'string' && (ESPECIALIDADES as readonly string[]).includes(v);

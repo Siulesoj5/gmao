@@ -63,7 +63,13 @@ describe('personas', () => {
     const op = await s.persona({ rol: 'operador', especialidad: 'neumatica_hidraulica' });
     const { data } = await s.api('GET', '/api/yo', { as: op });
     expect(data).toMatchObject({ rol_nombre: 'Operador de máquina', especialidad: 'neumatica_hidraulica' });
-    expect(data.permisos.sort()).toEqual(['activos.ver', 'ordenes.avisar', 'taxonomia.ver', 'uso.registrar']);
+    expect(data.permisos.sort()).toEqual([
+      'activos.ver',
+      'ordenes.avisar',
+      'produccion.registrar',
+      'taxonomia.ver',
+      'uso.registrar',
+    ]);
   });
 });
 

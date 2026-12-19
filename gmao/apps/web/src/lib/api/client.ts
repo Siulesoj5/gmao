@@ -36,6 +36,8 @@ type RawSuccess<O> = O extends { responses: infer Rs }
   ? (200 extends keyof Rs ? JsonOf<Rs[200]> : never) | (201 extends keyof Rs ? JsonOf<Rs[201]> : never)
   : unknown;
 export type ResponseOf<O> = [RawSuccess<O>] extends [never] ? unknown : RawSuccess<O>;
+/** Lo que devuelve un GET de la API: `Respuesta<'/api/ordenes/{id}'>`. */
+export type Respuesta<P extends PathsFor<'get'>> = ResponseOf<Op<P, 'get'>>;
 
 type HasRequiredBody<O> = O extends { requestBody: { content: { 'application/json': unknown } } } ? true : false;
 type NeedsOptions<O> = [PathParams<O>] extends [never] ? HasRequiredBody<O> : true;
