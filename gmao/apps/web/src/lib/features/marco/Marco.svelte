@@ -138,6 +138,8 @@
     top: 0;
     max-height: 100dvh;
     overflow-y: auto;
+    border-right: 1px solid var(--border);
+    min-height: 100dvh;
   }
   .menu a {
     display: flex;
@@ -158,8 +160,10 @@
     background: var(--hover);
   }
   .menu a[aria-current='page'] {
-    color: var(--text);
+    color: var(--accent);
     background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+    border-radius: 0 7px 7px 0;
     font-weight: 600;
   }
   .menu a[aria-current='page'] :global(svg) {
@@ -266,6 +270,8 @@
       width: auto;
       position: static;
       max-height: none;
+      min-height: 0;
+      border-right: 0;
       padding: 4px 12px 16px;
     }
     .abierto .menu {
