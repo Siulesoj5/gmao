@@ -27,7 +27,6 @@
 <div class="fila cabeza">
   <h1>Correctivo</h1>
   <span class="fila">
-    <a class="btn" href={resolve('/averias')}>Historial de averías</a>
     {#if sesion.puede('ordenes.avisar')}
       <button class="btn primario" type="button" onclick={() => (aviso = !aviso)}>Avisar de una avería</button>
     {/if}
