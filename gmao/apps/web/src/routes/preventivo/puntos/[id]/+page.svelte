@@ -91,11 +91,15 @@
 
     <div class="cifras">
       <div>
-        <span class="grande">{p.ultimo_valor === null ? '—' : numero(p.ultimo_valor)}</span>
+        <span class="grande" class:vacia={p.ultimo_valor === null}>
+          {p.ultimo_valor === null ? 'Sin medidas' : numero(p.ultimo_valor)}
+        </span>
         {p.unidad} última medida
       </div>
       <div>
-        <span class="grande">{p.pendiente_dia === null ? '—' : numero(p.pendiente_dia * 30, 3)}</span>
+        <span class="grande" class:vacia={p.pendiente_dia === null}>
+          {p.pendiente_dia === null ? 'Sin datos' : numero(p.pendiente_dia * 30, 3)}
+        </span>
         {p.unidad} al mes de tendencia
       </div>
       <div class:alerta={p.fecha_alarma_prevista !== null}>

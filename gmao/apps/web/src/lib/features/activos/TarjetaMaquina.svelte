@@ -40,7 +40,7 @@
     <span><strong>{fmt(parada)}</strong> h parada</span>
     <span><strong>{a.horas_uso.toLocaleString('es-ES')}</strong> h de uso</span>
   </span>
-  <span class="parada" title="Horas de parada en 12 meses">
+  <span class="barra-parada" title="Horas de parada en 12 meses">
     <span style:width="{paradaMaxima ? (parada / paradaMaxima) * 100 : 0}%"></span>
   </span>
 </a>
@@ -65,10 +65,10 @@
     color: var(--accent);
     margin-bottom: 4px;
   }
-  .parada .dibujo {
+  .maquina.parada .dibujo {
     color: var(--danger);
   }
-  .baja .dibujo {
+  .maquina.baja .dibujo {
     color: var(--muted);
   }
   .cabeza {
@@ -127,14 +127,14 @@
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
-  .parada {
+  .barra-parada {
     height: 4px;
     border-radius: 2px;
     background: var(--hover);
     margin-top: 6px;
     overflow: hidden;
   }
-  .parada span {
+  .barra-parada span {
     display: block;
     height: 100%;
     background: var(--serie-2);

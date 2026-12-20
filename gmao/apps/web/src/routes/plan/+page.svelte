@@ -124,7 +124,9 @@
       </div>
       <div><span class="grande">{numero(p.cartera.capacidad_semanal, 0)}</span> h por semana del equipo</div>
       <div class:alerta={(p.cartera.semanas ?? 0) > 4}>
-        <span class="grande">{p.cartera.semanas === null ? '—' : numero(p.cartera.semanas, 1)}</span> semanas de cartera
+        <span class="grande" class:vacia={p.cartera.semanas === null}>
+          {p.cartera.semanas === null ? 'Sin datos' : numero(p.cartera.semanas, 1)}
+        </span> semanas de cartera
       </div>
     </div>
     <p class="muted nota">

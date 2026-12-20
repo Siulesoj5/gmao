@@ -43,6 +43,9 @@
   }
 
   let respuestas = $state<Record<number, string>>({});
+  let estados = $state<Record<number, EstadoSugerencia>>({});
+  const cambiada = (s: Sugerencia) =>
+    (estados[s.id] ?? s.estado) !== s.estado || (respuestas[s.id] ?? s.respuesta) !== s.respuesta;
   async function guardar(s: Sugerencia, estado: EstadoSugerencia) {
     try {
       await api('PUT', '/api/sugerencias/{id}', {
@@ -137,24 +140,33 @@
           </p>
         {/if}
         {#if gestiona}
-          <label class="campo">
-            <span>Respuesta</span>
-            <textarea
-              rows="2"
-              value={respuestas[s.id] ?? s.respuesta}
-              oninput={(e) => (respuestas[s.id] = e.currentTarget.value)}></textarea>
-          </label>
-          <div class="fila">
-            {#each Object.entries(ESTADOS) as [v, n] (v)}
-              <button
-                class="btn"
-                type="button"
-                disabled={s.estado === v && (respuestas[s.id] ?? s.respuesta) === s.respuesta}
-                onclick={() => guardar(s, v as EstadoSugerencia)}
+          <div class="gestion">
+            <label class="campo respuesta-campo">
+              <span>Respuesta</span>
+              <textarea
+                rows="2"
+                value={respuestas[s.id] ?? s.respuesta}
+                oninput={(e) => (respuestas[s.id] = e.currentTarget.value)}></textarea>
+            </label>
+            <label class="campo">
+              <span>Estado</span>
+              <select
+                value={estados[s.id] ?? s.estado}
+                onchange={(e) => (estados[s.id] = e.currentTarget.value as EstadoSugerencia)}
               >
-                {n}
-              </button>
-            {/each}
+                {#each Object.entries(ESTADOS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+              </select>
+            </label>
+          </div>
+          <div class="fila">
+            <button
+              class="btn"
+              type="button"
+              disabled={!cambiada(s)}
+              onclick={() => guardar(s, estados[s.id] ?? s.estado)}
+            >
+              Guardar
+            </button>
             {#if !s.orden_id && s.estado !== 'rechazada' && s.estado !== 'hecha' && sesion.puede('ordenes.planificar')}
               <button
                 class="btn primario"
@@ -189,5 +201,18 @@
   }
   textarea {
     width: 100%;
+  }
+  /* Respuesta y estado en una línea; en pantallas estrechas, uno debajo de otro. */
+  .gestion {
+    display: grid;
+    grid-template-columns: 1fr minmax(140px, 180px);
+    gap: 12px 16px;
+    align-items: end;
+    margin: 8px 0;
+  }
+  @media (max-width: 720px) {
+    .gestion {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

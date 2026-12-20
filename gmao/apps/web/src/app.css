@@ -30,23 +30,31 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #161815;
-  --panel: #161815;
-  --panel-2: #1d201c;
-  --hover: #252923;
-  --text: #e8e6df;
-  --muted: #a3a69e;
-  --border: #2c302a;
-  --linea: #4d5249;
-  --accent: #5fb39c;
-  --accent-text: #0d1a16;
-  --accent-soft: #1d3029;
-  --link: #7cc7b1;
-  --danger: #f2857b;
-  --ok: #73c17a;
-  --warn: #dba552;
-  --serie-1: #338ced;
-  --serie-2: #e76624;
+  /* Gris carbón neutro (no negro puro, que deslumbra el texto), texto casi blanco y grises claros para lo
+     secundario. Las líneas se ven sin destacar y los campos tienen una línea clara para saber dónde escribir. */
+  --bg: #1b1d1c;
+  --panel: #1b1d1c;
+  --panel-2: #232624;
+  --hover: #2a2e2b;
+  --text: #f1f0eb;
+  --muted: #bdc0b8;
+  --border: #363b37;
+  --linea: #6b726c;
+  --accent: #6fcbb0;
+  --accent-text: #0b1a15;
+  --accent-soft: #24392f;
+  --link: #8fdcc4;
+  --danger: #ff9b91;
+  --ok: #86d48c;
+  --warn: #f0bd6a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --serie-1: #4a9af0;
+  --serie-2: #f08040;
+}
+/* En oscuro la letra fina se lee peor: un poco más de peso. */
+:root[data-theme='dark'] body {
+  font-weight: 450;
 }
 
 * {
@@ -66,7 +74,20 @@ body {
 }
 a {
   color: var(--link);
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+/* En tablas y listas el enlace ya se ve por el color y el peso: el subrayado solo al pasar por encima. */
+td a,
+li a,
+dd a {
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover,
+li a:hover,
+dd a:hover {
+  text-decoration: underline;
 }
 h1 {
   font-size: 30px;
@@ -80,6 +101,13 @@ h2 {
   font-weight: 650;
   margin: 36px 0 12px;
   letter-spacing: -0.01em;
+}
+/* Los títulos de las partes de una pantalla llevan una línea fina debajo, como en el papel. */
+main > h2,
+main > section > h2,
+main > div > h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--text);
 }
 .muted {
   color: var(--muted);
@@ -222,6 +250,15 @@ th {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border-bottom-color: var(--linea);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+td {
+  vertical-align: top;
+}
+/* La primera columna suele ser un código o un número: no se parte. */
+td:first-child {
+  white-space: nowrap;
 }
 tbody tr:last-child td {
   border-bottom: 0;
@@ -285,24 +322,57 @@ th.num {
   font-weight: 600;
 }
 
-/* Cifras grandes de un resumen, sin recuadros. */
+/* Cifras grandes de un resumen, sin recuadros: una tira entre dos líneas, cada cifra separada por una línea fina. */
 .cifras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 0;
   color: var(--muted);
-  margin: 4px 0 20px;
+  font-size: 14px;
+  margin: 4px 0 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--text);
+  border-bottom: 1px solid var(--border);
+}
+/* Debajo de un título, que ya lleva su línea, la tira no repite la de arriba. */
+h2 + .cifras {
+  border-top: 0;
+  padding-top: 4px;
+}
+.cifras > div,
+.cifras > span {
+  padding: 0 18px;
+  border-left: 1px solid var(--border);
+}
+.cifras > div:first-child,
+.cifras > span:first-child {
+  border-left: 0;
+  padding-left: 0;
 }
 .cifras .grande {
   display: block;
   font-size: 32px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .cifras .alerta .grande {
   color: var(--danger);
+}
+/* Sin dato: texto discreto a la altura del número, en vez de una raya. */
+/* Fila de tabla vacía («No hay…»): centrada y con aire, para que no parezca un dato. */
+td[colspan].muted {
+  text-align: center;
+  padding: 24px 12px;
+}
+.cifras .grande.vacia {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+  padding: 10px 0 7px;
 }
 
 /* Formularios desplegados en una página: separados del resto con espacio. */
@@ -365,6 +435,14 @@ dl.datos dd {
 
 /* En el móvil, una tabla que no cabe se desplaza de lado dentro de sí misma; la página no se ensancha. */
 @media screen and (max-width: 720px) {
+  .cifras {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cifras > div:nth-child(odd),
+  .cifras > span:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
   table {
     display: block;
     overflow-x: auto;

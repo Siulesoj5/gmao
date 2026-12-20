@@ -80,10 +80,15 @@
   {#snippet children(c)}
     <div class="cifras">
       <div><span class="grande">{euros(c.real)}</span> gastado</div>
-      <div><span class="grande">{c.presupuesto ? euros(c.presupuesto) : '—'}</span> presupuesto del año</div>
+      <div>
+        <span class="grande" class:vacia={!c.presupuesto}>{c.presupuesto ? euros(c.presupuesto) : 'Sin fijar'}</span> presupuesto
+        del año
+      </div>
       <div class:alerta={(c.desviacion_pct ?? 0) > 0}>
-        <span class="grande">
-          {c.desviacion_pct === null ? '—' : `${c.desviacion_pct > 0 ? '+' : ''}${numero(c.desviacion_pct, 1)} %`}
+        <span class="grande" class:vacia={c.desviacion_pct === null}>
+          {c.desviacion_pct === null
+            ? 'Sin datos'
+            : `${c.desviacion_pct > 0 ? '+' : ''}${numero(c.desviacion_pct, 1)} %`}
         </span>
         frente al presupuesto del año entero
       </div>
