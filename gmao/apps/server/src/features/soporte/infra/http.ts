@@ -43,10 +43,12 @@ soporte.get('/solicitudes', async (c) => {
   );
 });
 
-/** Pedir acceso a una organización, por su código. Solo el rol «soporte». */
+/** Pedir acceso a una organización, por su código. Solo los roles «soporte» y «plataforma». */
 soporte.post('/solicitudes', async (c) => {
   const u = c.get('user');
-  if (u.rol !== 'soporte') fail(403, 'Solo el personal de soporte pide acceso a una organización');
+  // El soporte y la administración de la plataforma no ven datos de ninguna organización sin un acceso autorizado.
+  if (u.rol !== 'soporte' && u.rol !== 'plataforma')
+    fail(403, 'Solo el soporte o la administración de la plataforma piden acceso a una organización');
   const db = c.env.DB;
   const b = await readOpBody<'postSoporteSolicitudes'>(c);
   const codigo = text(b.codigo, 'el código de la organización', 40).toUpperCase();

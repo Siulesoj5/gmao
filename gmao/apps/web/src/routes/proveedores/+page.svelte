@@ -18,7 +18,7 @@
 
 <div class="fila cabeza">
   <h1>Proveedores</h1>
-  {#if sesion.puede('maestros.gestionar')}
+  {#if sesion.puede('catalogos.gestionar')}
     <button class="btn primario" type="button" onclick={() => (alta = !alta)}>Nuevo proveedor</button>
   {/if}
 </div>

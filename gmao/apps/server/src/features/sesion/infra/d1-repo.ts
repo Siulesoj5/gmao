@@ -36,10 +36,18 @@ export function personaActiva(db: D1Database, id: number): Promise<PersonaSesion
 export function candidataParaEntrar(db: D1Database, email: string) {
   return db
     .prepare(
-      'SELECT id, email, nombre, password_hash, password_salt FROM usuarios WHERE lower(email) = ? AND activo = 1',
+      `SELECT id, email, nombre, password_hash, password_salt, organizacion_id FROM usuarios
+       WHERE lower(email) = ? AND activo = 1`,
     )
     .bind(email)
-    .first<{ id: number; email: string; nombre: string; password_hash: string; password_salt: string }>();
+    .first<{
+      id: number;
+      email: string;
+      nombre: string;
+      password_hash: string;
+      password_salt: string;
+      organizacion_id: number;
+    }>();
 }
 
 export function apuntarConexion(db: D1Database, usuarioId: number, momento: string) {

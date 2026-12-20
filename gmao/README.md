@@ -10,6 +10,15 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Varios administradores, cada uno con su alcance; permisos propios de cada persona (los económicos aparte de los
   técnicos) y límite de máquinas por persona. Auditoría de lo que se hace en administración.
 - Acceso de soporte solo cuando un administrador lo autoriza, por un tiempo, en solo lectura y auditado.
+- Administración de la plataforma sin acceso a los datos de mantenimiento; catálogos comunes y ajustes generales solo
+  desde la organización central, y nada común se cambia desde un entorno de prueba.
+- Permisos prohibidos que prevalecen, permisos temporales con motivo y simulación de permisos que explica de dónde sale
+  cada uno. Ajustes y módulos obligatorios para las organizaciones de debajo, módulos con sus dependencias, motivo en
+  los cambios de estado excepcionales, responsable para empezar a usar una organización y aviso si dos personas la
+  editan a la vez. Ver `docs/ingenieria/adr/0013-fundamentos-de-la-administracion.md`.
+- Auditoría inalterable con filtros: quién, qué, sobre qué, resultado, motivo y entorno, también entradas, fallos e
+  intentos denegados. Aprobación del gasto externo por alguien distinto de quien puso el presupuesto, y por dos
+  personas por encima de un umbral.
 - Entornos de prueba: copias de una organización real a las que se pasan sus datos, nunca al revés.
 - Panel de control: órdenes por tipo y por ejecución, atrasadas, máquinas paradas, gastos por aprobar, stock bajo,
   sugerencias nuevas, caducidades próximas y coste del mes.

@@ -112,7 +112,7 @@ describe('estados y configuración', () => {
     await s.api('POST', '/api/organizaciones/{id}/estado', {
       as: admin,
       params: { id },
-      body: { estado: 'eliminada' },
+      body: { estado: 'eliminada', motivo: 'Alta por error' },
     });
     const fila = await s.db.prepare('SELECT nombre, email, activo FROM usuarios WHERE id = ?').bind(gente.id).first();
     expect(fila).toEqual({
@@ -125,16 +125,26 @@ describe('estados y configuración', () => {
 
   it('nadie elimina la organización a la que pertenece', async () => {
     const { s, admin } = await preparar();
-    const r = await s.request('POST', '/api/organizaciones/1/estado', { as: admin, body: { estado: 'suspendida' } });
+    const r = await s.request('POST', '/api/organizaciones/1/estado', {
+      as: admin,
+      body: { estado: 'suspendida', motivo: 'Prueba' },
+    });
     expect(r.status).toBe(200);
     // La 1 está ahora suspendida: la administración sigue funcionando.
-    await s.api('POST', '/api/organizaciones/{id}/estado', { as: admin, params: { id: 1 }, body: { estado: 'baja' } });
     await s.api('POST', '/api/organizaciones/{id}/estado', {
       as: admin,
       params: { id: 1 },
-      body: { estado: 'archivada' },
+      body: { estado: 'baja', motivo: 'Prueba' },
     });
-    const e = await s.request('POST', '/api/organizaciones/1/estado', { as: admin, body: { estado: 'eliminada' } });
+    await s.api('POST', '/api/organizaciones/{id}/estado', {
+      as: admin,
+      params: { id: 1 },
+      body: { estado: 'archivada', motivo: 'Prueba' },
+    });
+    const e = await s.request('POST', '/api/organizaciones/1/estado', {
+      as: admin,
+      body: { estado: 'eliminada', motivo: 'Prueba' },
+    });
     expect(e.status).toBe(409);
   });
 
@@ -223,7 +233,9 @@ describe('permisos por persona y por máquina', () => {
     expect(yo.data.permisos).toContain('compras.aprobar');
     expect(yo.data.permisos).not.toContain('ordenes.planificar');
     const acc = await s.api('GET', '/api/usuarios/{id}/accesos', { cookie, params: { id: direccion.id } });
-    expect(acc.data.permisos).toEqual([{ permiso: 'compras.aprobar', concedido: true }]);
+    expect(acc.data.permisos).toEqual([
+      { permiso: 'compras.aprobar', concedido: true, hasta: null, motivo: '', vigente: true },
+    ]);
   });
 });
 

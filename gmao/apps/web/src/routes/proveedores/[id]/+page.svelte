@@ -83,7 +83,7 @@
       </div>
     </dl>
     {#if p.notas}<p class="muted">{p.notas}</p>{/if}
-    {#if sesion.puede('maestros.gestionar') && !editando}
+    {#if sesion.puede('catalogos.gestionar') && !editando}
       <p><button class="btn" type="button" onclick={() => (editando = true)}>Cambiar los datos</button></p>
     {/if}
 

@@ -60,7 +60,7 @@
   <p class="fecha muted">{fechaLarga()}</p>
 </header>
 
-{#if yo.rol === 'soporte'}
+{#if yo.rol === 'soporte' || yo.rol === 'plataforma'}
   <SolicitarSoporte alCambiar={() => window.location.reload()} />
 {/if}
 

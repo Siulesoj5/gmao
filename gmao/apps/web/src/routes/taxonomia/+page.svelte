@@ -11,7 +11,7 @@
    * detección. Todos la consultan; el administrador la cambia. Lo que ya clasifica averías no se borra: se da de baja.
    */
   const sesion = leerSesion();
-  const edita = sesion.puede('maestros.gestionar');
+  const edita = sesion.puede('catalogos.gestionar');
   let version = $state(0);
   const taxonomia = $derived.by(() => {
     void version;

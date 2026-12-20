@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
@@ -18,7 +19,14 @@ import {
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
-import { comprobarEjecucion, type DatosExternos, EJECUCIONES, faltaAprobarGasto } from '../domain/externos.ts';
+import {
+  aprobacionesNecesarias,
+  comprobarAprobador,
+  comprobarEjecucion,
+  type DatosExternos,
+  EJECUCIONES,
+  faltaAprobarGasto,
+} from '../domain/externos.ts';
 import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
@@ -48,6 +56,9 @@ const enlace = (id: number) => `/ordenes/${id}`;
 
 ordenes.get('/', async (c) => {
   const u = c.get('user');
+  // Denegar por defecto: sin ningún permiso de órdenes (por ejemplo, la administración de la plataforma) no se lista.
+  if (!(['ordenes.ver_todas', 'ordenes.avisar', 'ordenes.ejecutar'] as const).some((p) => tiene(u, p)))
+    fail(403, 'No tienes permiso para esto');
   const estado = c.req.query('estado');
   if (estado && estado !== 'abiertas' && !(ESTADOS as readonly string[]).includes(estado))
     fail(400, 'Estado no válido');
@@ -562,10 +573,23 @@ ordenes.put('/:id/externalizacion', async (c) => {
       .prepare(
         `UPDATE ordenes SET ejecucion = ?, proveedor_id = ?, motivo_externalizacion = ?, presupuesto_externo = ?,
            gasto_aprobado = CASE WHEN ? THEN gasto_aprobado END,
-           gasto_aprobado_por = CASE WHEN ? THEN gasto_aprobado_por END
+           gasto_aprobado_por = CASE WHEN ? THEN gasto_aprobado_por END,
+           presupuesto_por = CASE WHEN ? THEN presupuesto_por ELSE ? END
          WHERE id = ?`,
       )
-      .bind(ejecucion, proveedor, motivo, presupuesto, mismoGasto ? 1 : 0, mismoGasto ? 1 : 0, o.id),
+      .bind(
+        ejecucion,
+        proveedor,
+        motivo,
+        presupuesto,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        presupuesto === null ? null : u.id,
+        o.id,
+      ),
+    // Un gasto distinto empieza sin aprobaciones.
+    db.prepare(`DELETE FROM aprobaciones_gasto WHERE orden_id = ? AND ?`).bind(o.id, mismoGasto ? 0 : 1),
     apunteHistorial(
       db,
       o.id,
@@ -578,7 +602,11 @@ ordenes.put('/:id/externalizacion', async (c) => {
   return reply<'putOrdenesByIdExternalizacion'>(c, { ok: true });
 });
 
-/** Aprobar el gasto del proveedor (permiso económico, distinto del de planificar). */
+/**
+ * Aprobar el gasto del proveedor (permiso económico, distinto del de planificar). Quien puso el presupuesto no lo
+ * aprueba, y por encima del umbral de doble aprobación hacen falta dos personas distintas. Cada aprobación queda en la
+ * auditoría y el gasto no cuenta como aprobado hasta que están todas.
+ */
 ordenes.post('/:id/aprobar-gasto', async (c) => {
   requirePermiso(c, 'compras.aprobar');
   const u = c.get('user');
@@ -587,13 +615,46 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
   if (o.ejecucion === 'interna' || o.presupuesto_externo === null)
     fail(409, 'Esta orden no tiene presupuesto de un proveedor');
   if (o.gasto_aprobado) fail(409, 'El gasto ya está aprobado');
+  const importe = o.presupuesto_externo;
+  const [fila, previas] = await db.batch([
+    db.prepare('SELECT presupuesto_por FROM ordenes WHERE id = ?').bind(o.id),
+    db.prepare('SELECT usuario_id FROM aprobaciones_gasto WHERE orden_id = ? AND importe = ?').bind(o.id, importe),
+  ]);
+  const presupuestoPor = ((fila?.results[0] ?? {}) as { presupuesto_por?: number | null }).presupuesto_por ?? null;
+  const ya = ((previas?.results ?? []) as { usuario_id: number }[]).map((x) => x.usuario_id);
+  comprobarAprobador(u.id, presupuestoPor, ya);
+  const necesarias = aprobacionesNecesarias(
+    importe,
+    Number((await ajustesDe(db, orgDe(u))).umbral_doble_aprobacion) || 0,
+  );
+  const faltan = Math.max(0, necesarias - ya.length - 1);
   await db.batch([
     db
-      .prepare('UPDATE ordenes SET gasto_aprobado = ?, gasto_aprobado_por = ? WHERE id = ?')
-      .bind(nowStamp(), u.id, o.id),
-    apunteHistorial(db, o.id, u.id, o.estado as Estado, o.estado as Estado, `Gasto aprobado: ${o.presupuesto_externo}`),
+      .prepare('INSERT INTO aprobaciones_gasto (orden_id, usuario_id, importe) VALUES (?, ?, ?)')
+      .bind(o.id, u.id, importe),
+    ...(faltan === 0
+      ? [
+          db
+            .prepare('UPDATE ordenes SET gasto_aprobado = ?, gasto_aprobado_por = ? WHERE id = ?')
+            .bind(nowStamp(), u.id, o.id),
+        ]
+      : []),
+    apunteHistorial(
+      db,
+      o.id,
+      u.id,
+      o.estado as Estado,
+      o.estado as Estado,
+      faltan ? `Primera aprobación del gasto: ${importe} (falta otra persona)` : `Gasto aprobado: ${importe}`,
+    ),
+    auditar(c, {
+      accion: 'ordenes.aprobar_gasto',
+      modulo: 'ordenes',
+      objeto: `orden:${o.id}`,
+      detalle: `${importe}: aprobación ${ya.length + 1} de ${necesarias}`,
+    }),
   ]);
-  return reply<'postOrdenesByIdAprobarGasto'>(c, { ok: true });
+  return reply<'postOrdenesByIdAprobarGasto'>(c, { ok: true, aprobado: faltan === 0, faltan });
 });
 
 /**

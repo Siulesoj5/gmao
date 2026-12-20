@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Administradores from '#lib/features/organizaciones/Administradores.svelte';
+  import Auditoria from '#lib/features/organizaciones/Auditoria.svelte';
+  import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -18,7 +20,7 @@
   let orgs = $state<Org[]>([]);
   let cargando = $state(true);
   let elegida = $state<number | null>(null);
-  let pestana = $state<'datos' | 'configuracion' | 'administradores' | 'auditoria'>('datos');
+  let pestana = $state<'datos' | 'configuracion' | 'administradores' | 'permisos' | 'auditoria'>('datos');
   let vista = $state<'organizaciones' | 'soporte'>('organizaciones');
 
   async function cargar() {
@@ -38,7 +40,7 @@
   const nivel = (o: Org) => o.ruta.split(' › ').length - 1;
 
   // ── Datos y estado ──
-  let datos = $state({ nombre: '', nivel: '', padre_id: '', notas: '' });
+  let datos = $state({ nombre: '', nivel: '', padre_id: '', notas: '', responsable_id: '' });
   $effect(() => {
     if (org)
       datos = {
@@ -46,8 +48,10 @@
         nivel: org.nivel,
         padre_id: org.padre_id ? String(org.padre_id) : '',
         notas: org.notas,
+        responsable_id: org.responsable_id ? String(org.responsable_id) : '',
       };
   });
+  const personas = api('GET', '/api/usuarios').catch(() => []);
   const niveles = api('GET', '/api/maestros/{lista}', { params: { lista: 'niveles_organizacion' } }).catch(() => null);
   const form = new EstadoForm();
   function guardarDatos(e: SubmitEvent) {
@@ -61,6 +65,9 @@
           nivel: datos.nivel,
           padre_id: datos.padre_id ? Number(datos.padre_id) : null,
           notas: datos.notas,
+          responsable_id: datos.responsable_id ? Number(datos.responsable_id) : null,
+          // La versión leída: si otra persona la ha cambiado entretanto, el servidor avisa en lugar de pisarla.
+          version: org.version,
         },
       });
       avisos.ok('Guardado');
@@ -249,6 +256,9 @@
           >
             Administradores
           </button>
+          <button type="button" aria-pressed={pestana === 'permisos'} onclick={() => (pestana = 'permisos')}>
+            Simular permisos
+          </button>
           <button type="button" aria-pressed={pestana === 'auditoria'} onclick={() => (pestana = 'auditoria')}>
             Auditoría
           </button>
@@ -261,13 +271,31 @@
           </p>
           {#if org.pasos.length}
             <div class="fila">
-              <input placeholder="Motivo (queda en la auditoría)" bind:value={motivo} maxlength="300" />
+              <input
+                placeholder="Motivo (queda en la auditoría)"
+                aria-label="Motivo del cambio de estado"
+                bind:value={motivo}
+                maxlength="300"
+              />
               {#each org.pasos as p (p)}
-                <button class="btn" class:peligro={p === 'eliminada'} type="button" onclick={() => pasarA(p)}>
+                <button
+                  class="btn"
+                  class:peligro={p === 'eliminada'}
+                  type="button"
+                  disabled={org.pasos_con_motivo.includes(p) && !motivo.trim()}
+                  title={org.pasos_con_motivo.includes(p) && !motivo.trim() ? 'Escribe antes el motivo' : undefined}
+                  onclick={() => pasarA(p)}
+                >
                   Pasar a «{ESTADOS_ORG[p].nombre.toLowerCase()}»
                 </button>
               {/each}
             </div>
+            {#if org.pasos_con_motivo.length}
+              <p class="muted">Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo.</p>
+            {/if}
+            {#if (org.estado === 'alta' || org.estado === 'prueba') && !org.responsable_id}
+              <p class="muted">Para empezar a usarla hace falta una persona responsable (abajo).</p>
+            {/if}
             {#if org.pasos.includes('eliminada')}
               <p class="muted">Eliminar borra los datos personales de su gente y no se puede deshacer.</p>
             {/if}
@@ -291,6 +319,20 @@
                   </option>{/each}
               </select>
             </label>
+            <label class="campo">
+              <span>Responsable</span>
+              <select bind:value={datos.responsable_id}>
+                <option value="">Sin responsable</option>
+                {#await personas then lista}
+                  {#if datos.responsable_id && !lista.some((p) => String(p.id) === datos.responsable_id)}
+                    <option value={datos.responsable_id}>Persona {datos.responsable_id}</option>
+                  {/if}
+                  {#each lista.filter((p) => p.activo) as p (p.id)}<option value={String(p.id)}>
+                      {p.nombre}
+                    </option>{/each}
+                {/await}
+              </select>
+            </label>
             <label class="campo"><span>Notas</span><textarea rows="2" bind:value={datos.notas}></textarea></label>
             {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
             <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
@@ -308,29 +350,10 @@
           <Configuracion id={org.id} />
         {:else if pestana === 'administradores'}
           <Administradores id={org.id} />
+        {:else if pestana === 'permisos'}
+          <SimularPermisos id={org.id} />
         {:else}
-          {#key org.id}
-            <Cargando promesa={api('GET', '/api/organizaciones/{id}/auditoria', { params: { id: org.id } })}>
-              {#snippet children(filas)}
-                <div class="tabla-ancha">
-                  <table>
-                    <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
-                    <tbody>
-                      {#each filas as f (f.id)}
-                        <tr>
-                          <td>{fechaHora(f.creado)}</td><td>{f.usuario ?? '—'}</td><td>{f.accion}</td><td>
-                            {f.detalle}
-                          </td>
-                        </tr>
-                      {:else}
-                        <tr><td colspan="4" class="muted">Sin apuntes.</td></tr>
-                      {/each}
-                    </tbody>
-                  </table>
-                </div>
-              {/snippet}
-            </Cargando>
-          {/key}
+          <Auditoria id={org.id} />
         {/if}
       </section>
     {/if}

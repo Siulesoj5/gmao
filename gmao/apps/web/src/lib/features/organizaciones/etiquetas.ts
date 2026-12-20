@@ -17,8 +17,9 @@ export const ESTADOS_ORG: Record<EstadoOrganizacion, { nombre: string; ayuda: st
 export const PERMISOS_ADMINISTRACION = [
   ['organizaciones.gestionar', 'Administrar la organización (estados, módulos, ajustes, entornos de prueba)'],
   ['usuarios.gestionar', 'Gestionar personas'],
-  ['maestros.gestionar', 'Tablas maestras'],
-  ['ajustes.gestionar', 'Ajustes generales'],
+  ['maestros.gestionar', 'Ubicaciones y almacenes de la organización'],
+  ['catalogos.gestionar', 'Catálogos comunes de toda la instalación (solo desde la organización central)'],
+  ['ajustes.gestionar', 'Ajustes generales (solo desde la organización central)'],
   ['auditoria.ver', 'Ver la auditoría'],
   ['compras.aprobar', 'Aprobar gastos (permiso económico)'],
   ['costes.ver', 'Ver costes'],

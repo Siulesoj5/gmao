@@ -3,6 +3,7 @@
   import Almacenes from '#lib/features/maestros/Almacenes.svelte';
   import TablaMaestra from '#lib/features/maestros/TablaMaestra.svelte';
   import Ubicaciones from '#lib/features/maestros/Ubicaciones.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
 
   /**
    * Tablas maestras: los datos de referencia que usan los desplegables del resto del programa. Solo el
@@ -21,6 +22,10 @@
     niveles_organizacion: 'Niveles de organización',
   } as const;
   let pestana = $state<keyof typeof PESTANAS>('ubicaciones');
+  // Las ubicaciones y los almacenes son de cada organización; el resto, común a toda la instalación, solo lo cambia
+  // la organización central (el servidor lo comprueba igualmente).
+  const sesion = leerSesion();
+  const centrales = $derived(sesion.puede('catalogos.gestionar'));
 </script>
 
 <h1>Tablas maestras</h1>
@@ -41,5 +46,8 @@
 {:else if pestana === 'almacenes'}
   <Almacenes />
 {:else}
-  {#key pestana}<TablaMaestra lista={pestana} editable titulo={false} />{/key}
+  {#if !centrales}
+    <p class="muted">Esta tabla es común a toda la instalación: solo se cambia desde la organización central.</p>
+  {/if}
+  {#key pestana}<TablaMaestra lista={pestana} editable={centrales} titulo={false} />{/key}
 {/if}
