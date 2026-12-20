@@ -4,25 +4,25 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  /* Estilo «papel»: fondo crema, tinta casi negra, un verde oscuro como color de acción y líneas finas cálidas. */
-  --bg: #fbfaf7;
-  --panel: #fbfaf7;
-  --panel-2: #f3f1eb;
-  --hover: #f1eee6;
-  --text: #1f2421;
-  --muted: #646963;
-  --border: #e7e3da;
+  /* Paleta «pizarra y azul»: grises azulados, tinta casi negra y un azul vivo como color de acción. */
+  --bg: #f8fafc;
+  --panel: #f8fafc;
+  --panel-2: #f1f5f9;
+  --hover: #eef2f7;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
   /* Línea de los campos: algo más marcada que las separaciones, para que se vea dónde escribir. */
-  --linea: #bdb6a8;
-  --accent: #0f5c4d;
+  --linea: #94a3b8;
+  --accent: #2563eb;
   --accent-text: #ffffff;
-  --accent-soft: #e3efe9;
-  --link: #0f5c4d;
-  --danger: #b3261e;
-  --ok: #2f7d32;
-  --warn: #9a5b12;
-  --shadow: 0 1px 2px rgba(40, 32, 16, 0.05), 0 1px 3px rgba(40, 32, 16, 0.06);
-  --shadow-lg: 0 16px 40px rgba(40, 32, 16, 0.16);
+  --accent-soft: #dbeafe;
+  --link: #1d4ed8;
+  --danger: #b91c1c;
+  --ok: #15803d;
+  --warn: #a16207;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.07);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
   --radius: 8px;
   /* Gráficas: serie 1 (barras) y serie 2 (acumulado), validadas para daltonismo sobre --panel. */
   --serie-1: #257de0;
@@ -30,23 +30,23 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  /* Gris carbón neutro (no negro puro, que deslumbra el texto), texto casi blanco y grises claros para lo
-     secundario. Las líneas se ven sin destacar y los campos tienen una línea clara para saber dónde escribir. */
-  --bg: #1b1d1c;
-  --panel: #1b1d1c;
-  --panel-2: #232624;
-  --hover: #2a2e2b;
-  --text: #f1f0eb;
-  --muted: #bdc0b8;
-  --border: #363b37;
-  --linea: #6b726c;
-  --accent: #6fcbb0;
-  --accent-text: #0b1a15;
-  --accent-soft: #24392f;
-  --link: #8fdcc4;
-  --danger: #ff9b91;
-  --ok: #86d48c;
-  --warn: #f0bd6a;
+  /* Azul marino en vez de negro (deslumbra menos), texto casi blanco, grises claros para lo secundario y
+     líneas visibles para saber dónde escribir. */
+  --bg: #0f172a;
+  --panel: #0f172a;
+  --panel-2: #1e293b;
+  --hover: #1e293b;
+  --text: #f1f5f9;
+  --muted: #cbd5e1;
+  --border: #334155;
+  --linea: #64748b;
+  --accent: #60a5fa;
+  --accent-text: #0b1220;
+  --accent-soft: #1e3a5f;
+  --link: #93c5fd;
+  --danger: #fca5a5;
+  --ok: #86efac;
+  --warn: #fcd34d;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
   --serie-1: #4a9af0;
@@ -102,7 +102,7 @@ h2 {
   margin: 36px 0 12px;
   letter-spacing: -0.01em;
 }
-/* Los títulos de las partes de una pantalla llevan una línea fina debajo, como en el papel. */
+/* Los títulos de las partes de una pantalla llevan una línea fina debajo. */
 main > h2,
 main > section > h2,
 main > div > h2 {
