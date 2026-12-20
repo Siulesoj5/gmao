@@ -4,46 +4,47 @@
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #f6f7f9;
-  --hover: #f1f3f6;
-  --text: #1a1f2b;
-  --muted: #5f6673;
-  --border: #e6e9ee;
+  /* Estilo «papel»: fondo crema, tinta casi negra, un verde oscuro como color de acción y líneas finas cálidas. */
+  --bg: #fbfaf7;
+  --panel: #fbfaf7;
+  --panel-2: #f3f1eb;
+  --hover: #f1eee6;
+  --text: #1f2421;
+  --muted: #646963;
+  --border: #e7e3da;
   /* Línea de los campos: algo más marcada que las separaciones, para que se vea dónde escribir. */
-  --linea: #b9c0cb;
-  --accent: #1f3a5f;
+  --linea: #bdb6a8;
+  --accent: #0f5c4d;
   --accent-text: #ffffff;
-  --accent-soft: #e8eef7;
-  --link: #1f4f8f;
-  --danger: #b42318;
-  --ok: #1a7f37;
-  --warn: #9a6700;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-lg: 0 16px 40px rgba(16, 24, 40, 0.18);
-  --radius: 10px;
+  --accent-soft: #e3efe9;
+  --link: #0f5c4d;
+  --danger: #b3261e;
+  --ok: #2f7d32;
+  --warn: #9a5b12;
+  --shadow: 0 1px 2px rgba(40, 32, 16, 0.05), 0 1px 3px rgba(40, 32, 16, 0.06);
+  --shadow-lg: 0 16px 40px rgba(40, 32, 16, 0.16);
+  --radius: 8px;
   /* Gráficas: serie 1 (barras) y serie 2 (acumulado), validadas para daltonismo sobre --panel. */
   --serie-1: #257de0;
   --serie-2: #f47230;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111419;
-  --panel: #111419;
-  --panel-2: #171b22;
-  --hover: #222833;
-  --text: #e6e8ec;
-  --muted: #9aa3b2;
-  --border: #262c36;
-  --linea: #4a5361;
-  --accent: #5b8fd6;
-  --accent-text: #0b1220;
-  --accent-soft: #1e2a3d;
-  --link: #8fb4ea;
-  --danger: #f87171;
-  --ok: #4ac26b;
-  --warn: #d4a72c;
+  --bg: #161815;
+  --panel: #161815;
+  --panel-2: #1d201c;
+  --hover: #252923;
+  --text: #e8e6df;
+  --muted: #a3a69e;
+  --border: #2c302a;
+  --linea: #4d5249;
+  --accent: #5fb39c;
+  --accent-text: #0d1a16;
+  --accent-soft: #1d3029;
+  --link: #7cc7b1;
+  --danger: #f2857b;
+  --ok: #73c17a;
+  --warn: #dba552;
   --serie-1: #338ced;
   --serie-2: #e76624;
 }
@@ -56,7 +57,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    15px/1.5 system-ui,
+    15px/1.5 'Inter Variable',
+    system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
@@ -67,13 +69,17 @@ a {
   text-underline-offset: 2px;
 }
 h1 {
-  font-size: 24px;
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.15;
   margin: 0 0 20px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 h2 {
-  font-size: 17px;
+  font-size: 18px;
+  font-weight: 650;
   margin: 36px 0 12px;
+  letter-spacing: -0.01em;
 }
 .muted {
   color: var(--muted);

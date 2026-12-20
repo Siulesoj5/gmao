@@ -1,4 +1,6 @@
 <script lang="ts">
+  // La letra va dentro de la aplicación (licencia OFL), sin pedirla a servicios de terceros.
+  import '@fontsource-variable/inter';
   import '../app.css';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
