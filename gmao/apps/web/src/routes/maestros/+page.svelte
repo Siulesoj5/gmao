@@ -21,11 +21,20 @@
     habilitaciones: 'Habilitaciones',
     niveles_organizacion: 'Niveles de organización',
   } as const;
-  let pestana = $state<keyof typeof PESTANAS>('ubicaciones');
+  type Clave = keyof typeof PESTANAS;
   // Las ubicaciones y los almacenes son de cada organización; el resto, común a toda la instalación, solo lo cambia
-  // la organización central (el servidor lo comprueba igualmente).
+  // la organización central (el servidor lo comprueba igualmente). Quien solo cuida las tablas comunes no ve las
+  // propias de cada organización.
   const sesion = leerSesion();
   const centrales = $derived(sesion.puede('catalogos.gestionar'));
+  const propias = $derived(sesion.puede('maestros.gestionar'));
+  const visibles = $derived(
+    (Object.entries(PESTANAS) as [Clave, string][]).filter(
+      ([k]) => propias || (k !== 'ubicaciones' && k !== 'almacenes'),
+    ),
+  );
+  let elegida = $state<Clave | null>(null);
+  const pestana = $derived(elegida ?? visibles[0]?.[0] ?? 'ubicaciones');
 </script>
 
 <h1>Tablas maestras</h1>
@@ -34,8 +43,8 @@
   <a href={resolve('/taxonomia')}>codificación de averías</a> y las <a href={resolve('/usuarios')}>personas</a>.
 </p>
 <div class="pestanas" role="group" aria-label="Tabla">
-  {#each Object.entries(PESTANAS) as [k, n] (k)}
-    <button type="button" aria-pressed={pestana === k} onclick={() => (pestana = k as keyof typeof PESTANAS)}>
+  {#each visibles as [k, n] (k)}
+    <button type="button" aria-pressed={pestana === k} onclick={() => (elegida = k)}>
       {n}
     </button>
   {/each}
