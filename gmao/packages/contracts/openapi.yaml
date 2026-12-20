@@ -60,6 +60,14 @@ tags:
     description: Producción por turno y OEE
   - name: importar
     description: Cargar datos desde una hoja de cálculo
+  - name: organizaciones
+    description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
+  - name: soporte
+    description: Acceso autorizado y auditado del soporte técnico
+  - name: sugerencias
+    description: Buzón de sugerencias
+  - name: panel
+    description: Panel de control
 paths:
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
@@ -237,6 +245,52 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1yo
   /api/yo/contrasena:
     $ref: ./paths/usuarios.yaml#/~1api~1yo~1contrasena
+  /api/activos/{id}/habilitaciones:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1habilitaciones
+  /api/ordenes/{id}/externalizacion:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1externalizacion
+  /api/ordenes/{id}/aprobar-gasto:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1aprobar-gasto
+  /api/ordenes/{id}/reservas:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas
+  /api/ordenes/{id}/reservas/{repuesto}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas~1{repuesto}
+  /api/usuarios/{id}/accesos:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1accesos
+  /api/usuarios/{id}/habilitaciones:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1habilitaciones
+  /api/usuarios/{id}/permisos:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1permisos
+  /api/usuarios/{id}/activos:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1activos
+  /api/organizaciones:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones
+  /api/organizaciones/{id}:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}
+  /api/organizaciones/{id}/estado:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
+  /api/organizaciones/{id}/configuracion:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion
+  /api/organizaciones/{id}/administradores:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
+  /api/organizaciones/{id}/entornos-prueba:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/organizaciones/{id}/auditoria:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1auditoria
+  /api/organizacion-activa:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizacion-activa
+  /api/soporte/solicitudes:
+    $ref: ./paths/soporte.yaml#/~1api~1soporte~1solicitudes
+  /api/soporte/solicitudes/{id}/resolver:
+    $ref: ./paths/soporte.yaml#/~1api~1soporte~1solicitudes~1{id}~1resolver
+  /api/sugerencias:
+    $ref: ./paths/sugerencias.yaml#/~1api~1sugerencias
+  /api/sugerencias/{id}:
+    $ref: ./paths/sugerencias.yaml#/~1api~1sugerencias~1{id}
+  /api/sugerencias/{id}/orden:
+    $ref: ./paths/sugerencias.yaml#/~1api~1sugerencias~1{id}~1orden
+  /api/panel:
+    $ref: ./paths/panel.yaml#/~1api~1panel
 components:
   securitySchemes:
     sesion:

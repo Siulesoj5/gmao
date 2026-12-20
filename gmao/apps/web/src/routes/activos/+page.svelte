@@ -5,7 +5,7 @@
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
   import TarjetaMaquina from '#lib/features/activos/TarjetaMaquina.svelte';
-  import { guardarVista, leerVista, porCodigo, type Vista } from '#lib/features/activos/vistas.ts';
+  import { enArbol, guardarVista, leerVista, porCodigo, type Vista } from '#lib/features/activos/vistas.ts';
   import BarrasHorizontales from '#lib/features/indicadores/BarrasHorizontales.svelte';
   import { periodos } from '#lib/features/inicio/resumen.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -144,9 +144,13 @@
           </tr>
         </thead>
         <tbody>
-          {#each visibles as a (a.id)}
+          {#each enArbol(visibles) as a (a.id)}
             <tr>
-              <td><a href={resolve('/activos/[id]', { id: String(a.id) })}>{a.codigo}</a></td>
+              <td style="padding-left: {a.nivel * 18}px">
+                {#if a.nivel}<span class="muted">└ </span>{/if}<a href={resolve('/activos/[id]', { id: String(a.id) })}>
+                  {a.codigo}
+                </a>
+              </td>
               <td>{a.nombre}</td>
               <td>{a.clase ?? '—'}</td>
               <td>{a.ubicacion || '—'}</td>

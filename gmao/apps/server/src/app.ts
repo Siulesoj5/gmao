@@ -27,6 +27,10 @@ import { taxonomia } from './features/taxonomia/infra/http.ts';
 import { asignables } from './features/usuarios/infra/http-asignables.ts';
 import { usuarios } from './features/usuarios/infra/http-usuarios.ts';
 import { yo } from './features/usuarios/infra/http-yo.ts';
+import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
+import { panel } from './features/panel/infra/http.ts';
+import { soporte } from './features/soporte/infra/http.ts';
+import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
 import { maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
 
@@ -67,6 +71,11 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', mejora);
   app.route('/api', produccion);
   app.route('/api/importar', importar);
+  app.route('/api/organizaciones', organizaciones);
+  app.route('/api/organizacion-activa', organizacionActiva);
+  app.route('/api/soporte', soporte);
+  app.route('/api/sugerencias', sugerencias);
+  app.route('/api/panel', panel);
 
   app.all('/api/*', notFound);
   app.onError(handleError);

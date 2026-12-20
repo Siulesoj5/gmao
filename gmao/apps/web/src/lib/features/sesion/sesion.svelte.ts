@@ -40,8 +40,20 @@ export class Sesion {
     await this.cargar();
   }
 
-  async primeraCuenta(nombre: string, email: string, password: string): Promise<void> {
-    await api('POST', '/api/primera-cuenta', { body: { nombre, email, password }, fetcher: this.fetcher });
+  /** `demo`: carga además los datos de demostración (un grupo con varias plantas). */
+  async primeraCuenta(nombre: string, email: string, password: string, demo = false): Promise<void> {
+    await api('POST', '/api/primera-cuenta', { body: { nombre, email, password, demo }, fetcher: this.fetcher });
+    await this.cargar();
+  }
+
+  /** ¿Está activado este módulo en la organización en la que se trabaja? */
+  tieneModulo(modulo: Yo['modulos'][number]): boolean {
+    return this.yo?.modulos.includes(modulo) ?? false;
+  }
+
+  /** Pasa a trabajar en otra organización. Todo lo que se ve cambia, así que se vuelve a cargar la pantalla. */
+  async cambiarOrganizacion(organizacion_id: number): Promise<void> {
+    await api('PUT', '/api/organizacion-activa', { body: { organizacion_id }, fetcher: this.fetcher });
     await this.cargar();
   }
 

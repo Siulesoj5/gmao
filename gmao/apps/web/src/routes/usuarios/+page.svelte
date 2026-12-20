@@ -7,14 +7,15 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
-  type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta';
-  /** Las mismas cinco figuras que define el servidor (features/usuarios/domain/roles.ts). */
+  type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta' | 'soporte';
+  /** Las mismas figuras que define el servidor (features/usuarios/domain/roles.ts). */
   const ROLES: Record<Rol, string> = {
     administrador: 'Administrador',
     responsable: 'Responsable de mantenimiento',
     tecnico: 'Técnico de mantenimiento',
     operador: 'Operador de máquina',
     consulta: 'Solo consulta',
+    soporte: 'Soporte técnico (solo con acceso autorizado)',
   };
   const llevaEspecialidad = (r: Rol) => r === 'tecnico' || r === 'operador';
 

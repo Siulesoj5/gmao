@@ -11,6 +11,7 @@
   import { comparar, periodos } from '#lib/features/inicio/resumen.ts';
   import RegistrarUso from '#lib/features/activos/RegistrarUso.svelte';
   import SeguridadMaquina from '#lib/features/activos/SeguridadMaquina.svelte';
+  import HabilitacionesMaquina from '#lib/features/activos/HabilitacionesMaquina.svelte';
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import { ESTADOS, fechaCorta, tonoEstado, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -35,15 +36,19 @@
   let todas = $state(false);
   let editando = $state(false);
   const repuestos = $derived(
-    sesion.puede('almacen.ver') ? api('GET', '/api/almacen/repuestos', { query: { activo_id: id } }) : null,
+    sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')
+      ? api('GET', '/api/almacen/repuestos', { query: { activo_id: id } })
+      : null,
   );
   const puntos = $derived(
-    sesion.puede('preventivo.ver') ? api('GET', '/api/puntos', { query: { activo_id: id } }) : null,
+    sesion.puede('preventivo.ver') && sesion.tieneModulo('preventivo')
+      ? api('GET', '/api/puntos', { query: { activo_id: id } })
+      : null,
   );
   // Indicadores de esta máquina: el último año frente al anterior, y qué le falla más en los últimos tres años.
   const anio = periodos(365);
   const indicadores = $derived(
-    sesion.puede('indicadores.ver')
+    sesion.puede('indicadores.ver') && sesion.tieneModulo('indicadores')
       ? Promise.all([
           api('GET', '/api/indicadores/resumen', { query: { ...anio.actual, activo_id: id } }),
           api('GET', '/api/indicadores/resumen', { query: { ...anio.anterior, activo_id: id } }),
@@ -100,6 +105,28 @@
         <dt>Ubicación</dt>
         <dd>{a.ubicacion || '—'}</dd>
       </div>
+      {#if a.padre_id}
+        <div>
+          <dt>Forma parte de</dt>
+          <dd><a href={resolve('/activos/[id]', { id: String(a.padre_id) })}>{a.padre_codigo}</a></dd>
+        </div>
+      {/if}
+      {#if a.hijos.length}
+        <div>
+          <dt>Sus partes</dt>
+          <dd>
+            {#each a.hijos as h, i (h.id)}{i ? ', ' : ''}<a href={resolve('/activos/[id]', { id: String(h.id) })}>
+                {h.codigo}
+              </a>{/each}
+          </dd>
+        </div>
+      {/if}
+      {#if a.centro_coste}
+        <div>
+          <dt>Centro de coste</dt>
+          <dd>{a.centro_coste}</dd>
+        </div>
+      {/if}
       {#if a.numero_serie}
         <div>
           <dt>N.º de serie</dt>
@@ -202,6 +229,7 @@
 <Cargando promesa={activo}>
   {#snippet children(a)}
     <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+    <HabilitacionesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
     {#if sesion.puede('uso.registrar')}
       <div class="uso">
         <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => version++} />

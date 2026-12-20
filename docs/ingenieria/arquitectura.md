@@ -21,16 +21,21 @@ Las decisiones y su porqué están en `adr/`.
 
 ## Funcionalidades del servidor
 
-| Carpeta       | Rutas                                                                                      | Qué hace                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `sesion`      | `/api/entrar`, `/api/salir`, `/api/primera-cuenta`, `/api/estado-inicial`, `/api/ver-como` | Sesión con cookie, primer arranque, límite de intentos, «ver como»               |
-| `usuarios`    | `/api/yo`, `/api/usuarios`, `/api/asignables`                                              | Mi cuenta y mis permisos, gestión de personas, a quién se puede asignar          |
-| `ajustes`     | `/api/acerca`, `/api/ajustes`                                                              | Nombre del taller y enlace al código fuente                                      |
-| `taxonomia`   | `/api/taxonomia`                                                                           | Clases de equipo, subunidades y elementos; modos, mecanismos, causas y detección |
-| `activos`     | `/api/activos`                                                                             | Máquinas, búsqueda por código (QR) y registro de horas de uso                    |
-| `ordenes`     | `/api/ordenes`                                                                             | Avisos y órdenes de trabajo, su ciclo de vida y el parte de cierre               |
-| `preventivo`  | `/api/planes`                                                                              | Planes por calendario o por horas de uso y generación de sus órdenes             |
-| `indicadores` | `/api/indicadores`                                                                         | MTBF, MTTR, disponibilidad, proporción de preventivo y diagrama de Pareto        |
+| Carpeta          | Rutas                                                                                      | Qué hace                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `sesion`         | `/api/entrar`, `/api/salir`, `/api/primera-cuenta`, `/api/estado-inicial`, `/api/ver-como` | Sesión con cookie, primer arranque, límite de intentos, «ver como»                                             |
+| `usuarios`       | `/api/yo`, `/api/usuarios`, `/api/asignables`                                              | Mi cuenta y mis permisos, gestión de personas, a quién se puede asignar                                        |
+| `ajustes`        | `/api/acerca`, `/api/ajustes`                                                              | Nombre del taller y enlace al código fuente                                                                    |
+| `taxonomia`      | `/api/taxonomia`                                                                           | Clases de equipo, subunidades y elementos; modos, mecanismos, causas y detección                               |
+| `activos`        | `/api/activos`                                                                             | Máquinas, búsqueda por código (QR) y registro de horas de uso                                                  |
+| `ordenes`        | `/api/ordenes`                                                                             | Avisos y órdenes de trabajo, su ciclo de vida y el parte de cierre                                             |
+| `preventivo`     | `/api/planes`                                                                              | Planes por calendario o por horas de uso y generación de sus órdenes                                           |
+| `indicadores`    | `/api/indicadores`                                                                         | MTBF, MTTR, disponibilidad, proporción de preventivo y diagrama de Pareto                                      |
+| `organizaciones` | `/api/organizaciones`, `/api/organizacion-activa`                                          | Árbol de organizaciones, estados, ajustes y módulos heredados, administradores, auditoría y entornos de prueba |
+| `soporte`        | `/api/soporte`                                                                             | Peticiones de acceso de soporte, su autorización por tiempo y su revocación                                    |
+| `sugerencias`    | `/api/sugerencias`                                                                         | Buzón de sugerencias y su paso a orden de mejora                                                               |
+| `panel`          | `/api/panel`                                                                               | Panel de control con las cifras de la organización activa                                                      |
+| `habilitaciones` | (dentro de `activos` y `usuarios`)                                                         | Habilitaciones de cada persona y las que pide cada máquina                                                     |
 
 ## Seguridad
 
@@ -39,7 +44,12 @@ Las decisiones y su porqué están en `adr/`.
 - Tras 5 intentos fallidos con un email (o 30 desde una conexión) en 15 minutos, no se deja entrar durante 15 minutos.
 - Quien recibe una contraseña inicial solo puede cambiarla hasta que lo haga.
 - Lo que cambia datos tiene que venir del propio origen (protección CSRF) y hay cabeceras de seguridad en todo.
-- Los permisos se comprueban en el servidor en cada ruta (ver `roles.md`).
+- Los permisos se comprueban en el servidor en cada ruta (ver `roles.md`), calculados para la organización activa:
+  rol en su rama, permisos propios, alcances de administración y acceso de soporte autorizado.
+- Cada petición lleva la organización en la que se trabaja (cookie); los datos operativos se filtran siempre por ella
+  (`filtroActivos`, `filtroOrg`). Un módulo apagado no responde y una organización suspendida, en baja o archivada
+  no deja cambiar nada (ADR 0012).
+- Lo que hacen la administración y el soporte queda en la tabla `auditoria`.
 - Modo mantenimiento (`MAINTENANCE = "1"`): se puede mirar, no cambiar.
 
 ## Ciclo de vida de una orden

@@ -28,3 +28,31 @@ export function tocaApuntarConexion(ultima: string | null, ahora: number): boole
   const antes = ultima ? Date.parse(ultima.replace(' ', 'T') + 'Z') : 0;
   return ahora - antes >= APUNTAR_CADA_MS;
 }
+
+/** La organización elegida en la pantalla, para las personas que trabajan en varias. */
+export const COOKIE_ORGANIZACION = 'gmao_organizacion';
+
+const ES_LECTURA = (method: string) => method === 'GET' || method === 'HEAD';
+const empiezaPor = (path: string, rutas: readonly string[]) =>
+  rutas.some((r) => path === r || path.startsWith(`${r}/`));
+/** Lo que se puede hacer aunque no se pueda cambiar nada: salir, cambiar de organización o la propia contraseña. */
+const SIEMPRE = ['/api/salir', '/api/organizacion-activa', '/api/yo/contrasena', '/api/ver-como', '/api/soporte'];
+/** La administración de las organizaciones sigue funcionando en una organización suspendida o en baja. */
+const ADMINISTRACION = ['/api/organizaciones'];
+
+/**
+ * ¿Se puede hacer esta petición que cambia datos? Devuelve el motivo si no:
+ * - con un acceso de soporte solo se mira;
+ * - en una organización suspendida, en baja o archivada solo se mira (salvo administrarla).
+ */
+export function bloqueoEscritura(
+  method: string,
+  path: string,
+  x: { soloLectura: boolean; soporte: boolean },
+): string | null {
+  if (ES_LECTURA(method) || empiezaPor(path, SIEMPRE)) return null;
+  if (x.soporte) return 'Con el acceso de soporte solo se puede mirar';
+  if (x.soloLectura && !empiezaPor(path, ADMINISTRACION))
+    return 'Esta organización está en solo lectura: no se puede cambiar nada';
+  return null;
+}

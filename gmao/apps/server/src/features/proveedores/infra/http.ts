@@ -1,9 +1,19 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
+import {
+  codigoMaestro,
+  flag,
+  oneOf,
+  optionalDate,
+  optionalNumber,
+  optionalText,
+  param,
+  text,
+} from '../../../shared/http.ts';
+import { homologacionVigente } from '../domain/homologacion.ts';
 import { repetido } from '../../maestros/domain/normalizar.ts';
 import { limpiarNif, nifValido } from '../domain/nif.ts';
 import { estadisticasPedidos, type PedidoParaEstadistica } from '../domain/estadisticas.ts';
@@ -12,40 +22,52 @@ type Proveedor = OpResponse<'getProveedoresById'>;
 
 export const TIPOS_PROVEEDOR = ['repuestos', 'servicio_tecnico', 'fabricante', 'subcontrata', 'otros'] as const;
 
-/** Tabla maestra de proveedores y sus estadísticas. Se monta en /api/proveedores. */
+/**
+ * Tabla maestra de proveedores (común a todas las organizaciones), con su homologación y las estadísticas de la
+ * organización en la que se trabaja. Se monta en /api/proveedores.
+ */
 export const proveedores = new Hono<AppEnv>();
 proveedores.use('*', conPermiso('proveedores.ver'));
 
-const COLUMNAS = `p.id, p.codigo, p.nombre, p.nif, p.tipo, p.contacto, p.telefono, p.email, p.web, p.direccion,
-  p.plazo_entrega_dias, p.homologado, p.notas, p.activo,
-  (SELECT COUNT(*) FROM pedidos x WHERE x.proveedor_id = p.id AND x.estado NOT IN ('borrador', 'cancelado')) AS pedidos,
+const columnas = (org: number) => `p.id, p.codigo, p.nombre, p.nif, p.tipo, p.contacto, p.telefono, p.email, p.web,
+  p.direccion, p.plazo_entrega_dias, p.homologado, p.homologado_hasta, p.alcance_homologacion, p.notas, p.activo,
+  (SELECT COUNT(*) FROM pedidos x WHERE x.proveedor_id = p.id AND x.organizacion_id = ${org}
+     AND x.estado NOT IN ('borrador', 'cancelado')) AS pedidos,
   (SELECT COUNT(*) FROM repuestos r WHERE r.proveedor_id = p.id) AS repuestos,
-  (SELECT COUNT(*) FROM ordenes o WHERE o.proveedor_id = p.id) AS intervenciones`;
+  (SELECT COUNT(*) FROM ordenes o JOIN activos a ON a.id = o.activo_id
+     WHERE o.proveedor_id = p.id AND a.organizacion_id = ${org}) AS intervenciones`;
+
+type FilaSinVigencia = Omit<OpResponse<'getProveedores'>[number], 'homologacion_vigente'>;
+const conVigencia = <T extends FilaSinVigencia>(p: T) => ({
+  ...p,
+  homologacion_vigente: homologacionVigente(p, new Date().toISOString().slice(0, 10)),
+});
 
 proveedores.get('/', async (c) => {
-  const { results } = await c.env.DB.prepare(`SELECT ${COLUMNAS} FROM proveedores p ORDER BY p.nombre`).all<
-    OpResponse<'getProveedores'>[number]
-  >();
-  return reply<'getProveedores'>(c, results);
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${columnas(orgDe(c.get('user')))} FROM proveedores p ORDER BY p.nombre`,
+  ).all<FilaSinVigencia>();
+  return reply<'getProveedores'>(c, results.map(conVigencia));
 });
 
 /** Un proveedor con sus estadísticas: pedidos, plazo real, entregas a tiempo, incidencias y trabajos en órdenes. */
 proveedores.get('/:id', async (c) => {
   const id = param(c);
   const db = c.env.DB;
+  const org = orgDe(c.get('user'));
   const p =
     (await db
-      .prepare(`SELECT ${COLUMNAS} FROM proveedores p WHERE p.id = ?`)
+      .prepare(`SELECT ${columnas(org)} FROM proveedores p WHERE p.id = ?`)
       .bind(id)
-      .first<Omit<Proveedor, 'estadisticas'>>()) ?? fail(404, 'Ese proveedor no existe');
+      .first<Omit<Proveedor, 'estadisticas' | 'homologacion_vigente'>>()) ?? fail(404, 'Ese proveedor no existe');
   const [pedidos, trabajos, consumo] = await Promise.all([
     db
       .prepare(
         `SELECT x.estado, x.fecha_pedido, x.fecha_prevista, x.fecha_recepcion, x.incidencia,
            COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe
-         FROM pedidos x WHERE x.proveedor_id = ?`,
+         FROM pedidos x WHERE x.proveedor_id = ? AND x.organizacion_id = ?`,
       )
-      .bind(id)
+      .bind(id, org)
       .all<PedidoParaEstadistica>(),
     // Reincidencias: otra avería del mismo elemento en la misma máquina en los 30 días siguientes a su trabajo.
     db
@@ -55,21 +77,23 @@ proveedores.get('/:id', async (c) => {
              SELECT 1 FROM ordenes r WHERE r.activo_id = o.activo_id AND r.elemento_id = o.elemento_id
                AND r.tipo = 'correctiva' AND r.id != o.id AND r.estado != 'cancelada'
                AND r.creada > o.fin AND julianday(r.creada) - julianday(o.fin) <= 30)), 0) AS reincidencias
-         FROM ordenes o WHERE o.proveedor_id = ? AND o.estado IN ('terminada', 'cerrada')`,
+         FROM ordenes o JOIN activos a ON a.id = o.activo_id
+         WHERE o.proveedor_id = ? AND o.estado IN ('terminada', 'cerrada') AND a.organizacion_id = ?`,
       )
-      .bind(id)
+      .bind(id, org)
       .first<{ n: number; coste: number; parada: number; reincidencias: number }>(),
     db
       .prepare(
         `SELECT COALESCE(SUM(-m.cantidad * m.precio), 0) AS importe FROM movimientos m
-         JOIN repuestos r ON r.id = m.repuesto_id
-         WHERE r.proveedor_id = ? AND m.tipo IN ('salida', 'devolucion') AND m.creado >= datetime('now', '-365 days')`,
+         JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes al ON al.id = m.almacen_id
+         WHERE r.proveedor_id = ? AND al.organizacion_id = ? AND m.tipo IN ('salida', 'devolucion')
+           AND m.creado >= datetime('now', '-365 days')`,
       )
-      .bind(id)
+      .bind(id, org)
       .first<{ importe: number }>(),
   ]);
   return reply<'getProveedoresById'>(c, {
-    ...p,
+    ...conVigencia(p),
     estadisticas: {
       ...estadisticasPedidos(pedidos.results),
       intervenciones_terminadas: trabajos!.n,
@@ -104,6 +128,8 @@ function campos(b: Record<string, unknown>) {
     direccion: optionalText(b.direccion, 300),
     plazo_entrega_dias: optionalNumber(b.plazo_entrega_dias, 'Plazo de entrega', 0, 365),
     homologado: flag(b.homologado, true),
+    homologado_hasta: optionalDate(b.homologado_hasta, 'Homologado hasta'),
+    alcance_homologacion: optionalText(b.alcance_homologacion, 300),
     notas: optionalText(b.notas, 2000),
     activo: flag(b.activo, true),
   };
@@ -133,6 +159,8 @@ const VALORES = (f: ReturnType<typeof campos>) => [
   f.direccion,
   f.plazo_entrega_dias,
   f.homologado,
+  f.homologado_hasta,
+  f.alcance_homologacion,
   f.notas,
   f.activo,
 ];
@@ -143,7 +171,8 @@ proveedores.post('/', async (c) => {
   await comprobarUnico(c.env.DB, f);
   const fila = await c.env.DB.prepare(
     `INSERT INTO proveedores (codigo, nombre, nif, tipo, contacto, telefono, email, web, direccion, plazo_entrega_dias,
-       homologado, notas, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       homologado, homologado_hasta, alcance_homologacion, notas, activo)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(...VALORES(f))
     .first<{ id: number }>();
@@ -157,13 +186,29 @@ proveedores.put('/:id', async (c) => {
   await comprobarUnico(c.env.DB, f, id);
   const r = await c.env.DB.prepare(
     `UPDATE proveedores SET codigo = ?, nombre = ?, nif = ?, tipo = ?, contacto = ?, telefono = ?, email = ?, web = ?,
-       direccion = ?, plazo_entrega_dias = ?, homologado = ?, notas = ?, activo = ? WHERE id = ?`,
+       direccion = ?, plazo_entrega_dias = ?, homologado = ?, homologado_hasta = ?, alcance_homologacion = ?, notas = ?,
+       activo = ? WHERE id = ?`,
   )
     .bind(...VALORES(f), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese proveedor no existe');
   return reply<'putProveedoresById'>(c, { ok: true });
 });
+
+/**
+ * Para encargarle un trabajo externo: el proveedor existe, está activo y su homologación está vigente (aprobado y
+ * sin caducar). Ver ISO 9001:2015, apartado 8.4 (control de los procesos, productos y servicios suministrados
+ * externamente).
+ */
+export async function comprobarHomologado(db: D1Database, id: number, hoy: string): Promise<void> {
+  const p = await db
+    .prepare('SELECT nombre, homologado, homologado_hasta, activo FROM proveedores WHERE id = ?')
+    .bind(id)
+    .first<{ nombre: string; homologado: 0 | 1; homologado_hasta: string | null; activo: 0 | 1 }>();
+  if (!p || !p.activo) fail(400, 'Ese proveedor no existe o está dado de baja');
+  if (!homologacionVigente(p, hoy))
+    fail(409, `${p.nombre} no está homologado o su homologación ha caducado: no se le pueden encargar trabajos`);
+}
 
 /** Comprueba que un proveedor existe. */
 export async function comprobarProveedor(db: D1Database, id: number | null): Promise<void> {

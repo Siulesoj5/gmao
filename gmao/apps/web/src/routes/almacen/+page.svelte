@@ -34,6 +34,13 @@
     lineas: { repuesto_id: number; cantidad: number; precio: null }[];
   } | null>(null);
   let buscar = $state('');
+  let clase = $state('');
+  const CLASES = {
+    repuesto: 'Repuesto',
+    consumible: 'Consumible',
+    herramienta: 'Herramienta',
+    instrumento: 'Instrumento',
+  };
   let soloAPedir = $state(false);
   let familia = $state('');
 
@@ -88,6 +95,7 @@
         (r) =>
           (!soloAPedir || r.a_pedir) &&
           (!familia || r.familia_nombre === familia) &&
+          (!clase || r.clase === clase) &&
           `${r.codigo} ${r.descripcion} ${r.referencia_fabricante} ${r.fabricante}`.toLowerCase().includes(q),
       )}
       <div class="cifras">
@@ -96,6 +104,9 @@
         <div class:alerta={aPedir.length > 0}><span class="grande">{aPedir.length}</span> hay que pedir</div>
         <div class:alerta={aPedir.some((r) => r.critico)}>
           <span class="grande">{aPedir.filter((r) => r.critico).length}</span> críticos por pedir
+        </div>
+        <div class:alerta={lista.some((r) => r.activo && r.nivel === 'critico')}>
+          <span class="grande">{lista.filter((r) => r.activo && r.nivel === 'critico').length}</span> bajo el stock crítico
         </div>
       </div>
       {#if gestiona && aPedir.length}
@@ -123,6 +134,10 @@
           <option value="">Todas las familias</option>
           {#each familias as f (f)}<option value={f}>{f}</option>{/each}
         </select>
+        <select aria-label="Clase" bind:value={clase}>
+          <option value="">Repuestos, consumibles, herramientas e instrumentos</option>
+          {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        </select>
         <label class="fila"><input type="checkbox" bind:checked={soloAPedir} /> Solo los que hay que pedir</label>
       </div>
       <div class="tabla-ancha">
@@ -139,6 +154,7 @@
                 <td><a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.codigo}</a></td>
                 <td>
                   {r.descripcion}{#if r.critico}<span class="muted"> · crítico</span>{/if}
+                  {#if r.clase !== 'repuesto'}<span class="muted"> · {CLASES[r.clase].toLowerCase()}</span>{/if}
                 </td>
                 <td>{r.familia_nombre ?? '—'}</td>
                 <td class="num">
@@ -150,6 +166,8 @@
                 <td class="num">{euros(r.precio)}</td>
                 <td class="num">{euros(r.valor)}</td>
                 <td>
+                  {#if r.nivel === 'critico'}<span class="chapa alerta">Bajo el stock crítico</span>
+                  {:else if r.nivel === 'seguridad'}<span class="chapa alerta">Bajo el de seguridad</span>{/if}
                   {#if r.a_pedir}<span class="chapa alerta">Pedir {numero(r.cantidad_sugerida)}</span>{/if}
                 </td>
               </tr>

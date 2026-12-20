@@ -23,6 +23,11 @@
             - deteccion
             - riesgos
             - inspecciones
+            - monedas
+            - centros_coste
+            - motivos_externalizacion
+            - habilitaciones
+            - niveles_organizacion
     responses:
       '200':
         description: Correcto

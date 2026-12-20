@@ -62,7 +62,8 @@
               <td><a href={resolve('/proveedores/[id]', { id: String(p.id) })}>{p.codigo}</a></td>
               <td>
                 {p.nombre}
-                {#if !p.homologado}<span class="chapa alerta">No homologado</span>{/if}
+                {#if !p.homologado}<span class="chapa alerta">No homologado</span>
+                {:else if !p.homologacion_vigente}<span class="chapa alerta">Homologación caducada</span>{/if}
               </td>
               <td>{TIPOS_PROVEEDOR[p.tipo]}</td>
               <td>{[p.contacto, p.telefono].filter(Boolean).join(' · ') || '—'}</td>

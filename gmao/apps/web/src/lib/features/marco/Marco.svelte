@@ -6,12 +6,25 @@
   import Campana from '../notificaciones/Campana.svelte';
   import BotonTema from '../tema/BotonTema.svelte';
   import type { Sesion } from '../sesion/sesion.svelte.ts';
+  import { mensajeDeError } from '#lib/api/client.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
   import { gruposPara } from './menu.ts';
 
   /** El marco de la pantalla: menú lateral (según los permisos), cabecera con quién soy, y el contenido. */
   let { sesion, children }: { sesion: Sesion; children: Snippet } = $props();
   const yo = $derived(sesion.yo!);
-  const grupos = $derived(gruposPara(yo.permisos));
+  const grupos = $derived(gruposPara(yo.permisos, yo.modulos));
+  const org = $derived(yo.organizacion);
+  // Cambiar de organización cambia todo lo que se ve: se vuelve a cargar la pantalla desde el inicio.
+  async function cambiar(e: Event) {
+    const id = Number((e.currentTarget as HTMLSelectElement).value);
+    try {
+      await sesion.cambiarOrganizacion(id);
+      window.location.assign(resolve('/'));
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
+    }
+  }
   const activa = (ruta: string) =>
     ruta === '/' ? page.url.pathname === resolve('/') : page.url.pathname.startsWith(resolve(ruta as '/'));
   // En el móvil el menú va plegado: se abre con «Menú» y se cierra al ir a otra pantalla.
@@ -23,6 +36,20 @@
   <div class="viendo" role="status">
     Estás viendo el programa como <strong>{yo.nombre}</strong> ({yo.rol_nombre}). Solo puedes mirar.
     <button class="btn" type="button" onclick={() => sesion.dejarDeVerComo()}>Volver a mi cuenta</button>
+  </div>
+{/if}
+{#if yo.soporte}
+  <div class="aviso-org" role="status">
+    Acceso de soporte a <strong>{org?.nombre}</strong>: solo consulta, y todo lo que mires queda registrado.
+  </div>
+{:else if org?.entorno === 'prueba'}
+  <div class="aviso-org prueba" role="status">
+    Entorno de prueba: los cambios que hagas aquí no afectan a los datos reales.
+  </div>
+{/if}
+{#if org?.solo_lectura}
+  <div class="aviso-org" role="status">
+    {org.nombre} está en solo lectura ({org.estado}): se puede consultar, pero no cambiar.
   </div>
 {/if}
 <div class="marco" class:abierto={menuAbierto}>
@@ -46,7 +73,21 @@
   </nav>
   <div class="cuerpo">
     <header>
-      <span><strong>{yo.nombre}</strong> <span class="muted">· {yo.rol_nombre}</span></span>
+      <span class="fila">
+        <span><strong>{yo.nombre}</strong> <span class="muted">· {yo.rol_nombre}</span></span>
+        {#if yo.organizaciones.length > 1}
+          <label class="org">
+            <span class="muted">Organización</span>
+            <select value={org?.id} onchange={cambiar}>
+              {#each yo.organizaciones as o (o.id)}
+                <option value={o.id}>{o.ruta}{o.entorno === 'prueba' ? ' (prueba)' : ''}</option>
+              {/each}
+            </select>
+          </label>
+        {:else if org}
+          <span class="muted">{org.nombre}</span>
+        {/if}
+      </span>
       <span class="fila">
         <span class="solo-ancho"><Campana /></span>
         <BotonTema />
@@ -116,6 +157,23 @@
     padding: 20px 32px 48px;
     max-width: 1200px;
   }
+  .aviso-org {
+    background: var(--accent-soft);
+    color: var(--text);
+    padding: 8px 16px;
+  }
+  .aviso-org.prueba {
+    background: var(--warn);
+    color: #111;
+  }
+  .org {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .org select {
+    max-width: 320px;
+  }
   .viendo {
     background: var(--warn);
     color: #111;
@@ -184,6 +242,23 @@
     nav,
     header,
     .barra-movil,
+    .aviso-org {
+      background: var(--accent-soft);
+      color: var(--text);
+      padding: 8px 16px;
+    }
+    .aviso-org.prueba {
+      background: var(--warn);
+      color: #111;
+    }
+    .org {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .org select {
+      max-width: 320px;
+    }
     .viendo {
       display: none !important;
     }

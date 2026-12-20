@@ -3,6 +3,7 @@
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import AccesosPersona from './AccesosPersona.svelte';
 
   /**
    * Los datos de una persona que el administrador puede cambiar: nombre, email, teléfono, puesto, coste por hora
@@ -85,6 +86,7 @@
     <button class="btn" disabled={formClave.ocupado}>Poner</button>
   </form>
   {#if formClave.error}<p class="error" role="alert">{formClave.error}</p>{/if}
+  <AccesosPersona id={p.id} />
 </div>
 
 <style>

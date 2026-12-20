@@ -1,0 +1,5 @@
+type: string
+enum:
+  - produccion
+  - prueba
+description: Organización real o entorno de prueba con datos copiados de una real.

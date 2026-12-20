@@ -33,6 +33,8 @@ properties:
   horas_semana:
     type: number
     description: Horas de trabajo por semana, para el plan semanal
+  organizacion_id:
+    type: integer
 required:
   - id
   - nombre
@@ -46,3 +48,4 @@ required:
   - coste_hora
   - notas
   - horas_semana
+  - organizacion_id

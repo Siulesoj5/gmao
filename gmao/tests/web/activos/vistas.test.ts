@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   averiasPorMes,
+  enArbol,
   guardarVista,
   iconoClase,
   leerVista,
@@ -56,5 +57,24 @@ describe('vistas de máquinas', () => {
     const guardado = new Map<string, string>();
     guardarVista('lista', { setItem: (k, v) => void guardado.set(k, v) });
     expect(leerVista({ getItem: (k) => guardado.get(k) ?? null })).toBe('lista');
+  });
+});
+
+describe('árbol de activos', () => {
+  it('pone cada máquina debajo de la suya, por código, y sube a raíz las que cuelgan de una que no está', () => {
+    const lista = [
+      { id: 3, padre_id: 1, codigo: 'TOR-1-CAB' },
+      { id: 1, padre_id: null, codigo: 'LIN-1' },
+      { id: 2, padre_id: 1, codigo: 'FRE-1' },
+      { id: 4, padre_id: null, codigo: 'COMP' },
+      { id: 5, padre_id: 99, codigo: 'SUELTA' },
+    ];
+    expect(enArbol(lista).map((a) => [a.codigo, a.nivel])).toEqual([
+      ['COMP', 0],
+      ['LIN-1', 0],
+      ['FRE-1', 1],
+      ['TOR-1-CAB', 1],
+      ['SUELTA', 0],
+    ]);
   });
 });

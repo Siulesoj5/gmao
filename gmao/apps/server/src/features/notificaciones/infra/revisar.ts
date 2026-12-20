@@ -10,14 +10,16 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   const ns: Notificacion[] = [];
   const { results: tarde } = await db
     .prepare(
-      `SELECT p.id, p.fecha_prevista, pr.nombre AS proveedor FROM pedidos p JOIN proveedores pr ON pr.id = p.proveedor_id
+      `SELECT p.id, p.fecha_prevista, pr.nombre AS proveedor, p.organizacion_id FROM pedidos p
+       JOIN proveedores pr ON pr.id = p.proveedor_id
        WHERE p.estado IN ('pedido', 'parcial') AND p.fecha_prevista IS NOT NULL AND p.fecha_prevista < ?`,
     )
     .bind(hoy)
-    .all<{ id: number; fecha_prevista: string; proveedor: string }>();
+    .all<{ id: number; fecha_prevista: string; proveedor: string; organizacion_id: number }>();
   for (const p of tarde) {
     ns.push({
       para: 'almacen.gestionar',
+      organizacion: p.organizacion_id,
       tipo: 'pedido_tarde',
       texto: `El pedido ${p.id} a ${p.proveedor} tenía que llegar el ${p.fecha_prevista} y no ha llegado`,
       enlace: `/almacen/pedidos/${p.id}`,
@@ -26,17 +28,19 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   }
   const { results: planes } = await db
     .prepare(
-      `SELECT p.id, p.titulo, a.codigo, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas
+      `SELECT p.id, p.titulo, a.codigo, a.organizacion_id, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha,
+         p.ultimas_horas
        FROM planes p JOIN activos a ON a.id = p.activo_id
        WHERE p.activo = 1 AND p.tipo_inspeccion IS NOT NULL AND p.frecuencia_tipo != 'horas'`,
     )
-    .all<PlanVencimiento & { id: number; titulo: string; codigo: string }>();
+    .all<PlanVencimiento & { id: number; titulo: string; codigo: string; organizacion_id: number }>();
   const limite = sumarDias(hoy, 30);
   for (const p of planes) {
     const caduca = proxima(p).fecha;
     if (caduca === null || caduca > limite) continue;
     ns.push({
       para: 'preventivo.gestionar',
+      organizacion: p.organizacion_id,
       tipo: 'inspeccion',
       texto:
         caduca < hoy

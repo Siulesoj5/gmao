@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { param } from '../../../shared/http.ts';
@@ -44,6 +44,7 @@ planes.get('/', async (c) => {
          ORDER BY o.id DESC LIMIT 1) AS orden_abierta
      FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
+     WHERE ${filtroActivos(c.get('user'))}
      ORDER BY a.codigo, p.titulo`,
   ).all<Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido'> & { frecuencia_tipo: Frecuencia }>();
   const d = hoy();
@@ -64,7 +65,7 @@ planes.get('/', async (c) => {
 planes.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const b = await readOpBody<'postPlanes'>(c);
-  const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'));
+  const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'), c.get('user'));
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const x = await extrasPlan(c.env.DB, b);
@@ -100,7 +101,8 @@ planes.put('/:id', async (c) => {
   const r = await c.env.DB.prepare(
     `UPDATE planes SET titulo = ?, instrucciones = ?, especialidad = ?, frecuencia_tipo = ?, frecuencia_valor = ?,
        ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ?,
-       gama_id = ?, tipo_inspeccion = ?, proveedor_id = ? WHERE id = ?`,
+       gama_id = ?, tipo_inspeccion = ?, proveedor_id = ?
+     WHERE id = ? AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
   )
     .bind(
       f.titulo,
@@ -127,7 +129,7 @@ planes.put('/:id', async (c) => {
  */
 planes.post('/generar', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
-  const sistematicas = await generarPreventivas(c.env.DB, hoy());
-  const condicionales = await generarCondicionales(c.env.DB, hoy());
+  const sistematicas = await generarPreventivas(c.env.DB, hoy(), orgDe(c.get('user')));
+  const condicionales = await generarCondicionales(c.env.DB, hoy(), undefined, orgDe(c.get('user')));
   return reply<'postPlanesGenerar'>(c, { creadas: sistematicas + condicionales, sistematicas, condicionales });
 });

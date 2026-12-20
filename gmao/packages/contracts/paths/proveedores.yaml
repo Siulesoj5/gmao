@@ -65,6 +65,12 @@
                 type: string
               activo:
                 type: boolean
+              homologado_hasta:
+                type:
+                  - string
+                  - 'null'
+              alcance_homologacion:
+                type: string
             required:
               - codigo
               - nombre
@@ -181,6 +187,12 @@
                 type: string
               activo:
                 type: boolean
+              homologado_hasta:
+                type:
+                  - string
+                  - 'null'
+              alcance_homologacion:
+                type: string
             required:
               - codigo
               - nombre

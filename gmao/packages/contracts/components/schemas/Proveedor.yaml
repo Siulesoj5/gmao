@@ -49,6 +49,14 @@ properties:
     type: integer
   intervenciones:
     type: integer
+  homologado_hasta:
+    type:
+      - string
+      - 'null'
+  alcance_homologacion:
+    type: string
+  homologacion_vigente:
+    type: boolean
 required:
   - id
   - codigo
@@ -67,3 +75,6 @@ required:
   - pedidos
   - repuestos
   - intervenciones
+  - homologado_hasta
+  - alcance_homologacion
+  - homologacion_vigente

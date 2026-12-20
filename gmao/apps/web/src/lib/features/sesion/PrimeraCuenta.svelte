@@ -8,11 +8,12 @@
   let nombre = $state('');
   let email = $state('');
   let password = $state('');
+  let demo = $state(false);
   const form = new EstadoForm();
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
-    void form.run(() => sesion.primeraCuenta(nombre.trim(), email.trim(), password));
+    void form.run(() => sesion.primeraCuenta(nombre.trim(), email.trim(), password, demo));
   }
 </script>
 
@@ -31,6 +32,13 @@
       bind:value={password}
     />
   </label>
+  <label class="fila">
+    <input type="checkbox" bind:checked={demo} />
+    <span>Cargar datos de demostración (un grupo con varias plantas, máquinas, órdenes y personas de ejemplo)</span>
+  </label>
+  {#if demo}
+    <p class="muted">Las cuentas de ejemplo (por ejemplo, lucia@demo.example) entran con esta misma contraseña.</p>
+  {/if}
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <button class="btn primario" disabled={form.ocupado}>Crear y entrar</button>
 </TarjetaAcceso>

@@ -3,6 +3,8 @@ import { fail } from '../../../shared/errors.ts';
 import type { Especialidad, Rol } from '../domain/roles.ts';
 
 export interface PersonaNueva {
+  /** La organización a la que pertenece (por defecto, la 1). */
+  organizacion_id?: number;
   nombre: string;
   email: string;
   password: string;
@@ -30,10 +32,11 @@ export interface FilaPersona {
   coste_hora: number | null;
   horas_semana: number;
   notas: string;
+  organizacion_id: number;
 }
 
-const COLUMNAS_PERSONA =
-  'id, nombre, email, rol, especialidad, activo, ultima_conexion, telefono, puesto, coste_hora, horas_semana, notas';
+const COLUMNAS_PERSONA = `id, nombre, email, rol, especialidad, activo, ultima_conexion, telefono, puesto, coste_hora,
+  horas_semana, notas, organizacion_id`;
 
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
@@ -46,8 +49,8 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
   const fila = await db
     .prepare(
       `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena,
-         telefono, puesto, coste_hora, horas_semana, notas)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         telefono, puesto, coste_hora, horas_semana, notas, organizacion_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       p.nombre,
@@ -62,18 +65,27 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
       p.coste_hora ?? null,
       p.horas_semana ?? 40,
       p.notas ?? '',
+      p.organizacion_id ?? 1,
     )
     .first<{ id: number }>();
   return fila!.id;
 }
 
-export async function listarPersonas(db: D1Database): Promise<FilaPersona[]> {
-  const { results } = await db.prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios ORDER BY nombre`).all<FilaPersona>();
+/** Las personas de una organización. */
+export async function listarPersonas(db: D1Database, org: number): Promise<FilaPersona[]> {
+  const { results } = await db
+    .prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios WHERE organizacion_id = ? ORDER BY nombre`)
+    .bind(org)
+    .all<FilaPersona>();
   return results;
 }
 
-export const buscarPersona = (db: D1Database, id: number) =>
-  db.prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios WHERE id = ?`).bind(id).first<FilaPersona>();
+/** Una persona de la organización (las de otras, como si no existieran). */
+export const buscarPersona = (db: D1Database, id: number, org: number) =>
+  db
+    .prepare(`SELECT ${COLUMNAS_PERSONA} FROM usuarios WHERE id = ? AND organizacion_id = ?`)
+    .bind(id, org)
+    .first<FilaPersona>();
 
 /** Cambia solo las columnas que llegan. Si se desactiva a alguien, se cierran sus sesiones. */
 export async function actualizarPersona(db: D1Database, id: number, cols: Record<string, string | number | null>) {
@@ -117,7 +129,7 @@ export const datosContrasena = (db: D1Database, id: number) =>
     .first<{ password_hash: string; password_salt: string }>();
 
 /** Quien puede recibir órdenes (técnicos, responsables y administradores activos), para el desplegable de asignar. */
-export function listarAsignables(db: D1Database) {
+export function listarAsignables(db: D1Database, org: number) {
   return db
     .prepare(
       `SELECT u.id, u.nombre, u.rol, u.especialidad, u.horas_semana,
@@ -125,9 +137,11 @@ export function listarAsignables(db: D1Database) {
             AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS ordenes_abiertas,
          (SELECT COALESCE(SUM(o.horas_estimadas), 0) FROM ordenes o WHERE o.asignado_id = u.id
             AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS horas_pendientes
-       FROM usuarios u WHERE u.activo = 1 AND u.rol IN ('tecnico', 'responsable', 'administrador')
+       FROM usuarios u WHERE u.activo = 1 AND u.organizacion_id = ?
+         AND u.rol IN ('tecnico', 'responsable', 'administrador')
        ORDER BY u.rol = 'tecnico' DESC, u.nombre`,
     )
+    .bind(org)
     .all<{
       id: number;
       nombre: string;

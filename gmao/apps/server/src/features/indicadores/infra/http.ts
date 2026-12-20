@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos } from '../../../shared/acceso.ts';
 import { reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, oneOf } from '../../../shared/http.ts';
@@ -59,7 +59,7 @@ indicadores.get('/pareto', async (c) => {
      LEFT JOIN tax_elementos e ON e.id = o.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id
      LEFT JOIN tax_modos m ON m.codigo = o.modo LEFT JOIN tax_mecanismos me ON me.codigo = o.mecanismo
      LEFT JOIN tax_causas ca ON ca.codigo = o.causa
-     WHERE ${FALLOS} AND (? IS NULL OR o.activo_id = ?) GROUP BY 1`,
+     WHERE ${FALLOS} AND ${filtroActivos(c.get('user'))} AND (? IS NULL OR o.activo_id = ?) GROUP BY 1`,
   )
     .bind(p.desde, p.hasta, p.activoId, p.activoId)
     .all<{ clave: string; valor: number }>();
@@ -69,16 +69,19 @@ indicadores.get('/pareto', async (c) => {
 indicadores.get('/resumen', async (c) => {
   const p = periodo(c);
   const db = c.env.DB;
+  const visibles = `activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`;
   const [uso, fallos, trabajo] = await Promise.all([
     db
       .prepare(
-        'SELECT COALESCE(SUM(horas), 0) AS h FROM usos WHERE fecha BETWEEN ? AND ? AND (? IS NULL OR activo_id = ?)',
+        `SELECT COALESCE(SUM(horas), 0) AS h FROM usos WHERE fecha BETWEEN ? AND ? AND ${visibles}
+           AND (? IS NULL OR activo_id = ?)`,
       )
       .bind(p.desde, p.hasta, p.activoId, p.activoId)
       .first<{ h: number }>(),
     db
       .prepare(
-        `SELECT COUNT(*) AS n, COALESCE(SUM(o.horas_parada), 0) AS parada FROM ordenes o WHERE ${FALLOS} AND (? IS NULL OR o.activo_id = ?)`,
+        `SELECT COUNT(*) AS n, COALESCE(SUM(o.horas_parada), 0) AS parada FROM ordenes o WHERE ${FALLOS}
+           AND o.${visibles} AND (? IS NULL OR o.activo_id = ?)`,
       )
       .bind(p.desde, p.hasta, p.activoId, p.activoId)
       .first<{ n: number; parada: number }>(),
@@ -87,7 +90,7 @@ indicadores.get('/resumen', async (c) => {
         `SELECT COALESCE(SUM(CASE WHEN o.tipo = 'preventiva' THEN o.horas_trabajo END), 0) AS prev,
            COALESCE(SUM(o.horas_trabajo), 0) AS total
          FROM ordenes o WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 10) BETWEEN ? AND ?
-           AND (? IS NULL OR o.activo_id = ?)`,
+           AND o.${visibles} AND (? IS NULL OR o.activo_id = ?)`,
       )
       .bind(p.desde, p.hasta, p.activoId, p.activoId)
       .first<{ prev: number; total: number }>(),

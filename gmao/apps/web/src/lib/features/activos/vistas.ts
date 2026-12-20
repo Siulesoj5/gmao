@@ -69,3 +69,30 @@ export function guardarVista(v: Vista, storage: Pick<Storage, 'setItem'> | undef
     // Sin almacenamiento: vale hasta recargar.
   }
 }
+
+/**
+ * Ordena las máquinas como un árbol (línea › máquina › conjunto): cada una debajo de la suya, por código, con su
+ * profundidad. Las que cuelgan de una máquina que no está en la lista (filtrada) salen como raíz.
+ */
+export function enArbol<T extends { id: number; padre_id: number | null; codigo: string }>(
+  lista: readonly T[],
+): (T & { nivel: number })[] {
+  const ids = new Set(lista.map((a) => a.id));
+  const hijos = new Map<number | null, T[]>();
+  for (const a of lista) {
+    const padre = a.padre_id !== null && ids.has(a.padre_id) ? a.padre_id : null;
+    hijos.set(padre, [...(hijos.get(padre) ?? []), a]);
+  }
+  const out: (T & { nivel: number })[] = [];
+  const vistos = new Set<number>();
+  const bajar = (padre: number | null, nivel: number) => {
+    for (const a of (hijos.get(padre) ?? []).toSorted((x, y) => x.codigo.localeCompare(y.codigo, 'es'))) {
+      if (vistos.has(a.id)) continue;
+      vistos.add(a.id);
+      out.push({ ...a, nivel });
+      bajar(a.id, nivel + 1);
+    }
+  };
+  bajar(null, 0);
+  return out;
+}

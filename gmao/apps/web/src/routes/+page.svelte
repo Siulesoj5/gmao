@@ -16,6 +16,7 @@
     periodos,
     preventivoParaMi,
   } from '#lib/features/inicio/resumen.ts';
+  import SolicitarSoporte from '#lib/features/organizaciones/SolicitarSoporte.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
 
@@ -29,7 +30,11 @@
   const planifica = sesion.puede('ordenes.planificar');
   const avisa = sesion.puede('ordenes.avisar');
 
-  const mias = api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
+  // El personal de soporte sin un acceso autorizado no ve ninguna organización: solo puede pedir acceso.
+  const sinAcceso = !yo.organizacion || !sesion.puede('activos.ver');
+  const mias = sinAcceso
+    ? Promise.resolve([])
+    : api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
   const abiertas = planifica ? api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }) : null;
   const planes = sesion.puede('preventivo.ver') ? api('GET', '/api/planes') : null;
   // Quien solo avisa ve también cómo acabaron sus últimos avisos.
@@ -54,6 +59,10 @@
   <h1>Hola, {yo.nombre.split(' ')[0]}</h1>
   <p class="fecha muted">{fechaLarga()}</p>
 </header>
+
+{#if yo.rol === 'soporte'}
+  <SolicitarSoporte alCambiar={() => window.location.reload()} />
+{/if}
 
 <Cargando promesa={resumen}>
   {#snippet children([lista, todas, listaPlanes])}

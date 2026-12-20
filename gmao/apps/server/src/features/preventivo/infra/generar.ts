@@ -3,6 +3,9 @@ import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
 import { crearOrden } from '../../ordenes/infra/crear.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
 
+/** Solo se generan órdenes en las organizaciones en uso (en prueba o activas), no en las suspendidas o de baja. */
+const EN_USO = "a.organizacion_id IN (SELECT id FROM organizaciones WHERE estado IN ('prueba', 'activa'))";
+
 interface PlanParaGenerar extends PlanVencimiento {
   id: number;
   activo_id: number;
@@ -17,17 +20,20 @@ interface PlanParaGenerar extends PlanVencimiento {
 
 /**
  * Crea una orden preventiva «pendiente» por cada plan activo que ya toca y que no tiene otra orden abierta.
- * La llaman la tarea programada (cada hora) y el botón «Generar ahora» del responsable. Devuelve cuántas ha creado.
+ * La llaman la tarea programada (cada hora, en todas las organizaciones) y el botón «Generar ahora» del responsable
+ * (solo en la suya, `org`). Devuelve cuántas ha creado.
  */
-export async function generarPreventivas(db: D1Database, hoy: string): Promise<number> {
+export async function generarPreventivas(db: D1Database, hoy: string, org?: number): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, p.frecuencia_tipo, p.frecuencia_valor,
          p.ultima_fecha, p.ultimas_horas, a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
        FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
-       WHERE p.activo = 1 AND a.estado != 'baja' AND NOT EXISTS (
+       WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR a.organizacion_id = ?)
+         AND NOT EXISTS (
          SELECT 1 FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada'))`,
     )
+    .bind(org ?? null, org ?? null)
     .all<PlanParaGenerar>();
   const toca = results.filter((p) => vencido(p, p.horas_uso, hoy));
   // Una a una: cada orden copia las tareas y los repuestos de su gama.
@@ -53,6 +59,7 @@ export async function generarPreventivas(db: D1Database, hoy: string): Promise<n
 export interface PuntoParaGenerar extends PuntoCondicion {
   id: number;
   activo_id: number;
+  organizacion_id: number;
   nombre: string;
   unidad: string;
   especialidad: string;
@@ -75,22 +82,28 @@ export async function lecturasVigentes(db: D1Database, puntoId: number): Promise
   return results.reverse();
 }
 
-const COLUMNAS_PUNTO = `p.id, p.activo_id, p.nombre, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
+const COLUMNAS_PUNTO = `p.id, p.activo_id, a.organizacion_id, p.nombre, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
   p.antelacion_dias, p.especialidad, p.instrucciones, m.unidad`;
 
 /**
  * Crea una orden preventiva condicional o predictiva por cada punto de medida activo que la necesita y que no tiene
  * otra orden abierta. `soloPunto` limita a un punto (al apuntar una medida). Devuelve cuántas ha creado.
  */
-export async function generarCondicionales(db: D1Database, hoy: string, soloPunto?: number): Promise<number> {
+export async function generarCondicionales(
+  db: D1Database,
+  hoy: string,
+  soloPunto?: number,
+  org?: number,
+): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT ${COLUMNAS_PUNTO} FROM puntos_medida p JOIN magnitudes m ON m.codigo = p.magnitud
        JOIN activos a ON a.id = p.activo_id
-       WHERE p.activo = 1 AND a.estado != 'baja' AND (? IS NULL OR p.id = ?) AND NOT EXISTS (
+       WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR p.id = ?)
+         AND (? IS NULL OR a.organizacion_id = ?) AND NOT EXISTS (
          SELECT 1 FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada'))`,
     )
-    .bind(soloPunto ?? null, soloPunto ?? null)
+    .bind(soloPunto ?? null, soloPunto ?? null, org ?? null, org ?? null)
     .all<PuntoParaGenerar>();
   let creadas = 0;
   for (const p of results) {
@@ -125,6 +138,7 @@ export async function generarCondicionales(db: D1Database, hoy: string, soloPunt
     });
     await notificar(db, {
       para: 'ordenes.planificar',
+      organizacion: p.organizacion_id,
       tipo: 'alarma',
       texto: titulo,
       enlace: `/ordenes/${id}`,

@@ -53,6 +53,24 @@ describe('menú según los permisos', () => {
     ]);
   });
 
+  it('el panel, el buzón de sugerencias y la administración de organizaciones salen con su permiso', () => {
+    expect(nombres(['panel.ver', 'sugerencias.enviar', 'organizaciones.gestionar'])).toEqual([
+      'Inicio',
+      'Panel de control',
+      'Buzón de sugerencias',
+      'Organizaciones',
+    ]);
+  });
+
+  it('con un módulo apagado en la organización, sus secciones no salen', () => {
+    const todos = ['almacen.ver', 'proveedores.ver', 'preventivo.ver', 'sugerencias.enviar'];
+    expect(seccionesPara(todos, ['proveedores', 'preventivo']).map((s) => s.nombre)).toEqual([
+      'Inicio',
+      'Preventivo',
+      'Proveedores',
+    ]);
+  });
+
   it('agrupa las secciones en el orden del menú y no deja grupos vacíos', () => {
     const grupos = gruposPara(['ordenes.avisar', 'activos.ver', 'usuarios.gestionar']);
     expect(grupos.map((g) => [g.grupo, g.secciones.map((s) => s.nombre)])).toEqual([

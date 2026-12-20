@@ -187,6 +187,29 @@ properties:
     type: integer
   tareas_hechas:
     type: integer
+  ejecucion:
+    type: string
+    enum:
+      - interna
+      - externa
+      - mixta
+    description: 'Quién la hace: personal propio, un proveedor o los dos'
+  motivo_externalizacion:
+    type:
+      - string
+      - 'null'
+  presupuesto_externo:
+    type:
+      - number
+      - 'null'
+  gasto_aprobado:
+    type:
+      - string
+      - 'null'
+  gasto_aprobado_por:
+    type:
+      - string
+      - 'null'
 required:
   - id
   - activo_id
@@ -233,3 +256,8 @@ required:
   - tipo_inspeccion
   - tareas_total
   - tareas_hechas
+  - ejecucion
+  - motivo_externalizacion
+  - presupuesto_externo
+  - gasto_aprobado
+  - gasto_aprobado_por

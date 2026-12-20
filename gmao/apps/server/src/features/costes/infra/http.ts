@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { optionalId, optionalNumber, optionalText, param } from '../../../shared/http.ts';
@@ -26,7 +26,7 @@ costes.get('/', async (c) => {
          ${SQL_MANO_OBRA} AS mano_obra, ${SQL_REPUESTOS} AS repuestos,
          COALESCE(o.coste_materiales, 0) AS materiales, COALESCE(o.coste_externo, 0) AS externo
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
-       WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ?`,
+       WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ? AND ${filtroActivos(c.get('user'))}`,
     )
     .bind(String(anio))
     .all<{
@@ -41,8 +41,8 @@ costes.get('/', async (c) => {
       externo: number;
     }>();
   const { results: pres } = await db
-    .prepare('SELECT activo_id, importe FROM presupuestos WHERE anio = ?')
-    .bind(anio)
+    .prepare('SELECT activo_id, importe FROM presupuestos WHERE anio = ? AND organizacion_id = ?')
+    .bind(anio, orgDe(c.get('user')))
     .all<{ activo_id: number | null; importe: number }>();
   const planta = pres.find((p) => p.activo_id === null)?.importe ?? 0;
   const porMaquina = new Map(pres.filter((p) => p.activo_id !== null).map((p) => [p.activo_id!, p.importe]));
@@ -108,9 +108,10 @@ costes.get('/presupuestos', async (c) => {
   const anio = Number(c.req.query('anio')) || new Date().getUTCFullYear();
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.anio, p.activo_id, a.codigo AS activo_codigo, p.importe, p.notas FROM presupuestos p
-     LEFT JOIN activos a ON a.id = p.activo_id WHERE p.anio = ? ORDER BY p.activo_id IS NOT NULL, a.codigo`,
+     LEFT JOIN activos a ON a.id = p.activo_id WHERE p.anio = ? AND p.organizacion_id = ?
+     ORDER BY p.activo_id IS NOT NULL, a.codigo`,
   )
-    .bind(anio)
+    .bind(anio, orgDe(c.get('user')))
     .all<{
       id: number;
       anio: number;
@@ -129,21 +130,32 @@ costes.put('/presupuestos', async (c) => {
   const b = await readOpBody<'putCostesPresupuestos'>(c);
   const anio = optionalNumber(b.anio, 'Año', 2000, 2100) ?? fail(400, 'Falta el año');
   const activo = optionalId(b.activo_id, 'Máquina');
-  if (activo !== null && !(await db.prepare('SELECT 1 FROM activos WHERE id = ?').bind(activo).first()))
+  const u = c.get('user');
+  if (
+    activo !== null &&
+    !(await db
+      .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
+      .bind(activo)
+      .first())
+  )
     fail(400, 'Esa máquina no existe');
   const importe = optionalNumber(b.importe, 'Importe', 0, 1e10) ?? fail(400, 'Falta el importe');
   await db.batch([
-    db.prepare('DELETE FROM presupuestos WHERE anio = ? AND COALESCE(activo_id, 0) = ?').bind(anio, activo ?? 0),
     db
-      .prepare('INSERT INTO presupuestos (anio, activo_id, importe, notas) VALUES (?, ?, ?, ?)')
-      .bind(anio, activo, importe, optionalText(b.notas, 300)),
+      .prepare('DELETE FROM presupuestos WHERE organizacion_id = ? AND anio = ? AND COALESCE(activo_id, 0) = ?')
+      .bind(orgDe(u), anio, activo ?? 0),
+    db
+      .prepare('INSERT INTO presupuestos (anio, activo_id, importe, notas, organizacion_id) VALUES (?, ?, ?, ?, ?)')
+      .bind(anio, activo, importe, optionalText(b.notas, 300), orgDe(u)),
   ]);
   return reply<'putCostesPresupuestos'>(c, { ok: true });
 });
 
 costes.delete('/presupuestos/:id', async (c) => {
   requirePermiso(c, 'costes.gestionar');
-  const r = await c.env.DB.prepare('DELETE FROM presupuestos WHERE id = ?').bind(param(c)).run();
+  const r = await c.env.DB.prepare('DELETE FROM presupuestos WHERE id = ? AND organizacion_id = ?')
+    .bind(param(c), orgDe(c.get('user')))
+    .run();
   if (!r.meta.changes) fail(404, 'Ese presupuesto no existe');
   return reply<'deleteCostesPresupuestosById'>(c, { ok: true });
 });

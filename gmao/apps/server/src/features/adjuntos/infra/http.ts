@@ -1,11 +1,10 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { requirePermiso } from '../../../shared/acceso.ts';
+import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { oneOf, param } from '../../../shared/http.ts';
-import { puede } from '../../usuarios/domain/roles.ts';
 import { ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
 
 /** Fotos y documentos de órdenes y máquinas. Se monta en /api/adjuntos. */
@@ -17,16 +16,25 @@ async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number,
   const db = c.env.DB;
   if (entidad === 'activo') {
     requirePermiso(c, subir ? 'activos.editar' : 'activos.ver');
-    if (!(await db.prepare('SELECT 1 FROM activos WHERE id = ?').bind(id).first())) fail(404, 'Esa máquina no existe');
+    if (
+      !(await db
+        .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
+        .bind(id)
+        .first())
+    )
+      fail(404, 'Esa máquina no existe');
     return;
   }
   const o = await db
-    .prepare('SELECT solicitante_id, asignado_id FROM ordenes WHERE id = ?')
+    .prepare(
+      `SELECT o.solicitante_id, o.asignado_id FROM ordenes o JOIN activos a ON a.id = o.activo_id
+       WHERE o.id = ? AND ${filtroActivos(u)}`,
+    )
     .bind(id)
     .first<{ solicitante_id: number | null; asignado_id: number | null }>();
   if (!o) fail(404, 'Esa orden no existe');
   const ve =
-    puede(u.rol, 'ordenes.ver_todas') ||
+    tiene(u, 'ordenes.ver_todas') ||
     o.solicitante_id === u.id ||
     o.asignado_id === u.id ||
     Boolean(
@@ -34,7 +42,7 @@ async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number,
     );
   if (!ve) fail(404, 'Esa orden no existe');
   // Fotos de la avería: quien avisa, quien trabaja en ella y quien planifica. Solo consulta, no.
-  if (subir && !puede(u.rol, 'ordenes.avisar')) fail(403, 'No tienes permiso para esto');
+  if (subir && !tiene(u, 'ordenes.avisar')) fail(403, 'No tienes permiso para esto');
 }
 
 adjuntos.get('/', async (c) => {
@@ -116,7 +124,7 @@ adjuntos.delete('/:id', async (c) => {
     .first<{ entidad: Entidad; entidad_id: number; subido_por: number | null }>();
   if (!a) fail(404, 'Ese archivo no existe');
   await comprobarAcceso(c, a.entidad, a.entidad_id, false);
-  const gestiona = a.entidad === 'activo' ? puede(u.rol, 'activos.editar') : puede(u.rol, 'ordenes.planificar');
+  const gestiona = a.entidad === 'activo' ? tiene(u, 'activos.editar') : tiene(u, 'ordenes.planificar');
   if (a.subido_por !== u.id && !gestiona) fail(403, 'Solo borras lo que has subido tú');
   await db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)).run();
   return reply<'deleteAdjuntosById'>(c, { ok: true });

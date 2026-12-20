@@ -5,7 +5,9 @@ import { verifyPassword } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import { readBody } from '../../../shared/http.ts';
 import { strongPassword } from '../domain/credenciales.ts';
-import { permisosDe, ROL_NOMBRES } from '../domain/roles.ts';
+import { ROL_NOMBRES } from '../domain/roles.ts';
+import { soloLectura } from '../../organizaciones/domain/estados.ts';
+import { NOMBRES_MODULOS } from '../../organizaciones/domain/herencia.ts';
 import { cambiarContrasena, datosContrasena } from './d1-repo.ts';
 
 /** La propia cuenta: quién soy, qué puedo hacer y cambiar mi contraseña. Se monta en /api. */
@@ -20,9 +22,14 @@ yo.get('/yo', (c) => {
     rol: u.rol,
     rol_nombre: ROL_NOMBRES[u.rol],
     especialidad: u.especialidad,
-    permisos: permisosDe(u.rol),
+    permisos: u.permisos,
     debe_cambiar_contrasena: u.debe_cambiar_contrasena,
     viendo_por: u.viendo_por ?? null,
+    organizacion: u.org ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte } : null,
+    organizaciones: u.organizaciones,
+    modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
+    soporte: u.soporte,
+    activos_limitados: u.activos !== null,
   });
 });
 

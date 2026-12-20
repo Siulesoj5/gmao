@@ -4,7 +4,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
-  type Lista = 'especialidades' | 'familias' | 'magnitudes' | 'modos' | 'mecanismos' | 'causas' | 'deteccion';
+  type Lista = Parameters<typeof api<'GET', '/api/maestros/{lista}'>>[2]['params']['lista'];
 
   /**
    * Una tabla maestra sencilla (código, nombre y, en algunas, un dato más). El administrador añade códigos, cambia los

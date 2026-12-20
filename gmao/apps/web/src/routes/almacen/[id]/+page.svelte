@@ -128,8 +128,16 @@
         </dd>
       </div>
       <div>
-        <dt>Stock mínimo</dt>
+        <dt>Stock crítico</dt>
+        <dd>{r.stock_critico > 0 ? numero(r.stock_critico) : '—'}</dd>
+      </div>
+      <div>
+        <dt>Stock de seguridad (mínimo)</dt>
         <dd>{numero(r.stock_minimo)}</dd>
+      </div>
+      <div>
+        <dt>Stock de seguridad sugerido</dt>
+        <dd>{r.stock_seguridad_sugerido === null ? '—' : numero(r.stock_seguridad_sugerido, 1)}</dd>
       </div>
       <div>
         <dt>Punto de pedido</dt>
@@ -150,7 +158,8 @@
     {#if r.notas}<p class="muted">{r.notas}</p>{/if}
     <p class="muted nota">
       Punto de pedido sugerido = consumo diario de los últimos 12 meses × plazo de entrega del proveedor + stock mínimo
-      (Silver, Pyke y Thomas, 2017, cap. 6).
+      (Silver, Pyke y Thomas, 2017, cap. 6). Stock de seguridad sugerido = 1,645 × desviación típica del consumo diario
+      × √plazo, para un nivel de servicio del 95 % (misma fuente).
     </p>
     {#if gestiona && !editando}
       <p><button class="btn" type="button" onclick={() => (editando = true)}>Cambiar los datos</button></p>
@@ -161,7 +170,12 @@
       <thead><tr><th>Almacén</th><th>Hueco</th><th class="num">Cantidad</th></tr></thead>
       <tbody>
         {#each r.por_almacen as a (a.almacen_id)}
-          <tr><td>{a.almacen}</td><td>{a.hueco || '—'}</td><td class="num">{numero(a.cantidad)} {r.unidad}</td></tr>
+          <tr>
+            <td>
+              {a.almacen}{#if a.almacen_tipo !== 'propio'}
+                <span class="muted">({a.almacen_tipo === 'consigna' ? 'consigna' : 'de terceros'})</span>{/if}
+            </td><td>{a.hueco || '—'}</td><td class="num">{numero(a.cantidad)} {r.unidad}</td>
+          </tr>
         {:else}
           <tr><td colspan="3" class="muted">No hay existencias en ningún almacén.</td></tr>
         {/each}

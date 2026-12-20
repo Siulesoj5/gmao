@@ -67,6 +67,7 @@ describe('personas', () => {
       'activos.ver',
       'ordenes.avisar',
       'produccion.registrar',
+      'sugerencias.enviar',
       'taxonomia.ver',
       'uso.registrar',
     ]);

@@ -77,6 +77,39 @@ export const LISTAS = {
     detalle: { columna: 'normativa', nombre: 'Norma' },
     usos: ['SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?'],
   },
+  monedas: {
+    tabla: 'monedas',
+    nombre: 'Monedas (ISO 4217)',
+    detalle: { columna: 'simbolo', nombre: 'Símbolo' },
+    usos: ["SELECT COUNT(*) FROM organizacion_ajustes WHERE clave = 'moneda' AND valor = ?"],
+  },
+  centros_coste: {
+    tabla: 'centros_coste',
+    nombre: 'Centros de coste',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM activos WHERE centro_coste = ?'],
+  },
+  motivos_externalizacion: {
+    tabla: 'motivos_externalizacion',
+    nombre: 'Motivos para encargar fuera',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM ordenes WHERE motivo_externalizacion = ?'],
+  },
+  habilitaciones: {
+    tabla: 'tipos_habilitacion',
+    nombre: 'Habilitaciones del personal',
+    detalle: { columna: 'normativa', nombre: 'Norma' },
+    usos: [
+      'SELECT COUNT(*) FROM usuario_habilitaciones WHERE tipo = ?',
+      'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',
+    ],
+  },
+  niveles_organizacion: {
+    tabla: 'niveles_organizacion',
+    nombre: 'Niveles de organización',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM organizaciones WHERE nivel = ?'],
+  },
 } as const satisfies Record<string, Lista>;
 
 export type NombreLista = keyof typeof LISTAS;

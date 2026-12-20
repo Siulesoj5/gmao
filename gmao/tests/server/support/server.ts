@@ -8,7 +8,8 @@ import { createTestDb } from './d1.ts';
 
 /**
  * Un servidor para las pruebas de la API: la app de verdad (src/app.ts) con una base de datos nueva.
- * La base de datos trae las migraciones aplicadas (también la taxonomía), pero ni personas ni máquinas.
+ * La base de datos trae las migraciones aplicadas (también la taxonomía y la organización 1), pero ni personas ni
+ * máquinas.
  *
  *   const s = createTestServer();
  *   const jefa = await s.persona({ rol: 'responsable' });
@@ -159,6 +160,7 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
       nombre?: string;
       email?: string;
       debe_cambiar_contrasena?: 0 | 1;
+      organizacion_id?: number;
     } = {},
   ): Promise<PersonaDePrueba> {
     counter += 1;
@@ -170,10 +172,10 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
     const { hash, salt } = await hashed;
     const r = await db
       .prepare(
-        `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, debe_cambiar_contrasena,
+           organizacion_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(nombre, email, hash, salt, rol, especialidad, o.debe_cambiar_contrasena ?? 0)
+      .bind(nombre, email, hash, salt, rol, especialidad, o.debe_cambiar_contrasena ?? 0, o.organizacion_id ?? 1)
       .run();
     const id = Number(r.meta.last_row_id);
     return { id, nombre, email, rol, password: GOOD_PASSWORD, cookie: await sesionPara(id) };
@@ -181,15 +183,47 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
 
   /** Da de alta una máquina de la clase indicada (por defecto, un torno) directamente en la base de datos. */
   async function maquina(
-    o: { codigo?: string; nombre?: string; clase?: string; criticidad?: 'A' | 'B' | 'C' } = {},
+    o: {
+      codigo?: string;
+      nombre?: string;
+      clase?: string;
+      criticidad?: 'A' | 'B' | 'C';
+      organizacion_id?: number;
+    } = {},
   ): Promise<number> {
     counter += 1;
     const r = await db
       .prepare(
-        `INSERT INTO activos (codigo, nombre, clase_id, criticidad)
-         VALUES (?, ?, (SELECT id FROM tax_clases WHERE codigo = ?), ?)`,
+        `INSERT INTO activos (codigo, nombre, clase_id, criticidad, organizacion_id)
+         VALUES (?, ?, (SELECT id FROM tax_clases WHERE codigo = ?), ?, ?)`,
       )
-      .bind(o.codigo ?? `M-${counter}`, o.nombre ?? `Máquina ${counter}`, o.clase ?? 'TOR', o.criticidad ?? 'B')
+      .bind(
+        o.codigo ?? `M-${counter}`,
+        o.nombre ?? `Máquina ${counter}`,
+        o.clase ?? 'TOR',
+        o.criticidad ?? 'B',
+        o.organizacion_id ?? 1,
+      )
+      .run();
+    return Number(r.meta.last_row_id);
+  }
+
+  /**
+   * Crea una organización directamente en la base de datos (por defecto, activa y colgando de la 1, que es la que
+   * traen las migraciones y a la que pertenecen las personas de prueba).
+   */
+  async function organizacion(
+    o: { codigo?: string; nombre?: string; padre_id?: number | null; estado?: string } = {},
+  ): Promise<number> {
+    counter += 1;
+    const r = await db
+      .prepare('INSERT INTO organizaciones (codigo, nombre, padre_id, estado) VALUES (?, ?, ?, ?)')
+      .bind(
+        o.codigo ?? `ORG-${counter}`,
+        o.nombre ?? `Organización ${counter}`,
+        o.padre_id === undefined ? 1 : o.padre_id,
+        o.estado ?? 'activa',
+      )
       .run();
     return Number(r.meta.last_row_id);
   }
@@ -197,7 +231,7 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
   /** Espera a lo que la app dejó pendiente con `waitUntil` (por ejemplo, apuntar la última conexión). */
   const settle = () => Promise.all(pending.splice(0));
 
-  return { app, db, env, request, api, persona, maquina, sesionPara, settle };
+  return { app, db, env, request, api, persona, maquina, organizacion, sesionPara, settle };
 }
 
 export type TestServer = ReturnType<typeof createTestServer>;

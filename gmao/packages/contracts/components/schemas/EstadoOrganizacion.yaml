@@ -1,0 +1,10 @@
+type: string
+enum:
+  - alta
+  - prueba
+  - activa
+  - suspendida
+  - baja
+  - archivada
+  - eliminada
+description: Ver features/organizaciones/domain/estados.ts.

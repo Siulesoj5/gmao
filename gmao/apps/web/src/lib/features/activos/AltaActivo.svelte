@@ -9,7 +9,8 @@
 
   /**
    * Alta o cambio de una máquina (ficha de la tabla maestra de activos). La clase de equipo decide qué elementos se
-   * ofrecen al clasificar sus averías; la ubicación se elige de la lista; el fabricante sugiere los que ya hay.
+   * ofrecen al clasificar sus averías; la ubicación se elige de la lista; el fabricante sugiere los que ya hay. Una
+   * máquina puede formar parte de otra (línea › máquina › conjunto) y se imputa a un centro de coste.
    */
   let {
     activo = null,
@@ -34,12 +35,18 @@
   let valor_reposicion = $state<number | null>(a?.valor_reposicion ?? null);
   let ciclo_ideal_s = $state<number | null>(a?.ciclo_ideal_s ?? null);
   let notas = $state(a?.notas ?? '');
+  let padre_id = $state(a?.padre_id ?? 0);
+  let centro_coste = $state(a?.centro_coste ?? '');
   const form = new EstadoForm();
   const sesion = leerSesion();
   const taxonomia = api('GET', '/api/taxonomia');
   const fabricantes = api('GET', '/api/activos').then((l) =>
     [...new Set(l.map((x) => x.fabricante).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')),
   );
+  const centros = api('GET', '/api/maestros/{lista}', { params: { lista: 'centros_coste' } })
+    .then((m) => m.filas)
+    .catch(() => []);
+  const otras = api('GET', '/api/activos').then((l) => l.filter((x) => x.id !== a?.id));
   const proveedores = sesion.puede('proveedores.ver') ? api('GET', '/api/proveedores') : Promise.resolve([]);
 
   function enviar(e: SubmitEvent) {
@@ -62,6 +69,8 @@
         valor_reposicion: valor_reposicion ?? null,
         ciclo_ideal_s: ciclo_ideal_s ?? null,
         notas,
+        padre_id: padre_id || null,
+        centro_coste: centro_coste || null,
       };
       if (a) {
         await api('PUT', '/api/activos/{id}', { params: { id: a.id }, body });
@@ -109,6 +118,26 @@
       </label>
     {/if}
     <SelectorUbicacion bind:valor={ubicacion_id} />
+    <label class="campo">
+      <span>Forma parte de (árbol de activos)</span>
+      <select bind:value={padre_id}>
+        <option value={0}>Ninguna: está suelta</option>
+        {#await otras then lista}
+          {#each lista as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
+        {/await}
+      </select>
+    </label>
+    <label class="campo">
+      <span>Centro de coste</span>
+      <select bind:value={centro_coste}>
+        <option value="">Ninguno</option>
+        {#await centros then lista}
+          {#each lista.filter((c) => c.activo || c.codigo === centro_coste) as c (c.codigo)}
+            <option value={c.codigo}>{c.nombre}</option>
+          {/each}
+        {/await}
+      </select>
+    </label>
     <label class="campo">
       <span>Fabricante</span><input list="fabricantes" maxlength="120" bind:value={fabricante} />
     </label>

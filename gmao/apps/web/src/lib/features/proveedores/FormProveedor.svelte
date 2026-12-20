@@ -26,6 +26,8 @@
   let homologado = $state(p ? Boolean(p.homologado) : true);
   let activo = $state(p ? Boolean(p.activo) : true);
   let notas = $state(p?.notas ?? '');
+  let homologado_hasta = $state(p?.homologado_hasta ?? '');
+  let alcance_homologacion = $state(p?.alcance_homologacion ?? '');
   const form = new EstadoForm();
 
   function enviar(e: SubmitEvent) {
@@ -43,6 +45,8 @@
         direccion,
         plazo_entrega_dias: plazo ?? null,
         homologado,
+        homologado_hasta: homologado_hasta || null,
+        alcance_homologacion,
         activo,
         notas,
       };
@@ -85,6 +89,16 @@
       <span>Plazo de entrega pactado (días)</span><input type="number" min="0" max="365" bind:value={plazo} />
     </label>
   </div>
+  {#if homologado}
+    <div class="rejilla">
+      <label class="campo">
+        <span>Homologado hasta (vacío: sin caducidad)</span><input type="date" bind:value={homologado_hasta} />
+      </label>
+      <label class="campo">
+        <span>Para qué trabajos está homologado</span><input maxlength="300" bind:value={alcance_homologacion} />
+      </label>
+    </div>
+  {/if}
   <label class="campo"><span>Dirección</span><input maxlength="300" bind:value={direccion} /></label>
   <label class="campo"><span>Notas (condiciones, forma de pago…)</span><textarea bind:value={notas}></textarea></label>
   <div class="fila">

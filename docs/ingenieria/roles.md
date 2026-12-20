@@ -2,30 +2,49 @@
 
 La fuente de verdad es `gmao/apps/server/src/features/usuarios/domain/roles.ts`. Esta tabla la resume.
 
-| Permiso                                                         | Administrador | Responsable | Técnico | Operador | Consulta |
-| --------------------------------------------------------------- | :-----------: | :---------: | :-----: | :------: | :------: |
-| Gestionar personas (`usuarios.gestionar`)                       |       ✓       |             |         |          |          |
-| Configuración (`ajustes.gestionar`)                             |       ✓       |             |         |          |          |
-| Ver máquinas (`activos.ver`)                                    |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |
-| Dar de alta y cambiar máquinas (`activos.editar`)               |       ✓       |      ✓      |         |          |          |
-| Registrar horas de uso (`uso.registrar`)                        |       ✓       |      ✓      |    ✓    |    ✓     |          |
-| Ver todas las órdenes (`ordenes.ver_todas`)                     |       ✓       |      ✓      |    ✓    |          |    ✓     |
-| Avisar de una avería (`ordenes.avisar`)                         |       ✓       |      ✓      |    ✓    |    ✓     |          |
-| Aprobar, asignar, validar y cancelar (`ordenes.planificar`)     |       ✓       |      ✓      |         |          |          |
-| Ejecutar y cerrar el parte (`ordenes.ejecutar`)                 |       ✓       |      ✓      |    ✓    |          |          |
-| Ver planes preventivos (`preventivo.ver`)                       |       ✓       |      ✓      |    ✓    |          |    ✓     |
-| Gestionar planes preventivos (`preventivo.gestionar`)           |       ✓       |      ✓      |         |          |          |
-| Ver la taxonomía (`taxonomia.ver`)                              |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |
-| Ver indicadores y gráficas (`indicadores.ver`)                  |       ✓       |      ✓      |    ✓    |          |    ✓     |
-| Editar las tablas maestras (`maestros.gestionar`)               |       ✓       |             |         |          |          |
-| Ver proveedores y sus estadísticas (`proveedores.ver`)          |       ✓       |      ✓      |    ✓    |          |    ✓     |
-| Ver el almacén (`almacen.ver`)                                  |       ✓       |      ✓      |    ✓    |          |    ✓     |
-| Sacar repuestos para una orden (`almacen.consumir`)             |       ✓       |      ✓      |    ✓    |          |          |
-| Repuestos, pedidos, entradas e inventario (`almacen.gestionar`) |       ✓       |      ✓      |         |          |          |
-| Apuntar medidas de los puntos de medida (`preventivo.medir`)    |       ✓       |      ✓      |    ✓    |          |          |
-| Ver costes y presupuesto (`costes.ver`)                         |       ✓       |      ✓      |         |          |    ✓     |
-| Poner el presupuesto (`costes.gestionar`)                       |       ✓       |      ✓      |         |          |          |
-| Apuntar la producción de un turno (`produccion.registrar`)      |       ✓       |      ✓      |         |    ✓     |          |
+| Permiso                                                         | Administrador | Responsable | Técnico | Operador | Consulta | Soporte |
+| --------------------------------------------------------------- | :-----------: | :---------: | :-----: | :------: | :------: | :-----: |
+| Gestionar personas (`usuarios.gestionar`)                       |       ✓       |             |         |          |          |         |
+| Configuración (`ajustes.gestionar`)                             |       ✓       |             |         |          |          |         |
+| Ver máquinas (`activos.ver`)                                    |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |         |
+| Dar de alta y cambiar máquinas (`activos.editar`)               |       ✓       |      ✓      |         |          |          |         |
+| Registrar horas de uso (`uso.registrar`)                        |       ✓       |      ✓      |    ✓    |    ✓     |          |         |
+| Ver todas las órdenes (`ordenes.ver_todas`)                     |       ✓       |      ✓      |    ✓    |          |    ✓     |         |
+| Avisar de una avería (`ordenes.avisar`)                         |       ✓       |      ✓      |    ✓    |    ✓     |          |         |
+| Aprobar, asignar, validar y cancelar (`ordenes.planificar`)     |       ✓       |      ✓      |         |          |          |         |
+| Ejecutar y cerrar el parte (`ordenes.ejecutar`)                 |       ✓       |      ✓      |    ✓    |          |          |         |
+| Ver planes preventivos (`preventivo.ver`)                       |       ✓       |      ✓      |    ✓    |          |    ✓     |         |
+| Gestionar planes preventivos (`preventivo.gestionar`)           |       ✓       |      ✓      |         |          |          |         |
+| Ver la taxonomía (`taxonomia.ver`)                              |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |         |
+| Ver indicadores y gráficas (`indicadores.ver`)                  |       ✓       |      ✓      |    ✓    |          |    ✓     |         |
+| Editar las tablas maestras (`maestros.gestionar`)               |       ✓       |             |         |          |          |         |
+| Ver proveedores y sus estadísticas (`proveedores.ver`)          |       ✓       |      ✓      |    ✓    |          |    ✓     |         |
+| Ver el almacén (`almacen.ver`)                                  |       ✓       |      ✓      |    ✓    |          |    ✓     |         |
+| Sacar repuestos para una orden (`almacen.consumir`)             |       ✓       |      ✓      |    ✓    |          |          |         |
+| Repuestos, pedidos, entradas e inventario (`almacen.gestionar`) |       ✓       |      ✓      |         |          |          |         |
+| Apuntar medidas de los puntos de medida (`preventivo.medir`)    |       ✓       |      ✓      |    ✓    |          |          |         |
+| Ver costes y presupuesto (`costes.ver`)                         |       ✓       |      ✓      |         |          |    ✓     |         |
+| Poner el presupuesto (`costes.gestionar`)                       |       ✓       |      ✓      |         |          |          |         |
+| Apuntar la producción de un turno (`produccion.registrar`)      |       ✓       |      ✓      |         |    ✓     |          |         |
+| Enviar sugerencias (`sugerencias.enviar`)                       |       ✓       |      ✓      |    ✓    |    ✓     |          |         |
+| Gestionar el buzón de sugerencias (`sugerencias.gestionar`)     |       ✓       |      ✓      |         |          |          |         |
+| Aprobar el gasto de trabajos externos (`compras.aprobar`)       |       ✓       |             |         |          |          |         |
+| Administrar organizaciones (`organizaciones.gestionar`)         |       ✓       |             |         |          |          |         |
+| Ver la auditoría (`auditoria.ver`)                              |       ✓       |             |         |          |          |         |
+| Ver el panel de control (`panel.ver`)                           |       ✓       |      ✓      |         |          |    ✓     |         |
+
+El soporte no tiene ningún permiso propio. Mientras un administrador de una organización le autoriza el acceso,
+tiene en ella los de solo consulta.
+
+Permisos por ámbito (ADR 0012):
+
+- Los permisos del rol valen en la organización de la persona y en las que cuelgan de ella.
+- A una persona se le pueden dar o quitar permisos sueltos además de los de su rol (por ejemplo, aprobar gastos sin
+  más permisos técnicos): los permisos económicos van aparte de los técnicos.
+- Un administrador puede serlo de una o varias organizaciones (alcance), con los permisos que se le den en cada una.
+- Se puede limitar a qué máquinas tiene acceso cada persona; sin límite, ve todas las de su organización.
+- Una orden no se asigna a quien no tiene las habilitaciones que pide la máquina, o las tiene caducadas.
+- En una organización suspendida, en baja o archivada se puede mirar, pero no cambiar nada.
 
 Reglas añadidas:
 

@@ -5,4 +5,5 @@ enum:
   - tecnico
   - operador
   - consulta
+  - soporte
 description: Ver features/usuarios/domain/roles.ts.

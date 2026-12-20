@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos, orgDe } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalId, optionalText, param } from '../../../shared/http.ts';
@@ -20,11 +20,15 @@ plan.get('/', async (c) => {
   const desde = isoDate(c.req.query('desde')) ?? hoy;
   const hasta = isoDate(c.req.query('hasta')) ?? sumarDias(desde, 6);
   if (hasta < desde) fail(400, 'El final va antes que el principio');
+  const u = c.get('user');
+  const org = orgDe(u);
   const { results: personas } = await db
     .prepare(
       `SELECT id, nombre, especialidad, horas_semana FROM usuarios
-       WHERE activo = 1 AND rol IN ('tecnico', 'responsable', 'administrador') ORDER BY rol = 'tecnico' DESC, nombre`,
+       WHERE activo = 1 AND organizacion_id = ? AND rol IN ('tecnico', 'responsable', 'administrador')
+       ORDER BY rol = 'tecnico' DESC, nombre`,
     )
+    .bind(org)
     .all<{ id: number; nombre: string; especialidad: string; horas_semana: number }>();
   const { results: ordenes } = await db
     .prepare(
@@ -32,7 +36,7 @@ plan.get('/', async (c) => {
          a.codigo AS activo_codigo, a.criticidad, o.asignado_id, o.fecha_programada, o.horas_estimadas,
          o.maquina_parada, o.creada, o.permiso, o.permiso_autorizado
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
-       WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')
+       WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}
          AND (o.fecha_programada IS NULL OR o.fecha_programada < ? OR o.fecha_programada BETWEEN ? AND ?)
        ORDER BY o.prioridad, o.creada`,
     )
@@ -60,9 +64,9 @@ plan.get('/', async (c) => {
     .prepare(
       `SELECT v.id, v.activo_id, a.codigo AS activo_codigo, v.desde, v.hasta, v.motivo FROM ventanas_parada v
        LEFT JOIN activos a ON a.id = v.activo_id
-       WHERE substr(v.hasta, 1, 10) >= ? AND substr(v.desde, 1, 10) <= ? ORDER BY v.desde`,
+       WHERE v.organizacion_id = ? AND substr(v.hasta, 1, 10) >= ? AND substr(v.desde, 1, 10) <= ? ORDER BY v.desde`,
     )
-    .bind(desde, hasta)
+    .bind(org, desde, hasta)
     .all<{
       id: number;
       activo_id: number | null;
@@ -74,7 +78,8 @@ plan.get('/', async (c) => {
   const pendientes = await db
     .prepare(
       `SELECT COALESCE(SUM(horas_estimadas), 0) AS horas, SUM(horas_estimadas IS NULL) AS sin_estimar, COUNT(*) AS n
-       FROM ordenes WHERE estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')`,
+       FROM ordenes o JOIN activos a ON a.id = o.activo_id
+       WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}`,
     )
     .first<{ horas: number; sin_estimar: number | null; n: number }>();
   const capacidad = personas.reduce((s, p) => s + p.horas_semana, 0);
@@ -100,18 +105,26 @@ plan.post('/ventanas', async (c) => {
   const hasta = isoDate(b.hasta) ?? fail(400, 'Falta el final de la ventana');
   if (hasta < desde) fail(400, 'El final va antes que el principio');
   const activo = optionalId(b.activo_id, 'Máquina');
-  if (activo !== null && !(await c.env.DB.prepare('SELECT 1 FROM activos WHERE id = ?').bind(activo).first()))
+  const u = c.get('user');
+  if (
+    activo !== null &&
+    !(await c.env.DB.prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
+      .bind(activo)
+      .first())
+  )
     fail(400, 'Esa máquina no existe');
   const fila = await c.env.DB.prepare(
-    'INSERT INTO ventanas_parada (activo_id, desde, hasta, motivo) VALUES (?, ?, ?, ?) RETURNING id',
+    'INSERT INTO ventanas_parada (activo_id, desde, hasta, motivo, organizacion_id) VALUES (?, ?, ?, ?, ?) RETURNING id',
   )
-    .bind(activo, desde, hasta, optionalText(b.motivo, 200))
+    .bind(activo, desde, hasta, optionalText(b.motivo, 200), orgDe(u))
     .first<{ id: number }>();
   return reply<'postPlanVentanas'>(c, { id: fila!.id }, 201);
 });
 
 plan.delete('/ventanas/:id', async (c) => {
-  const r = await c.env.DB.prepare('DELETE FROM ventanas_parada WHERE id = ?').bind(param(c)).run();
+  const r = await c.env.DB.prepare('DELETE FROM ventanas_parada WHERE id = ? AND organizacion_id = ?')
+    .bind(param(c), orgDe(c.get('user')))
+    .run();
   if (!r.meta.changes) fail(404, 'Esa ventana no existe');
   return reply<'deletePlanVentanasById'>(c, { ok: true });
 });

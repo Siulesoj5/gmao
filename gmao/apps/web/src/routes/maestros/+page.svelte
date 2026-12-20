@@ -14,6 +14,11 @@
     especialidades: 'Especialidades',
     familias: 'Familias de repuestos',
     magnitudes: 'Magnitudes de medida',
+    centros_coste: 'Centros de coste',
+    monedas: 'Monedas',
+    motivos_externalizacion: 'Motivos para encargar fuera',
+    habilitaciones: 'Habilitaciones',
+    niveles_organizacion: 'Niveles de organización',
   } as const;
   let pestana = $state<keyof typeof PESTANAS>('ubicaciones');
 </script>

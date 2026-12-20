@@ -1,0 +1,149 @@
+/api/soporte/solicitudes:
+  get:
+    tags:
+      - soporte
+    operationId: getSoporteSolicitudes
+    summary: Solicitudes de acceso propias y de las organizaciones que se administran
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  organizacion_id:
+                    type: integer
+                  organizacion:
+                    type: string
+                  usuario:
+                    type: string
+                  motivo:
+                    type: string
+                  horas:
+                    type: integer
+                  estado:
+                    type: string
+                    enum:
+                      - solicitado
+                      - autorizado
+                      - denegado
+                      - revocado
+                  solicitado:
+                    type: string
+                  resuelto:
+                    type:
+                      - string
+                      - 'null'
+                  hasta:
+                    type:
+                      - string
+                      - 'null'
+                  vigente:
+                    type: boolean
+                  puede_resolver:
+                    type: boolean
+                required:
+                  - id
+                  - organizacion_id
+                  - organizacion
+                  - usuario
+                  - motivo
+                  - horas
+                  - estado
+                  - solicitado
+                  - resuelto
+                  - hasta
+                  - vigente
+                  - puede_resolver
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - soporte
+    operationId: postSoporteSolicitudes
+    summary: Pedir acceso a una organización
+    description: Solo el rol «soporte». Entre 1 y 72 horas.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              motivo:
+                type: string
+              horas:
+                type: integer
+            required:
+              - codigo
+              - motivo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/soporte/solicitudes/{id}/resolver:
+  post:
+    tags:
+      - soporte
+    operationId: postSoporteSolicitudesByIdResolver
+    summary: Autorizar, denegar o revocar un acceso de soporte
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum:
+                  - autorizar
+                  - denegar
+                  - revocar
+            required:
+              - decision
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                estado:
+                  type: string
+                  enum:
+                    - solicitado
+                    - autorizado
+                    - denegado
+                    - revocado
+                hasta:
+                  type:
+                    - string
+                    - 'null'
+              required:
+                - ok
+                - estado
+                - hasta
+      default:
+        $ref: ../components/responses/Error.yaml
