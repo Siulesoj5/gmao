@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos } from '../../../shared/acceso.ts';
 import { manoObraSql } from '../../costes/domain/coste.ts';
 import { type OpResponse, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
@@ -50,7 +50,8 @@ correctivo.get('/averias', async (c) => {
      LEFT JOIN tax_modos m ON m.codigo = f.modo LEFT JOIN tax_mecanismos me ON me.codigo = f.mecanismo
      LEFT JOIN tax_causas ca ON ca.codigo = f.causa LEFT JOIN tax_deteccion de ON de.codigo = f.deteccion
      LEFT JOIN usuarios pu ON pu.id = f.asignado_id LEFT JOIN proveedores pr ON pr.id = f.proveedor_id
-     WHERE (? IS NULL OR f.activo_id = ?) AND (? IS NULL OR a.clase_id = ?) AND (? IS NULL OR f.elemento_id = ?)
+     WHERE ${filtroActivos(c.get('user'))}
+       AND (? IS NULL OR f.activo_id = ?) AND (? IS NULL OR a.clase_id = ?) AND (? IS NULL OR f.elemento_id = ?)
        AND (? IS NULL OR f.modo = ?) AND (? IS NULL OR f.causa = ?)
        AND (? IS NULL OR substr(f.creada, 1, 10) >= ?) AND (? IS NULL OR substr(f.creada, 1, 10) <= ?)
        AND (? IS NULL OR lower(f.titulo || ' ' || f.descripcion || ' ' || f.trabajo_realizado) LIKE ?)
@@ -86,6 +87,7 @@ correctivo.get('/averias', async (c) => {
 /** Panel del correctivo: lo abierto por estado, los tiempos de los últimos 12 meses y las averías repetitivas. */
 correctivo.get('/correctivo', async (c) => {
   const db = c.env.DB;
+  const visibles = filtroActivos(c.get('user'));
   const [abiertas, cerradas, repetitivas] = await Promise.all([
     db
       .prepare(
@@ -93,14 +95,16 @@ correctivo.get('/correctivo', async (c) => {
            a.nombre AS activo_nombre, a.criticidad, a.estado AS activo_estado, o.titulo, p.nombre AS asignado,
            round(julianday('now') - julianday(o.creada), 1) AS dias_abierta
          FROM ordenes o JOIN activos a ON a.id = o.activo_id LEFT JOIN usuarios p ON p.id = o.asignado_id
-         WHERE o.tipo = 'correctiva' AND o.estado NOT IN ('cerrada', 'cancelada')
+         WHERE o.tipo = 'correctiva' AND o.estado NOT IN ('cerrada', 'cancelada') AND ${visibles}
          ORDER BY o.prioridad, o.creada`,
       )
       .all<OpResponse<'getCorrectivo'>['abiertas'][number]>(),
     db
       .prepare(
         `SELECT o.creada, o.inicio, o.modalidad, o.horas_parada, o.coste_materiales, o.coste_externo FROM ordenes o
-         WHERE o.tipo = 'correctiva' AND o.estado IN ('terminada', 'cerrada') AND o.fin >= datetime('now', '-365 days')`,
+         JOIN activos a ON a.id = o.activo_id
+         WHERE o.tipo = 'correctiva' AND o.estado IN ('terminada', 'cerrada') AND o.fin >= datetime('now', '-365 days')
+           AND ${visibles}`,
       )
       .all<{
         creada: string;
@@ -117,6 +121,7 @@ correctivo.get('/correctivo', async (c) => {
          FROM ordenes o JOIN activos a ON a.id = o.activo_id JOIN tax_elementos e ON e.id = o.elemento_id
          JOIN tax_subunidades su ON su.id = e.subunidad_id
          WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-365 days')
+           AND ${visibles}
          GROUP BY o.activo_id, o.elemento_id HAVING COUNT(*) >= 2 ORDER BY averias DESC, ultima DESC LIMIT 10`,
       )
       .all<OpResponse<'getCorrectivo'>['repetitivas'][number]>(),

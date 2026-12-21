@@ -43,6 +43,9 @@
               password:
                 type: string
                 minLength: 10
+              demo:
+                type: boolean
+                description: Cargar además los datos de demostración
             required:
               - nombre
               - email

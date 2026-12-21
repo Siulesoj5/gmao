@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -25,7 +26,8 @@
   }
 </script>
 
-<h1>Configuración</h1>
+<CabeceraAdministracion actual="configuracion" />
+<p class="muted">Lo que vale para toda la instalación. Los módulos y ajustes de cada organización están en su ficha.</p>
 <Cargando promesa={ajustes}>
   <form class="panel ajustes" onsubmit={guardar}>
     <label class="campo"><span>Nombre del taller</span><input maxlength="120" bind:value={nombre_taller} /></label>

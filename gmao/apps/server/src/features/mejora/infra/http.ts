@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import type { SessionUser } from '../../../shared/user.ts';
+import { conPermiso, filtroActivos, orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalDate, optionalId, optionalText, param, text } from '../../../shared/http.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
-import { puede } from '../../usuarios/domain/roles.ts';
 import {
   EFICACIAS,
   ESTADOS_ACCION,
@@ -44,10 +44,10 @@ const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_
 mejora.get('/analisis', async (c) => {
   const estado = c.req.query('estado') || null;
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COLUMNAS_ANALISIS} ${DESDE_ANALISIS} WHERE (? IS NULL OR n.estado = ?)
+    `SELECT ${COLUMNAS_ANALISIS} ${DESDE_ANALISIS} WHERE n.organizacion_id = ? AND (? IS NULL OR n.estado = ?)
      ORDER BY n.estado = 'abierto' DESC, n.creado DESC`,
   )
-    .bind(estado, estado)
+    .bind(orgDe(c.get('user')), estado, estado)
     .all<OpResponse<'getAnalisis'>[number]>();
   return reply<'getAnalisis'>(c, results);
 });
@@ -64,6 +64,7 @@ mejora.get('/analisis/candidatos', async (c) => {
      FROM ordenes o JOIN activos a ON a.id = o.activo_id JOIN tax_elementos e ON e.id = o.elemento_id
      JOIN tax_subunidades su ON su.id = e.subunidad_id
      WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-180 days')
+       AND ${filtroActivos(c.get('user'))}
        AND NOT EXISTS (SELECT 1 FROM analisis n WHERE n.activo_id = o.activo_id AND n.elemento_id = o.elemento_id
                        AND n.estado = 'abierto')
      GROUP BY o.activo_id, o.elemento_id HAVING COUNT(*) >= 3 ORDER BY averias DESC, ultima DESC LIMIT 20`,
@@ -74,11 +75,13 @@ mejora.get('/analisis/candidatos', async (c) => {
   );
 });
 
-async function buscarAnalisis(db: D1Database, id: number) {
+async function buscarAnalisis(db: D1Database, id: number, org: number) {
   return (
     (await db
-      .prepare(`SELECT ${COLUMNAS_ANALISIS}, n.porques, n.ishikawa ${DESDE_ANALISIS} WHERE n.id = ?`)
-      .bind(id)
+      .prepare(
+        `SELECT ${COLUMNAS_ANALISIS}, n.porques, n.ishikawa ${DESDE_ANALISIS} WHERE n.id = ? AND n.organizacion_id = ?`,
+      )
+      .bind(id, org)
       .first<
         Omit<OpResponse<'getAnalisisById'>, 'porques' | 'ishikawa' | 'ordenes' | 'lista_acciones'> & {
           porques: string;
@@ -90,7 +93,7 @@ async function buscarAnalisis(db: D1Database, id: number) {
 
 mejora.get('/analisis/:id', async (c) => {
   const db = c.env.DB;
-  const n = await buscarAnalisis(db, param(c));
+  const n = await buscarAnalisis(db, param(c), orgDe(c.get('user')));
   const [ordenes, acciones] = await Promise.all([
     db
       .prepare(
@@ -113,16 +116,28 @@ mejora.get('/analisis/:id', async (c) => {
   });
 });
 
-async function comprobarPersona(db: D1Database, id: number | null): Promise<void> {
-  if (id !== null && !(await db.prepare('SELECT 1 FROM usuarios WHERE id = ? AND activo = 1').bind(id).first())) {
+async function comprobarPersona(db: D1Database, id: number | null, org: number): Promise<void> {
+  if (
+    id !== null &&
+    !(await db
+      .prepare('SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND organizacion_id = ?')
+      .bind(id, org)
+      .first())
+  ) {
     fail(400, 'Esa persona no existe o está dada de baja');
   }
 }
 
-async function camposAnalisis(db: D1Database, b: Record<string, unknown>) {
+async function camposAnalisis(db: D1Database, b: Record<string, unknown>, u: SessionUser) {
   const activo_id = optionalId(b.activo_id, 'Máquina');
   const elemento_id = optionalId(b.elemento_id, 'Elemento');
-  if (activo_id !== null && !(await db.prepare('SELECT 1 FROM activos WHERE id = ?').bind(activo_id).first())) {
+  if (
+    activo_id !== null &&
+    !(await db
+      .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
+      .bind(activo_id)
+      .first())
+  ) {
     fail(400, 'Esa máquina no existe');
   }
   if (
@@ -132,12 +147,15 @@ async function camposAnalisis(db: D1Database, b: Record<string, unknown>) {
     fail(400, 'Ese elemento no existe');
   }
   const responsable_id = optionalId(b.responsable_id, 'Responsable');
-  await comprobarPersona(db, responsable_id);
+  await comprobarPersona(db, responsable_id, orgDe(u));
   const ordenes = Array.isArray(b.ordenes) ? [...new Set(b.ordenes.map(Number))] : [];
   if (ordenes.length > 50 || ordenes.some((n) => !Number.isInteger(n) || n <= 0)) fail(400, 'Órdenes no válidas');
   if (ordenes.length) {
     const { results } = await db
-      .prepare(`SELECT id FROM ordenes WHERE id IN (${ordenes.map(() => '?').join(', ')})`)
+      .prepare(
+        `SELECT o.id FROM ordenes o JOIN activos a ON a.id = o.activo_id
+         WHERE o.id IN (${ordenes.map(() => '?').join(', ')}) AND ${filtroActivos(u)}`,
+      )
       .bind(...ordenes)
       .all();
     if (results.length !== ordenes.length) fail(400, 'Alguna orden no existe');
@@ -164,11 +182,11 @@ const sentenciasOrdenes = (db: D1Database, id: number, ordenes: number[]) => [
 mejora.post('/analisis', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const db = c.env.DB;
-  const f = await camposAnalisis(db, await readOpBody<'postAnalisis'>(c));
+  const f = await camposAnalisis(db, await readOpBody<'postAnalisis'>(c), c.get('user'));
   const fila = await db
     .prepare(
       `INSERT INTO analisis (titulo, activo_id, elemento_id, metodo, problema, porques, ishikawa, causa_raiz,
-         responsable_id, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         responsable_id, creado_por, organizacion_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       f.titulo,
@@ -181,6 +199,7 @@ mejora.post('/analisis', async (c) => {
       f.causa_raiz,
       f.responsable_id,
       c.get('user').id,
+      orgDe(c.get('user')),
     )
     .first<{ id: number }>();
   await db.batch(sentenciasOrdenes(db, fila!.id, f.ordenes));
@@ -190,9 +209,9 @@ mejora.post('/analisis', async (c) => {
 mejora.put('/analisis/:id', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const db = c.env.DB;
-  const n = await buscarAnalisis(db, param(c));
+  const n = await buscarAnalisis(db, param(c), orgDe(c.get('user')));
   const b = await readOpBody<'putAnalisisById'>(c);
-  const f = await camposAnalisis(db, b);
+  const f = await camposAnalisis(db, b, c.get('user'));
   const estado = oneOf(b.estado ?? n.estado, ESTADOS_ANALISIS, 'Estado');
   if (estado === 'cerrado' && !f.causa_raiz) fail(400, 'Para cerrar el análisis escribe la causa raíz');
   const cerrado = estado === 'cerrado' ? (n.cerrado ?? nowStamp()) : null;
@@ -227,10 +246,11 @@ mejora.get('/acciones', async (c) => {
   const abiertas = c.req.query('abiertas') === '1' ? 1 : null;
   const { results } = await c.env.DB.prepare(
     `SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION}
-     WHERE (? IS NULL OR x.responsable_id = ?) AND (? IS NULL OR x.estado IN ('pendiente', 'en_curso'))
+     WHERE x.organizacion_id = ? AND (? IS NULL OR x.responsable_id = ?)
+       AND (? IS NULL OR x.estado IN ('pendiente', 'en_curso'))
      ORDER BY x.estado IN ('pendiente', 'en_curso') DESC, x.fecha_limite IS NULL, x.fecha_limite, x.id DESC`,
   )
-    .bind(mias, mias, abiertas)
+    .bind(orgDe(c.get('user')), mias, mias, abiertas)
     .all<Accion>();
   return reply<'getAcciones'>(c, results);
 });
@@ -240,17 +260,17 @@ mejora.post('/acciones', async (c) => {
   const db = c.env.DB;
   const b = await readOpBody<'postAcciones'>(c);
   const analisis_id = optionalId(b.analisis_id, 'Análisis');
-  if (analisis_id !== null) await buscarAnalisis(db, analisis_id);
+  if (analisis_id !== null) await buscarAnalisis(db, analisis_id, orgDe(c.get('user')));
   const responsable_id = optionalId(b.responsable_id, 'Responsable');
-  await comprobarPersona(db, responsable_id);
+  await comprobarPersona(db, responsable_id, orgDe(c.get('user')));
   const titulo = text(b.titulo, 'qué hay que hacer', 200);
   const fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
   const fila = await db
     .prepare(
-      `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite) VALUES (?, ?, ?, ?, ?)
-       RETURNING id`,
+      `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite, organizacion_id)
+       VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(analisis_id, titulo, optionalText(b.descripcion, 2000), responsable_id, fecha_limite)
+    .bind(analisis_id, titulo, optionalText(b.descripcion, 2000), responsable_id, fecha_limite, orgDe(c.get('user')))
     .first<{ id: number }>();
   if (responsable_id !== null && responsable_id !== c.get('user').id) {
     await notificar(db, {
@@ -271,9 +291,11 @@ mejora.put('/acciones/:id', async (c) => {
   const db = c.env.DB;
   const user = c.get('user');
   const x =
-    (await db.prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.id = ?`).bind(param(c)).first<Accion>()) ??
-    fail(404, 'Esa acción no existe');
-  const planifica = puede(user.rol, 'ordenes.planificar');
+    (await db
+      .prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.id = ? AND x.organizacion_id = ?`)
+      .bind(param(c), orgDe(user))
+      .first<Accion>()) ?? fail(404, 'Esa acción no existe');
+  const planifica = tiene(user, 'ordenes.planificar');
   if (!planifica && x.responsable_id !== user.id) fail(403, 'Solo puede cambiarla quien la tiene encargada');
   const b = await readOpBody<'putAccionesById'>(c);
   const estado = oneOf(b.estado ?? x.estado, ESTADOS_ACCION, 'Estado');
@@ -289,7 +311,7 @@ mejora.put('/acciones/:id', async (c) => {
     if (b.descripcion !== undefined) descripcion = optionalText(b.descripcion, 2000);
     if (b.responsable_id !== undefined) {
       responsable_id = optionalId(b.responsable_id, 'Responsable');
-      await comprobarPersona(db, responsable_id);
+      await comprobarPersona(db, responsable_id, orgDe(user));
     }
     if (b.fecha_limite !== undefined) fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
   }

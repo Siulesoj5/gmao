@@ -86,6 +86,18 @@ properties:
     description: Cómo dejarla sin energía, bloqueada y señalizada
   epis:
     type: string
+  padre_id:
+    type:
+      - integer
+      - 'null'
+  padre_codigo:
+    type:
+      - string
+      - 'null'
+  centro_coste:
+    type:
+      - string
+      - 'null'
 required:
   - id
   - codigo
@@ -111,3 +123,6 @@ required:
   - ciclo_ideal_s
   - consignacion
   - epis
+  - padre_id
+  - padre_codigo
+  - centro_coste

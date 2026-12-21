@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, requirePermiso, filtroActivos } from '../../../shared/acceso.ts';
+import type { SessionUser } from '../../../shared/user.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { flag, isoDate, oneOf, optionalId, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
@@ -10,7 +11,7 @@ import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/con
 import { generarCondicionales, lecturasVigentes } from './generar.ts';
 
 export type Punto = OpResponse<'getPuntos'>[number];
-export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto>>;
+export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto> | 'ultimas_medidas'>;
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -31,30 +32,34 @@ export const DESDE_PUNTO = `FROM puntos_medida p JOIN activos a ON a.id = p.acti
   LEFT JOIN tax_elementos e ON e.id = p.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id`;
 
 export async function conEstado(db: D1Database, p: PuntoBase): Promise<Punto> {
-  return { ...p, ...estadoPunto(p, await lecturasVigentes(db, p.id), hoy()) };
+  const lecturas = await lecturasVigentes(db, p.id);
+  return { ...p, ...estadoPunto(p, lecturas, hoy()), ultimas_medidas: lecturas.slice(-6).map((l) => l.valor) };
 }
 
 puntos.get('/', async (c) => {
   const activoId = Number(c.req.query('activo_id')) || null;
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE (? IS NULL OR p.activo_id = ?) ORDER BY a.codigo, p.nombre`,
+    `SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE ${filtroActivos(c.get('user'))} AND (? IS NULL OR p.activo_id = ?)
+     ORDER BY a.codigo, p.nombre`,
   )
     .bind(activoId, activoId)
     .all<PuntoBase>();
   return reply<'getPuntos'>(c, await Promise.all(results.map((p) => conEstado(c.env.DB, p))));
 });
 
-async function buscarPunto(db: D1Database, id: number): Promise<PuntoBase> {
+async function buscarPunto(db: D1Database, id: number, u: SessionUser): Promise<PuntoBase> {
   return (
-    (await db.prepare(`SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE p.id = ?`).bind(id).first<PuntoBase>()) ??
-    fail(404, 'Ese punto de medida no existe')
+    (await db
+      .prepare(`SELECT ${COLUMNAS_PUNTO} ${DESDE_PUNTO} WHERE p.id = ? AND ${filtroActivos(u)}`)
+      .bind(id)
+      .first<PuntoBase>()) ?? fail(404, 'Ese punto de medida no existe')
   );
 }
 
 /** Un punto con todas sus medidas y la recta de tendencia (desde el último mantenimiento) para la gráfica. */
 puntos.get('/:id', async (c) => {
   const db = c.env.DB;
-  const p = await conEstado(db, await buscarPunto(db, param(c)));
+  const p = await conEstado(db, await buscarPunto(db, param(c), c.get('user')));
   const [lecturas, vigentes] = await Promise.all([
     db
       .prepare(
@@ -130,7 +135,7 @@ puntos.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const db = c.env.DB;
   const b = await readOpBody<'postPuntos'>(c);
-  const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'));
+  const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'), c.get('user'));
   const f = await campos(db, b);
   await comprobarElemento(db, f.elemento_id, activo.id);
   const fila = await db
@@ -146,7 +151,7 @@ puntos.post('/', async (c) => {
 puntos.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const db = c.env.DB;
-  const p = await buscarPunto(db, param(c));
+  const p = await buscarPunto(db, param(c), c.get('user'));
   const f = await campos(db, await readOpBody<'putPuntosById'>(c));
   await comprobarElemento(db, f.elemento_id, p.activo_id);
   await db
@@ -163,7 +168,7 @@ puntos.put('/:id', async (c) => {
 puntos.post('/:id/lecturas', async (c) => {
   requirePermiso(c, 'preventivo.medir');
   const db = c.env.DB;
-  const p = await buscarPunto(db, param(c));
+  const p = await buscarPunto(db, param(c), c.get('user'));
   if (!p.activo) fail(409, 'Ese punto de medida está dado de baja');
   const b = await readOpBody<'postPuntosByIdLecturas'>(c);
   const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9) ?? fail(400, 'Falta el valor medido');
@@ -186,6 +191,7 @@ puntos.post('/:id/lecturas', async (c) => {
 /** Borrar una medida mal apuntada. */
 puntos.delete('/:id/lecturas/:lectura', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
+  await buscarPunto(c.env.DB, param(c), c.get('user'));
   const r = await c.env.DB.prepare('DELETE FROM lecturas WHERE id = ? AND punto_id = ?')
     .bind(param(c, 'lectura'), param(c))
     .run();

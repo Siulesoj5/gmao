@@ -31,6 +31,8 @@ export const camposActivo = (b: Record<string, unknown>) => ({
   proveedor_id: optionalId(b.proveedor_id, 'Servicio técnico'),
   valor_reposicion: optionalNumber(b.valor_reposicion, 'Valor de reposición', 0, 100_000_000),
   ciclo_ideal_s: optionalNumber(b.ciclo_ideal_s, 'Tiempo de ciclo ideal', 0.01, 1_000_000),
+  padre_id: optionalId(b.padre_id, 'Máquina de la que cuelga'),
+  centro_coste: optionalText(b.centro_coste, 20) || null,
 });
 
 /** Las columnas que se guardan, en el orden de INSERT y UPDATE. */
@@ -51,6 +53,8 @@ export const COLUMNAS_ACTIVO = [
   'proveedor_id',
   'valor_reposicion',
   'ciclo_ideal_s',
+  'padre_id',
+  'centro_coste',
 ] as const;
 
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */

@@ -125,7 +125,7 @@
           </span>
         </li>
       {:else}
-        <li class="muted">No hay rondas todavía.</li>
+        <li class="vacia muted">No hay rondas todavía.</li>
       {/each}
     </ul>
   {/snippet}
@@ -163,5 +163,11 @@
     padding: 10px 12px;
     background: var(--panel-2);
     border-radius: var(--radius);
+  }
+  .rondas li.vacia {
+    justify-content: center;
+    padding: 24px 12px;
+    background: none;
+    border: 1px dashed var(--linea);
   }
 </style>

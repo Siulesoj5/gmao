@@ -1,0 +1,223 @@
+<script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
+  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import Avatar from '#lib/ui/Avatar.svelte';
+  import { fechaLocal } from '#lib/ui/formato.ts';
+  import { CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
+
+  /**
+   * La auditoría de una organización, de lo más nuevo a lo más viejo, con filtros y por páginas. Los apuntes no se
+   * pueden cambiar ni borrar.
+   */
+  let { id }: { id: number } = $props();
+  type Apunte = Respuesta<'/api/organizaciones/{id}/auditoria'>[number];
+  const POR_PAGINA = 100;
+  let filas = $state<Apunte[]>([]);
+  let hayMas = $state(false);
+  let error = $state('');
+  let filtro = $state({ accion: '', resultado: '', desde: '', hasta: '' });
+
+  async function cargar(mas = false) {
+    error = '';
+    try {
+      const pagina = await api('GET', '/api/organizaciones/{id}/auditoria', {
+        params: { id },
+        query: {
+          accion: filtro.accion || undefined,
+          resultado: (filtro.resultado || undefined) as Apunte['resultado'] | undefined,
+          desde: filtro.desde || undefined,
+          hasta: filtro.hasta || undefined,
+          antes_de: mas ? filas.at(-1)?.id : undefined,
+          limite: POR_PAGINA,
+        },
+      });
+      filas = mas ? [...filas, ...pagina] : pagina;
+      hayMas = pagina.length === POR_PAGINA;
+    } catch (e) {
+      error = mensajeDeError(e);
+    }
+  }
+  $effect(() => {
+    void id;
+    void cargar();
+  });
+  function filtrar(e: SubmitEvent) {
+    e.preventDefault();
+    void cargar();
+  }
+  // Los sellos llegan en UTC: el día y la hora se enseñan en la hora de la persona.
+  const local = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
+  const hora = (s: string) => local(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const dias = $derived(porDia(filas, (a) => fechaLocal(local(a.creado))));
+  const hoy = fechaLocal();
+  const denegados = $derived(filas.filter((f) => f.resultado !== 'ok').length);
+  const QUIEN: Record<Apunte['iniciador'], string> = {
+    persona: '',
+    soporte: 'Soporte técnico',
+    sistema: 'Sistema',
+    vista: 'Vista',
+  };
+  const quien = (f: Apunte) => f.usuario ?? (QUIEN[f.iniciador] || 'Desconocido');
+</script>
+
+<p class="resumen">
+  <span><b>{filas.length}{hayMas ? '+' : ''}</b> apuntes</span>
+  {#if denegados}<span class="rojo"><b>{denegados}</b> denegados o con error</span>{/if}
+  <span class="muted">Los apuntes no se pueden cambiar ni borrar.</span>
+</p>
+<form class="filtros" onsubmit={filtrar}>
+  <label class="filtro">
+    <Icono nombre="search" tamano={15} />
+    <input
+      bind:value={filtro.accion}
+      maxlength="60"
+      placeholder="Acción, o su comienzo («sesion.»)"
+      aria-label="Acción o su comienzo"
+    />
+  </label>
+  <label class="filtro">
+    <Icono nombre="calendar" tamano={15} />
+    <CampoFecha bind:value={filtro.desde} aria-label="Desde" />
+    <span class="muted">a</span>
+    <CampoFecha bind:value={filtro.hasta} aria-label="Hasta" />
+  </label>
+  <label class="filtro">
+    <Icono nombre="circle-alert" tamano={15} />
+    <select bind:value={filtro.resultado} aria-label="Resultado">
+      <option value="">Resultado: todos</option>
+      <option value="ok">Hecho</option>
+      <option value="denegado">Denegado</option>
+      <option value="error">Error</option>
+    </select>
+  </label>
+  <button class="btn">Filtrar</button>
+</form>
+{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#each dias as d (d.dia)}
+  <h3 class="dia">{tituloDia(d.dia, hoy)}</h3>
+  <div class="tabla-ancha">
+    <table class="fija">
+      <colgroup>
+        <col style:width="70px" /><col style:width="210px" /><col /><col style:width="150px" /><col
+          style:width="120px"
+        />
+      </colgroup>
+      <tbody>
+        {#each d.apuntes as f (f.id)}
+          {@const c = CHAPA_RESULTADO[f.resultado]}
+          <tr>
+            <td class="muted hora">{hora(f.creado)}</td>
+            <td>
+              <span class="persona">
+                {#if f.usuario}<Avatar nombre={f.usuario} tamano={26} />{:else}<span class="sin-persona">
+                    <Icono nombre={f.iniciador === 'sistema' ? 'cpu' : 'user'} tamano={14} />
+                  </span>{/if}
+                <span class="nombre">{quien(f)}</span>
+              </span>
+            </td>
+            <td>
+              <div>
+                {textoApunte(f)}{#if f.entorno === 'prueba'}<span class="muted"> · prueba</span>{/if}
+              </div>
+              {#if f.motivo || f.actuando_por}
+                <div class="muted pequeno">
+                  {#if f.motivo}Motivo: {f.motivo}{/if}{#if f.motivo && f.actuando_por}
+                    ·
+                  {/if}{#if f.actuando_por}por {f.actuando_por}{/if}
+                </div>
+              {/if}
+            </td>
+            <td><span class="chapa gris sin-punto" title={f.accion}>{moduloApunte(f)}</span></td>
+            <td><span class="chapa {c.tono}">{c.nombre}</span></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{:else}
+  <p class="muted">Sin apuntes con estos filtros.</p>
+{/each}
+{#if hayMas}<button class="btn mas" type="button" onclick={() => cargar(true)}>Ver más antiguos</button>{/if}
+
+<style>
+  .resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0 0 12px;
+  }
+  .resumen b {
+    font-weight: 650;
+  }
+  .rojo {
+    color: var(--danger);
+  }
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 6px;
+  }
+  .filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 10px;
+    background: var(--hoja);
+    color: var(--muted);
+  }
+  .filtro input,
+  .filtro select {
+    border: 0;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .dia {
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 8px;
+  }
+  .fija {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .hora {
+    font-variant-numeric: tabular-nums;
+  }
+  .persona {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .persona .nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sin-persona {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .pequeno {
+    font-size: 13px;
+  }
+  .mas {
+    margin-top: 12px;
+  }
+</style>

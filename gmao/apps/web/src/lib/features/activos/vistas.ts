@@ -50,22 +50,45 @@ export function averiasPorMes(
 /** «Torno › Cabezal y husillo › Plato y garras» → «Plato y garras» (el último nivel de la taxonomía). */
 export const ultimoNivel = (clave: string) => clave.split(' › ').at(-1)!.trim();
 
-export type Vista = 'visual' | 'lista';
-const KEY = 'vista-maquinas';
-
-/** La vista de la lista de máquinas: la visual por defecto; se recuerda si alguien elige la lista. */
-export function leerVista(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Vista {
-  try {
-    return storage?.getItem(KEY) === 'lista' ? 'lista' : 'visual';
-  } catch {
-    return 'visual';
-  }
+/**
+ * Agrupa las máquinas por su ubicación (la ruta completa, «Nave 1 › Mecanizado»), por orden alfabético y las que no
+ * tienen ubicación al final. Dentro de cada grupo, por código.
+ */
+export function porUbicacion<T extends { ubicacion: string; codigo: string }>(lista: readonly T[]) {
+  const grupos = new Map<string, T[]>();
+  for (const a of lista) grupos.set(a.ubicacion, [...(grupos.get(a.ubicacion) ?? []), a]);
+  return [...grupos.entries()]
+    .map(([ubicacion, maquinas]) => ({
+      ubicacion,
+      nombre: ubicacion || 'Sin ubicación',
+      maquinas: maquinas.toSorted((x, y) => x.codigo.localeCompare(y.codigo, 'es')),
+    }))
+    .toSorted((a, b) => (!a.ubicacion ? 1 : !b.ubicacion ? -1 : a.ubicacion.localeCompare(b.ubicacion, 'es')));
 }
 
-export function guardarVista(v: Vista, storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) {
-  try {
-    storage?.setItem(KEY, v);
-  } catch {
-    // Sin almacenamiento: vale hasta recargar.
+/**
+ * Ordena las máquinas como un árbol (línea › máquina › conjunto): cada una debajo de la suya, por código, con su
+ * profundidad. Las que cuelgan de una máquina que no está en la lista (filtrada) salen como raíz.
+ */
+export function enArbol<T extends { id: number; padre_id: number | null; codigo: string }>(
+  lista: readonly T[],
+): (T & { nivel: number })[] {
+  const ids = new Set(lista.map((a) => a.id));
+  const hijos = new Map<number | null, T[]>();
+  for (const a of lista) {
+    const padre = a.padre_id !== null && ids.has(a.padre_id) ? a.padre_id : null;
+    hijos.set(padre, [...(hijos.get(padre) ?? []), a]);
   }
+  const out: (T & { nivel: number })[] = [];
+  const vistos = new Set<number>();
+  const bajar = (padre: number | null, nivel: number) => {
+    for (const a of (hijos.get(padre) ?? []).toSorted((x, y) => x.codigo.localeCompare(y.codigo, 'es'))) {
+      if (vistos.has(a.id)) continue;
+      vistos.add(a.id);
+      out.push({ ...a, nivel });
+      bajar(a.id, nivel + 1);
+    }
+  };
+  bajar(null, 0);
+  return out;
 }

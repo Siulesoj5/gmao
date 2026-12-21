@@ -1,33 +1,71 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, optionalText, param } from '../../../shared/http.ts';
+import { isoDate, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
-import { activoPorCodigo, buscarActivo, claseExiste, codigoLibre, listarActivos, ubicacionExiste } from './d1-repo.ts';
+import type { SessionUser } from '../../../shared/user.ts';
+import {
+  activoPorCodigo,
+  buscarActivo,
+  centroCosteExiste,
+  claseExiste,
+  codigoLibre,
+  comprobarPadreActivo,
+  listarActivos,
+  ubicacionExiste,
+} from './d1-repo.ts';
 
 /** Máquinas e instalaciones, y el registro de su uso. Se monta en /api/activos. */
 export const activos = new Hono<AppEnv>();
 activos.use('*', conPermiso('activos.ver'));
 
-activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB)));
+activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB, c.get('user'))));
 
 /** Lo que abre la etiqueta QR de la máquina: el activo por su código. */
 activos.get('/codigo/:codigo', async (c) =>
-  reply<'getActivosCodigoByCodigo'>(c, await activoPorCodigo(c.env.DB, c.req.param('codigo'))),
+  reply<'getActivosCodigoByCodigo'>(c, await activoPorCodigo(c.env.DB, c.req.param('codigo'), c.get('user'))),
 );
 
 activos.get('/:id', async (c) => {
-  const a = await buscarActivo(c.env.DB, param(c));
-  const { results } = await c.env.DB.prepare(
-    `SELECT r.codigo, r.nombre FROM activo_riesgos x JOIN riesgos r ON r.codigo = x.riesgo WHERE x.activo_id = ?
-     ORDER BY r.nombre`,
-  )
-    .bind(a.id)
-    .all<{ codigo: string; nombre: string }>();
-  return reply<'getActivosById'>(c, { ...a, riesgos: results });
+  const db = c.env.DB;
+  const a = await buscarActivo(db, param(c), c.get('user'));
+  const [riesgos, habilitaciones, personas, hijos] = await Promise.all([
+    db
+      .prepare(
+        `SELECT r.codigo, r.nombre FROM activo_riesgos x JOIN riesgos r ON r.codigo = x.riesgo WHERE x.activo_id = ?
+         ORDER BY r.nombre`,
+      )
+      .bind(a.id)
+      .all<{ codigo: string; nombre: string }>(),
+    db
+      .prepare(
+        `SELECT t.codigo, t.nombre FROM activo_habilitaciones x JOIN tipos_habilitacion t ON t.codigo = x.tipo
+         WHERE x.activo_id = ? ORDER BY t.nombre`,
+      )
+      .bind(a.id)
+      .all<{ codigo: string; nombre: string }>(),
+    db
+      .prepare(
+        `SELECT h.usuario_id, u.nombre, h.caduca FROM habilitaciones_maquina h JOIN usuarios u ON u.id = h.usuario_id
+         WHERE h.activo_id = ? ORDER BY u.nombre`,
+      )
+      .bind(a.id)
+      .all<{ usuario_id: number; nombre: string; caduca: string | null }>(),
+    db
+      .prepare('SELECT id, codigo, nombre FROM activos WHERE padre_id = ? ORDER BY codigo')
+      .bind(a.id)
+      .all<{ id: number; codigo: string; nombre: string }>(),
+  ]);
+  return reply<'getActivosById'>(c, {
+    ...a,
+    riesgos: riesgos.results,
+    habilitaciones: habilitaciones.results,
+    personas_habilitadas: personas.results,
+    hijos: hijos.results,
+  });
 });
 
 /**
@@ -37,7 +75,7 @@ activos.get('/:id', async (c) => {
 activos.put('/:id/seguridad', async (c) => {
   requirePermiso(c, 'activos.editar');
   const db = c.env.DB;
-  const a = await buscarActivo(db, param(c));
+  const a = await buscarActivo(db, param(c), c.get('user'));
   const b = await readOpBody<'putActivosByIdSeguridad'>(c);
   const riesgos = [...new Set(Array.isArray(b.riesgos) ? b.riesgos.map(String) : [])];
   for (const r of riesgos) {
@@ -54,22 +92,60 @@ activos.put('/:id/seguridad', async (c) => {
   return reply<'putActivosByIdSeguridad'>(c, { ok: true });
 });
 
-async function comprobar(db: D1Database, f: ReturnType<typeof camposActivo>, id = 0): Promise<void> {
+/**
+ * Habilitaciones que pide la máquina (tipos de la tabla maestra) y personas habilitadas para ella en concreto, con
+ * caducidad. Con esto, una orden de la máquina solo se asigna a quien cumple (ver habilitaciones/).
+ */
+activos.put('/:id/habilitaciones', async (c) => {
+  requirePermiso(c, 'activos.editar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const a = await buscarActivo(db, param(c), u);
+  const b = await readOpBody<'putActivosByIdHabilitaciones'>(c);
+  const tipos = [...new Set(Array.isArray(b.tipos) ? b.tipos.map(String) : [])];
+  for (const t of tipos) {
+    if (!(await db.prepare('SELECT 1 FROM tipos_habilitacion WHERE codigo = ?').bind(t).first()))
+      fail(400, `La habilitación ${t} no existe`);
+  }
+  const personas = (Array.isArray(b.personas) ? b.personas : []).map((p) => ({
+    id: optionalId(p?.usuario_id, 'Persona') ?? fail(400, 'Falta la persona'),
+    caduca: optionalDate(p?.caduca, 'Caducidad'),
+  }));
+  for (const p of personas) {
+    if (!(await db.prepare('SELECT 1 FROM usuarios WHERE id = ? AND organizacion_id = ?').bind(p.id, orgDe(u)).first()))
+      fail(400, 'Esa persona no es de esta organización');
+  }
+  await db.batch([
+    db.prepare('DELETE FROM activo_habilitaciones WHERE activo_id = ?').bind(a.id),
+    db.prepare('DELETE FROM habilitaciones_maquina WHERE activo_id = ?').bind(a.id),
+    ...tipos.map((t) => db.prepare('INSERT INTO activo_habilitaciones (activo_id, tipo) VALUES (?, ?)').bind(a.id, t)),
+    ...[...new Map(personas.map((p) => [p.id, p])).values()].map((p) =>
+      db
+        .prepare('INSERT INTO habilitaciones_maquina (usuario_id, activo_id, caduca) VALUES (?, ?, ?)')
+        .bind(p.id, a.id, p.caduca),
+    ),
+  ]);
+  return reply<'putActivosByIdHabilitaciones'>(c, { ok: true });
+});
+
+async function comprobar(db: D1Database, f: ReturnType<typeof camposActivo>, u: SessionUser, id = 0): Promise<void> {
   await codigoLibre(db, f.codigo, id);
   await claseExiste(db, f.clase_id);
-  await ubicacionExiste(db, f.ubicacion_id);
+  await ubicacionExiste(db, f.ubicacion_id, u);
   await comprobarProveedor(db, f.proveedor_id);
+  await comprobarPadreActivo(db, id, f.padre_id, u);
+  await centroCosteExiste(db, f.centro_coste);
 }
 
 activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
   const f = camposActivo(await readOpBody<'postActivos'>(c));
-  await comprobar(c.env.DB, f);
+  await comprobar(c.env.DB, f, c.get('user'));
   const fila = await c.env.DB.prepare(
-    `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}) VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')})
-     RETURNING id`,
+    `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
+     VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')}, ?) RETURNING id`,
   )
-    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]))
+    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), orgDe(c.get('user')))
     .first<{ id: number }>();
   return reply<'postActivos'>(c, { id: fila!.id }, 201);
 });
@@ -78,7 +154,8 @@ activos.put('/:id', async (c) => {
   requirePermiso(c, 'activos.editar');
   const id = param(c);
   const f = camposActivo(await readOpBody<'putActivosById'>(c));
-  await comprobar(c.env.DB, f, id);
+  await buscarActivo(c.env.DB, id, c.get('user'));
+  await comprobar(c.env.DB, f, c.get('user'), id);
   const r = await c.env.DB.prepare(
     `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
   )
@@ -92,7 +169,7 @@ activos.put('/:id', async (c) => {
 activos.post('/:id/uso', async (c) => {
   requirePermiso(c, 'uso.registrar');
   const id = param(c);
-  const activo = await buscarActivo(c.env.DB, id);
+  const activo = await buscarActivo(c.env.DB, id, c.get('user'));
   const b = await readOpBody<'postActivosByIdUso'>(c);
   // O las horas de esta sesión, o lo que marca el contador de horas de la máquina.
   const horas =

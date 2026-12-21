@@ -1,10 +1,12 @@
-import type { Especialidad, Rol } from '../features/usuarios/domain/roles.ts';
+import type { Modulo } from '../features/organizaciones/domain/herencia.ts';
+import type { EstadoOrganizacion } from '../features/organizaciones/domain/estados.ts';
+import type { Especialidad, Permiso, Rol } from '../features/usuarios/domain/roles.ts';
 
 /**
- * La persona que ha iniciado sesión, tal como la lee el servidor en cada petición.
+ * La persona que ha iniciado sesión, tal como sale de la base de datos.
  * Los campos 0/1 vienen así de SQLite; se comprueban con `Boolean(u.activo)`.
  */
-export interface SessionUser {
+export interface PersonaSesion {
   id: number;
   email: string;
   nombre: string;
@@ -12,6 +14,45 @@ export interface SessionUser {
   especialidad: Especialidad | '';
   debe_cambiar_contrasena: 0 | 1;
   ultima_conexion: string | null;
+  /** Su organización (a la que pertenece). */
+  organizacion_id: number;
+}
+
+/** La organización en la que está trabajando la persona en esta petición. */
+export interface OrganizacionActiva {
+  id: number;
+  codigo: string;
+  nombre: string;
+  estado: EstadoOrganizacion;
+  entorno: 'produccion' | 'prueba';
+}
+
+/** Lo que el servidor calcula en cada petición: dónde trabaja la persona y qué puede hacer allí. */
+export interface ContextoPersona {
+  /** null si no puede entrar en ninguna organización (por ejemplo, la suya está archivada). */
+  org: OrganizacionActiva | null;
+  /** Sus permisos en esa organización (rol, alcances de administración, soporte y permisos propios). */
+  permisos: Permiso[];
+  modulos: Record<Modulo, boolean>;
+  /** Las máquinas a las que está limitada (permisos por activo), o null si ve todas las de la organización. */
+  activos: number[] | null;
+  /** Entra solo gracias a un acceso de soporte autorizado: solo lectura y todo queda en la auditoría. */
+  soporte: boolean;
+  /** Las organizaciones que puede administrar (tiene `organizaciones.gestionar` en ellas). */
+  administra: number[];
+  /** Las organizaciones cuya auditoría puede consultar (tiene `auditoria.ver` en ellas). */
+  audita: number[];
+  /** Las organizaciones en las que puede trabajar, para cambiar de una a otra. */
+  organizaciones: {
+    id: number;
+    nombre: string;
+    ruta: string;
+    estado: EstadoOrganizacion;
+    entorno: 'produccion' | 'prueba';
+  }[];
+}
+
+export interface SessionUser extends PersonaSesion, ContextoPersona {
   /** Solo en la «vista de usuario»: el administrador que está viendo el programa como esta persona. */
   viendo_por?: { id: number; nombre: string };
 }

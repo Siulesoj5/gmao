@@ -1,7 +1,8 @@
-import type { SessionUser } from '../../../shared/user.ts';
+import type { PersonaSesion } from '../../../shared/user.ts';
 import { VENTANA } from '../domain/limites.ts';
 
-const COLUMNAS = 'u.id, u.email, u.nombre, u.rol, u.especialidad, u.debe_cambiar_contrasena, u.ultima_conexion';
+const COLUMNAS =
+  'u.id, u.email, u.nombre, u.rol, u.especialidad, u.debe_cambiar_contrasena, u.ultima_conexion, u.organizacion_id';
 
 export function guardarSesion(db: D1Database, tokenHash: string, usuarioId: number, caduca: Date) {
   return db
@@ -15,27 +16,38 @@ export function borrarSesion(db: D1Database, tokenHash: string) {
 }
 
 /** La persona de una sesión abierta, si la sesión no ha caducado y la persona sigue activa. */
-export function personaDeSesion(db: D1Database, tokenHash: string, ahora: Date): Promise<SessionUser | null> {
+export function personaDeSesion(db: D1Database, tokenHash: string, ahora: Date): Promise<PersonaSesion | null> {
   return db
     .prepare(
       `SELECT ${COLUMNAS} FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
        WHERE s.token_hash = ? AND s.caduca > ? AND u.activo = 1`,
     )
     .bind(tokenHash, ahora.toISOString())
-    .first<SessionUser>();
+    .first<PersonaSesion>();
 }
 
-export function personaActiva(db: D1Database, id: number): Promise<SessionUser | null> {
-  return db.prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.id = ? AND u.activo = 1`).bind(id).first<SessionUser>();
+export function personaActiva(db: D1Database, id: number): Promise<PersonaSesion | null> {
+  return db
+    .prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.id = ? AND u.activo = 1`)
+    .bind(id)
+    .first<PersonaSesion>();
 }
 
 export function candidataParaEntrar(db: D1Database, email: string) {
   return db
     .prepare(
-      'SELECT id, email, nombre, password_hash, password_salt FROM usuarios WHERE lower(email) = ? AND activo = 1',
+      `SELECT id, email, nombre, password_hash, password_salt, organizacion_id FROM usuarios
+       WHERE lower(email) = ? AND activo = 1`,
     )
     .bind(email)
-    .first<{ id: number; email: string; nombre: string; password_hash: string; password_salt: string }>();
+    .first<{
+      id: number;
+      email: string;
+      nombre: string;
+      password_hash: string;
+      password_salt: string;
+      organizacion_id: number;
+    }>();
 }
 
 export function apuntarConexion(db: D1Database, usuarioId: number, momento: string) {

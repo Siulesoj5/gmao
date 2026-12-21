@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   averiasPorMes,
-  guardarVista,
+  enArbol,
   iconoClase,
-  leerVista,
+  porUbicacion,
   porCodigo,
   ultimoNivel,
 } from '#lib/features/activos/vistas.ts';
@@ -51,10 +51,36 @@ describe('vistas de máquinas', () => {
     expect(meses.reduce((s, m) => s + m.n, 0)).toBe(3);
   });
 
-  it('la vista visual es la de por defecto y se recuerda la lista', () => {
-    expect(leerVista({ getItem: () => null })).toBe('visual');
-    const guardado = new Map<string, string>();
-    guardarVista('lista', { setItem: (k, v) => void guardado.set(k, v) });
-    expect(leerVista({ getItem: (k) => guardado.get(k) ?? null })).toBe('lista');
+  it('agrupa por ubicación, con las que no tienen al final y cada grupo por código', () => {
+    const g = porUbicacion([
+      { codigo: 'TOR-02', ubicacion: 'Nave 1 › Torneado' },
+      { codigo: 'CT-01', ubicacion: '' },
+      { codigo: 'TOR-01', ubicacion: 'Nave 1 › Torneado' },
+      { codigo: 'FRE-01', ubicacion: 'Nave 1 › Fresado' },
+    ]);
+    expect(g.map((x) => [x.nombre, x.maquinas.map((m) => m.codigo)])).toEqual([
+      ['Nave 1 › Fresado', ['FRE-01']],
+      ['Nave 1 › Torneado', ['TOR-01', 'TOR-02']],
+      ['Sin ubicación', ['CT-01']],
+    ]);
+  });
+});
+
+describe('árbol de activos', () => {
+  it('pone cada máquina debajo de la suya, por código, y sube a raíz las que cuelgan de una que no está', () => {
+    const lista = [
+      { id: 3, padre_id: 1, codigo: 'TOR-1-CAB' },
+      { id: 1, padre_id: null, codigo: 'LIN-1' },
+      { id: 2, padre_id: 1, codigo: 'FRE-1' },
+      { id: 4, padre_id: null, codigo: 'COMP' },
+      { id: 5, padre_id: 99, codigo: 'SUELTA' },
+    ];
+    expect(enArbol(lista).map((a) => [a.codigo, a.nivel])).toEqual([
+      ['COMP', 0],
+      ['LIN-1', 0],
+      ['FRE-1', 1],
+      ['TOR-1-CAB', 1],
+      ['SUELTA', 0],
+    ]);
   });
 });

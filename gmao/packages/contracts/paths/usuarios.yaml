@@ -156,6 +156,9 @@
                 type: string
               horas_semana:
                 type: number
+              organizacion_id:
+                type: integer
+                description: Pasarla a otra organización de la rama en la que se trabaja
             required: []
     responses:
       '200':
@@ -197,6 +200,11 @@
                     type: integer
                   horas_pendientes:
                     type: number
+                  le_falta:
+                    type: array
+                    items:
+                      type: string
+                    description: 'Con activo_id: las habilitaciones que le faltan para esa máquina'
                 required:
                   - id
                   - nombre
@@ -205,8 +213,16 @@
                   - horas_semana
                   - ordenes_abiertas
                   - horas_pendientes
+                  - le_falta
       default:
         $ref: ../components/responses/Error.yaml
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Para saber quién está habilitado para esta máquina
 /api/usuarios/{id}/contrasena:
   post:
     tags:
@@ -232,6 +248,250 @@
                 minLength: 10
             required:
               - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/accesos:
+  get:
+    tags:
+      - usuarios
+    operationId: getUsuariosByIdAccesos
+    summary: Habilitaciones, permisos propios y máquinas de una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                habilitaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tipo:
+                        type: string
+                      nombre:
+                        type: string
+                      caduca:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - tipo
+                      - nombre
+                      - caduca
+                permisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      permiso:
+                        $ref: ../components/schemas/Permiso.yaml
+                      concedido:
+                        type: boolean
+                      hasta:
+                        type:
+                          - string
+                          - 'null'
+                        description: Hasta cuándo vale (UTC); null si no caduca
+                      motivo:
+                        type: string
+                      vigente:
+                        type: boolean
+                    required:
+                      - permiso
+                      - concedido
+                      - hasta
+                      - motivo
+                      - vigente
+                activos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - id
+                      - codigo
+                      - nombre
+              required:
+                - habilitaciones
+                - permisos
+                - activos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/habilitaciones:
+  put:
+    tags:
+      - usuarios
+    operationId: putUsuariosByIdHabilitaciones
+    summary: Las habilitaciones de una persona, con su caducidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              habilitaciones:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tipo:
+                      type: string
+                    caduca:
+                      type:
+                        - string
+                        - 'null'
+                  required:
+                    - tipo
+            required:
+              - habilitaciones
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/permisos:
+  put:
+    tags:
+      - usuarios
+    operationId: putUsuariosByIdPermisos
+    summary: Permisos propios de una persona, además de los de su rol o quitados de él
+    description: >-
+      Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos. Un permiso no concedido es una
+      prohibición que prevalece sobre cualquier otra vía. Los temporales caducan solos sin tocar el rol.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              permisos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    permiso:
+                      $ref: ../components/schemas/Permiso.yaml
+                    concedido:
+                      type: boolean
+                    hasta:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Caducidad del permiso: AAAA-MM-DD (hasta el final del día, UTC) o AAAA-MM-DD HH:MM (UTC).
+                        Pide un motivo.
+                    motivo:
+                      type: string
+                  required:
+                    - permiso
+                    - concedido
+            required:
+              - permisos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/cerrar-sesiones:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdCerrarSesiones
+    summary: Cerrar todas las sesiones abiertas de una persona
+    description: Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                cerradas:
+                  type: integer
+              required:
+                - ok
+                - cerradas
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/activos:
+  put:
+    tags:
+      - usuarios
+    operationId: putUsuariosByIdActivos
+    summary: Las máquinas con las que trabaja una persona (permisos por activo)
+    description: 'Lista vacía: todas las de la organización.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activos:
+                type: array
+                items:
+                  type: integer
+            required:
+              - activos
     responses:
       '200':
         description: Correcto

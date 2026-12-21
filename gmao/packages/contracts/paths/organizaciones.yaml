@@ -1,0 +1,791 @@
+/api/organizaciones:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizaciones
+    summary: Las organizaciones que administra quien llama
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  nivel:
+                    type: string
+                  padre_id:
+                    type:
+                      - integer
+                      - 'null'
+                  ruta:
+                    type: string
+                  estado:
+                    $ref: ../components/schemas/EstadoOrganizacion.yaml
+                  estado_desde:
+                    type: string
+                  entorno:
+                    $ref: ../components/schemas/Entorno.yaml
+                  origen_id:
+                    type:
+                      - integer
+                      - 'null'
+                  copiado:
+                    type:
+                      - string
+                      - 'null'
+                  notas:
+                    type: string
+                  pasos:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/EstadoOrganizacion.yaml
+                    description: Estados a los que puede pasar
+                  pasos_con_motivo:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/EstadoOrganizacion.yaml
+                    description: De esos pasos, los que piden un motivo
+                  responsable_id:
+                    type:
+                      - integer
+                      - 'null'
+                  version:
+                    type: integer
+                    description: Se manda al cambiar los datos para no pisar el cambio de otra persona
+                  personas:
+                    type: integer
+                  activos:
+                    type: integer
+                required:
+                  - id
+                  - codigo
+                  - nombre
+                  - nivel
+                  - padre_id
+                  - ruta
+                  - estado
+                  - estado_desde
+                  - entorno
+                  - origen_id
+                  - copiado
+                  - notas
+                  - pasos
+                  - pasos_con_motivo
+                  - responsable_id
+                  - version
+                  - personas
+                  - activos
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizaciones
+    summary: Crear una organización dentro de una que se administra
+    description: Empieza en el estado «alta».
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              nivel:
+                type: string
+              padre_id:
+                type:
+                  - integer
+                  - 'null'
+              notas:
+                type: string
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}:
+  put:
+    tags:
+      - organizaciones
+    operationId: putOrganizacionesById
+    summary: Cambiar nombre, nivel, organización de arriba, responsable o notas
+    description: >-
+      Con `version` (la leída), si otra persona la ha cambiado entretanto responde 409 en lugar de pisar su cambio.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              nivel:
+                type: string
+              padre_id:
+                type:
+                  - integer
+                  - 'null'
+              notas:
+                type: string
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              version:
+                type: integer
+            required:
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                version:
+                  type: integer
+              required:
+                - ok
+                - version
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/estado:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdEstado
+    summary: Cambiar el estado de la organización
+    description: >-
+      Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar
+      piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                $ref: ../components/schemas/EstadoOrganizacion.yaml
+              motivo:
+                type: string
+            required:
+              - estado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                estado:
+                  $ref: ../components/schemas/EstadoOrganizacion.yaml
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracion
+    summary: 'Módulos y ajustes: el valor, si es propio o heredado y de quién'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modulos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      modulo:
+                        $ref: ../components/schemas/Modulo.yaml
+                      nombre:
+                        type: string
+                      activo:
+                        type: boolean
+                      propio:
+                        type: boolean
+                      heredado_de:
+                        type:
+                          - string
+                          - 'null'
+                      obligatorio:
+                        type: boolean
+                        description: Lo puesto se impone a las organizaciones de debajo
+                      impuesto_por:
+                        type:
+                          - string
+                          - 'null'
+                        description: La organización de arriba que lo impone (aquí no se puede cambiar)
+                      requiere:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Modulo.yaml
+                    required:
+                      - modulo
+                      - nombre
+                      - activo
+                      - propio
+                      - heredado_de
+                      - obligatorio
+                      - impuesto_por
+                      - requiere
+                ajustes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum:
+                          - moneda
+                          - dias_aviso_caducidad
+                          - umbral_aprobacion_gasto
+                          - sugerencias_anonimas
+                          - umbral_doble_aprobacion
+                      nombre:
+                        type: string
+                      valor:
+                        type: string
+                      propio:
+                        type: boolean
+                      heredado_de:
+                        type:
+                          - string
+                          - 'null'
+                      obligatorio:
+                        type: boolean
+                      impuesto_por:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - clave
+                      - nombre
+                      - valor
+                      - propio
+                      - heredado_de
+                      - obligatorio
+                      - impuesto_por
+              required:
+                - modulos
+                - ajustes
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - organizaciones
+    operationId: putOrganizacionesByIdConfiguracion
+    summary: Cambiar módulos y ajustes
+    description: >-
+      Un valor null quita el propio y vuelve a heredar. Con `obligatorios`, lo puesto aquí se impone (o deja de
+      imponerse) a las organizaciones de debajo. Lo que impone una de arriba no se cambia (409), ni se deja un módulo
+      sin otro que necesita (409). Apagar un módulo no borra datos.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              modulos:
+                type: object
+                propertyNames:
+                  $ref: ../components/schemas/Modulo.yaml
+                additionalProperties:
+                  type:
+                    - boolean
+                    - 'null'
+              ajustes:
+                type: object
+                propertyNames:
+                  type: string
+                  enum:
+                    - moneda
+                    - dias_aviso_caducidad
+                    - umbral_aprobacion_gasto
+                    - sugerencias_anonimas
+                    - umbral_doble_aprobacion
+                additionalProperties:
+                  type:
+                    - string
+                    - number
+                    - 'null'
+              obligatorios:
+                type: object
+                description: Módulo o clave de ajuste → si lo puesto aquí es obligatorio para las de debajo
+                additionalProperties:
+                  type: boolean
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/administradores:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdAdministradores
+    summary: Quién administra la organización y con qué permisos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  usuario_id:
+                    type: integer
+                  nombre:
+                    type: string
+                  email:
+                    type: string
+                  permisos:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/Permiso.yaml
+                required:
+                  - usuario_id
+                  - nombre
+                  - email
+                  - permisos
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - organizaciones
+    operationId: putOrganizacionesByIdAdministradores
+    summary: Los administradores con alcance en la organización y en las que cuelgan de ella
+    description: Sustituye a los que había. Solo se dan permisos que tiene quien los da.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              administradores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usuario_id:
+                      type: integer
+                    permisos:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/Permiso.yaml
+                  required:
+                    - usuario_id
+                    - permisos
+            required:
+              - administradores
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/entornos-prueba:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdEntornosPrueba
+    summary: Crear un entorno de prueba con una copia de sus datos
+    description: Los datos van de la organización real a la de prueba, nunca al revés. No se copian personas ni órdenes.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                copiado:
+                  type: object
+                  properties:
+                    ubicaciones:
+                      type: integer
+                    activos:
+                      type: integer
+                    almacenes:
+                      type: integer
+                    existencias:
+                      type: integer
+                    planes:
+                      type: integer
+                    puntos:
+                      type: integer
+                  required:
+                    - ubicaciones
+                    - activos
+                    - almacenes
+                    - existencias
+                    - planes
+                    - puntos
+              required:
+                - id
+                - copiado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/auditoria:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdAuditoria
+    summary: Auditoría de la organización, con filtros y por páginas
+    description: >-
+      Para quien la administra o tiene `auditoria.ver` en ella. De lo más nuevo a lo más viejo; `antes_de` es el id del
+      último apunte de la página anterior. `accion` acabada en punto filtra por su comienzo («sesion.»).
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: accion
+        in: query
+        schema:
+          type: string
+      - name: usuario_id
+        in: query
+        schema:
+          type: integer
+      - name: resultado
+        in: query
+        schema:
+          type: string
+          enum:
+            - ok
+            - denegado
+            - error
+      - name: desde
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: antes_de
+        in: query
+        schema:
+          type: integer
+      - name: limite
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  creado:
+                    type: string
+                  accion:
+                    type: string
+                  detalle:
+                    type: string
+                  usuario:
+                    type:
+                      - string
+                      - 'null'
+                  usuario_id:
+                    type:
+                      - integer
+                      - 'null'
+                  modulo:
+                    type: string
+                  objeto:
+                    type: string
+                  resultado:
+                    type: string
+                    enum:
+                      - ok
+                      - denegado
+                      - error
+                  motivo:
+                    type: string
+                  iniciador:
+                    type: string
+                    enum:
+                      - persona
+                      - soporte
+                      - sistema
+                      - vista
+                  actuando_por:
+                    type:
+                      - string
+                      - 'null'
+                  correlacion:
+                    type: string
+                  entorno:
+                    $ref: ../components/schemas/Entorno.yaml
+                required:
+                  - id
+                  - creado
+                  - accion
+                  - detalle
+                  - usuario
+                  - usuario_id
+                  - modulo
+                  - objeto
+                  - resultado
+                  - motivo
+                  - iniciador
+                  - actuando_por
+                  - correlacion
+                  - entorno
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/permisos:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdPermisos
+    summary: Simular los permisos de una persona en la organización y explicar de dónde sale cada uno
+    description: >-
+      Usa el mismo cálculo que el servidor en cada petición. Con `permiso`, `decision` dice si podría hacer esa acción.
+      Solo para personas de las organizaciones que se administran.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: usuario_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: permiso
+        in: query
+        schema:
+          $ref: ../components/schemas/Permiso.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                usuario_id:
+                  type: integer
+                organizacion_id:
+                  type: integer
+                acceso:
+                  type: boolean
+                  description: Si puede entrar a trabajar en ella (si no, no tiene ningún permiso allí)
+                soporte:
+                  type: boolean
+                activos_limitados:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Cuántas máquinas tiene permitidas, o null si todas
+                permisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      permiso:
+                        $ref: ../components/schemas/Permiso.yaml
+                      origenes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            tipo:
+                              type: string
+                              enum:
+                                - rol
+                                - propio
+                                - alcance
+                                - soporte
+                            texto:
+                              type: string
+                            organizacion_id:
+                              type:
+                                - integer
+                                - 'null'
+                            hasta:
+                              type:
+                                - string
+                                - 'null'
+                          required:
+                            - tipo
+                            - texto
+                            - organizacion_id
+                            - hasta
+                    required:
+                      - permiso
+                      - origenes
+                descartados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      permiso:
+                        $ref: ../components/schemas/Permiso.yaml
+                      motivo:
+                        type: string
+                        enum:
+                          - prohibido
+                          - solo_central
+                          - entorno_prueba
+                      texto:
+                        type: string
+                    required:
+                      - permiso
+                      - motivo
+                      - texto
+                decision:
+                  type:
+                    - boolean
+                    - 'null'
+              required:
+                - usuario_id
+                - organizacion_id
+                - acceso
+                - soporte
+                - activos_limitados
+                - permisos
+                - descartados
+                - decision
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizacion-activa:
+  put:
+    tags:
+      - organizaciones
+    operationId: putOrganizacionActiva
+    summary: Cambiar la organización en la que se trabaja
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              organizacion_id:
+                type: integer
+            required:
+              - organizacion_id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

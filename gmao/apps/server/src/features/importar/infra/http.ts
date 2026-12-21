@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { requirePermiso } from '../../../shared/acceso.ts';
+import { orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { ApiException } from '../../../shared/errors.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
@@ -49,9 +49,10 @@ async function validarFilas<T>(
   return { buenas, errores };
 }
 
-async function ubicaciones(db: D1Database): Promise<Opcion[]> {
+async function ubicaciones(db: D1Database, org: number): Promise<Opcion[]> {
   const { results } = await db
-    .prepare('SELECT id, nombre, padre_id FROM ubicaciones WHERE activo = 1')
+    .prepare('SELECT id, nombre, padre_id FROM ubicaciones WHERE activo = 1 AND organizacion_id = ?')
+    .bind(org)
     .all<{ id: number; nombre: string; padre_id: number | null }>();
   const porId = new Map(results.map((u) => [u.id, u]));
   const ruta = (u: (typeof results)[number]): string => {
@@ -98,7 +99,7 @@ importar.post('/activos', async (c) => {
   const filas = leerFilas(b.filas);
   const [clases, ubis, existentes] = await Promise.all([
     db.prepare('SELECT id, codigo, nombre FROM tax_clases').all<Opcion & { id: number }>(),
-    ubicaciones(db),
+    ubicaciones(db, orgDe(c.get('user'))),
     db.prepare('SELECT codigo FROM activos').all<{ codigo: string }>(),
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
@@ -116,6 +117,8 @@ importar.post('/activos', async (c) => {
         ciclo_ideal_s: numeroCelda(f.ciclo_ideal_s),
         estado: 'servicio',
         proveedor_id: null,
+        padre_id: null,
+        centro_coste: null,
       });
       if (ocupados.has(a.codigo)) throw new ApiException(409, `Ya hay una máquina con el código ${a.codigo}`);
       return a;
@@ -126,9 +129,10 @@ importar.post('/activos', async (c) => {
     buenas.map((a) =>
       db
         .prepare(
-          `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}) VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')})`,
+          `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
+           VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')}, ?)`,
         )
-        .bind(...COLUMNAS_ACTIVO.map((k) => a[k])),
+        .bind(...COLUMNAS_ACTIVO.map((k) => a[k]), orgDe(c.get('user'))),
     ),
   );
   return reply<'postImportarActivos'>(c, r);
@@ -140,6 +144,7 @@ importar.post('/activos', async (c) => {
  */
 importar.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const db = c.env.DB;
   const b = await readOpBody<'postImportarRepuestos'>(c);
   const filas = leerFilas(b.filas);

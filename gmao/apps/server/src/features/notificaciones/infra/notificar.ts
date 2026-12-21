@@ -17,6 +17,8 @@ export interface Notificacion {
   clave?: string;
   /** Quien la provoca no se la manda a sí mismo. */
   salvo?: number;
+  /** Con `para` como permiso: solo a las personas de esta organización. */
+  organizacion?: number;
 }
 
 export const TIPOS_NOTIFICACION = [
@@ -55,9 +57,10 @@ export function sentenciasNotificar(db: D1Database, n: Notificacion): D1Prepared
     db
       .prepare(
         `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
-         SELECT id, ?, ?, ?, ? FROM usuarios WHERE activo = 1 AND id <> ? AND rol IN (${roles.map(() => '?').join(', ')})`,
+         SELECT id, ?, ?, ?, ? FROM usuarios WHERE activo = 1 AND id <> ? AND (? IS NULL OR organizacion_id = ?)
+           AND rol IN (${roles.map(() => '?').join(', ')})`,
       )
-      .bind(n.tipo, n.texto, enlace, clave, salvo, ...roles),
+      .bind(n.tipo, n.texto, enlace, clave, salvo, n.organizacion ?? null, n.organizacion ?? null, ...roles),
   ];
 }
 

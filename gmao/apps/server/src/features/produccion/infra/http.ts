@@ -1,11 +1,10 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { requirePermiso } from '../../../shared/acceso.ts';
+import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalNumber, optionalText, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
-import { puede } from '../../usuarios/domain/roles.ts';
 import { errorRegistro, oee, oeeConjunto, type RegistroProduccion, sumar } from '../domain/oee.ts';
 
 type Registro = OpResponse<'getProduccion'>[number];
@@ -26,15 +25,16 @@ function periodo(desde: unknown, hasta: unknown) {
 }
 
 produccion.get('/produccion', async (c) => {
-  const rol = c.get('user').rol;
-  if (!puede(rol, 'produccion.registrar') && !puede(rol, 'indicadores.ver')) fail(403, 'No tienes permiso para esto');
+  const u = c.get('user');
+  if (!tiene(u, 'produccion.registrar') && !tiene(u, 'indicadores.ver')) fail(403, 'No tienes permiso para esto');
   const { desde, hasta } = periodo(c.req.query('desde'), c.req.query('hasta'));
   const activoId = Number(c.req.query('activo_id')) || null;
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.activo_id, a.codigo AS activo_codigo, p.fecha, p.turno, p.minutos_planificados, p.minutos_parada,
        p.piezas, p.piezas_buenas, u.nombre AS usuario, p.usuario_id
      FROM produccion p JOIN activos a ON a.id = p.activo_id LEFT JOIN usuarios u ON u.id = p.usuario_id
-     WHERE p.fecha BETWEEN ? AND ? AND (? IS NULL OR p.activo_id = ?) ORDER BY p.fecha DESC, a.codigo, p.turno`,
+     WHERE p.fecha BETWEEN ? AND ? AND ${filtroActivos(u)} AND (? IS NULL OR p.activo_id = ?)
+     ORDER BY p.fecha DESC, a.codigo, p.turno`,
   )
     .bind(desde, hasta, activoId, activoId)
     .all<Registro>();
@@ -47,7 +47,12 @@ produccion.post('/produccion', async (c) => {
   const db = c.env.DB;
   const b = await readOpBody<'postProduccion'>(c);
   const activoId = Number(b.activo_id) || fail(400, 'Elige la máquina');
-  if (!(await db.prepare('SELECT 1 FROM activos WHERE id = ?').bind(activoId).first()))
+  if (
+    !(await db
+      .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(c.get('user'))}`)
+      .bind(activoId)
+      .first())
+  )
     fail(400, 'Esa máquina no existe');
   const fecha = isoDate(b.fecha) ?? fail(400, 'Fecha no válida');
   if (fecha > hoy()) fail(400, 'La fecha no puede ser futura');
@@ -86,8 +91,11 @@ produccion.post('/produccion', async (c) => {
 produccion.delete('/produccion/:id', async (c) => {
   requirePermiso(c, 'produccion.registrar');
   const user = c.get('user');
-  const todo = puede(user.rol, 'ordenes.planificar');
-  const r = await c.env.DB.prepare('DELETE FROM produccion WHERE id = ? AND (? = 1 OR usuario_id = ?)')
+  const todo = tiene(user, 'ordenes.planificar');
+  const r = await c.env.DB.prepare(
+    `DELETE FROM produccion WHERE id = ? AND (? = 1 OR usuario_id = ?)
+       AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(user)})`,
+  )
     .bind(param(c), todo ? 1 : 0, user.id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese registro no existe o no es tuyo');
@@ -101,7 +109,8 @@ produccion.get('/oee', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT p.activo_id, a.codigo, a.nombre, a.ciclo_ideal_s, p.fecha, p.minutos_planificados, p.minutos_parada,
        p.piezas, p.piezas_buenas
-     FROM produccion p JOIN activos a ON a.id = p.activo_id WHERE p.fecha BETWEEN ? AND ? ORDER BY a.codigo, p.fecha`,
+     FROM produccion p JOIN activos a ON a.id = p.activo_id
+     WHERE p.fecha BETWEEN ? AND ? AND ${filtroActivos(c.get('user'))} ORDER BY a.codigo, p.fecha`,
   )
     .bind(desde, hasta)
     .all<

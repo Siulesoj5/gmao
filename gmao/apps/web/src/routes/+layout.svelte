@@ -1,4 +1,6 @@
 <script lang="ts">
+  // La letra va dentro de la aplicación (licencia OFL), sin pedirla a servicios de terceros.
+  import '@fontsource-variable/inter';
   import '../app.css';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -11,6 +13,11 @@
   import { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
   import { aplicarTema, leerTema } from '#lib/features/tema/tema.ts';
   import Avisos from '#lib/ui/Avisos.svelte';
+  import ClicDerecho from '#lib/ui/ClicDerecho.svelte';
+  import { vigilarTablas } from '#lib/ui/tablas-movil.ts';
+  import Desplegables from '#lib/ui/Desplegables.svelte';
+  import MenuHost from '#lib/ui/MenuHost.svelte';
+  import SelectorFecha from '#lib/ui/SelectorFecha.svelte';
 
   let { children }: { children: Snippet } = $props();
 
@@ -19,6 +26,8 @@
   void sesion.cargar();
   // La ficha rápida de la máquina (la que abre el QR) usa su propio marco, más sencillo, para el móvil.
   const rapida = $derived(page.route.id === '/m/[codigo]');
+  // En el móvil las tablas de las listas se apilan, con el nombre de cada columna delante del dato.
+  $effect(() => vigilarTablas());
 </script>
 
 {#if sesion.estado === 'cargando'}
@@ -41,6 +50,10 @@
 {/if}
 <footer><CodigoFuente /></footer>
 <Avisos />
+<MenuHost />
+<Desplegables />
+<SelectorFecha />
+<ClicDerecho />
 
 <style>
   .centro {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   camposPlan,
   proxima,
+  saltarVez,
   sumarDias,
   vencido,
 } from '../../../apps/server/src/features/preventivo/domain/vencimiento.ts';
@@ -53,5 +54,25 @@ describe('camposPlan', () => {
   it('no acepta frecuencias fuera de rango ni tipos desconocidos', () => {
     expect(() => camposPlan({ titulo: 'x', frecuencia_tipo: 'dias', frecuencia_valor: 0 })).toThrow();
     expect(() => camposPlan({ titulo: 'x', frecuencia_tipo: 'semanas', frecuencia_valor: 1 })).toThrow();
+  });
+});
+
+describe('saltarVez', () => {
+  it('por meses: la última pasa a ser la que tocaba (31 de enero + 3 meses = 30 de abril) y la próxima, el 30 de julio', () => {
+    const p = { frecuencia_tipo: 'meses' as const, frecuencia_valor: 3, ultima_fecha: '2027-01-31', ultimas_horas: 0 };
+    const n = saltarVez(p);
+    expect(n).toEqual({ ultima_fecha: '2027-04-30', ultimas_horas: 0 });
+    expect(proxima({ ...p, ...n }).fecha).toBe('2027-07-30');
+  });
+  it('por horas: de 120 h cada 250 h, la última pasa a 370 h y la próxima a 620 h', () => {
+    const p = {
+      frecuencia_tipo: 'horas' as const,
+      frecuencia_valor: 250,
+      ultima_fecha: '2027-01-01',
+      ultimas_horas: 120,
+    };
+    const n = saltarVez(p);
+    expect(n).toEqual({ ultima_fecha: '2027-01-01', ultimas_horas: 370 });
+    expect(proxima({ ...p, ...n }).horas).toBe(620);
   });
 });

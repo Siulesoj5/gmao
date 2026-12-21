@@ -1,22 +1,17 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
-  import Cargando from '#lib/ui/Cargando.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
-   * Gamas de mantenimiento: el procedimiento de un trabajo, con su checklist (comprobaciones y medidas con límites),
-   * las horas previstas y los repuestos que lleva. Un plan preventivo apunta a una gama, y cada orden que genera copia
-   * sus tareas y reserva sus repuestos en el almacén.
+   * Crear o cambiar una gama de mantenimiento: el procedimiento de un trabajo, con su checklist (comprobaciones y
+   * medidas con límites), las horas previstas y los repuestos que lleva. Un plan preventivo apunta a una gama, y cada
+   * orden que genera copia sus tareas y reserva sus repuestos en el almacén.
    */
-  let { gestiona }: { gestiona: boolean } = $props();
-  let version = $state(0);
-  const gamas = $derived.by(() => {
-    void version;
-    return api('GET', '/api/gamas');
-  });
-  const repuestos = $derived(gestiona ? api('GET', '/api/almacen/repuestos').catch(() => []) : Promise.resolve([]));
+  let { id, alGuardar, alCancelar }: { id: number | 'nueva'; alGuardar: (id: number) => void; alCancelar: () => void } =
+    $props();
+  const repuestos = api('GET', '/api/almacen/repuestos').catch(() => []);
   const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } })
     .then((m) => m.filas.filter((f) => f.activo))
     .catch(() => []);
@@ -29,7 +24,6 @@
     maximo: number | null;
   };
   type Linea = { repuesto_id: number; cantidad: number };
-  let editando = $state<number | 'nueva' | null>(null);
   let codigo = $state('');
   let nombre = $state('');
   let descripcion = $state('');
@@ -61,8 +55,12 @@
       tareas = g.tareas.map((t) => ({ ...t }));
       lineas = g.repuestos.map((r) => ({ repuesto_id: r.repuesto_id, cantidad: r.cantidad }));
     }
-    editando = id;
+    listo = true;
   }
+  let listo = $state(false);
+  $effect(() => {
+    void abrir(id);
+  });
 
   function mover(i: number, d: -1 | 1) {
     const j = i + d;
@@ -83,22 +81,21 @@
         tareas: tareas.filter((t) => t.texto.trim()),
         repuestos: lineas.filter((l) => l.repuesto_id),
       };
-      if (editando === 'nueva') await api('POST', '/api/gamas', { body });
-      else if (editando !== null) await api('PUT', '/api/gamas/{id}', { params: { id: editando }, body });
+      let guardada: number;
+      if (id === 'nueva') guardada = (await api('POST', '/api/gamas', { body })).id;
+      else {
+        await api('PUT', '/api/gamas/{id}', { params: { id }, body });
+        guardada = id;
+      }
       avisos.ok('Gama guardada');
-      editando = null;
-      version++;
+      alGuardar(guardada);
     });
   }
 </script>
 
-{#if gestiona && editando === null}
-  <p><button class="btn primario" type="button" onclick={() => abrir('nueva')}>Nueva gama</button></p>
-{/if}
-
-{#if editando !== null}
+{#if listo}
   <form class="formulario gama" onsubmit={guardar}>
-    <h2>{editando === 'nueva' ? 'Nueva gama' : `Gama ${codigo}`}</h2>
+    <h2>{id === 'nueva' ? 'Nueva gama' : `Cambiar la gama ${codigo}`}</h2>
     <div class="rejilla">
       <label class="campo"><span>Código</span><input required maxlength="20" bind:value={codigo} /></label>
       <label class="campo"><span>Nombre</span><input required maxlength="160" bind:value={nombre} /></label>
@@ -119,7 +116,7 @@
       <span>Descripción e instrucciones generales</span><textarea bind:value={descripcion}></textarea>
     </label>
 
-    <h3>Checklist</h3>
+    <h3>Pasos</h3>
     <ol class="tareas">
       {#each tareas as t, i (i)}
         <li class="fila">
@@ -139,7 +136,11 @@
         </li>
       {/each}
     </ol>
-    <div><button class="btn" type="button" onclick={() => tareas.push(vacia())}>Añadir tarea</button></div>
+    <div>
+      <button class="btn sutil" type="button" onclick={() => tareas.push(vacia())}>
+        <Icono nombre="plus" tamano={15} />Añadir paso
+      </button>
+    </div>
 
     <h3>Repuestos que lleva</h3>
     {#await repuestos then lista}
@@ -156,54 +157,21 @@
         </div>
       {/each}
       <div>
-        <button class="btn" type="button" onclick={() => lineas.push({ repuesto_id: 0, cantidad: 1 })}>
-          Añadir repuesto
+        <button class="btn sutil" type="button" onclick={() => lineas.push({ repuesto_id: 0, cantidad: 1 })}>
+          <Icono nombre="plus" tamano={15} />Añadir repuesto
         </button>
       </div>
     {/await}
-    {#if editando !== 'nueva'}
+    {#if id !== 'nueva'}
       <label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>
     {/if}
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div class="fila">
       <button class="btn primario" disabled={form.ocupado}>Guardar gama</button>
-      <button class="btn sutil" type="button" onclick={() => (editando = null)}>Cancelar</button>
+      <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
     </div>
   </form>
 {/if}
-
-<Cargando promesa={gamas}>
-  {#snippet children(lista)}
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th><th>Gama</th><th class="num">Horas</th><th class="num">Tareas</th><th class="num">
-            Repuestos
-          </th><th class="num">Planes</th><th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each lista as g (g.id)}
-          <tr class:inactiva={!g.activo}>
-            <td>{g.codigo}</td>
-            <td>{g.nombre}</td>
-            <td class="num">{numero(g.horas_estimadas)}</td>
-            <td class="num">{g.tareas}</td>
-            <td class="num">{g.repuestos}</td>
-            <td class="num">{g.planes}</td>
-            <td>
-              {#if gestiona}<button class="btn sutil" type="button" onclick={() => abrir(g.id)}>Editar</button>{/if}
-            </td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan="7" class="muted">No hay gamas todavía. Una gama es el «cómo se hace» de un preventivo.</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  {/snippet}
-</Cargando>
 
 <style>
   .gama {

@@ -100,6 +100,62 @@
                 - condicionales
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/{id}/orden:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdOrden
+    summary: Generar ya la orden de un plan
+    description: Aunque no le toque todavía. El plan tiene que estar en uso y sin otra orden abierta.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/{id}/saltar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdSaltar
+    summary: Saltar la próxima vez de un plan
+    description: Se da por hecha sin hacerla, y el plan vuelve a tocar un periodo después. Queda en la auditoría. No se puede con una orden del plan abierta.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proxima_fecha:
+                  type:
+                    - string
+                    - 'null'
+                proximas_horas:
+                  type:
+                    - number
+                    - 'null'
+              required:
+                - proxima_fecha
+                - proximas_horas
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/puntos:
   get:
     tags:

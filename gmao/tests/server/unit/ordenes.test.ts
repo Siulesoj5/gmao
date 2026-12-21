@@ -5,12 +5,13 @@ import {
   comprobarTransicion,
   type Estado,
 } from '../../../apps/server/src/features/ordenes/domain/estados.ts';
+import { permisosDe } from '../../../apps/server/src/features/usuarios/domain/roles.ts';
 
-const responsable = { id: 1, rol: 'responsable' } as const;
-const tecnico = { id: 2, rol: 'tecnico' } as const;
-const otroTecnico = { id: 3, rol: 'tecnico' } as const;
-const operador = { id: 4, rol: 'operador' } as const;
-const consulta = { id: 5, rol: 'consulta' } as const;
+const responsable = { id: 1, permisos: permisosDe('responsable') };
+const tecnico = { id: 2, permisos: permisosDe('tecnico') };
+const otroTecnico = { id: 3, permisos: permisosDe('tecnico') };
+const operador = { id: 4, permisos: permisosDe('operador') };
+const consulta = { id: 5, permisos: permisosDe('consulta') };
 const orden = (estado: Estado, asignado_id: number | null = 2) => ({ estado, asignado_id });
 
 const codigo = (fn: () => unknown) => {

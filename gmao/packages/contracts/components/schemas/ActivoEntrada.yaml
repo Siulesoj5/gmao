@@ -62,6 +62,15 @@ properties:
       - number
       - 'null'
     description: Tiempo de ciclo ideal por pieza, en segundos
+  padre_id:
+    type:
+      - integer
+      - 'null'
+    description: La máquina de la que cuelga (árbol de activos)
+  centro_coste:
+    type:
+      - string
+      - 'null'
 required:
   - codigo
   - nombre

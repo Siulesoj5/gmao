@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { api, mensajeDeError, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import AccesosPersona from './AccesosPersona.svelte';
 
   /**
    * Los datos de una persona que el administrador puede cambiar: nombre, email, teléfono, puesto, coste por hora
@@ -52,6 +53,18 @@
       temporal = '';
     });
   }
+
+  /** Cierra todas sus sesiones abiertas (por ejemplo, si ha perdido el móvil). Queda en la auditoría. */
+  async function cerrarSesiones() {
+    try {
+      const r = await api('POST', '/api/usuarios/{id}/cerrar-sesiones', { params: { id: p.id } });
+      avisos.ok(
+        r.cerradas ? `Cerradas ${r.cerradas} sesiones de ${p.nombre}` : `${p.nombre} no tenía sesiones abiertas`,
+      );
+    } catch (e) {
+      avisos.error(mensajeDeError(e));
+    }
+  }
 </script>
 
 <div class="ficha">
@@ -83,8 +96,10 @@
       <input required minlength="10" autocomplete="new-password" bind:value={temporal} />
     </label>
     <button class="btn" disabled={formClave.ocupado}>Poner</button>
+    <button class="btn" type="button" onclick={cerrarSesiones}>Cerrar todas sus sesiones</button>
   </form>
   {#if formClave.error}<p class="error" role="alert">{formClave.error}</p>{/if}
+  <AccesosPersona id={p.id} />
 </div>
 
 <style>

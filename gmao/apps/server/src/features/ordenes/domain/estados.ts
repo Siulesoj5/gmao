@@ -1,5 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
-import { type Permiso, puede, type Rol } from '../../usuarios/domain/roles.ts';
+import type { Permiso } from '../../usuarios/domain/roles.ts';
 
 /**
  * Ciclo de vida de una orden de trabajo (OT):
@@ -68,19 +68,21 @@ interface OrdenEstado {
   estado: Estado;
   asignado_id: number | null;
 }
+/** Quien hace la acción, con sus permisos en la organización (ver features/usuarios/domain/roles.ts). */
 interface Quien {
   id: number;
-  rol: Rol;
+  permisos: readonly Permiso[];
 }
+const puede = (q: Quien, p: Permiso) => q.permisos.includes(p);
 
 /** Quien ejecuta tiene que ser la persona asignada, salvo que también pueda planificar (responsable, admin). */
 const ejecutaOtraPersona = (t: Transicion, o: OrdenEstado, q: Quien) =>
-  t.permiso === 'ordenes.ejecutar' && !puede(q.rol, 'ordenes.planificar') && o.asignado_id !== q.id;
+  t.permiso === 'ordenes.ejecutar' && !puede(q, 'ordenes.planificar') && o.asignado_id !== q.id;
 
 /** Devuelve el estado al que pasa la orden, o lanza 403 (no puede) o 409 (no se puede desde ese estado). */
 export function comprobarTransicion(o: OrdenEstado, accion: Accion, q: Quien): Estado {
   const t = TRANSICIONES[accion];
-  if (!puede(q.rol, t.permiso)) fail(403, 'No tienes permiso para esto');
+  if (!puede(q, t.permiso)) fail(403, 'No tienes permiso para esto');
   if (!t.desde.includes(o.estado)) fail(409, `No se puede ${accion} una orden en estado «${o.estado}»`);
   if (ejecutaOtraPersona(t, o, q)) fail(403, 'Esta orden está asignada a otra persona');
   return t.a;
@@ -90,5 +92,5 @@ export function comprobarTransicion(o: OrdenEstado, accion: Accion, q: Quien): E
 export const accionesPosibles = (o: OrdenEstado, q: Quien): Accion[] =>
   ACCIONES.filter((a) => {
     const t = TRANSICIONES[a];
-    return puede(q.rol, t.permiso) && t.desde.includes(o.estado) && !ejecutaOtraPersona(t, o, q);
+    return puede(q, t.permiso) && t.desde.includes(o.estado) && !ejecutaOtraPersona(t, o, q);
   });

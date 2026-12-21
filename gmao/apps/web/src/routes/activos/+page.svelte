@@ -5,23 +5,51 @@
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
   import TarjetaMaquina from '#lib/features/activos/TarjetaMaquina.svelte';
-  import { guardarVista, leerVista, porCodigo, type Vista } from '#lib/features/activos/vistas.ts';
+  import { accionesMaquina } from '#lib/features/activos/acciones-maquina.ts';
+  import { menuMaquina, type MaquinaMenu } from '#lib/features/activos/menu-maquina.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import { enArbol, porCodigo, porUbicacion } from '#lib/features/activos/vistas.ts';
   import BarrasHorizontales from '#lib/features/indicadores/BarrasHorizontales.svelte';
   import { periodos } from '#lib/features/inicio/resumen.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import Grupo from '#lib/ui/Grupo.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
+  import SelectorVista from '#lib/ui/SelectorVista.svelte';
 
   /**
-   * Máquinas: la vista visual (por defecto) enseña cada máquina con su dibujo, estado y averías del último año, y
-   * debajo gráficas de averías y parada por máquina y por clase. La vista de lista es la tabla de siempre.
+   * Máquinas: la lista agrupada por ubicación (por defecto), el árbol línea › máquina › conjunto, o las tarjetas con
+   * su dibujo y, debajo, las gráficas de averías y parada del último año.
    */
   const sesion = leerSesion();
   const veIndicadores = sesion.puede('indicadores.ver');
   let alta = $state(false);
   let buscar = $state('');
-  let vista = $state<Vista>(leerVista());
+  const VISTAS = [
+    { valor: 'lista', nombre: 'Lista', icono: 'list' },
+    { valor: 'arbol', nombre: 'Árbol', icono: 'list-tree' },
+    { valor: 'tarjetas', nombre: 'Tarjetas', icono: 'layout-grid' },
+  ] as const;
+  type Vista = (typeof VISTAS)[number]['valor'];
+  const vista = new Recordado<Vista>(
+    'maquinas.vista',
+    'lista',
+    VISTAS.map((v) => v.valor),
+  );
+  const plegados = new Plegados('maquinas');
   let clase = $state('');
+  let zona = $state('');
+  let verBaja = $state(false);
   const activos = api('GET', '/api/activos');
+  const accMaquina = accionesMaquina();
+  const permisosMaquina = {
+    planifica: sesion.puede('ordenes.planificar'),
+    avisa: sesion.puede('ordenes.avisar'),
+    veOrdenes: sesion.puede('ordenes.ver_todas'),
+  };
+  const menuDe = (m: MaquinaMenu) => menuMaquina(m, permisosMaquina, accMaquina);
   const anio = periodos(365).actual;
   const pareto = (dimension: 'activo' | 'clase', medida: 'numero' | 'horas_parada') =>
     veIndicadores
@@ -33,25 +61,22 @@
     pareto('activo', 'horas_parada'),
     pareto('clase', 'numero'),
   ]);
-  const coincide = (a: { codigo: string; nombre: string; ubicacion: string; clase: string | null }) =>
+  const coincide = (a: { codigo: string; nombre: string; ubicacion: string; clase: string | null; estado: string }) =>
+    (verBaja || a.estado !== 'baja') &&
     (!clase || a.clase === clase) &&
+    (!zona || a.ubicacion === zona || a.ubicacion.startsWith(`${zona} › `)) &&
     `${a.codigo} ${a.nombre} ${a.ubicacion}`.toLowerCase().includes(buscar.trim().toLowerCase());
-
-  function cambiar(v: Vista) {
-    vista = v;
-    guardarVista(v);
-  }
 </script>
 
-<div class="fila cabeza">
+<div class="cabecera">
   <h1>Máquinas</h1>
-  <div class="fila">
-    <div class="vistas" role="group" aria-label="Vista">
-      <button type="button" aria-pressed={vista === 'visual'} onclick={() => cambiar('visual')}>Visual</button>
-      <button type="button" aria-pressed={vista === 'lista'} onclick={() => cambiar('lista')}>Lista</button>
-    </div>
+  <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+  <div class="herramientas">
+    <input type="search" placeholder="Código, nombre o ubicación" aria-label="Buscar máquina" bind:value={buscar} />
     {#if sesion.puede('activos.editar')}
-      <button class="btn primario" type="button" onclick={() => (alta = !alta)}>Nueva máquina</button>
+      <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
+        <Icono nombre="plus" tamano={15} />Nueva máquina
+      </button>
     {/if}
   </div>
 </div>
@@ -68,37 +93,95 @@
     {@const nParada = porCodigo(paradas)}
     {@const paradaMaxima = Math.max(0, ...nParada.values())}
     {@const clases = [...new Set(lista.map((a) => a.clase).filter((c): c is string => !!c))].sort()}
+    {@const zonas = [...new Set(lista.map((a) => a.ubicacion.split(' › ')[0]!).filter(Boolean))].sort()}
     {@const visibles = lista.filter(coincide)}
+    {@const paradas_ = lista.filter((a) => a.estado === 'parada').length}
 
-    {#if vista === 'visual'}
-      <div class="resumen">
-        <div><span class="grande">{lista.filter((a) => a.estado === 'servicio').length}</span> en servicio</div>
-        <div class:alerta={lista.some((a) => a.estado === 'parada')}>
-          <span class="grande">{lista.filter((a) => a.estado === 'parada').length}</span> paradas
-        </div>
-        <div><span class="grande">{lista.filter((a) => a.ordenes_abiertas > 0).length}</span> con órdenes abiertas</div>
-        {#if veIndicadores}
-          <div>
-            <span class="grande">{averias.reduce((s, b) => s + b.valor, 0)}</span> averías en 12 meses
-          </div>
-        {/if}
-      </div>
-    {/if}
-
-    <div class="fila filtros">
-      <input class="buscar" type="search" placeholder="Buscar por código, nombre o ubicación" bind:value={buscar} />
-      <div class="clases" role="group" aria-label="Clase de equipo">
-        <button type="button" aria-pressed={clase === ''} onclick={() => (clase = '')}>Todas</button>
-        {#each clases as c (c)}
-          <button type="button" aria-pressed={clase === c} onclick={() => (clase = c)}>{c}</button>
-        {/each}
-      </div>
+    <div class="herramientas segunda">
+      <select bind:value={clase} aria-label="Clase de equipo">
+        <option value="">Todas las clases</option>
+        {#each clases as c (c)}<option value={c}>{c}</option>{/each}
+      </select>
+      <select bind:value={zona} aria-label="Zona">
+        <option value="">Todas las zonas</option>
+        {#each zonas as z (z)}<option value={z}>{z}</option>{/each}
+      </select>
+      <Interruptor bind:marcado={verBaja} texto="Ver de baja" borde />
     </div>
 
-    {#if vista === 'visual'}
-      {#if visibles.length === 0}
-        <p class="muted">No hay máquinas{buscar || clase ? ' que coincidan' : ' todavía'}.</p>
+    <p class="resumen">
+      <span><b>{lista.filter((a) => a.estado === 'servicio').length}</b> en servicio</span>
+      <span class:alerta={paradas_ > 0}><b>{paradas_}</b> {paradas_ === 1 ? 'parada' : 'paradas'}</span>
+      <span><b>{lista.filter((a) => a.ordenes_abiertas > 0).length}</b> con órdenes abiertas</span>
+      {#if veIndicadores}
+        <span><b>{averias.reduce((s, b) => s + b.valor, 0)}</b> averías en 12 meses</span>
       {/if}
+    </p>
+
+    {#snippet filaMaquina(a: (typeof lista)[number], nivel: number)}
+      <tr class:inactiva={a.estado === 'baja'} use:menuContextual={() => menuDe(a)}>
+        <td class="maquina" style:padding-left="{14 + nivel * 26}px">
+          <span class="dibujo" class:parada={a.estado === 'parada'}><Icono nombre="activos" tamano={17} /></span>
+          <span>
+            <a href={resolve('/activos/[id]', { id: String(a.id) })}><b>{a.codigo}</b> {a.nombre}</a>
+            <span class="sub">
+              {[a.clase, vista.valor === 'lista' ? '' : a.ubicacion].filter(Boolean).join(' · ') || '—'}
+            </span>
+          </span>
+        </td>
+        <td>
+          <span class="chapa {a.estado === 'parada' ? 'alerta' : a.estado === 'baja' ? 'gris' : 'bien'}">
+            {ESTADOS_ACTIVO[a.estado]}
+          </span>
+        </td>
+        <td><span class="criticidad c{a.criticidad}">{a.criticidad}</span></td>
+        <td>
+          {#if a.ordenes_abiertas}<span class="ots"><Icono nombre="ordenes" tamano={15} />{a.ordenes_abiertas}</span>
+          {:else}<span class="muted">—</span>{/if}
+        </td>
+        {#if veIndicadores}<td class="num">{nAverias.get(a.codigo) ?? 0}</td>{/if}
+        <td class="num">{Math.round(a.horas_uso).toLocaleString('es-ES')} h</td>
+      </tr>
+    {/snippet}
+    {#snippet tabla(filas: { a: (typeof lista)[number]; nivel: number }[])}
+      <div class="tabla-ancha">
+        <table class="fija">
+          <colgroup>
+            <col /><col style:width="140px" /><col style:width="100px" /><col style:width="90px" />
+            {#if veIndicadores}<col style:width="110px" />{/if}<col style:width="120px" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Máquina</th><th>Estado</th><th>Criticidad</th><th>Órdenes</th>
+              {#if veIndicadores}<th class="num">Averías 12 m</th>{/if}<th class="num">Horas de uso</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each filas as f (f.a.id)}{@render filaMaquina(f.a, f.nivel)}{/each}
+          </tbody>
+        </table>
+      </div>
+    {/snippet}
+
+    {#if visibles.length === 0}
+      <p class="muted vacio">No hay máquinas{buscar || clase || zona ? ' que coincidan' : ' todavía'}.</p>
+    {:else if vista.valor === 'lista'}
+      {#each porUbicacion(visibles) as g (g.ubicacion)}
+        <Grupo
+          nombre={g.nombre}
+          n={g.maquinas.length}
+          plegado={plegados.plegado(g.ubicacion)}
+          alternar={() => plegados.alternar(g.ubicacion)}
+        >
+          {#snippet cabeza()}<Icono nombre="map-pin" tamano={16} /><span class="grupo-nombre">
+              {g.nombre}
+            </span>{/snippet}
+          {@render tabla(g.maquinas.map((a) => ({ a, nivel: 0 })))}
+        </Grupo>
+      {/each}
+    {:else if vista.valor === 'arbol'}
+      {@render tabla(enArbol(visibles).map((a) => ({ a, nivel: a.nivel })))}
+    {:else}
       <div class="maquinas">
         {#each visibles as a (a.id)}
           <TarjetaMaquina
@@ -106,6 +189,7 @@
             averias={nAverias.get(a.codigo) ?? 0}
             parada={nParada.get(a.codigo) ?? 0}
             {paradaMaxima}
+            menu={() => menuDe(a)}
           />
         {/each}
       </div>
@@ -132,95 +216,83 @@
           />
         </div>
       {/if}
-    {:else}
-      <table>
-        <thead>
-          <tr>
-            <th>Código</th><th>Nombre</th><th>Clase</th><th>Ubicación</th><th>Criticidad</th><th>Estado</th><th
-              class="num"
-            >
-              Horas de uso
-            </th><th class="num">OT abiertas</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each visibles as a (a.id)}
-            <tr>
-              <td><a href={resolve('/activos/[id]', { id: String(a.id) })}>{a.codigo}</a></td>
-              <td>{a.nombre}</td>
-              <td>{a.clase ?? '—'}</td>
-              <td>{a.ubicacion || '—'}</td>
-              <td>{a.criticidad}</td>
-              <td><span class="chapa" class:alerta={a.estado === 'parada'}>{ESTADOS_ACTIVO[a.estado]}</span></td>
-              <td class="num">{a.horas_uso.toLocaleString('es-ES')}</td>
-              <td class="num">{a.ordenes_abiertas}</td>
-            </tr>
-          {:else}
-            <tr>
-              <td colspan="8" class="muted">No hay máquinas{buscar || clase ? ' que coincidan' : ' todavía'}.</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
     {/if}
   {/snippet}
 </Cargando>
 
 <style>
-  .cabeza {
-    justify-content: space-between;
+  .segunda {
+    margin: 4px 0 12px;
   }
-  .vistas,
-  .clases {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  .vacio {
+    text-align: center;
+    padding: 32px 0;
   }
-  .vistas button,
-  .clases button {
-    font: inherit;
-    font-size: 14px;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    padding: 5px 12px;
-    border-radius: 999px;
-    cursor: pointer;
+  .fija {
+    table-layout: fixed;
   }
-  .vistas button:hover,
-  .clases button:hover {
-    color: var(--text);
-  }
-  .vistas button[aria-pressed='true'],
-  .clases button[aria-pressed='true'] {
-    background: var(--accent-soft);
-    color: var(--text);
+  .grupo-nombre {
     font-weight: 600;
+    font-size: 14.5px;
   }
-  .resumen {
+  .maquina {
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px 40px;
-    color: var(--muted);
-    margin: 4px 0 20px;
+    align-items: center;
+    gap: 12px;
+    white-space: normal;
   }
-  .grande {
-    display: block;
-    font-size: 36px;
-    font-weight: 700;
-    line-height: 1.1;
+  .maquina a {
     color: var(--text);
-    font-variant-numeric: tabular-nums;
+    font-weight: 450;
   }
-  .alerta .grande {
+  .maquina a b {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .dibujo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: var(--panel-2);
+    color: var(--muted);
+    flex: none;
+  }
+  .dibujo.parada {
+    background: var(--danger-soft);
     color: var(--danger);
   }
-  .filtros {
-    margin-bottom: 16px;
-    gap: 12px 24px;
+  .criticidad {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    font-weight: 650;
+    border: 1px solid currentColor;
   }
-  .buscar {
-    width: min(340px, 100%);
+  .cA {
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .cB {
+    color: var(--warn);
+    background: var(--warn-soft);
+  }
+  .cC {
+    color: var(--muted);
+    background: var(--panel-2);
+  }
+  .ots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--link);
+    font-weight: 550;
   }
   .maquinas {
     display: grid;
@@ -231,6 +303,9 @@
     .maquinas {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px 12px;
+    }
+    .fija {
+      table-layout: auto;
     }
   }
   .nota {

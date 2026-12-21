@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { requirePermiso } from '../../../shared/acceso.ts';
+import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
@@ -15,9 +16,18 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
-import { puede } from '../../usuarios/domain/roles.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
-import { estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
+import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { comprobarHomologado } from '../../proveedores/infra/http.ts';
+import {
+  aprobacionesNecesarias,
+  comprobarAprobador,
+  comprobarEjecucion,
+  type DatosExternos,
+  EJECUCIONES,
+  faltaAprobarGasto,
+} from '../domain/externos.ts';
+import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
@@ -46,24 +56,31 @@ const enlace = (id: number) => `/ordenes/${id}`;
 
 ordenes.get('/', async (c) => {
   const u = c.get('user');
+  // Denegar por defecto: sin ningún permiso de órdenes (por ejemplo, la administración de la plataforma) no se lista.
+  if (!(['ordenes.ver_todas', 'ordenes.avisar', 'ordenes.ejecutar'] as const).some((p) => tiene(u, p)))
+    fail(403, 'No tienes permiso para esto');
   const estado = c.req.query('estado');
   if (estado && estado !== 'abiertas' && !(ESTADOS as readonly string[]).includes(estado))
     fail(400, 'Estado no válido');
   const tipo = c.req.query('tipo');
   if (tipo && !(TIPOS as readonly string[]).includes(tipo)) fail(400, 'Tipo no válido');
-  const soloMias = c.req.query('mias') === '1' || !puede(u.rol, 'ordenes.ver_todas');
+  const soloMias = c.req.query('mias') === '1' || !tiene(u, 'ordenes.ver_todas');
   return reply<'getOrdenes'>(
     c,
-    await listarOrdenes(c.env.DB, {
-      estado,
-      tipo,
-      activoId: Number(c.req.query('activo_id')) || undefined,
-      asignadoId: Number(c.req.query('asignado_id')) || undefined,
-      q: c.req.query('q')?.trim().slice(0, 100) || undefined,
-      desde: optionalDate(c.req.query('desde'), 'desde') ?? undefined,
-      hasta: optionalDate(c.req.query('hasta'), 'hasta') ?? undefined,
-      de: soloMias ? u.id : undefined,
-    }),
+    await listarOrdenes(
+      c.env.DB,
+      {
+        estado,
+        tipo,
+        activoId: Number(c.req.query('activo_id')) || undefined,
+        asignadoId: Number(c.req.query('asignado_id')) || undefined,
+        q: c.req.query('q')?.trim().slice(0, 100) || undefined,
+        desde: optionalDate(c.req.query('desde'), 'desde') ?? undefined,
+        hasta: optionalDate(c.req.query('hasta'), 'hasta') ?? undefined,
+        de: soloMias ? u.id : undefined,
+      },
+      u,
+    ),
   );
 });
 
@@ -73,12 +90,13 @@ ordenes.get('/', async (c) => {
  */
 ordenes.get('/en-maquina/:activo', async (c) => {
   requirePermiso(c, 'ordenes.avisar');
+  const activo = await buscarActivo(c.env.DB, param(c, 'activo'), c.get('user'));
   const { results } = await c.env.DB.prepare(
     `SELECT id, titulo, estado, prioridad, creada, maquina_parada FROM ordenes
      WHERE activo_id = ? AND tipo = 'correctiva' AND estado NOT IN ('terminada', 'cerrada', 'cancelada')
      ORDER BY creada DESC`,
   )
-    .bind(param(c, 'activo'))
+    .bind(activo.id)
     .all<{ id: number; titulo: string; estado: Estado; prioridad: number; creada: string; maquina_parada: 0 | 1 }>();
   return reply<'getOrdenesEnMaquinaByActivo'>(c, results);
 });
@@ -93,11 +111,11 @@ ordenes.post('/', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
   const b = await readOpBody<'postOrdenes'>(c);
-  const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'));
-  const planifica = puede(u.rol, 'ordenes.planificar');
+  const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'), c.get('user'));
+  const planifica = tiene(u, 'ordenes.planificar');
   const tipo: Tipo = planifica ? oneOf(b.tipo ?? 'correctiva', TIPOS, 'Tipo') : 'correctiva';
   const asignado = planifica ? optionalId(b.asignado_id, 'Persona asignada') : null;
-  if (asignado) await comprobarAsignable(db, asignado);
+  if (asignado) await comprobarAsignable(db, asignado, { org: orgDe(u), activoId: activo.id });
   const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
   const prioridad = parada && !planifica ? 1 : (optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
@@ -127,6 +145,7 @@ ordenes.post('/', async (c) => {
     ...(prioridad === 1 && tipo === 'correctiva'
       ? sentenciasNotificar(db, {
           para: 'ordenes.planificar',
+          organizacion: orgDe(u),
           tipo: 'averia_urgente',
           texto: `${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
           enlace: enlace(id),
@@ -151,7 +170,7 @@ ordenes.post('/', async (c) => {
 async function puedeVer(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
   const u = c.get('user');
   return (
-    puede(u.rol, 'ordenes.ver_todas') ||
+    tiene(u, 'ordenes.ver_todas') ||
     o.solicitante_id === u.id ||
     o.asignado_id === u.id ||
     (await esAyudante(c.env.DB, o.id, u.id))
@@ -161,13 +180,13 @@ async function puedeVer(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
 /** ¿Trabaja esta persona en la orden? La asignada, quien ayuda o quien planifica. */
 async function trabajaEn(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
   const u = c.get('user');
-  return puede(u.rol, 'ordenes.planificar') || o.asignado_id === u.id || (await esAyudante(c.env.DB, o.id, u.id));
+  return tiene(u, 'ordenes.planificar') || o.asignado_id === u.id || (await esAyudante(c.env.DB, o.id, u.id));
 }
 
 ordenes.get('/:id', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (!(await puedeVer(c, o))) fail(404, 'Esa orden no existe');
   return reply<'getOrdenesById'>(c, {
     ...o,
@@ -187,7 +206,7 @@ ordenes.get('/:id', async (c) => {
 ordenes.post('/:id/acciones', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   const b = await readOpBody<'postOrdenesByIdAcciones'>(c);
   const accion = oneOf(b.accion, ACCIONES, 'Acción');
   const de = o.estado as Estado;
@@ -196,7 +215,7 @@ ordenes.post('/:id/acciones', async (c) => {
   const stmts: D1PreparedStatement[] = [];
 
   const asignarA = async (quien: number) => {
-    await comprobarAsignable(db, quien);
+    await comprobarAsignable(db, quien, { org: orgDe(u), activoId: o.activo_id });
     stmts.push(db.prepare('UPDATE ordenes SET asignado_id = ? WHERE id = ?').bind(quien, o.id));
     stmts.push(
       ...sentenciasNotificar(db, {
@@ -218,6 +237,17 @@ ordenes.post('/:id/acciones', async (c) => {
   }
   if (accion === 'iniciar') {
     if (o.permiso && !o.permiso_autorizado) fail(409, 'Falta que el responsable autorice el permiso de trabajo');
+    if (o.ejecucion !== 'interna') {
+      const umbral = Number((await ajustesDe(db, orgDe(u))).umbral_aprobacion_gasto) || 0;
+      if (faltaAprobarGasto(o as DatosExternos, umbral))
+        fail(
+          409,
+          o.gasto_rechazado
+            ? 'El gasto del proveedor está rechazado: cambia el presupuesto o el proveedor'
+            : 'Falta que aprueben el gasto del proveedor',
+        );
+      if (o.proveedor_id) await comprobarHomologado(db, o.proveedor_id, ahora.slice(0, 10));
+    }
     if (await pideSeguridad(db, o.activo_id)) {
       if (b.seguridad !== true) fail(409, 'Confirma la consignación y los EPI antes de empezar');
       stmts.push(
@@ -249,8 +279,10 @@ ordenes.post('/:id/acciones', async (c) => {
           `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
              coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
                WHERE m.orden_id = ordenes.id), 0), 2),
-             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, proveedor_id = ?, coste_externo = ?,
-             resultado_inspeccion = ?
+             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?,
+             proveedor_id = COALESCE(?, proveedor_id), coste_externo = ?, resultado_inspeccion = ?,
+             ejecucion = CASE WHEN ejecucion = 'interna' AND ? IS NOT NULL
+               THEN CASE WHEN COALESCE(?, 0) > 0 THEN 'mixta' ELSE 'externa' END ELSE ejecucion END
            WHERE id = ?`,
         )
         .bind(
@@ -268,10 +300,13 @@ ordenes.post('/:id/acciones', async (c) => {
           cierre.proveedor_id,
           cierre.coste_externo,
           resultado,
+          cierre.proveedor_id,
+          cierre.horas_trabajo,
           o.id,
         ),
       ...sentenciasNotificar(db, {
         para: 'ordenes.planificar',
+        organizacion: orgDe(u),
         tipo: 'parte_por_validar',
         texto: `Parte de la orden ${o.id} (${o.activo_codigo}) por validar`,
         enlace: enlace(o.id),
@@ -304,7 +339,7 @@ ordenes.put('/:id/planificacion', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (!['pendiente', 'asignada', 'en_curso', 'en_espera'].includes(o.estado))
     fail(409, 'Solo se planifican órdenes aprobadas y sin terminar');
   const b = await readOpBody<'putOrdenesByIdPlanificacion'>(c);
@@ -339,7 +374,7 @@ ordenes.put('/:id/planificacion', async (c) => {
       poner('estado', 'pendiente');
       stmts.push(apunteHistorial(db, o.id, u.id, 'asignada', 'pendiente', 'Sin asignar desde el plan'));
     } else {
-      await comprobarAsignable(db, quien);
+      await comprobarAsignable(db, quien, { org: orgDe(u), activoId: o.activo_id });
       poner('asignado_id', quien);
       if (o.estado === 'pendiente') {
         poner('estado', 'asignada');
@@ -364,7 +399,7 @@ ordenes.put('/:id/planificacion', async (c) => {
 /** Quien planifica autoriza el permiso de trabajo (trabajo en caliente, en altura, espacio confinado, eléctrico). */
 ordenes.post('/:id/permiso', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
-  const o = await buscarOrden(c.env.DB, param(c));
+  const o = await buscarOrden(c.env.DB, param(c), c.get('user'));
   if (!o.permiso) fail(409, 'Esta orden no pide permiso de trabajo');
   if (!['pendiente', 'asignada', 'en_espera'].includes(o.estado)) fail(409, 'El permiso se autoriza antes de empezar');
   await c.env.DB.prepare('UPDATE ordenes SET permiso_autorizado_por = ?, permiso_autorizado = ? WHERE id = ?')
@@ -377,12 +412,12 @@ ordenes.post('/:id/permiso', async (c) => {
 ordenes.put('/:id/ayudantes', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   const b = await readOpBody<'putOrdenesByIdAyudantes'>(c);
   const ids = [...new Set((Array.isArray(b.usuarios) ? b.usuarios : []).map(Number))].filter(
     (id) => Number.isInteger(id) && id > 0 && id !== o.asignado_id,
   );
-  for (const id of ids) await comprobarAsignable(db, id);
+  for (const id of ids) await comprobarAsignable(db, id, { org: orgDe(c.get('user')), activoId: o.activo_id });
   await db.batch([
     db.prepare('DELETE FROM orden_ayudantes WHERE orden_id = ?').bind(o.id),
     ...ids.map((id) => db.prepare('INSERT INTO orden_ayudantes (orden_id, usuario_id) VALUES (?, ?)').bind(o.id, id)),
@@ -400,15 +435,15 @@ ordenes.post('/:id/partes', async (c) => {
   requirePermiso(c, 'ordenes.ejecutar');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (![...EN_TRABAJO, 'terminada'].includes(o.estado as Estado)) fail(409, 'Esta orden no está en marcha');
   if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
   const b = await readOpBody<'postOrdenesByIdPartes'>(c);
   let quien = u.id;
   if (b.usuario_id !== undefined && b.usuario_id !== u.id) {
-    if (!puede(u.rol, 'ordenes.planificar')) fail(403, 'Solo apuntas tus horas');
+    if (!tiene(u, 'ordenes.planificar')) fail(403, 'Solo apuntas tus horas');
     quien = optionalId(b.usuario_id, 'Persona') ?? u.id;
-    await comprobarAsignable(db, quien);
+    await comprobarAsignable(db, quien, { org: orgDe(u), activoId: o.activo_id });
   }
   const fecha = optionalDate(b.fecha, 'Fecha') ?? nowStamp().slice(0, 10);
   const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? fail(400, 'Faltan las horas');
@@ -425,14 +460,14 @@ ordenes.delete('/:id/partes/:parte', async (c) => {
   requirePermiso(c, 'ordenes.ejecutar');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
   const p = await db
     .prepare('SELECT usuario_id FROM orden_partes WHERE id = ? AND orden_id = ?')
     .bind(param(c, 'parte'), o.id)
     .first<{ usuario_id: number }>();
   if (!p) fail(404, 'Ese parte no existe');
-  if (p.usuario_id !== u.id && !puede(u.rol, 'ordenes.planificar')) fail(403, 'Solo borras tus partes');
+  if (p.usuario_id !== u.id && !tiene(u, 'ordenes.planificar')) fail(403, 'Solo borras tus partes');
   await db.prepare('DELETE FROM orden_partes WHERE id = ?').bind(param(c, 'parte')).run();
   return reply<'deleteOrdenesByIdPartesByParte'>(c, { ok: true });
 });
@@ -445,7 +480,7 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
   requirePermiso(c, 'ordenes.ejecutar');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (o.estado !== 'en_curso') fail(409, 'El checklist se rellena con la orden en curso');
   if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
   const t = await db
@@ -475,15 +510,16 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
  * abierta; salen al precio medio del repuesto y su coste se suma a los materiales de la orden al terminarla.
  */
 ordenes.post('/:id/materiales', async (c) => {
+  requireModulo(c, 'almacen');
   requirePermiso(c, 'almacen.consumir');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c));
+  const o = await buscarOrden(db, param(c), c.get('user'));
   if (!EN_TRABAJO.includes(o.estado as Estado)) fail(409, 'Solo se sacan repuestos para órdenes asignadas o en curso');
   if (!(await trabajaEn(c, o))) fail(403, 'Esta orden está asignada a otra persona');
   const b = await readOpBody<'postOrdenesByIdMateriales'>(c);
   const almacenId = Number(b.almacen_id);
-  const r = await estadoRepuesto(db, Number(b.repuesto_id), almacenId);
+  const r = await estadoRepuesto(db, Number(b.repuesto_id), almacenId, orgDe(u));
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 100_000) ?? fail(400, 'Falta la cantidad');
   // Lo devuelto vuelve al precio al que salió, para que el coste de la orden quede bien.
   let precio = r.precio;
@@ -506,6 +542,204 @@ ordenes.post('/:id/materiales', async (c) => {
       comentario: optionalText(b.comentario, 300),
     }),
   );
-  if (!b.devolver) await avisoStockBajo(db, r.id);
+  if (!b.devolver) await avisoStockBajo(db, r.id, orgDe(u));
   return reply<'postOrdenesByIdMateriales'>(c, { ok: true }, 201);
+});
+
+const ABIERTA: readonly Estado[] = ['aviso', 'pendiente', 'asignada', 'en_curso', 'en_espera'];
+
+/**
+ * Quién hace la orden: personal propio (interna), un proveedor (externa) o los dos (mixta). Una externa o mixta pide
+ * un proveedor homologado y el motivo; el presupuesto del proveedor, si lo hay, lo tiene que aprobar alguien con el
+ * permiso económico antes de empezar. Cambiar el presupuesto anula la aprobación.
+ */
+ordenes.put('/:id/externalizacion', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (!ABIERTA.includes(o.estado as Estado)) fail(409, 'Solo se cambia en una orden sin terminar');
+  const b = await readOpBody<'putOrdenesByIdExternalizacion'>(c);
+  const ejecucion = oneOf(b.ejecucion, EJECUCIONES, 'Ejecución');
+  if (ejecucion !== 'interna') requireModulo(c, 'externos');
+  const interna = ejecucion === 'interna';
+  const proveedor = interna ? null : optionalId(b.proveedor_id, 'Proveedor');
+  const motivo = interna ? null : optionalText(b.motivo_externalizacion, 20) || null;
+  comprobarEjecucion(ejecucion, proveedor, motivo);
+  if (proveedor !== null) await comprobarHomologado(db, proveedor, nowStamp().slice(0, 10));
+  if (
+    motivo &&
+    !(await db.prepare('SELECT 1 FROM motivos_externalizacion WHERE codigo = ? AND activo = 1').bind(motivo).first())
+  )
+    fail(400, 'Ese motivo de externalización no existe');
+  const presupuesto = interna ? null : optionalNumber(b.presupuesto_externo, 'Presupuesto', 0, 10_000_000);
+  const mismoGasto = presupuesto === o.presupuesto_externo && proveedor === o.proveedor_id;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE ordenes SET ejecucion = ?, proveedor_id = ?, motivo_externalizacion = ?, presupuesto_externo = ?,
+           gasto_aprobado = CASE WHEN ? THEN gasto_aprobado END,
+           gasto_aprobado_por = CASE WHEN ? THEN gasto_aprobado_por END,
+           gasto_rechazado = CASE WHEN ? THEN gasto_rechazado END,
+           gasto_rechazado_por = CASE WHEN ? THEN gasto_rechazado_por END,
+           gasto_rechazo_motivo = CASE WHEN ? THEN gasto_rechazo_motivo END,
+           presupuesto_por = CASE WHEN ? THEN presupuesto_por ELSE ? END
+         WHERE id = ?`,
+      )
+      .bind(
+        ejecucion,
+        proveedor,
+        motivo,
+        presupuesto,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        presupuesto === null ? null : u.id,
+        o.id,
+      ),
+    // Un gasto distinto empieza sin aprobaciones y sin rechazo.
+    db.prepare(`DELETE FROM aprobaciones_gasto WHERE orden_id = ? AND ?`).bind(o.id, mismoGasto ? 0 : 1),
+    apunteHistorial(
+      db,
+      o.id,
+      u.id,
+      o.estado as Estado,
+      o.estado as Estado,
+      `Ejecución ${ejecucion}${motivo ? ` (${motivo})` : ''}`,
+    ),
+  ]);
+  return reply<'putOrdenesByIdExternalizacion'>(c, { ok: true });
+});
+
+/**
+ * Aprobar el gasto del proveedor (permiso económico, distinto del de planificar). Quien puso el presupuesto no lo
+ * aprueba, y por encima del umbral de doble aprobación hacen falta dos personas distintas. Cada aprobación queda en la
+ * auditoría y el gasto no cuenta como aprobado hasta que están todas.
+ */
+ordenes.post('/:id/aprobar-gasto', async (c) => {
+  requirePermiso(c, 'compras.aprobar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (o.ejecucion === 'interna' || o.presupuesto_externo === null)
+    fail(409, 'Esta orden no tiene presupuesto de un proveedor');
+  if (o.gasto_aprobado) fail(409, 'El gasto ya está aprobado');
+  if (o.gasto_rechazado) fail(409, 'El gasto está rechazado: hace falta que cambien el presupuesto o el proveedor');
+  const importe = o.presupuesto_externo;
+  const [fila, previas] = await db.batch([
+    db.prepare('SELECT presupuesto_por FROM ordenes WHERE id = ?').bind(o.id),
+    db.prepare('SELECT usuario_id FROM aprobaciones_gasto WHERE orden_id = ? AND importe = ?').bind(o.id, importe),
+  ]);
+  const presupuestoPor = ((fila?.results[0] ?? {}) as { presupuesto_por?: number | null }).presupuesto_por ?? null;
+  const ya = ((previas?.results ?? []) as { usuario_id: number }[]).map((x) => x.usuario_id);
+  comprobarAprobador(u.id, presupuestoPor, ya);
+  const necesarias = aprobacionesNecesarias(
+    importe,
+    Number((await ajustesDe(db, orgDe(u))).umbral_doble_aprobacion) || 0,
+  );
+  const faltan = Math.max(0, necesarias - ya.length - 1);
+  await db.batch([
+    db
+      .prepare('INSERT INTO aprobaciones_gasto (orden_id, usuario_id, importe) VALUES (?, ?, ?)')
+      .bind(o.id, u.id, importe),
+    ...(faltan === 0
+      ? [
+          db
+            .prepare('UPDATE ordenes SET gasto_aprobado = ?, gasto_aprobado_por = ? WHERE id = ?')
+            .bind(nowStamp(), u.id, o.id),
+        ]
+      : []),
+    apunteHistorial(
+      db,
+      o.id,
+      u.id,
+      o.estado as Estado,
+      o.estado as Estado,
+      faltan ? `Primera aprobación del gasto: ${importe} (falta otra persona)` : `Gasto aprobado: ${importe}`,
+    ),
+    auditar(c, {
+      accion: 'ordenes.aprobar_gasto',
+      modulo: 'ordenes',
+      objeto: `orden:${o.id}`,
+      detalle: `${importe}: aprobación ${ya.length + 1} de ${necesarias}`,
+    }),
+  ]);
+  return reply<'postOrdenesByIdAprobarGasto'>(c, { ok: true, aprobado: faltan === 0, faltan });
+});
+
+/**
+ * Rechazar el gasto del proveedor (el mismo permiso económico que aprobarlo), con un motivo. Se borran las aprobaciones
+ * que hubiera y la orden no se puede empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga
+ * interna (eso quita el rechazo). Queda en el historial de la orden y en la auditoría.
+ */
+ordenes.post('/:id/rechazar-gasto', async (c) => {
+  requirePermiso(c, 'compras.aprobar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (o.ejecucion === 'interna' || o.presupuesto_externo === null)
+    fail(409, 'Esta orden no tiene presupuesto de un proveedor');
+  if (!ABIERTA.includes(o.estado as Estado)) fail(409, 'Solo se rechaza el gasto de una orden sin terminar');
+  if (o.gasto_aprobado) fail(409, 'El gasto ya está aprobado');
+  if (o.gasto_rechazado) fail(409, 'El gasto ya está rechazado');
+  const b = await readOpBody<'postOrdenesByIdRechazarGasto'>(c);
+  const motivo = text(b.motivo, 'el motivo del rechazo', 300);
+  if (motivo.length < 3) fail(400, 'Explica en unas palabras por qué se rechaza');
+  const importe = o.presupuesto_externo;
+  await db.batch([
+    db
+      .prepare('UPDATE ordenes SET gasto_rechazado = ?, gasto_rechazado_por = ?, gasto_rechazo_motivo = ? WHERE id = ?')
+      .bind(nowStamp(), u.id, motivo, o.id),
+    db.prepare('DELETE FROM aprobaciones_gasto WHERE orden_id = ?').bind(o.id),
+    apunteHistorial(db, o.id, u.id, o.estado as Estado, o.estado as Estado, `Gasto rechazado: ${importe} (${motivo})`),
+    auditar(c, {
+      accion: 'ordenes.rechazar_gasto',
+      modulo: 'ordenes',
+      objeto: `orden:${o.id}`,
+      detalle: `${importe}: rechazado`,
+      motivo,
+    }),
+  ]);
+  return reply<'postOrdenesByIdRechazarGasto'>(c, { ok: true });
+});
+
+/**
+ * Reservar repuestos para la orden (además de los que trae su gama). Lo reservado deja de estar disponible para
+ * otras órdenes y para el cálculo de lo que hay que pedir. Poner otra cantidad cambia la reserva.
+ */
+ordenes.post('/:id/reservas', async (c) => {
+  requireModulo(c, 'almacen');
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (!ABIERTA.includes(o.estado as Estado)) fail(409, 'Solo se reserva para órdenes sin terminar');
+  const b = await readOpBody<'postOrdenesByIdReservas'>(c);
+  const repuesto = optionalId(b.repuesto_id, 'Repuesto') ?? fail(400, 'Falta el repuesto');
+  const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 100_000) ?? fail(400, 'Falta la cantidad');
+  const disponible = await disponibleEnOrganizacion(db, repuesto, orgDe(u), o.id);
+  if (disponible < cantidad) fail(409, `No hay bastante disponible para reservar (quedan ${disponible})`);
+  await db
+    .prepare(
+      `INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad, reservado_por) VALUES (?, ?, ?, ?)
+       ON CONFLICT (orden_id, repuesto_id) DO UPDATE SET cantidad = excluded.cantidad,
+         reservado_por = excluded.reservado_por`,
+    )
+    .bind(o.id, repuesto, cantidad, u.id)
+    .run();
+  return reply<'postOrdenesByIdReservas'>(c, { ok: true }, 201);
+});
+
+ordenes.delete('/:id/reservas/:repuesto', async (c) => {
+  requireModulo(c, 'almacen');
+  requirePermiso(c, 'ordenes.planificar');
+  const o = await buscarOrden(c.env.DB, param(c), c.get('user'));
+  const r = await c.env.DB.prepare('DELETE FROM orden_reservas WHERE orden_id = ? AND repuesto_id = ?')
+    .bind(o.id, param(c, 'repuesto'))
+    .run();
+  if (!r.meta.changes) fail(404, 'Esa reserva no existe');
+  return reply<'deleteOrdenesByIdReservasByRepuesto'>(c, { ok: true });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
@@ -97,7 +98,7 @@
           </select>
         </label>
       {/if}
-      <label class="campo"><span>Día</span><input type="date" max={fechaLocal()} required bind:value={dia} /></label>
+      <label class="campo"><span>Día</span><CampoFecha max={fechaLocal()} required bind:value={dia} /></label>
       <label class="campo">
         <span>Horas</span><input type="number" min="0.25" max="24" step="0.25" required bind:value={horas} />
       </label>

@@ -8,6 +8,8 @@
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
+  import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
+  import Reservar from '#lib/features/ordenes/Reservar.svelte';
   import Seguridad from '#lib/features/ordenes/Seguridad.svelte';
   import {
     ACCIONES,
@@ -141,6 +143,8 @@
       {/await}
     {/if}
 
+    {#key version}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
+
     <Seguridad orden={o} {planifica} alCambiar={() => version++} />
 
     {#if o.trabajo_realizado}
@@ -178,7 +182,11 @@
       />
     {/if}
 
-    {#if o.reservas.length}
+    {@const puedeReservar =
+      planifica &&
+      sesion.tieneModulo('almacen') &&
+      ['pendiente', 'asignada', 'en_curso', 'en_espera'].includes(o.estado)}
+    {#if o.reservas.length || puedeReservar}
       <section>
         <h2>Repuestos previstos</h2>
         <p class="muted">Reservados en el almacén para esta orden hasta que se saquen.</p>
@@ -192,9 +200,22 @@
                 >
                   (sacado {numero(r.sacada)})
                 </span>{/if}
+              {#if puedeReservar && r.sacada === 0}
+                <button
+                  class="btn sutil"
+                  type="button"
+                  onclick={() =>
+                    api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', {
+                      params: { id: o.id, repuesto: r.repuesto_id },
+                    }).then(() => version++)}
+                >
+                  Quitar
+                </button>
+              {/if}
             </li>
           {/each}
         </ul>
+        {#if puedeReservar}<Reservar ordenId={o.id} alCambiar={() => version++} />{/if}
       </section>
     {/if}
 
@@ -214,7 +235,7 @@
       {/await}
     {/if}
 
-    {#if sesion.puede('almacen.ver') && (o.materiales.length || CON_MATERIALES.includes(o.estado))}
+    {#if sesion.puede('almacen.ver') && sesion.tieneModulo('almacen') && (o.materiales.length || CON_MATERIALES.includes(o.estado))}
       <Materiales
         ordenId={o.id}
         activoId={o.activo_id}

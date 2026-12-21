@@ -93,8 +93,55 @@
                         required:
                           - codigo
                           - nombre
+                    habilitaciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                        required:
+                          - codigo
+                          - nombre
+                    personas_habilitadas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          usuario_id:
+                            type: integer
+                          nombre:
+                            type: string
+                          caduca:
+                            type:
+                              - string
+                              - 'null'
+                        required:
+                          - usuario_id
+                          - nombre
+                          - caduca
+                    hijos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                        required:
+                          - id
+                          - codigo
+                          - nombre
                   required:
                     - riesgos
+                    - habilitaciones
+                    - personas_habilitadas
+                    - hijos
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -193,6 +240,55 @@
                 type: string
               epis:
                 type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/habilitaciones:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdHabilitaciones
+    summary: Habilitaciones que pide la máquina y personas habilitadas para ella
+    description: Sustituye a las que había. Una orden de la máquina solo se asigna a quien las cumple.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipos:
+                type: array
+                items:
+                  type: string
+              personas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usuario_id:
+                      type: integer
+                    caduca:
+                      type:
+                        - string
+                        - 'null'
+                  required:
+                    - usuario_id
+            required:
+              - tipos
+              - personas
     responses:
       '200':
         description: Correcto

@@ -34,6 +34,64 @@ properties:
           - nombre
       - type: 'null'
     description: En la «vista de usuario», el administrador que mira.
+  organizacion:
+    oneOf:
+      - type: object
+        properties:
+          id:
+            type: integer
+          codigo:
+            type: string
+          nombre:
+            type: string
+          estado:
+            $ref: ./EstadoOrganizacion.yaml
+          entorno:
+            $ref: ./Entorno.yaml
+          solo_lectura:
+            type: boolean
+        required:
+          - id
+          - codigo
+          - nombre
+          - estado
+          - entorno
+          - solo_lectura
+      - type: 'null'
+    description: La organización en la que trabaja ahora, o null si no puede entrar en ninguna.
+  organizaciones:
+    type: array
+    description: Las organizaciones en las que puede trabajar, para cambiar de una a otra.
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        ruta:
+          type: string
+        estado:
+          $ref: ./EstadoOrganizacion.yaml
+        entorno:
+          $ref: ./Entorno.yaml
+      required:
+        - id
+        - nombre
+        - ruta
+        - estado
+        - entorno
+  modulos:
+    type: array
+    description: Los módulos activados en la organización.
+    items:
+      $ref: ./Modulo.yaml
+  soporte:
+    type: boolean
+    description: Entra con un acceso de soporte (solo lectura, auditado).
+  activos_limitados:
+    type: boolean
+    description: Solo ve algunas máquinas (permisos por activo).
 required:
   - id
   - nombre
@@ -44,4 +102,9 @@ required:
   - permisos
   - debe_cambiar_contrasena
   - viendo_por
+  - organizacion
+  - organizaciones
+  - modulos
+  - soporte
+  - activos_limitados
 description: La persona que ha entrado, con la lista de lo que puede hacer.

@@ -149,3 +149,106 @@ export function preventivoParaMi<P extends PlanInicio>(planes: P[], especialidad
     )
     .toSorted((a, b) => a.proxima_fecha!.localeCompare(b.proxima_fecha!));
 }
+
+/** Qué toca hacer con una orden de la lista «Por hacer» del inicio. */
+export type TipoTarea = 'aviso' | 'sin_asignar' | 'validar' | 'mia' | 'mi_aviso';
+
+type OrdenTarea = OrdenInicio & { id: number; asignado: string | null; asignado_id: number | null };
+
+/** Orden de los tipos en la lista: primero lo que espera una decisión, después el trabajo propio. */
+const ORDEN_TIPOS: readonly TipoTarea[] = ['aviso', 'sin_asignar', 'validar', 'mia', 'mi_aviso'];
+
+/**
+ * La lista «Por hacer» del inicio, en una sola columna y sin repetir órdenes. Quien planifica ve los avisos que
+ * revisar, las órdenes sin asignar y los partes por validar de todo el taller; quien ejecuta, sus órdenes; quien solo
+ * avisa, sus avisos abiertos. Dentro de cada tipo, de la más urgente a la menos y, a igual prioridad, la más antigua.
+ */
+export function porHacer<T extends OrdenTarea>(
+  mias: readonly T[],
+  abiertas: readonly T[],
+  { planifica, ejecuta }: { planifica: boolean; ejecuta: boolean },
+): { tipo: TipoTarea; orden: T }[] {
+  const out: { tipo: TipoTarea; orden: T }[] = [];
+  const vistas = new Set<number>();
+  const meter = (tipo: TipoTarea, orden: T) => {
+    if (vistas.has(orden.id)) return;
+    vistas.add(orden.id);
+    out.push({ tipo, orden });
+  };
+  if (planifica)
+    for (const o of abiertas) {
+      if (o.estado === 'aviso') meter('aviso', o);
+      else if (o.estado === 'pendiente') meter('sin_asignar', o);
+      else if (o.estado === 'terminada') meter('validar', o);
+    }
+  for (const o of loSiguiente(mias)) {
+    if (ejecuta) meter('mia', o);
+    else if (!planifica) meter('mi_aviso', o);
+  }
+  return out.toSorted(
+    (a, b) =>
+      ORDEN_TIPOS.indexOf(a.tipo) - ORDEN_TIPOS.indexOf(b.tipo) ||
+      (a.tipo === 'mia' ? 0 : a.orden.prioridad - b.orden.prioridad || a.orden.creada.localeCompare(b.orden.creada)),
+  );
+}
+
+/** «Iván R.», «Iván R. y Lucía M.» o «Iván R., Lucía M. y 2 más»: quiénes, sin repetir, en el orden dado. */
+export function quienes(nombres: readonly (string | null)[]): string {
+  const unicos = [...new Set(nombres.filter((n): n is string => !!n))];
+  if (unicos.length <= 2) return unicos.join(' y ');
+  return `${unicos.slice(0, 2).join(', ')} y ${unicos.length - 2} más`;
+}
+
+/**
+ * La línea pequeña debajo de cada cifra del responsable, para que el número no quede suelto: el aviso más urgente, lo
+ * que lleva esperando la orden sin asignar más antigua, de quién son los partes y cuántos vencidos son inspecciones
+ * obligatorias.
+ */
+export function piesResponsable(
+  abiertas: readonly (OrdenTarea & { activo_codigo: string })[],
+  planes: readonly { vencido: boolean; tipo_inspeccion: string | null }[],
+  ahora = new Date(),
+) {
+  const avisos = loSiguiente(abiertas.filter((o) => o.estado === 'aviso'));
+  const sinAsignar = abiertas
+    .filter((o) => o.estado === 'pendiente')
+    .toSorted((a, b) => a.creada.localeCompare(b.creada));
+  const partes = abiertas.filter((o) => o.estado === 'terminada');
+  const vencidos = planes.filter((p) => p.vencido);
+  const obligatorios = vencidos.filter((p) => p.tipo_inspeccion).length;
+  const primero = avisos[0];
+  return {
+    avisos: primero
+      ? `${primero.activo_codigo} · ${primero.prioridad === 1 ? 'urgente' : primero.prioridad === 2 ? 'alta' : 'el más antiguo'}`
+      : 'ninguno nuevo',
+    sin_asignar: sinAsignar[0] ? `la más antigua, ${haceCuanto(sinAsignar[0].creada, ahora)}` : 'todo repartido',
+    por_validar: partes.length ? `de ${quienes(partes.map((o) => o.asignado))}` : 'nada por validar',
+    vencidos: vencidos.length
+      ? obligatorios
+        ? `${obligatorios} ${obligatorios === 1 ? 'es inspección obligatoria' : 'son inspecciones obligatorias'}`
+        : 'ninguno es obligatorio'
+      : 'al día',
+  };
+}
+
+const DIAS_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+/** El día de una fecha «AAAA-MM-DD» en corto para el preventivo de la semana: «hoy», «mañana» o «mar 22». */
+export function diaCorto(fecha: string, ahora = new Date()): string {
+  const n = diasHasta(fecha, ahora);
+  if (n < 0) return 'vencido';
+  if (n === 0) return 'hoy';
+  if (n === 1) return 'mañana';
+  const [a, m, d] = fecha.slice(0, 10).split('-').map(Number);
+  return `${DIAS_SEMANA[new Date(a!, m! - 1, d!).getDay()]} ${d}`;
+}
+
+/**
+ * El preventivo de la semana para quien planifica: lo vencido y lo de los próximos 7 días, de lo más atrasado a lo
+ * más lejano. Lo que ya tiene orden abierta no sale: está en la lista de órdenes.
+ */
+export function preventivoSemana<P extends PlanInicio>(planes: P[], ahora = new Date()): P[] {
+  return planes
+    .filter((p) => p.proxima_fecha && p.orden_abierta === null && diasHasta(p.proxima_fecha, ahora) <= 7)
+    .toSorted((a, b) => a.proxima_fecha!.localeCompare(b.proxima_fecha!));
+}

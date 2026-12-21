@@ -1,6 +1,17 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
-  import { cuentasMes, limitesMes, mesAnterior, variacion, type PorTipo } from '#lib/features/informe/mes.ts';
+  import CabeceraIndicadores from '#lib/features/indicadores/CabeceraIndicadores.svelte';
+  import { OBJETIVOS } from '#lib/features/indicadores/panel.ts';
+  import {
+    cuentasMes,
+    fraseResumen,
+    limitesMes,
+    mesAnterior,
+    valorar,
+    variacion,
+    type PorTipo,
+  } from '#lib/features/informe/mes.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
@@ -33,6 +44,13 @@
     'diciembre',
   ];
   const nombreMes = (m: string) => `${NOMBRES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
+  const soloMes = (m: string) => NOMBRES[Number(m.slice(5, 7)) - 1]!;
+  const mayuscula = (t: string) => `${t[0]!.toUpperCase()}${t.slice(1)}`;
+  const mesSiguiente = (m: string) => {
+    const [a, n] = m.split('-').map(Number) as [number, number];
+    return n === 12 ? `${a + 1}-01` : `${a}-${String(n + 1).padStart(2, '0')}`;
+  };
+  const org = sesion.yo?.organizacion?.nombre ?? 'GMAO';
 
   const datos = $derived.by(() => {
     const actual = limitesMes(mes);
@@ -74,222 +92,330 @@
   ];
 </script>
 
-<div class="fila cabeza">
-  <h1>Informe de mantenimiento · {nombreMes(mes)}</h1>
-  <span class="fila no-imprimir">
-    <label class="campo en-linea">
-      <span>Mes</span>
-      <input type="month" bind:value={mes} max={hoy.slice(0, 7)} required />
-    </label>
-    <button class="btn primario" type="button" onclick={() => window.print()}>Imprimir o guardar en PDF</button>
-  </span>
+<div class="no-imprimir">
+  <CabeceraIndicadores actual="informe">
+    {#snippet herramientas()}
+      <button class="btn" type="button" aria-label="Mes anterior" onclick={() => (mes = mesAnterior(mes))}>
+        <Icono nombre="chevron-left" tamano={15} />
+      </button>
+      <span class="mes" aria-live="polite">{mayuscula(nombreMes(mes).replace(' de ', ' '))}</span>
+      <button
+        class="btn"
+        type="button"
+        aria-label="Mes siguiente"
+        disabled={mesSiguiente(mes) > hoy.slice(0, 7)}
+        onclick={() => (mes = mesSiguiente(mes))}
+      >
+        <Icono nombre="chevron-right" tamano={15} />
+      </button>
+      <button class="btn" type="button" onclick={() => window.print()}>
+        <Icono nombre="printer" tamano={15} />Imprimir
+      </button>
+      <button
+        class="btn primario"
+        type="button"
+        title="En el diálogo de impresión, elige «Guardar como PDF»"
+        onclick={() => window.print()}
+      >
+        <Icono nombre="download" tamano={15} />Descargar PDF
+      </button>
+    {/snippet}
+  </CabeceraIndicadores>
 </div>
-<p class="muted">Del {fecha(limitesMes(mes).desde)} al {fecha(limitesMes(mes).hasta)}. Hecho el {fecha(hoy)}.</p>
 
-<Cargando promesa={datos}>
-  {#snippet children(d)}
-    <section>
-      <h2>Indicadores</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Indicador</th><th class="num">Este mes</th><th class="num">Mes anterior</th><th class="num">
-              Diferencia
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Averías</td>
-            <td class="num">{d.r.fallos}</td>
-            <td class="num">{d.ra.fallos}</td>
-            <td class="num">{variacion(d.r.fallos, d.ra.fallos, 0)}</td>
-          </tr>
-          <tr>
-            <td>Horas de parada por avería</td>
-            <td class="num">{numero(d.r.horas_parada, 1)} h</td>
-            <td class="num">{numero(d.ra.horas_parada, 1)} h</td>
-            <td class="num">{variacion(d.r.horas_parada, d.ra.horas_parada)}</td>
-          </tr>
-          <tr>
-            <td>MTBF (tiempo medio entre fallos)</td>
-            <td class="num">{numero(d.r.mtbf, 1)} h</td>
-            <td class="num">{numero(d.ra.mtbf, 1)} h</td>
-            <td class="num">{variacion(d.r.mtbf, d.ra.mtbf)}</td>
-          </tr>
-          <tr>
-            <td>MTTR (tiempo medio de reparación)</td>
-            <td class="num">{numero(d.r.mttr, 1)} h</td>
-            <td class="num">{numero(d.ra.mttr, 1)} h</td>
-            <td class="num">{variacion(d.r.mttr, d.ra.mttr)}</td>
-          </tr>
-          <tr>
-            <td>Disponibilidad</td>
-            <td class="num">{pct(d.r.disponibilidad)}</td>
-            <td class="num">{pct(d.ra.disponibilidad)}</td>
-            <td class="num">{variacion(d.r.disponibilidad, d.ra.disponibilidad)}</td>
-          </tr>
-          <tr>
-            <td>Proporción de preventivo</td>
-            <td class="num">{pct(d.r.porcentaje_preventivo)}</td>
-            <td class="num">{pct(d.ra.porcentaje_preventivo)}</td>
-            <td class="num">{variacion(d.r.porcentaje_preventivo, d.ra.porcentaje_preventivo)}</td>
-          </tr>
-          <tr>
-            <td>OEE de la planta</td>
-            <td class="num">{pctOee(d.oee.oee)}</td>
-            <td class="num muted" colspan="2">
-              {d.oee.disponibilidad === null
-                ? 'Sin partes de producción este mes'
-                : `Disponibilidad ${pctOee(d.oee.disponibilidad)} · rendimiento ${pctOee(d.oee.rendimiento)} · calidad ${pctOee(d.oee.calidad)}`}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="muted nota">
-        MTBF, MTTR y disponibilidad según la UNE-EN 13306:2018; proporción de preventivo, UNE-EN 15341:2019; OEE
-        (disponibilidad × rendimiento × calidad), ISO 22400-2:2014. Sin partes de producción no hay OEE.
+<article class="hoja-informe">
+  <header class="portada">
+    <div>
+      <h1>Informe de mantenimiento</h1>
+      <p class="muted">
+        {mayuscula(nombreMes(mes))} · del {fecha(limitesMes(mes).desde)} al {fecha(limitesMes(mes).hasta)} · hecho el
+        {fecha(hoy)}
       </p>
-    </section>
+    </div>
+    <strong class="marca">{org}</strong>
+  </header>
+  <Cargando promesa={datos}>
+    {#snippet children(d)}
+      {@const mesA = soloMes(mesAnterior(mes))}
+      {@const filas = [
+        {
+          n: 'Disponibilidad',
+          a: d.r.disponibilidad,
+          b: d.ra.disponibilidad,
+          u: '%',
+          obj: OBJETIVOS.disponibilidad,
+          sube: true,
+        },
+        { n: 'MTBF (tiempo medio entre fallos)', a: d.r.mtbf, b: d.ra.mtbf, u: 'h', obj: null, sube: true },
+        { n: 'MTTR (tiempo medio de reparación)', a: d.r.mttr, b: d.ra.mttr, u: 'h', obj: OBJETIVOS.mttr, sube: false },
+        {
+          n: 'Preventivo sobre las horas de mantenimiento',
+          a: d.r.porcentaje_preventivo,
+          b: d.ra.porcentaje_preventivo,
+          u: '%',
+          obj: OBJETIVOS.preventivo,
+          sube: true,
+        },
+        { n: 'Averías', a: d.r.fallos, b: d.ra.fallos, u: '', obj: null, sube: false },
+        { n: 'Horas de parada por avería', a: d.r.horas_parada, b: d.ra.horas_parada, u: 'h', obj: null, sube: false },
+      ]}
+      <p class="en-resumen"><strong>En resumen:</strong> {fraseResumen(d.r, d.ra, OBJETIVOS)}</p>
 
-    <section>
-      <h2>Órdenes</h2>
-      <table>
-        <thead>
-          <tr>
-            <th></th>
-            {#each TIPOS as t (t.clave)}<th class="num">{t.nombre}</th>{/each}
-          </tr>
-        </thead>
-        <tbody>
-          {#each [{ n: 'Abiertas en el mes', v: d.cuentas.recibidas }, { n: 'Terminadas en el mes', v: d.cuentas.terminadas }, { n: 'Pendientes a fin de mes', v: d.cuentas.pendientes }] as fila (fila.n)}
-            <tr>
-              <td>{fila.n}</td>
-              {#each TIPOS as t (t.clave)}<td class="num">{fila.v[t.clave]}</td>{/each}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-      <p>
-        Preventivas del mes ya hechas: <strong>{pct(d.cuentas.cumplimientoPreventivo)}</strong>
-      </p>
-    </section>
-
-    <section>
-      <h2>Máquinas con más horas de parada</h2>
-      {#if d.parada.length}
+      <section>
+        <h2>Indicadores</h2>
         <table>
-          <thead><tr><th>Máquina</th><th class="num">Horas de parada</th><th class="num">% del total</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Indicador</th><th class="num">{mayuscula(soloMes(mes))}</th><th class="num">{mayuscula(mesA)}</th><th
+                class="num"
+              >
+                Objetivo
+              </th><th class="num"></th>
+            </tr>
+          </thead>
           <tbody>
-            {#each d.parada as b (b.clave)}
+            {#each filas as f (f.n)}
+              {@const v = valorar(f.a, f.b, f.obj, f.sube)}
               <tr>
-                <td>{b.clave}</td><td class="num">{numero(b.valor, 1)} h</td><td class="num">
-                  {numero(b.porcentaje, 1)} %
+                <td>{f.n}</td>
+                <td class="num">{f.a === null ? '—' : `${numero(f.a, 1)} ${f.u}`}</td>
+                <td class="num">{f.b === null ? '—' : `${numero(f.b, 1)} ${f.u}`}</td>
+                <td class="num">{f.obj === null ? '—' : `${f.sube ? '≥' : '≤'} ${numero(f.obj)} ${f.u}`}</td>
+                <td class="num valoracion" class:bien={v?.bien === true} class:mal={v?.bien === false}>
+                  {v?.texto ?? ''}
                 </td>
+              </tr>
+            {/each}
+            <tr>
+              <td>OEE de la planta</td>
+              <td class="num">{pctOee(d.oee.oee)}</td>
+              <td class="num muted" colspan="3">
+                {d.oee.disponibilidad === null
+                  ? 'Sin partes de producción este mes'
+                  : `Disponibilidad ${pctOee(d.oee.disponibilidad)} · rendimiento ${pctOee(d.oee.rendimiento)} · calidad ${pctOee(d.oee.calidad)}`}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="muted nota">
+          MTBF, MTTR y disponibilidad según la UNE-EN 13306:2018; proporción de preventivo, UNE-EN 15341:2019; OEE
+          (disponibilidad × rendimiento × calidad), ISO 22400-2:2014. Los objetivos son los que se fija el taller.
+        </p>
+      </section>
+
+      <section>
+        <h2>Órdenes</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th><th class="num">Abiertas en el mes</th><th class="num">Terminadas en el mes</th><th
+                class="num"
+              >
+                Pendientes a fin de mes
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each TIPOS as t (t.clave)}
+              <tr class:total={t.clave === 'total'}>
+                <td>{t.nombre}</td>
+                <td class="num">{d.cuentas.recibidas[t.clave]}</td>
+                <td class="num">{d.cuentas.terminadas[t.clave]}</td>
+                <td class="num">{d.cuentas.pendientes[t.clave]}</td>
               </tr>
             {/each}
           </tbody>
         </table>
-      {:else}
-        <p class="muted">Ninguna máquina estuvo parada por avería este mes.</p>
+        <p class="muted nota">
+          Preventivas abiertas en el mes y ya hechas: <strong>{pct(d.cuentas.cumplimientoPreventivo)}</strong>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Máquinas con más horas de parada</h2>
+        {#if d.parada.length}
+          <table>
+            <thead><tr><th>Máquina</th><th class="num">Horas de parada</th><th class="num">% del total</th></tr></thead>
+            <tbody>
+              {#each d.parada as b (b.clave)}
+                <tr>
+                  <td>{b.clave}</td><td class="num">{numero(b.valor, 1)} h</td><td class="num">
+                    {numero(b.porcentaje, 1)} %
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {:else}
+          <p class="muted">Ninguna máquina estuvo parada por avería este mes.</p>
+        {/if}
+      </section>
+
+      {#if verCostes}
+        <section>
+          <h2>Costes</h2>
+          {#if d.costeMes}
+            {@const c = d.costeMes}
+            <table>
+              <tbody>
+                <tr><td>Mano de obra</td><td class="num">{euros(c.mano_obra)}</td></tr>
+                <tr><td>Repuestos del almacén</td><td class="num">{euros(c.repuestos)}</td></tr>
+                <tr><td>Otros materiales</td><td class="num">{euros(c.otros_materiales)}</td></tr>
+                <tr><td>Servicios externos</td><td class="num">{euros(c.externo)}</td></tr>
+                <tr class="total"><td>Total</td><td class="num">{euros(c.total)}</td></tr>
+                <tr>
+                  <td>Presupuesto del mes</td>
+                  <td class="num">{c.presupuesto ? euros(c.presupuesto) : 'Sin presupuesto'}</td>
+                </tr>
+                {#if c.presupuesto}
+                  <tr class:sobre={c.total > c.presupuesto}>
+                    <td>Desviación</td>
+                    <td class="num">{variacion(((c.total - c.presupuesto) / c.presupuesto) * 100, 0)} %</td>
+                  </tr>
+                {/if}
+              </tbody>
+            </table>
+          {:else}
+            <p class="muted">No hay costes este mes.</p>
+          {/if}
+        </section>
       {/if}
-    </section>
 
-    {#if verCostes}
-      <section>
-        <h2>Costes</h2>
-        {#if d.costeMes}
-          {@const c = d.costeMes}
-          <table>
-            <tbody>
-              <tr><td>Mano de obra</td><td class="num">{euros(c.mano_obra)}</td></tr>
-              <tr><td>Repuestos del almacén</td><td class="num">{euros(c.repuestos)}</td></tr>
-              <tr><td>Otros materiales</td><td class="num">{euros(c.otros_materiales)}</td></tr>
-              <tr><td>Servicios externos</td><td class="num">{euros(c.externo)}</td></tr>
-              <tr class="total"><td>Total</td><td class="num">{euros(c.total)}</td></tr>
-              <tr>
-                <td>Presupuesto del mes</td>
-                <td class="num">{c.presupuesto ? euros(c.presupuesto) : 'Sin presupuesto'}</td>
-              </tr>
-              {#if c.presupuesto}
-                <tr class:sobre={c.total > c.presupuesto}>
-                  <td>Desviación</td>
-                  <td class="num">{variacion(((c.total - c.presupuesto) / c.presupuesto) * 100, 0)} %</td>
-                </tr>
-              {/if}
-            </tbody>
-          </table>
-        {:else}
-          <p class="muted">No hay costes este mes.</p>
-        {/if}
+      {#if verPreventivo}
+        <section>
+          <h2>Inspecciones obligatorias caducadas o que caducan en 60 días</h2>
+          {#if d.inspecciones.length}
+            <table>
+              <thead><tr><th>Inspección</th><th>Máquina</th><th>Caduca</th><th>Quién la hace</th></tr></thead>
+              <tbody>
+                {#each d.inspecciones as p (p.id)}
+                  <tr class:sobre={(p.proxima_fecha ?? '') < hoy}>
+                    <td>{p.tipo_inspeccion_nombre ?? p.titulo}</td>
+                    <td>{p.activo_codigo} · {p.activo_nombre}</td>
+                    <td>{fecha(p.proxima_fecha)}{(p.proxima_fecha ?? '') < hoy ? ' (caducada)' : ''}</td>
+                    <td>{p.proveedor ?? 'Personal propio'}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="muted">Ninguna.</p>
+          {/if}
+        </section>
+      {/if}
+
+      {#if verMejora}
+        <section>
+          <h2>Acciones de mejora abiertas</h2>
+          {#if d.acciones.length}
+            <table>
+              <thead><tr><th>Acción</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th></tr></thead>
+              <tbody>
+                {#each d.acciones as a (a.id)}
+                  <tr class:sobre={!!a.fecha_limite && a.fecha_limite < hoy}>
+                    <td>{a.titulo}</td>
+                    <td>{a.responsable ?? '—'}</td>
+                    <td>{fecha(a.fecha_limite)}</td>
+                    <td>{a.estado === 'en_curso' ? 'En curso' : 'Pendiente'}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="muted">No hay acciones abiertas.</p>
+          {/if}
+        </section>
+      {/if}
+
+      <section class="firma">
+        <p>Revisado por: ______________________________</p>
+        <p>Fecha y firma: ______________________________</p>
       </section>
-    {/if}
-
-    {#if verPreventivo}
-      <section>
-        <h2>Inspecciones obligatorias caducadas o que caducan en 60 días</h2>
-        {#if d.inspecciones.length}
-          <table>
-            <thead><tr><th>Inspección</th><th>Máquina</th><th>Caduca</th><th>Quién la hace</th></tr></thead>
-            <tbody>
-              {#each d.inspecciones as p (p.id)}
-                <tr class:sobre={(p.proxima_fecha ?? '') < hoy}>
-                  <td>{p.tipo_inspeccion_nombre ?? p.titulo}</td>
-                  <td>{p.activo_codigo} · {p.activo_nombre}</td>
-                  <td>{fecha(p.proxima_fecha)}{(p.proxima_fecha ?? '') < hoy ? ' (caducada)' : ''}</td>
-                  <td>{p.proveedor ?? 'Personal propio'}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {:else}
-          <p class="muted">Ninguna.</p>
-        {/if}
-      </section>
-    {/if}
-
-    {#if verMejora}
-      <section>
-        <h2>Acciones de mejora abiertas</h2>
-        {#if d.acciones.length}
-          <table>
-            <thead><tr><th>Acción</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th></tr></thead>
-            <tbody>
-              {#each d.acciones as a (a.id)}
-                <tr class:sobre={!!a.fecha_limite && a.fecha_limite < hoy}>
-                  <td>{a.titulo}</td>
-                  <td>{a.responsable ?? '—'}</td>
-                  <td>{fecha(a.fecha_limite)}</td>
-                  <td>{a.estado === 'en_curso' ? 'En curso' : 'Pendiente'}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {:else}
-          <p class="muted">No hay acciones abiertas.</p>
-        {/if}
-      </section>
-    {/if}
-
-    <section class="firma">
-      <p>Revisado por: ______________________________</p>
-      <p>Fecha y firma: ______________________________</p>
-    </section>
-  {/snippet}
-</Cargando>
+    {/snippet}
+  </Cargando>
+</article>
 
 <style>
-  .cabeza {
-    justify-content: space-between;
-    flex-wrap: wrap;
+  .mes {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--hoja);
+    padding: 5px 14px;
+    font-size: 14px;
+    min-width: 140px;
+    text-align: center;
   }
-  .en-linea {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
+  .hoja-informe {
+    max-width: 920px;
+    margin: 4px auto 24px;
+    background: var(--hoja);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 40px 52px 48px;
+  }
+  .portada {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .portada h1 {
+    margin: 0;
+    font-size: 28px;
+  }
+  .portada p {
+    margin: 6px 0 0;
+  }
+  .marca {
+    font-size: 18px;
+    text-align: right;
+  }
+  .en-resumen {
+    background: var(--panel-2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 22px 0 8px;
+    line-height: 1.55;
   }
   section {
-    margin-top: 24px;
+    margin-top: 26px;
+  }
+  section :global(h2),
+  h2 {
+    font-size: 17px;
+    margin: 0 0 6px;
+    padding-bottom: 8px;
+    border-bottom: 1.5px solid var(--text);
+  }
+  table {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  td,
+  th {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  tbody tr:last-child td {
+    border-bottom: 1px solid var(--border);
+  }
+  .valoracion {
+    font-size: 13.5px;
+  }
+  .valoracion.bien {
+    color: var(--ok);
+  }
+  .valoracion.mal {
+    color: var(--danger);
+  }
+  @media print {
+    .hoja-informe {
+      border: 0;
+      padding: 0;
+      max-width: none;
+    }
   }
   .nota {
     font-size: 13px;

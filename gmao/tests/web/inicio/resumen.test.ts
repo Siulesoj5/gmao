@@ -4,12 +4,17 @@ import {
   cuandoToca,
   cuentasResponsable,
   cuentasTecnico,
+  diaCorto,
   diasHasta,
   frasePendientes,
   haceCuanto,
   loSiguiente,
   periodos,
+  piesResponsable,
+  porHacer,
   preventivoParaMi,
+  preventivoSemana,
+  quienes,
 } from '#lib/features/inicio/resumen.ts';
 
 type O = {
@@ -131,5 +136,115 @@ describe('preventivo del técnico en el inicio', () => {
     expect(preventivoParaMi(planes, 'MEC', hoy).map((x) => x.id)).toEqual([3, 7, 2]);
     // Sin especialidad propia ve también los de otras.
     expect(preventivoParaMi(planes, '', hoy).map((x) => x.id)).toEqual([3, 4, 7, 2]);
+  });
+});
+
+type T = O & { asignado: string | null; asignado_id: number | null; activo_codigo: string };
+const t = (id: number, estado: O['estado'], prioridad: number, creada: string, asignado: string | null = null): T => ({
+  ...o(id, estado, prioridad, creada),
+  asignado,
+  asignado_id: asignado ? 1 : null,
+  activo_codigo: `M-${id}`,
+});
+
+describe('lista «Por hacer» del inicio', () => {
+  const abiertas = [
+    t(1, 'terminada', 3, '2026-12-01 10:00:00', 'Iván R.'),
+    t(2, 'pendiente', 3, '2026-12-02 10:00:00'),
+    t(3, 'aviso', 3, '2026-12-03 10:00:00'),
+    t(4, 'pendiente', 1, '2026-12-04 10:00:00'),
+    t(5, 'aviso', 1, '2026-12-05 10:00:00'),
+    t(6, 'asignada', 2, '2026-12-06 10:00:00', 'Marta I.'),
+  ];
+  const mias = [abiertas[5]!, t(7, 'en_curso', 4, '2026-12-07 10:00:00', 'Marta I.')];
+  const ids = (l: { tipo: string; orden: { id: number } }[]) => l.map((x) => `${x.tipo}:${x.orden.id}`);
+
+  it('quien planifica ve avisos, sin asignar y partes, cada grupo de más urgente a menos, y después lo suyo', () => {
+    expect(ids(porHacer(mias, abiertas, { planifica: true, ejecuta: true }))).toEqual([
+      'aviso:5',
+      'aviso:3',
+      'sin_asignar:4',
+      'sin_asignar:2',
+      'validar:1',
+      'mia:7',
+      'mia:6',
+    ]);
+  });
+
+  it('una orden que es a la vez del taller y mía sale una sola vez', () => {
+    const mia = t(2, 'pendiente', 3, '2026-12-02 10:00:00');
+    expect(ids(porHacer([mia], abiertas, { planifica: true, ejecuta: true })).filter((x) => x.endsWith(':2'))).toEqual([
+      'sin_asignar:2',
+    ]);
+  });
+
+  it('quien solo ejecuta ve sus órdenes, empezando por la que tiene en curso', () => {
+    expect(ids(porHacer(mias, abiertas, { planifica: false, ejecuta: true }))).toEqual(['mia:7', 'mia:6']);
+  });
+
+  it('quien solo avisa ve sus avisos abiertos', () => {
+    const suyos = [t(8, 'aviso', 3, '2026-12-08 10:00:00'), t(9, 'terminada', 3, '2026-12-09 10:00:00')];
+    expect(ids(porHacer(suyos, [], { planifica: false, ejecuta: false }))).toEqual(['mi_aviso:8']);
+  });
+});
+
+describe('líneas debajo de las cifras del responsable', () => {
+  const ahora = new Date(2026, 11, 21, 12);
+  it('dice el aviso más urgente, la espera más larga, de quién son los partes y cuántos vencidos son obligatorios', () => {
+    const abiertas = [
+      t(1, 'aviso', 3, '2026-12-20 09:00:00'),
+      t(2, 'aviso', 1, '2026-12-21 08:00:00'),
+      t(3, 'pendiente', 3, '2026-12-19 10:00:00'),
+      t(4, 'pendiente', 3, '2026-12-15 10:00:00'),
+      t(5, 'terminada', 3, '2026-12-10 10:00:00', 'Iván R.'),
+      t(6, 'terminada', 3, '2026-12-11 10:00:00', 'Lucía M.'),
+      t(7, 'terminada', 3, '2026-12-12 10:00:00', 'Iván R.'),
+    ];
+    const planes = [
+      { vencido: true, tipo_inspeccion: 'puente_grua' },
+      { vencido: true, tipo_inspeccion: null },
+      { vencido: false, tipo_inspeccion: 'compresor' },
+    ];
+    expect(piesResponsable(abiertas, planes, ahora)).toEqual({
+      avisos: 'M-2 · urgente',
+      sin_asignar: 'la más antigua, hace 6 días',
+      por_validar: 'de Iván R. y Lucía M.',
+      vencidos: '1 es inspección obligatoria',
+    });
+  });
+
+  it('sin nada pendiente, frases en positivo', () => {
+    expect(piesResponsable([], [], ahora)).toEqual({
+      avisos: 'ninguno nuevo',
+      sin_asignar: 'todo repartido',
+      por_validar: 'nada por validar',
+      vencidos: 'al día',
+    });
+  });
+
+  it('con más de dos personas resume el resto', () => {
+    expect(quienes(['A', 'B', null, 'A', 'C', 'D'])).toBe('A, B y 2 más');
+  });
+});
+
+describe('preventivo de la semana', () => {
+  const ahora = new Date(2026, 11, 21, 12); // lunes 21 de diciembre de 2026
+  it('nombra el día en corto', () => {
+    expect(diaCorto('2026-12-19', ahora)).toBe('vencido');
+    expect(diaCorto('2026-12-21', ahora)).toBe('hoy');
+    expect(diaCorto('2026-12-22', ahora)).toBe('mañana');
+    expect(diaCorto('2026-12-24', ahora)).toBe('jue 24');
+    expect(diaCorto('2026-12-27', ahora)).toBe('dom 27');
+  });
+
+  it('lo vencido y lo de 7 días, sin lo que ya tiene orden abierta, de lo más atrasado a lo más lejano', () => {
+    const p = (id: number, proxima_fecha: string | null, orden_abierta: number | null = null) => ({
+      id,
+      proxima_fecha,
+      orden_abierta,
+      especialidad: '',
+    });
+    const planes = [p(1, '2026-12-28'), p(2, '2026-12-29'), p(3, '2026-12-10'), p(4, '2026-12-22', 9), p(5, null)];
+    expect(preventivoSemana(planes, ahora).map((x) => x.id)).toEqual([3, 1]);
   });
 });

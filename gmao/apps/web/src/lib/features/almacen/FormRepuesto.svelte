@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -6,7 +7,9 @@
 
   /**
    * Alta o cambio de un repuesto (artículo del almacén). El precio medio solo se pone al darlo de alta: luego lo
-   * recalculan las entradas. El punto de pedido es opcional: si no se pone, se usa el stock mínimo.
+   * recalculan las entradas. El punto de pedido es opcional: si no se pone, se usa el stock mínimo. En el mismo
+   * catálogo van consumibles, herramientas e instrumentos (estos, con su próxima calibración). El stock crítico es lo
+   * que tiene que haber siempre; el de seguridad, el colchón frente a la variación del consumo y del plazo.
    */
   let {
     repuesto = null,
@@ -30,6 +33,15 @@
   let critico = $state(Boolean(r?.critico));
   let activo = $state(r ? Boolean(r.activo) : true);
   let notas = $state(r?.notas ?? '');
+  let clase = $state(r?.clase ?? 'repuesto');
+  let stock_critico = $state<number | null>(r?.stock_critico ?? 0);
+  let proxima_calibracion = $state(r?.proxima_calibracion ?? '');
+  const CLASES = {
+    repuesto: 'Repuesto',
+    consumible: 'Consumible',
+    herramienta: 'Herramienta',
+    instrumento: 'Instrumento de medida',
+  };
   const form = new EstadoForm();
   const familias = api('GET', '/api/maestros/{lista}', { params: { lista: 'familias' } });
   const proveedores = api('GET', '/api/proveedores').catch(() => []);
@@ -53,6 +65,9 @@
         critico,
         activo,
         notas,
+        clase,
+        stock_critico: stock_critico ?? 0,
+        proxima_calibracion: clase === 'instrumento' ? proxima_calibracion || null : null,
       };
       if (r) {
         await api('PUT', '/api/almacen/repuestos/{id}', { params: { id: r.id }, body });
@@ -70,6 +85,12 @@
 <form class="formulario" onsubmit={enviar}>
   <h2>{r ? 'Cambiar el repuesto' : 'Nuevo repuesto'}</h2>
   <div class="rejilla">
+    <label class="campo">
+      <span>Clase</span>
+      <select bind:value={clase}>
+        {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+      </select>
+    </label>
     <label class="campo"><span>Código</span><input required maxlength="40" bind:value={codigo} /></label>
     <label class="campo"><span>Descripción</span><input required maxlength="200" bind:value={descripcion} /></label>
     <label class="campo">
@@ -112,6 +133,15 @@
     {#if !r}
       <label class="campo">
         <span>Precio de compra (€)</span><input type="number" min="0" step="0.0001" bind:value={precio} />
+      </label>
+    {/if}
+    <label class="campo">
+      <span>Stock crítico (alarma por debajo)</span>
+      <input type="number" min="0" step="any" bind:value={stock_critico} />
+    </label>
+    {#if clase === 'instrumento'}
+      <label class="campo">
+        <span>Próxima calibración</span><CampoFecha bind:value={proxima_calibracion} />
       </label>
     {/if}
     <label class="campo">

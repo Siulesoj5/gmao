@@ -39,6 +39,20 @@
                     type: integer
                   valor:
                     type: number
+                  tipo:
+                    type: string
+                    enum:
+                      - propio
+                      - consigna
+                      - terceros
+                  propietario_id:
+                    type:
+                      - integer
+                      - 'null'
+                  propietario:
+                    type:
+                      - string
+                      - 'null'
                 required:
                   - id
                   - codigo
@@ -48,6 +62,9 @@
                   - activo
                   - articulos
                   - valor
+                  - tipo
+                  - propietario_id
+                  - propietario
       default: &a1
         $ref: ../components/responses/Error.yaml
   post:
@@ -73,6 +90,16 @@
                   - 'null'
               activo:
                 type: boolean
+              tipo:
+                type: string
+                enum:
+                  - propio
+                  - consigna
+                  - terceros
+              propietario_id:
+                type:
+                  - integer
+                  - 'null'
             required:
               - codigo
               - nombre
@@ -131,6 +158,17 @@
           enum:
             - '1'
         description: Solo los que hay que pedir
+      - name: clase
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - repuesto
+            - consumible
+            - herramienta
+            - instrumento
+        description: Solo los de esta clase
     responses:
       '200':
         description: Correcto
@@ -197,6 +235,19 @@
                 type: string
               activo:
                 type: boolean
+              clase:
+                type: string
+                enum:
+                  - repuesto
+                  - consumible
+                  - herramienta
+                  - instrumento
+              stock_critico:
+                type: number
+              proxima_calibracion:
+                type:
+                  - string
+                  - 'null'
             required:
               - codigo
               - descripcion
@@ -244,12 +295,19 @@
                             type: number
                           hueco:
                             type: string
+                          almacen_tipo:
+                            type: string
+                            enum:
+                              - propio
+                              - consigna
+                              - terceros
                         required:
                           - almacen_id
                           - almacen_codigo
                           - almacen
                           - cantidad
                           - hueco
+                          - almacen_tipo
                     movimientos:
                       type: array
                       items: &a6
@@ -341,6 +399,11 @@
                         - number
                         - 'null'
                       description: Consumo diario × plazo del proveedor + stock mínimo
+                    stock_seguridad_sugerido:
+                      type:
+                        - number
+                        - 'null'
+                      description: z · σ · √plazo, con un nivel de servicio del 95 %
                   required:
                     - por_almacen
                     - movimientos
@@ -348,6 +411,7 @@
                     - consumo_12_meses
                     - plazo_entrega_dias
                     - punto_pedido_sugerido
+                    - stock_seguridad_sugerido
       default: *a1
   put:
     tags:
@@ -545,6 +609,14 @@
                       - 'null'
                   importe:
                     type: number
+                  lineas_total:
+                    type: integer
+                  lineas_recibidas:
+                    type: integer
+                    description: Las líneas que ya han llegado enteras
+                  resumen:
+                    type: string
+                    description: Lo que se pide, por las dos primeras líneas
                 required:
                   - id
                   - proveedor_id

@@ -68,6 +68,47 @@ properties:
   reservado:
     type: number
     description: Reservado para órdenes abiertas y aún no sacado
+  clase:
+    type: string
+    enum:
+      - repuesto
+      - consumible
+      - herramienta
+      - instrumento
+  stock_critico:
+    type: number
+    description: Lo que tiene que haber siempre; por debajo, alarma
+  proxima_calibracion:
+    type:
+      - string
+      - 'null'
+  existencias_propias:
+    type: number
+    description: Sin contar las de consigna ni las de terceros
+  nivel:
+    type: string
+    enum:
+      - critico
+      - seguridad
+      - pedir
+      - ok
+    description: Por debajo del stock crítico, del de seguridad, en el punto de pedido o bien
+  en_camino:
+    type: number
+    description: Lo que falta por llegar de los pedidos enviados o recibidos en parte
+  pedido_en_camino:
+    type:
+      - integer
+      - 'null'
+    description: El pedido abierto que llega antes con este repuesto
+  llega:
+    type:
+      - string
+      - 'null'
+    description: Fecha prevista de ese pedido
+  hueco:
+    type: string
+    description: El hueco del almacén donde hay más existencias
 required:
   - id
   - codigo
@@ -93,3 +134,8 @@ required:
   - cantidad_sugerida
   - valor
   - reservado
+  - clase
+  - stock_critico
+  - proxima_calibracion
+  - existencias_propias
+  - nivel

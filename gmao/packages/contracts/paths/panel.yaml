@@ -1,0 +1,198 @@
+/api/panel:
+  get:
+    tags:
+      - panel
+    operationId: getPanel
+    summary: Lo que pide atención hoy en la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizacion:
+                  type: string
+                moneda:
+                  type: object
+                  properties:
+                    codigo:
+                      type: string
+                    simbolo:
+                      type: string
+                  required:
+                    - codigo
+                    - simbolo
+                ordenes:
+                  type: object
+                  properties:
+                    abiertas:
+                      type: integer
+                    avisos:
+                      type: integer
+                    urgentes:
+                      type: integer
+                    atrasadas:
+                      type: integer
+                    preventivas_atrasadas:
+                      type: integer
+                    horas_pendientes:
+                      type: number
+                    por_tipo:
+                      type: object
+                      properties:
+                        correctiva:
+                          type: integer
+                        preventiva:
+                          type: integer
+                        mejora:
+                          type: integer
+                      required:
+                        - correctiva
+                        - preventiva
+                        - mejora
+                    por_ejecucion:
+                      type: object
+                      properties:
+                        interna:
+                          type: integer
+                        externa:
+                          type: integer
+                        mixta:
+                          type: integer
+                      required:
+                        - interna
+                        - externa
+                        - mixta
+                  required:
+                    - abiertas
+                    - avisos
+                    - urgentes
+                    - atrasadas
+                    - preventivas_atrasadas
+                    - horas_pendientes
+                    - por_tipo
+                    - por_ejecucion
+                maquinas_paradas:
+                  type: integer
+                gastos_por_aprobar:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      orden_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      titulo:
+                        type: string
+                      importe:
+                        type: number
+                    required:
+                      - orden_id
+                      - activo_codigo
+                      - titulo
+                      - importe
+                stock:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    critico:
+                      type: integer
+                    seguridad:
+                      type: integer
+                    a_pedir:
+                      type: integer
+                    articulos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          codigo:
+                            type: string
+                          descripcion:
+                            type: string
+                          disponible:
+                            type: number
+                          nivel:
+                            type: string
+                            enum:
+                              - critico
+                              - seguridad
+                        required:
+                          - id
+                          - codigo
+                          - descripcion
+                          - disponible
+                          - nivel
+                  required:
+                    - critico
+                    - seguridad
+                    - a_pedir
+                    - articulos
+                sugerencias_nuevas:
+                  type:
+                    - integer
+                    - 'null'
+                soporte_pendiente:
+                  type: integer
+                caducidades:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tipo:
+                        type: string
+                        enum:
+                          - calibracion
+                          - habilitacion
+                          - homologacion
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      fecha:
+                        type: string
+                      estado:
+                        type: string
+                        enum:
+                          - caducada
+                          - pronto
+                    required:
+                      - tipo
+                      - id
+                      - nombre
+                      - fecha
+                      - estado
+                coste_mes:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    mes:
+                      type: string
+                    total:
+                      type: number
+                    externo:
+                      type: number
+                  required:
+                    - mes
+                    - total
+                    - externo
+              required:
+                - organizacion
+                - moneda
+                - ordenes
+                - maquinas_paradas
+                - gastos_por_aprobar
+                - stock
+                - sugerencias_nuevas
+                - soporte_pendiente
+                - caducidades
+                - coste_mes
+      default:
+        $ref: ../components/responses/Error.yaml

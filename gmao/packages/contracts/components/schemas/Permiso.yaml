@@ -22,4 +22,11 @@ enum:
   - costes.ver
   - costes.gestionar
   - produccion.registrar
+  - sugerencias.enviar
+  - sugerencias.gestionar
+  - compras.aprobar
+  - organizaciones.gestionar
+  - auditoria.ver
+  - panel.ver
+  - catalogos.gestionar
 description: Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).

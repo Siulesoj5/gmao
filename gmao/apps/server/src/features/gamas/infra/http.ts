@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
@@ -126,6 +126,7 @@ function sentenciasDetalle(db: D1Database, id: number, g: Awaited<ReturnType<typ
 
 gamas.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
+  requireCatalogoComun(c);
   const db = c.env.DB;
   const g = await leerGama(db, await readOpBody<'postGamas'>(c));
   if (await db.prepare('SELECT 1 FROM gamas WHERE codigo = ?').bind(g.codigo).first())
@@ -144,6 +145,7 @@ gamas.post('/', async (c) => {
 /** Cambiar una gama: sus tareas y repuestos se sustituyen. Las órdenes ya creadas guardan las suyas. */
 gamas.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
+  requireCatalogoComun(c);
   const db = c.env.DB;
   const id = param(c);
   const g = await leerGama(db, await readOpBody<'putGamasById'>(c));

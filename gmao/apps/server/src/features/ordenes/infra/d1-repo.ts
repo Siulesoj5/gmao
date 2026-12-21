@@ -1,5 +1,8 @@
+import { filtroActivos } from '../../../shared/acceso.ts';
 import type { OpResponse } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
+import type { SessionUser } from '../../../shared/user.ts';
+import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
 import type { Cierre } from '../domain/cierre.ts';
 import type { Estado } from '../domain/estados.ts';
 
@@ -12,13 +15,16 @@ const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
   o.modalidad, o.proveedor_id, pr.nombre AS proveedor, o.coste_externo, o.punto_id,
   COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m WHERE m.orden_id = o.id), 0) AS coste_repuestos,
   o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
-  o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion,
+  o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion, o.ejecucion, o.motivo_externalizacion,
+  o.presupuesto_externo, o.gasto_aprobado, ga.nombre AS gasto_aprobado_por,
+  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazo_motivo,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id) AS tareas_total,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id AND t.resultado <> '') AS tareas_hechas`;
 
 const DESDE = `FROM ordenes o JOIN activos a ON a.id = o.activo_id
   LEFT JOIN usuarios s ON s.id = o.solicitante_id LEFT JOIN usuarios p ON p.id = o.asignado_id
-  LEFT JOIN proveedores pr ON pr.id = o.proveedor_id LEFT JOIN planes pl ON pl.id = o.plan_id`;
+  LEFT JOIN proveedores pr ON pr.id = o.proveedor_id LEFT JOIN planes pl ON pl.id = o.plan_id
+  LEFT JOIN usuarios ga ON ga.id = o.gasto_aprobado_por LEFT JOIN usuarios gr ON gr.id = o.gasto_rechazado_por`;
 
 export interface Filtro {
   estado?: string;
@@ -36,8 +42,11 @@ export interface Filtro {
 
 const like = (t: string) => t.replace(/[\\%_]/g, (m) => `\\${m}`);
 
-export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrden[]> {
-  const where: string[] = [];
+/** Quién mira: las órdenes son de la organización de su máquina. */
+type Ambito = Pick<SessionUser, 'org' | 'activos'>;
+
+export async function listarOrdenes(db: D1Database, f: Filtro, u: Ambito): Promise<FilaOrden[]> {
+  const where: string[] = [filtroActivos(u)];
   const args: (string | number)[] = [];
   const y = (condicion: string, ...valores: (string | number)[]) => {
     where.push(condicion);
@@ -59,7 +68,7 @@ export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrde
   if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
   if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
   if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
-  const sql = `SELECT ${COLUMNAS} ${DESDE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+  const sql = `SELECT ${COLUMNAS} ${DESDE} WHERE ${where.join(' AND ')}
     ORDER BY o.prioridad, o.creada DESC LIMIT 500`;
   return (
     await db
@@ -69,10 +78,13 @@ export async function listarOrdenes(db: D1Database, f: Filtro): Promise<FilaOrde
   ).results;
 }
 
-export async function buscarOrden(db: D1Database, id: number): Promise<FilaOrden> {
+/** Una orden de una máquina que la persona puede ver; si no, como si no existiera. */
+export async function buscarOrden(db: D1Database, id: number, u: Ambito): Promise<FilaOrden> {
   return (
-    (await db.prepare(`SELECT ${COLUMNAS} ${DESDE} WHERE o.id = ?`).bind(id).first<FilaOrden>()) ??
-    fail(404, 'Esa orden no existe')
+    (await db
+      .prepare(`SELECT ${COLUMNAS} ${DESDE} WHERE o.id = ? AND ${filtroActivos(u)}`)
+      .bind(id)
+      .first<FilaOrden>()) ?? fail(404, 'Esa orden no existe')
   );
 }
 
@@ -99,15 +111,24 @@ export const apunteHistorial = (
     .prepare('INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (?, ?, ?, ?, ?)')
     .bind(ordenId, usuarioId, de, a, comentario);
 
-/** La persona a la que se asigna tiene que estar activa y poder ejecutar órdenes. */
-export async function comprobarAsignable(db: D1Database, id: number): Promise<void> {
+/**
+ * La persona a la que se asigna tiene que estar activa, ser de la organización, poder ejecutar órdenes y estar
+ * habilitada para la máquina (habilitaciones por persona y máquina).
+ */
+export async function comprobarAsignable(
+  db: D1Database,
+  id: number,
+  donde: { org: number; activoId: number },
+): Promise<void> {
   const p = await db
     .prepare(
-      "SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND rol IN ('tecnico', 'responsable', 'administrador')",
+      `SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND organizacion_id = ?
+         AND rol IN ('tecnico', 'responsable', 'administrador')`,
     )
-    .bind(id)
+    .bind(id, donde.org)
     .first();
-  if (!p) fail(400, 'Solo se puede asignar a técnicos o responsables activos');
+  if (!p) fail(400, 'Solo se puede asignar a técnicos o responsables activos de esta organización');
+  await comprobarHabilitado(db, donde.activoId, id, new Date().toISOString().slice(0, 10));
 }
 
 /** Los códigos del cierre existen y el elemento es de la clase de equipo de ese activo. */

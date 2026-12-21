@@ -1,0 +1,15 @@
+type: string
+enum:
+  - preventivo
+  - correctivo
+  - plan
+  - rondas
+  - almacen
+  - proveedores
+  - externos
+  - costes
+  - produccion
+  - mejora
+  - indicadores
+  - sugerencias
+description: Módulos que se activan por organización (ver features/organizaciones/domain/herencia.ts).

@@ -74,3 +74,45 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/notificaciones/{id}:
+  delete:
+    tags:
+      - notificaciones
+    operationId: deleteNotificacionesById
+    summary: Borrar un aviso propio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/notificaciones/{id}/no-leida:
+  post:
+    tags:
+      - notificaciones
+    operationId: postNotificacionesByIdNoLeida
+    summary: Dejar un aviso propio como no leído
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
