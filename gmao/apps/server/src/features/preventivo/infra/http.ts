@@ -41,12 +41,19 @@ planes.get('/', async (c) => {
        (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
          ORDER BY o.fin DESC LIMIT 1) AS ultimo_resultado,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')
-         ORDER BY o.id DESC LIMIT 1) AS orden_abierta
+         ORDER BY o.id DESC LIMIT 1) AS orden_abierta,
+       (SELECT group_concat(substr(o.fin, 1, 10)) FROM ordenes o WHERE o.plan_id = p.id
+         AND o.estado IN ('terminada', 'cerrada') AND o.fin >= date('now', '-13 months')) AS hechas
      FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
      WHERE ${filtroActivos(c.get('user'))}
      ORDER BY a.codigo, p.titulo`,
-  ).all<Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido'> & { frecuencia_tipo: Frecuencia }>();
+  ).all<
+    Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido' | 'hechas'> & {
+      frecuencia_tipo: Frecuencia;
+      hechas: string | null;
+    }
+  >();
   const d = hoy();
   return reply<'getPlanes'>(
     c,
@@ -54,6 +61,7 @@ planes.get('/', async (c) => {
       const n = proxima(p);
       return {
         ...p,
+        hechas: p.hechas ? p.hechas.split(',').sort() : [],
         proxima_fecha: n.fecha,
         proximas_horas: n.horas,
         vencido: Boolean(p.activo) && vencido(p, p.horas_uso, d),

@@ -83,6 +83,11 @@ properties:
       - 'null'
   toca_medir:
     type: boolean
+  ultimas_medidas:
+    type: array
+    items:
+      type: number
+    description: Valores de las últimas seis medidas vigentes, de la más antigua a la más reciente
 required:
   - id
   - activo_id

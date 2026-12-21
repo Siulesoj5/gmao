@@ -4,13 +4,27 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
-  import Gamas from '#lib/features/preventivo/Gamas.svelte';
   import Reglamentario from '#lib/features/preventivo/Reglamentario.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
+  import {
+    grupoDe,
+    mesesDelAnio,
+    porMaquina,
+    porVencimiento,
+    relativo,
+    diasHasta,
+  } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fecha, numero } from '#lib/ui/formato.ts';
+  import { numero } from '#lib/ui/formato.ts';
+  import Grupo from '#lib/ui/Grupo.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
+  import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import Tendencia from '#lib/ui/Tendencia.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
@@ -19,15 +33,48 @@
    * - Basado en la condición (7.4): puntos de medida con umbrales de alerta y alarma. Su variante predictiva (7.5)
    *   extrapola la tendencia de las medidas y crea la orden antes de que se llegue a la alarma.
    * Cada hora el servidor crea las órdenes que tocan; aquí también se puede pedir en el momento.
+   * Pestañas: sistemático (lista por vencimiento, plan anual o por máquina), por condición e inspecciones obligatorias.
+   * Las gamas están en Procedimientos y las rondas, en su propia página.
    */
   const FRECUENCIA = { dias: 'días', meses: 'meses', horas: 'h de uso' } as const;
   const sesion = leerSesion();
   const gestiona = sesion.puede('preventivo.gestionar');
   const mide = sesion.puede('preventivo.medir');
-  type Pestana = 'sistematico' | 'condicion' | 'gamas' | 'reglamentario';
-  const VISTAS: readonly Pestana[] = ['sistematico', 'condicion', 'gamas', 'reglamentario'];
-  const vista = page.url.searchParams.get('vista') as Pestana | null;
-  let pestana = $state<Pestana>(vista && VISTAS.includes(vista) ? vista : 'sistematico');
+  const PESTANAS = [
+    { valor: 'sistematico', nombre: 'Sistemático', icono: 'planes' },
+    { valor: 'condicion', nombre: 'Por condición', icono: 'activity' },
+    { valor: 'reglamentario', nombre: 'Inspecciones obligatorias', icono: 'shield-check' },
+  ] as const;
+  type Pestana = (typeof PESTANAS)[number]['valor'];
+  const pedida = page.url.searchParams.get('vista');
+  let pestana = $state<Pestana>(PESTANAS.find((x) => x.valor === pedida)?.valor ?? 'sistematico');
+
+  const VISTAS = [
+    { valor: 'lista', nombre: 'Lista', icono: 'list' },
+    { valor: 'anual', nombre: 'Plan anual', icono: 'calendar' },
+    { valor: 'maquina', nombre: 'Por máquina', icono: 'activos' },
+  ] as const;
+  type Vista = (typeof VISTAS)[number]['valor'];
+  const vista = new Recordado<Vista>(
+    'planes.vista',
+    'lista',
+    VISTAS.map((v) => v.valor),
+  );
+  const plegados = new Plegados('planes', ['sin_uso']);
+  const hoy = hoyTexto();
+  const anio = Number(hoy.slice(0, 4));
+  const mesActual = Number(hoy.slice(5, 7)) - 1;
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  let buscar = $state('');
+  let maquina = $state(0);
+  /** Lo que se busca: el título del plan o del punto, y el código o el nombre de la máquina. */
+  function pasa(x: { activo_id: number; activo_codigo: string; activo_nombre: string }, titulo: string) {
+    const t = buscar.trim().toLowerCase();
+    return (
+      (!maquina || x.activo_id === maquina) &&
+      (!t || `${titulo} ${x.activo_codigo} ${x.activo_nombre}`.toLowerCase().includes(t))
+    );
+  }
   let version = $state(0);
   const planes = $derived.by(() => {
     void version;
@@ -43,6 +90,31 @@
     return pestana === 'condicion' ? api('GET', '/api/puntos') : Promise.resolve([]);
   });
   const activos = api('GET', '/api/activos');
+  type Plan = Awaited<typeof planes>[number];
+
+  /** Poner un plan en uso o dejarlo parado, sin tocar lo demás. */
+  async function enUso(p: Plan, activo: boolean) {
+    try {
+      await api('PUT', '/api/planes/{id}', {
+        params: { id: p.id },
+        body: {
+          titulo: p.titulo,
+          instrucciones: p.instrucciones,
+          especialidad: p.especialidad,
+          frecuencia_tipo: p.frecuencia_tipo,
+          frecuencia_valor: p.frecuencia_valor,
+          activo,
+          ...(p.gama_id ? { gama_id: p.gama_id } : {}),
+          ...(p.proveedor_id ? { proveedor_id: p.proveedor_id } : {}),
+        },
+      });
+      avisos.ok(activo ? 'Plan en uso' : 'Plan parado');
+      version++;
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
+    }
+  }
+
   const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } });
   let especialidad = $state('');
   let nuevoPunto = $state(false);
@@ -108,34 +180,98 @@
   }
 </script>
 
-<div class="fila cabeza">
-  <h1>Preventivo</h1>
-  {#if gestiona}
-    <span class="fila">
-      <button class="btn" type="button" onclick={generar}>Generar las que tocan</button>
+<div class="cabecera">
+  <h1>Planes de mantenimiento</h1>
+  {#if pestana === 'sistematico'}
+    <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+  {/if}
+  <div class="herramientas">
+    <input type="search" placeholder="Buscar" aria-label="Buscar plan o máquina" bind:value={buscar} />
+    {#await activos then lista}
+      <select bind:value={maquina} aria-label="Máquina">
+        <option value={0}>Todas las máquinas</option>
+        {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+      </select>
+    {/await}
+    {#if gestiona}
+      <button class="btn" type="button" onclick={generar}>
+        <Icono nombre="refresh-cw" tamano={15} />Generar las que tocan
+      </button>
       {#if pestana === 'sistematico'}
-        <button class="btn primario" type="button" onclick={() => (nuevo = !nuevo)}>Nuevo plan</button>
+        <button class="btn primario" type="button" onclick={() => (nuevo = !nuevo)}>
+          <Icono nombre="plus" tamano={15} />Nuevo plan
+        </button>
       {:else if pestana === 'condicion'}
         <button class="btn primario" type="button" onclick={() => (nuevoPunto = !nuevoPunto)}>
-          Nuevo punto de medida
+          <Icono nombre="plus" tamano={15} />Nuevo punto de medida
         </button>
       {/if}
-    </span>
-  {/if}
+    {/if}
+  </div>
 </div>
 
-<div class="pestanas" role="group" aria-label="Tipo de preventivo">
-  <button type="button" aria-pressed={pestana === 'sistematico'} onclick={() => (pestana = 'sistematico')}>
-    Sistemático
-  </button>
-  <button type="button" aria-pressed={pestana === 'condicion'} onclick={() => (pestana = 'condicion')}>
-    Condicional y predictivo
-  </button>
-  <button type="button" aria-pressed={pestana === 'gamas'} onclick={() => (pestana = 'gamas')}>Gamas</button>
-  <button type="button" aria-pressed={pestana === 'reglamentario'} onclick={() => (pestana = 'reglamentario')}>
-    Inspecciones obligatorias
-  </button>
+<div class="pestanas" role="group" aria-label="Tipo de plan">
+  {#each PESTANAS as t (t.valor)}
+    <button type="button" aria-pressed={pestana === t.valor} onclick={() => (pestana = t.valor)}>
+      <Icono nombre={t.icono} tamano={15} />{t.nombre}
+    </button>
+  {/each}
 </div>
+
+{#snippet filaPlan(p: Plan)}
+  <tr class:parado={!p.activo}>
+    <td class="titulo">
+      {p.titulo}
+      <span class="sub">
+        <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
+        {#if p.orden_abierta}
+          · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta} abierta</a>
+        {/if}
+      </span>
+    </td>
+    <td class="frecuencia">
+      <Icono nombre="repeat" tamano={14} />cada {numero(p.frecuencia_valor)}
+      {p.frecuencia_tipo === 'meses' && p.frecuencia_valor === 1 ? 'mes' : FRECUENCIA[p.frecuencia_tipo]}
+    </td>
+    <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
+    <td class:tarde={p.activo && p.vencido}>
+      {#if p.proxima_fecha}
+        {diaCorto(p.proxima_fecha)}<span class="sub">{relativo(p.proxima_fecha, hoy)}</span>
+      {:else}
+        a las {numero(p.proximas_horas)} h<span class="sub">ahora {numero(p.horas_uso)} h</span>
+      {/if}
+    </td>
+    <td>
+      {#if p.gama}<span class="etiqueta"><Icono nombre="list-checks" tamano={13} />{p.gama}</span>{:else}—{/if}
+    </td>
+    <td>
+      <Interruptor
+        marcado={Boolean(p.activo)}
+        etiqueta="En uso"
+        disabled={!gestiona}
+        cambiar={(v) => void enUso(p, v)}
+      />
+    </td>
+  </tr>
+{/snippet}
+
+{#snippet tablaPlanes(lista: Plan[])}
+  <div class="tabla-ancha">
+    <table class="fija">
+      <colgroup>
+        <col /><col style:width="170px" /><col style:width="110px" /><col style:width="120px" /><col
+          style:width="150px"
+        /><col style:width="80px" />
+      </colgroup>
+      <thead>
+        <tr><th>Plan</th><th>Frecuencia</th><th>Última vez</th><th>Próxima</th><th>Gama</th><th>En uso</th></tr>
+      </thead>
+      <tbody>
+        {#each lista as p (p.id)}{@render filaPlan(p)}{/each}
+      </tbody>
+    </table>
+  </div>
+{/snippet}
 
 {#if pestana === 'sistematico'}
   {#if nuevo}
@@ -190,44 +326,103 @@
   {/if}
 
   <Cargando promesa={planes}>
-    {#snippet children(lista)}
-      <table>
-        <thead>
-          <tr><th>Máquina</th><th>Tarea</th><th>Frecuencia</th><th>Última vez</th><th>Próxima</th><th>Estado</th></tr>
-        </thead>
-        <tbody>
-          {#each lista as p (p.id)}
-            <tr>
-              <td>{p.activo_codigo}</td>
-              <td>
-                {p.titulo}
-                {#if p.gama}<div class="muted">Gama: {p.gama}</div>{/if}
-              </td>
-              <td>cada {numero(p.frecuencia_valor)} {FRECUENCIA[p.frecuencia_tipo]}</td>
-              <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : fecha(p.ultima_fecha)}</td>
-              <td>
-                {p.proxima_fecha
-                  ? fecha(p.proxima_fecha)
-                  : `${numero(p.proximas_horas)} h (ahora ${numero(p.horas_uso)} h)`}
-              </td>
-              <td>
-                {#if !p.activo}<span class="chapa">Parado</span>
-                {:else if p.vencido}<span class="chapa alerta">Toca</span>
-                {:else}<span class="chapa bien">Al día</span>{/if}
-                {#if p.orden_abierta}
-                  <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>OT {p.orden_abierta}</a>
-                {/if}
-              </td>
-            </tr>
-          {:else}
-            <tr><td colspan="6" class="muted">No hay planes todavía.</td></tr>
-          {/each}
-        </tbody>
-      </table>
+    {#snippet children(todos)}
+      {@const lista = todos.filter((p) => pasa(p, p.titulo))}
+      {@const usados = todos.filter((p) => p.activo)}
+      <p class="resumen">
+        <span class:alerta={usados.some((p) => p.vencido)}>
+          <b>{usados.filter((p) => p.vencido).length}</b> vencidos
+        </span>
+        <span><b>{usados.filter((p) => grupoDe(p, hoy) === 'semana').length}</b> esta semana</span>
+        <span><b>{usados.length}</b> planes en uso</span>
+      </p>
+      {#if lista.length === 0}
+        <p class="muted vacio">{todos.length ? 'Ningún plan con estos filtros.' : 'No hay planes todavía.'}</p>
+      {:else if vista.valor === 'lista'}
+        {#each porVencimiento(lista, hoy) as g (g.clave)}
+          <Grupo
+            nombre={g.nombre}
+            n={g.planes.length}
+            plegado={plegados.plegado(g.clave)}
+            alternar={() => plegados.alternar(g.clave)}
+          >
+            {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
+            {@render tablaPlanes(g.planes)}
+          </Grupo>
+        {/each}
+      {:else if vista.valor === 'maquina'}
+        {#each porMaquina(lista) as grupo (grupo[0]!.activo_id)}
+          {@const a = grupo[0]!}
+          <Grupo
+            nombre="{a.activo_codigo} {a.activo_nombre}"
+            n={grupo.length}
+            plegado={plegados.plegado(`m${a.activo_id}`)}
+            alternar={() => plegados.alternar(`m${a.activo_id}`)}
+          >
+            {#snippet cabeza()}
+              <span class="maquina">
+                <span class="icono"><Icono nombre="activos" tamano={15} /></span>
+                <b>{a.activo_codigo}</b>
+                <span class="muted">{a.activo_nombre}</span>
+              </span>
+            {/snippet}
+            {@render tablaPlanes(grupo)}
+          </Grupo>
+        {/each}
+      {:else}
+        <div class="tabla-ancha">
+          <table class="fija anual">
+            <colgroup>
+              <col />
+              {#each MESES as m (m)}<col style:width="58px" />{/each}
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Plan · {anio}</th>
+                {#each MESES as m, i (m)}<th class="mes" class:actual={i === mesActual}>{m}</th>{/each}
+              </tr>
+            </thead>
+            <tbody>
+              {#each lista.filter((p) => p.activo) as p (p.id)}
+                <tr>
+                  <td class="titulo">
+                    {p.titulo}
+                    <span class="sub">
+                      {p.activo_codigo} · cada {numero(p.frecuencia_valor)}
+                      {p.frecuencia_tipo === 'meses' && p.frecuencia_valor === 1
+                        ? 'mes'
+                        : FRECUENCIA[p.frecuencia_tipo]}
+                    </span>
+                  </td>
+                  {#each mesesDelAnio(p, anio, hoy) as m, i (i)}
+                    {@const veces = m.hechas + m.previstas + (m.vencida ? 1 : 0)}
+                    {@const tono = m.vencida ? 'vencido' : m.previstas ? 'previsto' : 'hecho'}
+                    <td class="mes" class:actual={i === mesActual}>
+                      {#if veces > 1}
+                        <span class="veces {tono}">×{veces}</span>
+                      {:else if veces === 1}
+                        <span
+                          class="punto {tono}"
+                          title={tono === 'hecho' ? 'Hecho' : tono === 'previsto' ? 'Previsto' : 'Vencido'}
+                        ></span>
+                      {/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="leyenda">
+          <span><span class="punto hecho"></span>Hecho</span>
+          <span><span class="punto previsto"></span>Previsto</span>
+          <span><span class="punto vencido"></span>Vencido</span>
+          <span><span class="veces previsto">×4</span>Varias veces al mes</span>
+          <span class="muted">Los planes por horas de uso solo enseñan las veces hechas.</span>
+        </p>
+      {/if}
     {/snippet}
   </Cargando>
-{:else if pestana === 'gamas'}
-  <Gamas {gestiona} />
 {:else if pestana === 'reglamentario'}
   <Reglamentario {gestiona} {version} alCambiar={() => version++} />
 {:else}
@@ -238,80 +433,106 @@
     />
   {/if}
   <Cargando promesa={puntos}>
-    {#snippet children(lista)}
-      {@const enUso = lista.filter((p) => p.activo)}
-      <div class="cifras">
-        <div><span class="grande">{enUso.length}</span> puntos de medida</div>
-        <div class:alerta={enUso.some((p) => p.toca_medir)}>
-          <span class="grande">{enUso.filter((p) => p.toca_medir).length}</span> toca medir
-        </div>
-        <div class:alerta={enUso.some((p) => p.nivel === 'alerta')}>
-          <span class="grande">{enUso.filter((p) => p.nivel === 'alerta').length}</span> en alerta
-        </div>
-        <div class:alerta={enUso.some((p) => p.nivel === 'alarma')}>
-          <span class="grande">{enUso.filter((p) => p.nivel === 'alarma').length}</span> en alarma
-        </div>
-        <div class:alerta={enUso.some((p) => p.fecha_alarma_prevista)}>
-          <span class="grande">{enUso.filter((p) => p.fecha_alarma_prevista).length}</span> con alarma prevista
-        </div>
-      </div>
+    {#snippet children(todos)}
+      {@const enUsoP = todos.filter((p) => p.activo)}
+      {@const lista = todos.filter((p) => pasa(p, p.nombre))}
+      <p class="resumen">
+        <span class:alerta={enUsoP.some((p) => p.nivel === 'alerta')}>
+          <b>{enUsoP.filter((p) => p.nivel === 'alerta').length}</b> en alerta
+        </span>
+        <span class:alerta={enUsoP.some((p) => p.nivel === 'alarma')}>
+          <b>{enUsoP.filter((p) => p.nivel === 'alarma').length}</b> en alarma
+        </span>
+        <span class:alerta={enUsoP.some((p) => p.fecha_alarma_prevista)}>
+          <b>{enUsoP.filter((p) => p.fecha_alarma_prevista).length}</b> con alarma prevista
+        </span>
+        <span><b>{enUsoP.filter((p) => p.toca_medir).length}</b> toca medir</span>
+      </p>
       <div class="tabla-ancha">
-        <table>
+        <table class="fija">
+          <colgroup>
+            <col /><col style:width="130px" /><col style:width="190px" /><col style:width="120px" /><col
+              style:width="130px"
+            /><col style:width="190px" />
+          </colgroup>
           <thead>
             <tr>
-              <th>Máquina</th><th>Punto</th><th class="num">Última medida</th><th class="num">Alerta / alarma</th>
-              <th>Estado</th><th>Alarma prevista</th><th>Próxima medida</th><th></th>
+              <th>Punto de medida</th><th>Última medida</th><th>Tendencia</th><th>Estado</th><th>Alarma prevista</th>
+              <th>Próxima medida</th>
             </tr>
           </thead>
           <tbody>
             {#each lista as p (p.id)}
-              <tr class:inactiva={!p.activo}>
-                <td><a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a></td>
+              <tr class:parado={!p.activo}>
+                <td class="titulo">
+                  <a class="nombre" href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                  <span class="sub">
+                    {p.activo_codigo}{p.elemento ? ` · ${p.elemento}` : ''} ·
+                    {p.valor_alerta === null ? '' : `alerta ${numero(p.valor_alerta)} / `}alarma {numero(
+                      p.valor_alarma,
+                    )}
+                    {p.unidad}
+                  </span>
+                </td>
                 <td>
-                  <a href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                  {#if p.elemento}<span class="muted"> · {p.elemento}</span>{/if}
+                  {#if p.ultimo_valor === null}—{:else}
+                    <b>{numero(p.ultimo_valor)}</b> <span class="muted">{p.unidad}</span>
+                    <span class="sub">{diaCorto(p.ultima_fecha)}</span>
+                  {/if}
                 </td>
-                <td class="num">
-                  {p.ultimo_valor === null ? '—' : `${numero(p.ultimo_valor)} ${p.unidad}`}
-                  <div class="muted">{fecha(p.ultima_fecha)}</div>
+                <td>
+                  <Tendencia valores={p.ultimas_medidas ?? []} alerta={p.valor_alerta} alarma={p.valor_alarma} />
                 </td>
-                <td class="num">{p.valor_alerta === null ? '—' : numero(p.valor_alerta)} / {numero(p.valor_alarma)}</td>
                 <td>
                   <span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span>
                   {#if p.orden_abierta}
-                    <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>OT {p.orden_abierta}</a>
+                    <span class="sub">
+                      <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta}</a>
+                    </span>
                   {/if}
                 </td>
-                <td>{fecha(p.fecha_alarma_prevista)}</td>
-                <td>
-                  {#if p.toca_medir}<span class="chapa aviso">Toca</span>{:else}{fecha(p.proxima_medida)}{/if}
+                <td class:tarde={p.fecha_alarma_prevista && diasHasta(p.fecha_alarma_prevista, hoy) <= 90}>
+                  {p.fecha_alarma_prevista ? `≈ ${diaCorto(p.fecha_alarma_prevista)}` : '—'}
                 </td>
                 <td>
-                  {#if mide && p.activo}
-                    {#if midiendo === p.id}
-                      <form class="fila medida" onsubmit={(e) => medir(e, p.id)}>
-                        <input type="number" step="any" required aria-label="Valor en {p.unidad}" bind:value={valor} />
-                        <span class="muted">{p.unidad}</span>
-                        <button class="btn primario" disabled={formMedida.ocupado}>Guardar</button>
-                        <button class="btn sutil" type="button" onclick={() => (midiendo = 0)}>Cancelar</button>
-                      </form>
-                    {:else}
-                      <button
-                        class="btn sutil"
-                        type="button"
-                        onclick={() => {
-                          midiendo = p.id;
-                          valor = null;
-                        }}
-                      >
-                        Medir
-                      </button>
+                  <span class="fila medir">
+                    {#if p.toca_medir}<span class="chapa aviso">Toca</span>{:else}{diaCorto(p.proxima_medida)}{/if}
+                    {#if mide && p.activo}
+                      {#if midiendo === p.id}
+                        <form class="fila medida" onsubmit={(e) => medir(e, p.id)}>
+                          <input
+                            type="number"
+                            step="any"
+                            required
+                            aria-label="Valor en {p.unidad}"
+                            bind:value={valor}
+                          />
+                          <span class="muted">{p.unidad}</span>
+                          <button class="btn primario" disabled={formMedida.ocupado}>Guardar</button>
+                          <button class="btn sutil" type="button" onclick={() => (midiendo = 0)}>Cancelar</button>
+                        </form>
+                      {:else}
+                        <button
+                          class="btn sutil"
+                          type="button"
+                          onclick={() => {
+                            midiendo = p.id;
+                            valor = null;
+                          }}
+                        >
+                          Medir
+                        </button>
+                      {/if}
                     {/if}
-                  {/if}
+                  </span>
                 </td>
               </tr>
             {:else}
-              <tr><td colspan="8" class="muted">No hay puntos de medida todavía.</td></tr>
+              <tr>
+                <td colspan="6" class="muted">
+                  {todos.length ? 'Ningún punto con estos filtros.' : 'No hay puntos de medida todavía.'}
+                </td>
+              </tr>
             {/each}
           </tbody>
         </table>
@@ -320,23 +541,120 @@
       <p class="muted nota">
         Al pasar el umbral de alarma se crea una orden de preventivo condicional. Con tres medidas o más se ajusta una
         recta por mínimos cuadrados (ISO 13381-1:2015, extrapolación de tendencia): si llegará a la alarma antes de la
-        antelación fijada, se crea una orden de preventivo predictivo.
+        antelación fijada, se crea una orden de preventivo predictivo. La tendencia enseña las seis últimas medidas
+        desde el último mantenimiento.
       </p>
     {/snippet}
   </Cargando>
 {/if}
 
 <style>
-  .cabeza {
-    justify-content: space-between;
-  }
   .plan {
     display: grid;
     gap: 12px;
     margin-bottom: 16px;
   }
+  .vacio {
+    text-align: center;
+    padding: 32px 0;
+  }
+  .fija {
+    table-layout: fixed;
+  }
+  .titulo {
+    white-space: normal;
+    font-weight: 550;
+  }
+  .titulo .sub,
+  .titulo .nombre {
+    font-weight: 450;
+  }
+  .titulo .nombre {
+    color: var(--text);
+    font-weight: 550;
+  }
+  .frecuencia {
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .frecuencia :global(svg) {
+    vertical-align: -2px;
+    margin-right: 6px;
+  }
+  .tarde {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .tarde .sub {
+    color: var(--danger);
+  }
+  .parado td {
+    color: var(--muted);
+  }
+  .maquina {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14.5px;
+  }
+  .maquina .icono {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--muted);
+  }
+  .anual .mes {
+    text-align: center;
+    padding-left: 0;
+    padding-right: 0;
+    border-left: 1px solid var(--border);
+  }
+  .anual .actual {
+    background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  }
+  .punto {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+  .veces {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 5px;
+    padding: 0 5px;
+    color: var(--accent-text);
+  }
+  .hecho {
+    background: var(--ok);
+  }
+  .previsto {
+    background: var(--accent);
+  }
+  .vencido {
+    background: var(--danger);
+  }
+  .leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  .leyenda > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .medir {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
   .medida input {
-    width: 90px;
+    width: 80px;
   }
   .nota {
     font-size: 13px;

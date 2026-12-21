@@ -99,7 +99,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       nombre: 'Planes de mantenimiento',
       icono: 'planes',
       paginas: [
-        { ruta: '/preventivo', nombre: 'Preventivo', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/preventivo', nombre: 'Planes', permiso: 'preventivo.ver', modulo: 'preventivo' },
         { ruta: '/rondas', nombre: 'Rondas de medida', permiso: 'preventivo.medir', modulo: 'rondas' },
       ],
     },

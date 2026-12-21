@@ -2402,6 +2402,8 @@ export interface components {
             frecuencia_valor: number;
             gama: string | null;
             gama_id: number | null;
+            /** @description Fechas (AAAA-MM-DD) en que se terminaron sus órdenes en los últimos 13 meses, para el plan anual */
+            hechas?: string[];
             horas_estimadas: number | null;
             horas_uso: number;
             id: number;
@@ -2490,6 +2492,8 @@ export interface components {
             sentido: "sube" | "baja";
             toca_medir: boolean;
             ultima_fecha: string | null;
+            /** @description Valores de las últimas seis medidas vigentes, de la más antigua a la más reciente */
+            ultimas_medidas?: number[];
             ultimo_valor: number | null;
             unidad: string;
             valor_alarma: number;

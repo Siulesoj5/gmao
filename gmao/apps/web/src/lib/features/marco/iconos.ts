@@ -677,6 +677,24 @@ export const ICONOS = {
       },
     ],
   ],
+  repeat: [
+    ['path', { d: 'm17 2 4 4-4 4' }],
+    ['path', { d: 'M3 11v-1a4 4 0 0 1 4-4h14' }],
+    ['path', { d: 'm7 22-4-4 4-4' }],
+    ['path', { d: 'M21 13v1a4 4 0 0 1-4 4H3' }],
+  ],
+  route: [
+    ['path', { d: 'M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15' }],
+    ['circle', { cx: '18', cy: '19', r: '3' }],
+    ['circle', { cx: '6', cy: '5', r: '3' }],
+  ],
+  'list-checks': [
+    ['path', { d: 'M13 5h8' }],
+    ['path', { d: 'M13 12h8' }],
+    ['path', { d: 'M13 19h8' }],
+    ['path', { d: 'm3 17 2 2 4-4' }],
+    ['path', { d: 'm3 7 2 2 4-4' }],
+  ],
 } satisfies Record<string, Elemento[]>;
 
 export type NombreIcono = keyof typeof ICONOS;

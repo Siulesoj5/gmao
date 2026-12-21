@@ -61,7 +61,7 @@
   }
 </script>
 
-<p><a href="{resolve('/preventivo')}?vista=condicion">← Preventivo condicional y predictivo</a></p>
+<p><a href="{resolve('/preventivo')}?vista=condicion">← Planes por condición</a></p>
 <Cargando promesa={punto}>
   {#snippet children(p)}
     <h1>{p.nombre}</h1>
