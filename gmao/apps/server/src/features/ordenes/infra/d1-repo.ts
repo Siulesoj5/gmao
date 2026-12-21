@@ -40,6 +40,9 @@ export interface Filtro {
   hasta?: string;
 }
 
+/** Como mucho, las que devuelve la lista. La pantalla avisa al llegar al tope. */
+export const MAX_ORDENES = 500;
+
 const like = (t: string) => t.replace(/[\\%_]/g, (m) => `\\${m}`);
 
 /** Quién mira: las órdenes son de la organización de su máquina. */
@@ -68,8 +71,12 @@ export async function listarOrdenes(db: D1Database, f: Filtro, u: Ambito): Promi
   if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
   if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
   if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
+  // Con el tope de 500, primero lo abierto (por prioridad) y después lo acabado más reciente: si se ordenara todo por
+  // prioridad, las órdenes abiertas de prioridad baja se quedarían fuera detrás de cientos de cerradas.
   const sql = `SELECT ${COLUMNAS} ${DESDE} WHERE ${where.join(' AND ')}
-    ORDER BY o.prioridad, o.creada DESC LIMIT 500`;
+    ORDER BY o.estado IN ('cerrada', 'cancelada'),
+      CASE WHEN o.estado IN ('cerrada', 'cancelada') THEN 0 ELSE o.prioridad END, o.creada DESC
+    LIMIT ${MAX_ORDENES}`;
   return (
     await db
       .prepare(sql)

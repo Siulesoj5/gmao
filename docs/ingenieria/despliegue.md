@@ -2,6 +2,10 @@
 
 El GMAO corre en Cloudflare Workers con la base de datos en D1. El plan gratuito basta para un taller.
 
+El plan gratuito deja leer 5 millones de filas de D1 al día (se cuenta de medianoche a medianoche, UTC) y ese cupo es
+de **toda la cuenta**: si el GMAO lo gasta, dejan de funcionar también las demás aplicaciones de la cuenta que usen D1.
+Las pruebas vigilan que ninguna consulta lea tablas enteras una y otra vez (ver `pruebas.md`).
+
 ## Lo que hace falta
 
 - Una cuenta de Cloudflare.

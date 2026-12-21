@@ -40,7 +40,16 @@ export async function comprobarGama(db: D1Database, id: number | null): Promise<
  * repuestos. Si la máquina queda parada, la marca como parada. Devuelve el id.
  */
 export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number> {
-  const fila = await db
+  const [fila] = await db.batch<{ id: number }>(sentenciasCrearOrden(db, o));
+  return fila!.results[0]!.id;
+}
+
+/**
+ * Las sentencias que crean la orden, para meterlas en un `batch`: van en una transacción, así que no queda una orden a
+ * medias (sin historial o sin las tareas de su gama). La primera devuelve el id.
+ */
+export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden): D1PreparedStatement[] {
+  const crear = db
     .prepare(
       `INSERT INTO ordenes (activo_id, tipo, prioridad, estado, titulo, descripcion, especialidad, solicitante_id,
          asignado_id, horas_uso_fallo, modalidad, plan_id, punto_id, gama_id, maquina_parada, fecha_programada,
@@ -66,28 +75,29 @@ export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number>
       o.fecha_programada ?? null,
       o.horas_estimadas ?? null,
       o.permiso ?? '',
-    )
-    .first<{ id: number }>();
-  const id = fila!.id;
+    );
+  // El id de la orden que acaba de crear la primera sentencia: es el mayor, porque nunca se reutilizan.
+  const id = '(SELECT MAX(id) FROM ordenes)';
   const stmts: D1PreparedStatement[] = [
+    crear,
     db
-      .prepare('INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (?, ?, NULL, ?, ?)')
-      .bind(id, o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
+      .prepare(`INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (${id}, ?, NULL, ?, ?)`)
+      .bind(o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
   ];
   if (o.gama_id) {
     stmts.push(
       db
         .prepare(
           `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo)
-           SELECT ?, posicion, texto, tipo, unidad, minimo, maximo FROM gama_tareas WHERE gama_id = ?`,
+           SELECT ${id}, posicion, texto, tipo, unidad, minimo, maximo FROM gama_tareas WHERE gama_id = ?`,
         )
-        .bind(id, o.gama_id),
+        .bind(o.gama_id),
       db
         .prepare(
           `INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad)
-           SELECT ?, repuesto_id, cantidad FROM gama_repuestos WHERE gama_id = ?`,
+           SELECT ${id}, repuesto_id, cantidad FROM gama_repuestos WHERE gama_id = ?`,
         )
-        .bind(id, o.gama_id),
+        .bind(o.gama_id),
     );
   }
   if (o.maquina_parada) {
@@ -95,8 +105,7 @@ export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number>
       db.prepare("UPDATE activos SET estado = 'parada' WHERE id = ? AND estado = 'servicio'").bind(o.activo_id),
     );
   }
-  await db.batch(stmts);
-  return id;
+  return stmts;
 }
 
 /**

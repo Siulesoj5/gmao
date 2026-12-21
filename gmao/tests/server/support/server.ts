@@ -4,7 +4,8 @@ import type { Env } from '../../../apps/server/src/env.ts';
 import type { Especialidad, Rol } from '../../../apps/server/src/features/usuarios/domain/roles.ts';
 import { hashPassword, randomHex, sha256 } from '../../../apps/server/src/shared/crypto.ts';
 import { assertContractQuery, assertContractRequest, assertContractResponse } from './contract.ts';
-import { createTestDb } from './d1.ts';
+import { consultasHechas, createTestDb } from './d1.ts';
+import { MAX_CONSULTAS } from './lecturas.ts';
 
 /**
  * Un servidor para las pruebas de la API: la app de verdad (src/app.ts) con una base de datos nueva.
@@ -16,6 +17,7 @@ import { createTestDb } from './d1.ts';
  *   const { status, data } = await s.api('GET', '/api/yo', { as: jefa }); // respuesta tipada desde OpenAPI
  *
  * Cada respuesta (y cada cuerpo enviado con `api`) se valida contra el contrato: si no lo cumple, la prueba falla.
+ * También falla si una petición hace más consultas a la base de datos de las que deja D1.
  */
 
 export interface PersonaDePrueba {
@@ -95,7 +97,11 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
       body = typeof o.body === 'string' ? o.body : JSON.stringify(o.body);
       headers['content-type'] ??= 'application/json';
     }
+    const antes = consultasHechas(db);
     const res = await app.request(`http://gmao.test${path}`, { method, headers, body }, env, ctx);
+    const hechas = consultasHechas(db) - antes;
+    if (hechas > MAX_CONSULTAS)
+      throw new Error(`${method} ${path} hace ${hechas} consultas a la base de datos: D1 deja ${MAX_CONSULTAS}`);
     if (res.status === 200 || res.status === 201) await assertContractQuery(method, path);
     if (o.validateRequest && headers['content-type']?.includes('application/json') && o.body !== undefined) {
       const parsed: unknown = typeof o.body === 'string' ? JSON.parse(o.body) : o.body;

@@ -18,3 +18,9 @@ Todas en `gmao/tests/`. `npm test` las ejecuta todas (Vitest, tres proyectos).
 - Las pruebas de la API usan `createTestServer()` (`server/support/server.ts`): cada respuesta se valida contra el
   contrato, así que una prueba falla si el servidor devuelve algo que el contrato no dice.
 - Para crear datos: `s.persona({ rol: 'tecnico' })` y `s.maquina({ clase: 'TOR' })`.
+- D1 cobra por fila leída y limita las consultas de cada petición (50 en el plan gratuito). Con pocos datos no se nota,
+  así que la base de datos de las pruebas lo vigila sola (`server/support/lecturas.ts`): falla si una consulta
+  recorrería una tabla grande una vez por cada fila de otra, y si una petición hace más de 50 consultas. Lo normal es
+  que falte un índice (en una migración nueva) o que haya que pedir varias filas en una sola consulta. Una tabla que
+  siempre tendrá decenas de filas se apunta en `TABLAS_PEQUENAS`.
+- Lo que recorre listas se prueba también con muchos datos: `server/api/muchos-datos.test.ts`.

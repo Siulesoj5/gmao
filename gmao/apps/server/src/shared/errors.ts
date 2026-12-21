@@ -19,12 +19,22 @@ export function fail(status: ContentfulStatusCode, message: string): never {
   throw new ApiException(status, message);
 }
 
+/**
+ * ¿Ha fallado porque la cuenta de Cloudflare ha gastado las lecturas o escrituras gratis de D1 de hoy? El mensaje es
+ * del estilo de «exceeded D1's free tier daily row read limit».
+ */
+export const esCupoAgotado = (err: Error): boolean => /exceeded.*\bD1\b.*daily.*limit/i.test(err.message);
+
+const CUPO_AGOTADO =
+  'La base de datos ha gastado su cupo gratis de hoy. Vuelve sola a medianoche UTC (la 1:00 en invierno y las 2:00 en verano, hora peninsular)';
+
 /** Convierte cualquier excepción en una respuesta `{ error }` con su código. */
 export function handleError(err: Error, c: Context): Response {
   if (err instanceof HTTPException) {
     return c.json<ApiError>({ error: err.message }, err.status);
   }
   console.error(err);
+  if (esCupoAgotado(err)) return c.json<ApiError>({ error: CUPO_AGOTADO }, 503);
   return c.json<ApiError>({ error: 'Error interno' }, 500);
 }
 
