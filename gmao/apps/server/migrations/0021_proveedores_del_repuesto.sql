@@ -43,3 +43,7 @@ CREATE TABLE repuesto_equivalentes (
 );
 
 ALTER TABLE proveedores ADD COLUMN pedido_minimo REAL;
+
+-- Índices para buscar por el otro lado: los repuestos de un proveedor y los equivalentes de un repuesto.
+CREATE INDEX repuesto_proveedores_proveedor ON repuesto_proveedores (proveedor_id);
+CREATE INDEX repuesto_equivalentes_b ON repuesto_equivalentes (repuesto_b);
