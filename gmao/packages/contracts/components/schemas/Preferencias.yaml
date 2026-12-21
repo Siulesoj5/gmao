@@ -1,0 +1,18 @@
+type: object
+properties:
+  idioma:
+    type: string
+    enum:
+      - es
+  tema:
+    type: string
+    enum:
+      - sistema
+      - claro
+      - oscuro
+  densidad:
+    type: string
+    enum:
+      - normal
+      - compacta
+description: Preferencias personales de presentación. Lo que no está aquí no se puede cambiar.

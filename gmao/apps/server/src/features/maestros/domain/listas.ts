@@ -104,6 +104,15 @@ export const LISTAS = {
       'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',
     ],
   },
+  tipologias: {
+    tabla: 'tipologias_usuario',
+    nombre: 'Tipologías de usuario',
+    detalle: null,
+    usos: [
+      'SELECT COUNT(*) FROM usuarios WHERE tipologia = ?',
+      'SELECT COUNT(*) FROM invitaciones WHERE tipologia = ?',
+    ],
+  },
   niveles_organizacion: {
     tabla: 'niveles_organizacion',
     nombre: 'Niveles de organización',

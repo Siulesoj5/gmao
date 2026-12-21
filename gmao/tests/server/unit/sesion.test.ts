@@ -13,6 +13,8 @@ describe('reglas de la sesión', () => {
       '/api/acerca',
       '/api/entrar',
       '/api/estado-inicial',
+      '/api/invitaciones/aceptar',
+      '/api/invitaciones/consultar',
       '/api/primera-cuenta',
       '/api/salud',
     ]);

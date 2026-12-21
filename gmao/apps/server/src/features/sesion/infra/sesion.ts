@@ -20,7 +20,7 @@ import {
   RUTAS_PUBLICAS,
   tocaApuntarConexion,
 } from '../domain/reglas.ts';
-import { apuntarConexion, guardarSesion, personaActiva, personaDeSesion } from './d1-repo.ts';
+import { apuntarConexion, guardarSesion, personaActiva, personaDeCredencial, personaDeSesion } from './d1-repo.ts';
 
 type C = Context<AppEnv>;
 
@@ -62,26 +62,40 @@ export function ponerCookieVerComo(c: C, usuarioId: number): void {
 export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (RUTAS_PUBLICAS.has(c.req.path)) return next();
   const token = getCookie(c, COOKIE_SESION);
-  const persona = token ? await personaDeSesion(c.env.DB, await sha256(token), new Date()) : null;
+  // Las cuentas técnicas (integraciones) no tienen cookie: mandan su credencial en «Authorization: Bearer …».
+  const credencial = token ? null : /^Bearer ([0-9a-f]{64})$/.exec(c.req.header('authorization') ?? '')?.[1];
+  const persona = token
+    ? await personaDeSesion(c.env.DB, await sha256(token), new Date())
+    : credencial
+      ? await personaDeCredencial(c.env.DB, await sha256(credencial), new Date())
+      : null;
   if (!persona) return fail(401, 'Inicia sesión');
   recordarConexion(c, persona);
   if (persona.debe_cambiar_contrasena && !permitidaConContrasenaTemporal(c.req.path)) {
     fail(403, 'Antes tienes que poner tu propia contraseña');
   }
   const pedida = Number(getCookie(c, COOKIE_ORGANIZACION) || 0) || null;
-  const conContexto = async (p: PersonaSesion): Promise<SessionUser> => ({
+  const conContexto = async (p: PersonaSesion, org = pedida): Promise<SessionUser> => ({
     ...p,
-    ...(await cargarContexto(c.env.DB, p, pedida, nowStamp())),
+    ...(await cargarContexto(c.env.DB, p, org, nowStamp())),
   });
   const user = await conContexto(persona);
   const verComo = Number(getCookie(c, COOKIE_VER_COMO) || 0);
   const otra =
-    verComo && user.rol === 'administrador' && verComo !== user.id ? await personaActiva(c.env.DB, verComo) : null;
+    verComo && !persona.tecnica && user.rol === 'administrador' && verComo !== user.id
+      ? await personaActiva(c.env.DB, verComo)
+      : null;
   if (otra) {
     c.set('viewer', user);
+    // Se mira en la organización en la que trabaja quien mira.
+    const vista = await conContexto(otra, user.org?.id ?? pedida);
+    // Solo se mira dentro de lo que administra quien mira: nada de otras organizaciones de esa persona.
+    if (!vista.org || !user.administra.includes(vista.org.id))
+      fail(403, 'Solo puedes ver como alguien en una organización que administras');
     // Quien aún no ha puesto su contraseña se ve igual: la pantalla de cambiarla es suya, no de quien mira.
     c.set('user', {
-      ...(await conContexto(otra)),
+      ...vista,
+      organizaciones: vista.organizaciones.filter((o) => user.administra.includes(o.id)),
       debe_cambiar_contrasena: 0,
       viendo_por: { id: user.id, nombre: user.nombre },
     });

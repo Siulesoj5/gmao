@@ -44,7 +44,9 @@ maestros.post('/:lista', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const l = lista(c);
   const b = await readOpBody<'postMaestrosByLista'>(c);
-  const codigo = l.tabla === 'especialidades' ? codigoMaestro(b.codigo).toLowerCase() : codigoMaestro(b.codigo);
+  // Los códigos de especialidades y tipologías van en minúsculas (los usa el programa: «general», «externo»…).
+  const minusculas = l.tabla === 'especialidades' || l.tabla === 'tipologias_usuario';
+  const codigo = minusculas ? codigoMaestro(b.codigo).toLowerCase() : codigoMaestro(b.codigo);
   const nombre = text(b.nombre, 'el nombre', 120);
   const actuales = await filas(c.env.DB, l);
   if (actuales.some((f) => f.codigo.toLowerCase() === codigo.toLowerCase())) fail(409, `Ya existe el código ${codigo}`);

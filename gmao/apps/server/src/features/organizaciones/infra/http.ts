@@ -18,6 +18,7 @@ import {
 } from '../../../shared/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { personaActiva } from '../../sesion/infra/d1-repo.ts';
+import { relacionadaCon } from '../../usuarios/infra/d1-repo.ts';
 import {
   esPermiso,
   ORGANIZACION_CENTRAL,
@@ -103,7 +104,8 @@ organizaciones.get('/', async (c) => {
   const u = c.get('user');
   const filas = await todas(c.env.DB);
   const { results: cuentas } = await c.env.DB.prepare(
-    `SELECT o.id, (SELECT COUNT(*) FROM usuarios WHERE organizacion_id = o.id AND activo = 1) AS personas,
+    `SELECT o.id, (SELECT COUNT(*) FROM relaciones r JOIN usuarios x ON x.id = r.usuario_id
+         WHERE r.organizacion_id = o.id AND r.estado = 'activa' AND x.activo = 1) AS personas,
        (SELECT COUNT(*) FROM activos WHERE organizacion_id = o.id) AS activos
      FROM organizaciones o`,
   ).all<{ id: number; personas: number; activos: number }>();
@@ -268,8 +270,15 @@ organizaciones.post('/:id/estado', async (c) => {
         .bind(org.id),
       db
         .prepare(
-          `UPDATE usuarios SET activo = 0, nombre = 'Persona eliminada', email = 'eliminada-' || id || '@organizacion.invalid',
+          `UPDATE usuarios SET activo = 0, estado_cuenta = 'baja', nombre = 'Persona eliminada',
+             email = 'eliminada-' || id || '@organizacion.invalid',
              telefono = '', puesto = '', notas = '' WHERE organizacion_id = ?`,
+        )
+        .bind(org.id),
+      db
+        .prepare(
+          `UPDATE relaciones SET estado = 'baja', baja = datetime('now'), telefono = '', puesto = '', notas = '',
+             email_contacto = '', funciones = '' WHERE organizacion_id = ?`,
         )
         .bind(org.id),
       db.prepare("UPDATE sugerencias SET texto = '', respuesta = '' WHERE organizacion_id = ?").bind(org.id),
@@ -596,12 +605,13 @@ type Simulacion = OpResponse<'getOrganizacionesByIdPermisos'>;
 function explicar(
   o: OrigenPermiso,
   nombreDe: (id: number) => string,
+  personaDe: (id: number) => string,
 ): Simulacion['permisos'][number]['origenes'][number] {
   switch (o.tipo) {
     case 'rol':
       return {
         tipo: 'rol',
-        texto: `Rol «${ROL_NOMBRES[o.rol]}» en su organización`,
+        texto: `Rol «${ROL_NOMBRES[o.rol]}» en su relación con la organización`,
         organizacion_id: null,
         hasta: null,
       };
@@ -618,6 +628,13 @@ function explicar(
         texto: `Alcance de administración en «${nombreDe(o.organizacion_id)}»`,
         organizacion_id: o.organizacion_id,
         hasta: null,
+      };
+    case 'delegacion':
+      return {
+        tipo: 'delegacion',
+        texto: `Delegado por ${personaDe(o.otorgante_id)} hasta ${o.hasta} UTC`,
+        organizacion_id: null,
+        hasta: o.hasta,
       };
     case 'soporte':
       return { tipo: 'soporte', texto: 'Acceso de soporte autorizado', organizacion_id: null, hasta: null };
@@ -641,9 +658,22 @@ organizaciones.get('/:id/permisos', async (c) => {
   const { org, filas } = await administrada(c);
   const id = optionalId(c.req.query('usuario_id'), 'Persona') ?? fail(400, 'Falta la persona');
   const persona = await personaActiva(db, id);
-  if (!persona || !u.administra.includes(persona.organizacion_id)) fail(404, 'Esa persona no existe');
+  if (!persona || !(await relacionadaCon(db, persona.id, u.administra))) fail(404, 'Esa persona no existe');
   const r = (await simularPermisos(db, persona, org.id, nowStamp()))!;
   const nombreDe = (x: number) => filas.find((o) => o.id === x)?.nombre ?? String(x);
+  const otorgantes = [
+    ...new Set(
+      Object.values(r.evaluacion.origenes)
+        .flat()
+        .flatMap((o) => (o?.tipo === 'delegacion' ? [o.otorgante_id] : [])),
+    ),
+  ];
+  const nombres = new Map<number, string>();
+  for (const x of otorgantes) {
+    const f = await db.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(x).first<{ nombre: string }>();
+    nombres.set(x, f?.nombre ?? `la persona ${x}`);
+  }
+  const personaDe = (x: number) => nombres.get(x) ?? `la persona ${x}`;
   const pedido = c.req.query('permiso');
   if (pedido !== undefined && !esPermiso(pedido)) fail(400, 'Permiso no válido');
   const out: Simulacion = {
@@ -654,7 +684,7 @@ organizaciones.get('/:id/permisos', async (c) => {
     activos_limitados: r.activos?.length ?? null,
     permisos: r.permisos.map((p) => ({
       permiso: p,
-      origenes: (r.evaluacion.origenes[p] ?? []).map((o) => explicar(o, nombreDe)),
+      origenes: (r.evaluacion.origenes[p] ?? []).map((o) => explicar(o, nombreDe, personaDe)),
     })),
     descartados: r.evaluacion.descartados.map((d) => ({
       permiso: d.permiso,

@@ -22,6 +22,8 @@ tags:
     description: Entrar, salir, primera cuenta y «ver como» otra persona
   - name: usuarios
     description: La propia cuenta y la gestión de personas
+  - name: identidad
+    description: Invitaciones, cuentas técnicas y delegaciones temporales
   - name: taxonomia
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
@@ -275,6 +277,36 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1cerrar-sesiones
   /api/usuarios/{id}/activos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1activos
+  /api/usuarios/{id}/relaciones:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1relaciones
+  /api/usuarios/{id}/relacion/baja:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1relacion~1baja
+  /api/usuarios/{id}/estado:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1estado
+  /api/usuarios/{id}/baja:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1baja
+  /api/yo/preferencias:
+    $ref: ./paths/usuarios.yaml#/~1api~1yo~1preferencias
+  /api/invitaciones:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones
+  /api/invitaciones/{id}/revocar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1{id}~1revocar
+  /api/invitaciones/consultar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1consultar
+  /api/invitaciones/aceptar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1aceptar
+  /api/cuentas-tecnicas:
+    $ref: ./paths/identidad.yaml#/~1api~1cuentas-tecnicas
+  /api/cuentas-tecnicas/{id}/rotar:
+    $ref: ./paths/identidad.yaml#/~1api~1cuentas-tecnicas~1{id}~1rotar
+  /api/delegaciones:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones
+  /api/delegaciones/delegables:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1delegables
+  /api/delegaciones/personas:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1personas
+  /api/delegaciones/{id}/revocar:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1{id}~1revocar
   /api/organizaciones:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones
   /api/organizaciones/{id}:

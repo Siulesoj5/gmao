@@ -104,7 +104,7 @@
           {#if editando}
             <div class="rejilla roles">
               <label class="campo">
-                <span>Rol</span>
+                <span>Rol en esta organización</span>
                 <select value={p.rol} onchange={(e) => cambiar({ rol: e.currentTarget.value as Rol })}>
                   {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
                 </select>
@@ -112,7 +112,11 @@
               {#if llevaEspecialidad(p.rol)}
                 <label class="campo">
                   <span>Especialidad</span>
-                  <select value={p.especialidad} onchange={(e) => cambiar({ especialidad: e.currentTarget.value })}>
+                  <select
+                    value={p.especialidad}
+                    disabled={!p.principal}
+                    onchange={(e) => cambiar({ especialidad: e.currentTarget.value })}
+                  >
                     {#await especialidades then lista}
                       {#if !lista.some((x) => x.codigo === p.especialidad)}
                         <option value={p.especialidad}>{p.especialidad}</option>

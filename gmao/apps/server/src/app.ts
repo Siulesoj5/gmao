@@ -33,6 +33,7 @@ import { soporte } from './features/soporte/infra/http.ts';
 import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
 import { auditarDenegacion, correlacion, maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
+import { identidad } from './features/identidad/infra/http.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -49,6 +50,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', sesion);
   app.route('/api', yo);
   app.route('/api/usuarios', usuarios);
+  app.route('/api', identidad);
   app.route('/api/asignables', asignables);
   app.route('/api/ajustes', ajustes);
   app.route('/api/taxonomia', taxonomia);

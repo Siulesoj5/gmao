@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { api } from '#lib/api/client.ts';
   import { aplicarTema, ETIQUETA_TEMA, leerTema, siguienteTema } from './tema.ts';
 
   /** Botón de tema: con el oscuro enseña un sol (pasar a claro); con el claro, una luna (pasar a oscuro). */
@@ -7,6 +8,8 @@
   function cambiar() {
     tema = siguienteTema(tema);
     aplicarTema(tema);
+    // También en la cuenta, para que siga igual en otro dispositivo. Si falla, se queda en este navegador.
+    void api('PUT', '/api/yo/preferencias', { body: { tema } }).catch(() => undefined);
   }
 </script>
 

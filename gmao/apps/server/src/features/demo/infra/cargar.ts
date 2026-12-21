@@ -87,7 +87,10 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
       .prepare('INSERT INTO administradores (usuario_id, organizacion_id, permisos) VALUES (?, ?, ?)')
       .bind(persona.lucia, org.norte, 'organizaciones.gestionar,usuarios.gestionar,auditoria.ver,compras.aprobar'),
     db
-      .prepare("INSERT INTO usuario_permisos (usuario_id, permiso, concedido) VALUES (?, 'compras.aprobar', 1)")
+      .prepare(
+        `INSERT INTO usuario_permisos (usuario_id, organizacion_id, permiso, concedido)
+         SELECT id, organizacion_id, 'compras.aprobar', 1 FROM usuarios WHERE id = ?`,
+      )
       .bind(persona.elena),
     db
       .prepare("INSERT INTO usuario_habilitaciones (usuario_id, tipo, caduca) VALUES (?, 'ELEC-AUT', ?)")

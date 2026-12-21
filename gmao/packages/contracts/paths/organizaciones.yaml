@@ -621,6 +621,7 @@
                       - soporte
                       - sistema
                       - vista
+                      - tecnica
                   actuando_por:
                     type:
                       - string
@@ -710,6 +711,7 @@
                                 - rol
                                 - propio
                                 - alcance
+                                - delegacion
                                 - soporte
                             texto:
                               type: string

@@ -8,7 +8,7 @@ import { fail } from '../../../shared/errors.ts';
 import { nowStamp, readBody, text } from '../../../shared/http.ts';
 import { cargarDemo } from '../../demo/infra/cargar.ts';
 import { checkEmail, checkPassword } from '../../usuarios/domain/credenciales.ts';
-import { contarPersonas, crearPersona } from '../../usuarios/infra/d1-repo.ts';
+import { contarPersonas, crearPersona, relacionadaCon } from '../../usuarios/infra/d1-repo.ts';
 import { demasiadosFallos } from '../domain/limites.ts';
 import { COOKIE_ORGANIZACION, COOKIE_SESION, COOKIE_VER_COMO } from '../domain/reglas.ts';
 import {
@@ -114,7 +114,8 @@ sesion.post('/ver-como', async (c) => {
   if (admin.rol !== 'administrador') fail(403, 'Solo para administradores');
   const id = Number((await readBody<{ usuario_id: number }>(c)).usuario_id);
   const otra = Number.isInteger(id) && id !== admin.id ? await personaActiva(c.env.DB, id) : null;
-  if (!otra) fail(400, 'Elige otra persona activa');
+  if (!otra || otra.tecnica || !(await relacionadaCon(c.env.DB, otra.id, admin.administra)))
+    fail(400, 'Elige otra persona activa de una organización que administres');
   ponerCookieVerComo(c, id);
   return reply<'postVerComo'>(c, { ok: true });
 });

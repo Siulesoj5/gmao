@@ -99,6 +99,21 @@
                 type: string
               horas_semana:
                 type: number
+              email_contacto:
+                type: string
+              funciones:
+                type: string
+              tipologia:
+                type: string
+              vigente_hasta:
+                type:
+                  - string
+                  - 'null'
+                description: Fin de acceso de la cuenta («AAAA-MM-DD» o «AAAA-MM-DD HH:MM», UTC)
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
             required:
               - nombre
               - email
@@ -118,8 +133,8 @@
     tags:
       - usuarios
     operationId: patchUsuariosById
-    summary: Cambiar los datos, el rol, la especialidad o los parámetros de una persona, o darla de baja
-    description: Administradores. Nadie se quita a sí mismo el rol de administrador ni se desactiva.
+    summary: Cambiar los datos de una persona
+    description: 'Quien gestiona las personas. Lo de la relación con esta organización (rol aquí, vigencia y ficha profesional) se cambia desde cualquier organización con la que tenga relación; lo de la cuenta, solo desde su organización principal. Nadie se quita a sí mismo el rol de administrador ni se desactiva.'
     parameters:
       - name: id
         in: path
@@ -159,6 +174,25 @@
               organizacion_id:
                 type: integer
                 description: Pasarla a otra organización de la rama en la que se trabaja
+              email_contacto:
+                type: string
+              funciones:
+                type: string
+              relacion_hasta:
+                type:
+                  - string
+                  - 'null'
+                description: Fin de la relación con esta organización (no la principal)
+              tipologia:
+                type: string
+              vigente_hasta:
+                type:
+                  - string
+                  - 'null'
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
             required: []
     responses:
       '200':
@@ -499,5 +533,203 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/relaciones:
+  get:
+    tags:
+      - usuarios
+    operationId: getUsuariosByIdRelaciones
+    summary: Las relaciones de una persona con las organizaciones que administro
+    description: Las relaciones con otras organizaciones no se enseñan.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  organizacion_id:
+                    type: integer
+                  organizacion:
+                    type: string
+                  rol:
+                    $ref: ../components/schemas/Rol.yaml
+                  estado:
+                    type: string
+                    enum:
+                      - activa
+                      - baja
+                  desde:
+                    type: string
+                  hasta:
+                    type:
+                      - string
+                      - 'null'
+                  baja:
+                    type:
+                      - string
+                      - 'null'
+                  motivo_baja:
+                    type: string
+                  principal:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                required:
+                  - organizacion_id
+                  - organizacion
+                  - rol
+                  - estado
+                  - desde
+                  - hasta
+                  - baja
+                  - motivo_baja
+                  - principal
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/relacion/baja:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdRelacionBaja
+    summary: Terminar la relación de una persona con esta organización
+    description: No borra a la persona ni toca sus otras relaciones. La principal no se termina así.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/estado:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdEstado
+    summary: Activar, suspender o bloquear una cuenta
+    description: Solo desde su organización principal. Fuera de «activa» hace falta un motivo y se cierran sus sesiones.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                $ref: ../components/schemas/EstadoCuenta.yaml
+              motivo:
+                type: string
+            required:
+              - estado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                estado:
+                  $ref: ../components/schemas/EstadoCuenta.yaml
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/baja:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdBaja
+    summary: Dar de baja una cuenta
+    description: 'Revoca sesiones, credenciales, relaciones, permisos, alcances y delegaciones; conserva a la persona para el historial. Sus órdenes abiertas aquí y lo que tiene a su cargo pasan a `reasignar_a`.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              reasignar_a:
+                type:
+                  - integer
+                  - 'null'
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/preferencias:
+  put:
+    tags:
+      - usuarios
+    operationId: putYoPreferencias
+    summary: Cambiar mis preferencias de presentación
+    description: Solo idioma, tema y densidad. Nada de aquí toca la seguridad.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Preferencias.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Preferencias.yaml
       default:
         $ref: ../components/responses/Error.yaml
