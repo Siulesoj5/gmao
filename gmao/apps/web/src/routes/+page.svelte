@@ -5,6 +5,8 @@
   import Cifra from '#lib/features/inicio/Cifra.svelte';
   import FilaOrden from '#lib/features/inicio/FilaOrden.svelte';
   import FilaTarea from '#lib/features/inicio/FilaTarea.svelte';
+  import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
+  import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
   import PestanasPanel from '#lib/features/inicio/PestanasPanel.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import {
@@ -41,10 +43,25 @@
 
   // El personal de soporte sin un acceso autorizado no ve ninguna organización: solo puede pedir acceso.
   const sinAcceso = !yo.organizacion || !sesion.puede('activos.ver');
-  const mias = sinAcceso
-    ? Promise.resolve([])
-    : api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
-  const abiertas = planifica ? api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }) : null;
+  // Sube al cambiar una orden desde el clic derecho, para volver a cargar lo pendiente.
+  let version = $state(0);
+  const mias = $derived.by(() => {
+    void version;
+    return sinAcceso ? Promise.resolve([]) : api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
+  });
+  const abiertas = $derived.by(() => {
+    void version;
+    return planifica ? api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }) : null;
+  });
+  let asignables = $state<{ id: number; nombre: string }[]>([]);
+  if (planifica)
+    void api('GET', '/api/asignables').then(
+      (l) => (asignables = l),
+      () => undefined,
+    );
+  const accOrden = accionesOrden(planifica, () => version++);
+  const quien = { yo: yo.id, puede: (p: Parameters<typeof sesion.puede>[0]) => sesion.puede(p) };
+  const menuDe = (o: OrdenMenu) => menuOrden(o, quien, asignables, accOrden);
   const planes = sesion.puede('preventivo.ver') ? api('GET', '/api/planes') : null;
   // Quien solo avisa ve también cómo acabaron sus últimos avisos.
   const ultimos = !ejecuta && !planifica ? api('GET', '/api/ordenes', { query: { mias: '1' } }) : null;
@@ -66,7 +83,7 @@
 
   const plegados = new Plegados('inicio');
 
-  const resumen = Promise.all([mias, abiertas ?? Promise.resolve([]), planes ?? Promise.resolve([])]);
+  const resumen = $derived(Promise.all([mias, abiertas ?? Promise.resolve([]), planes ?? Promise.resolve([])]));
 </script>
 
 <PestanasPanel actual="resumen" />
@@ -190,7 +207,11 @@
             <p class="muted">Nada pendiente. Cuando llegue un aviso o te asignen una orden, saldrá aquí.</p>
           {:else}
             <ul class="lista">
-              {#each tareas.slice(0, 8) as x (x.orden.id)}<FilaTarea tipo={x.tipo} orden={x.orden} />{/each}
+              {#each tareas.slice(0, 8) as x (x.orden.id)}<FilaTarea
+                  tipo={x.tipo}
+                  orden={x.orden}
+                  menu={menuDe}
+                />{/each}
             </ul>
             {#if tareas.length > 8}
               <p class="mas"><a href={resolve('/ordenes')}>Ver las {tareas.length}</a></p>

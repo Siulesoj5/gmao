@@ -6,6 +6,9 @@
   import { descargarCsv } from '#lib/ui/formato.ts';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
 
   type Lista = Parameters<typeof api<'GET', '/api/maestros/{lista}'>>[2]['params']['lista'];
 
@@ -53,6 +56,30 @@
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');
     }
   }
+
+  type Fila = Awaited<typeof datos>['filas'][number];
+  /** El clic derecho de una fila: cambiarla, darla de baja o volver a ponerla, borrarla si no se usa y copiar. */
+  const menuFila = (f: Fila): EntradaMenu[] => [
+    { titulo: f.nombre },
+    editable && {
+      texto: 'Cambiar',
+      icono: 'pencil',
+      hacer: () => {
+        editando = f.codigo;
+        nombre = f.nombre;
+        detalle = f.detalle ?? '';
+      },
+    },
+    editable && {
+      texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
+      icono: f.activo ? 'eye-off' : 'eye',
+      hacer: () => guardar(f.codigo, !f.activo, f.nombre, f.detalle ?? ''),
+    },
+    editable && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f.codigo) },
+    'raya',
+    { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(f.codigo, 'Código copiado') },
+    { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(f.nombre, 'Nombre copiado') },
+  ];
 
   async function borrar(codigo: string) {
     try {
@@ -133,7 +160,11 @@
         </thead>
         <tbody>
           {#each filas as f (f.codigo)}
-            <tr class:inactiva={!f.activo} class:editando={editando === f.codigo}>
+            <tr
+              class:inactiva={!f.activo}
+              class:editando={editando === f.codigo}
+              use:menuContextual={() => (editando === f.codigo ? [] : menuFila(f))}
+            >
               <td class="recorta" title={f.codigo}><span class="codigo">{f.codigo}</span></td>
               {#if editando === f.codigo}
                 <td><input class="en-fila" aria-label="Nombre" bind:value={nombre} /></td>

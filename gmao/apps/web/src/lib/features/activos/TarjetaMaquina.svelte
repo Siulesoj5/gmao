@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { resolve } from '$app/paths';
   import type { Esquema } from '#lib/api/client.ts';
   import { ESTADOS_ACTIVO } from './etiquetas.ts';
@@ -15,11 +17,23 @@
     averias,
     parada,
     paradaMaxima,
-  }: { activo: Esquema<'Activo'>; averias: number; parada: number; paradaMaxima: number } = $props();
+    menu,
+  }: {
+    activo: Esquema<'Activo'>;
+    averias: number;
+    parada: number;
+    paradaMaxima: number;
+    /** El clic derecho de la tarjeta. */
+    menu?: () => EntradaMenu[];
+  } = $props();
   const fmt = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 </script>
 
-<a class="maquina {a.estado}" href={resolve('/activos/[id]', { id: String(a.id) })}>
+<a
+  class="maquina {a.estado}"
+  href={resolve('/activos/[id]', { id: String(a.id) })}
+  use:menuContextual={() => menu?.() ?? []}
+>
   <span class="dibujo"><IconoMaquina icono={iconoClase(a.clase)} /></span>
   <span class="cabeza">
     <span class="codigo">{a.codigo}</span>

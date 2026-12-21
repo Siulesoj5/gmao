@@ -3,13 +3,15 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import type { NombreIcono } from '#lib/features/marco/iconos.ts';
   import { ESTADOS, type Orden } from '../ordenes/etiquetas.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { haceCuanto, TONO_PRIORIDAD, type TipoTarea } from './resumen.ts';
 
   /**
    * Una fila de «Por hacer»: una etiqueta con lo que toca (revisar un aviso, asignar, validar un parte…), la máquina y
    * el trabajo con una línea de detalle, cuánto hace y el enlace para hacerlo.
    */
-  let { tipo, orden: o }: { tipo: TipoTarea; orden: Orden } = $props();
+  let { tipo, orden: o, menu }: { tipo: TipoTarea; orden: Orden; menu?: (o: Orden) => EntradaMenu[] } = $props();
 
   // «urgente», «alta», «normal» o «baja».
   const prioridad = $derived(TONO_PRIORIDAD[o.prioridad] ?? '');
@@ -54,7 +56,7 @@
   );
 </script>
 
-<li>
+<li use:menuContextual={() => menu?.(o) ?? []}>
   <span class="icono"><Icono nombre={ICONO[tipo]} tamano={17} /></span>
   <a class="que" href={resolve('/ordenes/[id]', { id: String(o.id) })}>
     <span class="titulo"><span class="codigo">{o.activo_codigo}</span> {o.titulo}</span>

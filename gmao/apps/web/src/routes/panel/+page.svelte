@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { menuFicha } from '#lib/ui/menu-ficha.ts';
   import { resolve } from '$app/paths';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import PestanasPanel from '#lib/features/inicio/PestanasPanel.svelte';
@@ -62,6 +65,27 @@
       avisos.error(mensajeDeError(err));
     }
   }
+  const fichaOrden = (id: number) => resolve('/ordenes/[id]', { id: String(id) });
+  /** El clic derecho de un gasto por aprobar: abrir su orden, aprobarlo o rechazarlo (pide el motivo en la fila). */
+  const menuGasto = (g: { orden_id: number; titulo: string }): EntradaMenu[] =>
+    menuFicha(
+      `Orden ${g.orden_id}`,
+      fichaOrden(g.orden_id),
+      apruebaGastos
+        ? [
+            { texto: 'Aprobar el gasto', icono: 'check', hacer: () => aprobar(g.orden_id) },
+            {
+              texto: 'Rechazar el gasto…',
+              icono: 'x',
+              peligro: true,
+              hacer: () => {
+                rechazando = g.orden_id;
+                motivo = '';
+              },
+            },
+          ]
+        : [],
+    );
   const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 </script>
 
@@ -119,7 +143,7 @@
           <ul class="filas">
             {#each atencion.slice(0, 8) as o (o.id)}
               {@const atraso = diasAtraso(o.fecha_programada, hoy)}
-              <li>
+              <li use:menuContextual={() => menuFicha(`Orden ${o.id}`, fichaOrden(o.id))}>
                 <span class="codigo">{o.activo_codigo}</span>
                 <a class="que" href={resolve('/ordenes/[id]', { id: String(o.id) })}>
                   {o.titulo}
@@ -148,7 +172,7 @@
           </h2>
           <ul class="filas">
             {#each p.gastos_por_aprobar as g (g.orden_id)}
-              <li class="gasto">
+              <li class="gasto" use:menuContextual={() => menuGasto(g)}>
                 <span class="codigo">{g.activo_codigo}</span>
                 <a class="que" href={resolve('/ordenes/[id]', { id: String(g.orden_id) })}>{g.titulo}</a>
                 <b class="importe">{importe(g.importe)}</b>

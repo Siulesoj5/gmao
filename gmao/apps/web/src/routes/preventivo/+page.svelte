@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -169,6 +172,82 @@
     });
   }
 
+  async function duplicar(p: Plan) {
+    try {
+      await api('POST', '/api/planes', {
+        body: {
+          activo_id: p.activo_id,
+          titulo: `${p.titulo} (copia)`,
+          instrucciones: p.instrucciones,
+          frecuencia_tipo: p.frecuencia_tipo,
+          frecuencia_valor: p.frecuencia_valor,
+          especialidad: p.especialidad,
+          ...(p.gama_id ? { gama_id: p.gama_id } : {}),
+        },
+      });
+      avisos.ok('Plan duplicado');
+      version++;
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
+    }
+  }
+
+  const irA = (ruta: string) =>
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
+    void goto(ruta);
+  /** El clic derecho de un plan: su máquina y su orden abierta, ponerlo en uso o pararlo, duplicarlo y generar. */
+  const menuPlan = (p: Plan): EntradaMenu[] => [
+    { titulo: p.titulo },
+    {
+      texto: 'Ver la máquina',
+      icono: 'activos',
+      hacer: () => irA(resolve('/activos/[id]', { id: String(p.activo_id) })),
+    },
+    p.orden_abierta && {
+      texto: `Abrir la orden ${p.orden_abierta}`,
+      icono: 'ordenes',
+      hacer: () => irA(resolve('/ordenes/[id]', { id: String(p.orden_abierta) })),
+    },
+    'raya',
+    gestiona && {
+      texto: p.activo ? 'Parar el plan' : 'Poner en uso',
+      icono: p.activo ? 'circle-pause' : 'circle-play',
+      hacer: () => enUso(p, !p.activo),
+    },
+    gestiona && { texto: 'Duplicar', icono: 'copy', hacer: () => duplicar(p) },
+    gestiona && { texto: 'Generar las órdenes que tocan', icono: 'refresh-cw', hacer: generar },
+    'raya',
+    { texto: 'Copiar el título', icono: 'copy', hacer: () => copiar(p.titulo, 'Título copiado') },
+  ];
+  type Punto = Awaited<typeof puntos>[number];
+  const menuPunto = (p: Punto): EntradaMenu[] => [
+    { titulo: p.nombre },
+    {
+      texto: 'Abrir',
+      icono: 'arrow-right',
+      hacer: () => irA(resolve('/preventivo/puntos/[id]', { id: String(p.id) })),
+    },
+    mide &&
+      p.activo && {
+        texto: 'Apuntar una medida',
+        icono: 'pencil',
+        hacer: () => {
+          midiendo = p.id;
+          valor = null;
+        },
+      },
+    {
+      texto: 'Ver la máquina',
+      icono: 'activos',
+      hacer: () => irA(resolve('/activos/[id]', { id: String(p.activo_id) })),
+    },
+    p.orden_abierta && {
+      texto: `Abrir la orden ${p.orden_abierta}`,
+      icono: 'ordenes',
+      hacer: () => irA(resolve('/ordenes/[id]', { id: String(p.orden_abierta) })),
+    },
+  ];
+
   async function generar() {
     const r = await api('POST', '/api/planes/generar');
     avisos.ok(
@@ -219,7 +298,7 @@
 </div>
 
 {#snippet filaPlan(p: Plan)}
-  <tr class:parado={!p.activo}>
+  <tr class:parado={!p.activo} use:menuContextual={() => menuPlan(p)}>
     <td class="titulo">
       {p.titulo}
       <span class="sub">
@@ -459,7 +538,7 @@
           </thead>
           <tbody>
             {#each lista as p (p.id)}
-              <tr class:parado={!p.activo}>
+              <tr class:parado={!p.activo} use:menuContextual={() => menuPunto(p)}>
                 <td class="titulo">
                   <a class="nombre" href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a>
                   <span class="sub">

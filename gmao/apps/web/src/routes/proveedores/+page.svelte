@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
@@ -66,6 +69,32 @@
   let alta = $state(false);
   let buscar = $state('');
   let verBajas = $state(false);
+  // ── Clic derecho ──
+  type Prov = Awaited<typeof proveedores>[number];
+  const irA = (ruta: string) =>
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
+    void goto(ruta);
+  const menuProveedor = (p: Prov): EntradaMenu[] => [
+    { titulo: p.nombre },
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => irA(resolve('/proveedores/[id]', { id: String(p.id) })) },
+    {
+      texto: 'Abrir en una pestaña nueva',
+      icono: 'external-link',
+      hacer: () => window.open(resolve('/proveedores/[id]', { id: String(p.id) }), '_blank', 'noopener'),
+    },
+    'raya',
+    sesion.puede('almacen.gestionar') &&
+      p.activo && {
+        texto: 'Nuevo pedido de repuestos',
+        icono: 'shopping-cart',
+        hacer: () => irA(`${resolve('/almacen')}?pedir=${p.id}`),
+      },
+    p.email && { texto: 'Escribir un correo', icono: 'mail', hacer: () => window.open(`mailto:${p.email}`) },
+    'raya',
+    p.email && { texto: 'Copiar el correo', icono: 'mail', hacer: () => copiar(p.email!, 'Correo copiado') },
+    p.telefono && { texto: 'Copiar el teléfono', icono: 'phone', hacer: () => copiar(p.telefono!, 'Teléfono copiado') },
+    { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(p.codigo, 'Código copiado') },
+  ];
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${numero(v, 0)} %`);
   const dias = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${numero(v, 1)} d`);
 </script>
@@ -158,7 +187,12 @@
             {#each ORDEN_TIPOS.flatMap((t) => visibles.filter((p) => p.tipo === t)) as p (p.id)}
               {@const e = est[p.id]}
               {@const servicio = p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata'}
-              <a class="tarjeta" class:inactiva={!p.activo} href={resolve('/proveedores/[id]', { id: String(p.id) })}>
+              <a
+                class="tarjeta"
+                class:inactiva={!p.activo}
+                href={resolve('/proveedores/[id]', { id: String(p.id) })}
+                use:menuContextual={() => menuProveedor(p)}
+              >
                 <div class="tarjeta-cabeza">
                   <span class="icono"><Icono nombre={ICONO_TIPO[p.tipo] ?? 'boxes'} tamano={18} /></span>
                   <span>
@@ -216,7 +250,7 @@
                     <tbody>
                       {#each deEste as p (p.id)}
                         {@const e = est[p.id]}
-                        <tr class:inactiva={!p.activo}>
+                        <tr class:inactiva={!p.activo} use:menuContextual={() => menuProveedor(p)}>
                           <td class="nombre-celda">
                             <a href={resolve('/proveedores/[id]', { id: String(p.id) })}>{p.nombre}</a>
                             <span class="codigo">{p.codigo}</span>

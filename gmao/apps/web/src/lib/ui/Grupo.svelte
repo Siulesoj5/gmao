@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
+  import { menuContextual } from './clic-derecho.ts';
+  import { menuGrupo } from './grupos.ts';
 
   /**
    * Un grupo de una lista: una cabecera que se pliega al pulsarla (con su nombre, cuántos hay y, si se quiere, algo a
@@ -24,10 +26,11 @@
     derecha?: Snippet;
     children: Snippet;
   } = $props();
+  let barra = $state<HTMLElement>();
 </script>
 
 <section class="grupo" aria-label={nombre}>
-  <div class="barra">
+  <div class="barra" use:menuContextual={() => (alternar ? menuGrupo(barra, plegado, alternar) : [])} bind:this={barra}>
     <button type="button" class="cabeza" aria-expanded={!plegado} onclick={() => alternar?.()} disabled={!alternar}>
       <span class="flecha" class:plegado><Icono nombre="chevron-down" tamano={16} /></span>
       {#if cabeza}{@render cabeza()}{:else}<span class="nombre">{nombre}</span>{/if}

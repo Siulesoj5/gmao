@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
@@ -93,6 +96,52 @@
       avisos.error(mensajeDeError(e));
     }
   }
+  async function ponerEstado(s: Sugerencia, nuevo: EstadoSugerencia) {
+    try {
+      await api('PUT', '/api/sugerencias/{id}', {
+        params: { id: s.id },
+        body: { estado: nuevo, respuesta: s.respuesta },
+      });
+      avisos.ok(`Pasa a «${ESTADOS[nuevo]}»`);
+      recargar();
+    } catch (e) {
+      avisos.error(mensajeDeError(e));
+    }
+  }
+  const irA = (ruta: string) =>
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
+    void goto(ruta);
+  /** El clic derecho de una sugerencia: responderla, cambiar su estado, convertirla en orden y copiar el texto. */
+  const menuSug = (s: Sugerencia): EntradaMenu[] => [
+    { titulo: CATEGORIAS[s.categoria] },
+    gestiona && { texto: 'Revisar y responder', icono: 'pencil', hacer: () => elegir(s) },
+    gestiona && {
+      texto: 'Cambiar el estado',
+      icono: 'refresh-cw',
+      opciones: (Object.keys(ESTADOS) as EstadoSugerencia[]).map((e) => ({
+        texto: ESTADOS[e],
+        marcada: e === s.estado,
+        hacer: () => (e === s.estado ? undefined : ponerEstado(s, e)),
+      })),
+    },
+    sesion.puede('ordenes.planificar') &&
+      !s.orden_id &&
+      s.estado !== 'rechazada' &&
+      s.estado !== 'hecha' &&
+      s.activo_id && { texto: 'Crear orden de mejora', icono: 'ordenes', hacer: () => aOrden(s) },
+    s.orden_id && {
+      texto: `Abrir la orden ${s.orden_id}`,
+      icono: 'ordenes',
+      hacer: () => irA(resolve('/ordenes/[id]', { id: String(s.orden_id) })),
+    },
+    s.activo_id && {
+      texto: 'Ver la máquina',
+      icono: 'activos',
+      hacer: () => irA(resolve('/activos/[id]', { id: String(s.activo_id) })),
+    },
+    'raya',
+    { texto: 'Copiar el texto', icono: 'copy', hacer: () => copiar(s.texto, 'Texto copiado') },
+  ];
   const autor = (s: Sugerencia) => (s.anonima ? null : s.autor);
 </script>
 
@@ -265,6 +314,7 @@
       <Kanban
         columnas={columnas.map((c) => ({ nombre: c.nombre, tono: c.tono, elementos: c.elementos }))}
         clave={(s) => s.id}
+        menu={menuSug}
       >
         {#snippet tarjeta(s)}{@render tarjetaSug(s)}{/snippet}
       </Kanban>
@@ -290,7 +340,7 @@
                 </thead>
                 <tbody>
                   {#each c.elementos as s (s.id)}
-                    <tr>
+                    <tr use:menuContextual={() => menuSug(s)}>
                       <td><span class="chapa {TONO_CATEGORIA[s.categoria]}">{CATEGORIAS[s.categoria]}</span></td>
                       <td class="sugerencia">
                         {#if gestiona}

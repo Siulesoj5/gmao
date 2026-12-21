@@ -5,6 +5,9 @@
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
   import TarjetaMaquina from '#lib/features/activos/TarjetaMaquina.svelte';
+  import { accionesMaquina } from '#lib/features/activos/acciones-maquina.ts';
+  import { menuMaquina, type MaquinaMenu } from '#lib/features/activos/menu-maquina.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import { enArbol, porCodigo, porUbicacion } from '#lib/features/activos/vistas.ts';
   import BarrasHorizontales from '#lib/features/indicadores/BarrasHorizontales.svelte';
   import { periodos } from '#lib/features/inicio/resumen.ts';
@@ -40,6 +43,13 @@
   let zona = $state('');
   let verBaja = $state(false);
   const activos = api('GET', '/api/activos');
+  const accMaquina = accionesMaquina();
+  const permisosMaquina = {
+    planifica: sesion.puede('ordenes.planificar'),
+    avisa: sesion.puede('ordenes.avisar'),
+    veOrdenes: sesion.puede('ordenes.ver_todas'),
+  };
+  const menuDe = (m: MaquinaMenu) => menuMaquina(m, permisosMaquina, accMaquina);
   const anio = periodos(365).actual;
   const pareto = (dimension: 'activo' | 'clase', medida: 'numero' | 'horas_parada') =>
     veIndicadores
@@ -109,7 +119,7 @@
     </p>
 
     {#snippet filaMaquina(a: (typeof lista)[number], nivel: number)}
-      <tr class:inactiva={a.estado === 'baja'}>
+      <tr class:inactiva={a.estado === 'baja'} use:menuContextual={() => menuDe(a)}>
         <td class="maquina" style:padding-left="{14 + nivel * 26}px">
           <span class="dibujo" class:parada={a.estado === 'parada'}><Icono nombre="activos" tamano={17} /></span>
           <span>
@@ -179,6 +189,7 @@
             averias={nAverias.get(a.codigo) ?? 0}
             parada={nParada.get(a.codigo) ?? 0}
             {paradaMaxima}
+            menu={() => menuDe(a)}
           />
         {/each}
       </div>

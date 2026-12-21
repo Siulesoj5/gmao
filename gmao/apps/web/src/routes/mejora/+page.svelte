@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -113,6 +116,51 @@
   const puedeCambiar = (x: Accion) => planifica || x.responsable_id === yo;
   const marcar = (x: Accion) =>
     cambiarAccion(x.id, x.estado === 'hecha' ? { estado: 'pendiente', eficacia: '' } : { estado: 'hecha' });
+
+  const ESTADOS_MENU: Record<Accion['estado'], string> = {
+    pendiente: 'Pendiente',
+    en_curso: 'En curso',
+    hecha: 'Hecha',
+    descartada: 'Descartada',
+  };
+  /** El clic derecho de una acción: su estado, si ha funcionado, su análisis y copiar el título. */
+  const menuAccion = (x: Accion): EntradaMenu[] => [
+    { titulo: x.titulo },
+    puedeCambiar(x) && {
+      texto: 'Cambiar el estado',
+      icono: 'refresh-cw',
+      opciones: (Object.keys(ESTADOS_MENU) as Accion['estado'][]).map((e) => ({
+        texto: ESTADOS_MENU[e],
+        marcada: e === x.estado,
+        hacer: () =>
+          e === x.estado ? undefined : cambiarAccion(x.id, e === 'hecha' ? { estado: e } : { estado: e, eficacia: '' }),
+      })),
+    },
+    puedeCambiar(x) &&
+      x.estado === 'hecha' && {
+        texto: '¿Ha funcionado?',
+        icono: 'check',
+        opciones: [
+          {
+            texto: 'Sí, es eficaz',
+            marcada: x.eficacia === 'eficaz',
+            hacer: () => cambiarAccion(x.id, { eficacia: 'eficaz' }),
+          },
+          {
+            texto: 'No, se repite',
+            marcada: x.eficacia === 'no_eficaz',
+            hacer: () => cambiarAccion(x.id, { eficacia: 'no_eficaz' }),
+          },
+        ],
+      },
+    x.analisis_id && {
+      texto: 'Abrir su análisis',
+      icono: 'search-check',
+      hacer: () => goto(resolve('/mejora/[id]', { id: String(x.analisis_id) })),
+    },
+    'raya',
+    { texto: 'Copiar el título', icono: 'copy', hacer: () => copiar(x.titulo, 'Título copiado') },
+  ];
 </script>
 
 <CabeceraCalidad actual={pestana}>
@@ -443,6 +491,7 @@
             .filter((g) => g.clave !== 'descartada')
             .map((g) => ({ nombre: g.nombre, tono: g.tono, elementos: g.elementos }))}
           clave={(x) => x.id}
+          menu={menuAccion}
         >
           {#snippet tarjeta(x)}
             <div class="tarjeta-accion">
@@ -488,7 +537,7 @@
                     </thead>
                     <tbody>
                       {#each g.elementos as x (x.id)}
-                        <tr>
+                        <tr use:menuContextual={() => menuAccion(x)}>
                           <td>{@render casilla(x)}</td>
                           <td class="nombre">
                             {x.titulo}

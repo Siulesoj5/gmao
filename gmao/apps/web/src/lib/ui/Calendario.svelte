@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
+  import { menuContextual } from './clic-derecho.ts';
+  import type { EntradaMenu } from './menu.svelte.ts';
 
   /** Un mes, de lunes a domingo, con cada elemento el día de su fecha («AAAA-MM-DD…»). Lo que no tiene fecha no sale. */
   let {
@@ -8,11 +10,14 @@
     fecha,
     elemento,
     clave,
+    menu,
   }: {
     elementos: readonly T[];
     fecha: (e: T) => string | null | undefined;
     elemento: Snippet<[T]>;
     clave: (e: T) => string | number;
+    /** El clic derecho de cada elemento. */
+    menu?: (e: T) => EntradaMenu[];
   } = $props();
 
   const hoy = new Date();
@@ -67,7 +72,9 @@
     {@const f = dia(d)}
     <div class="dia" class:fuera={d.getMonth() !== mes.getMonth()} class:hoy={f === hoyTexto} role="gridcell">
       <span class="num">{d.getDate()}</span>
-      {#each porDia[f] ?? [] as e (clave(e))}<div class="el">{@render elemento(e)}</div>{/each}
+      {#each porDia[f] ?? [] as e (clave(e))}<div class="el" use:menuContextual={() => menu?.(e) ?? []}>
+          {@render elemento(e)}
+        </div>{/each}
     </div>
   {/each}
 </div>

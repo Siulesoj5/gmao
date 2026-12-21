@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import { menuFicha } from '#lib/ui/menu-ficha.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
@@ -114,7 +117,14 @@
               {#each delGrupo as g (g.id)}
                 {@const usos = planes.filter((p) => p.gama_id === g.id)}
                 {@const frecuencias = [...new Set(usos.map((p) => frecuenciaTexto(p)))]}
-                <tr class="abrible" class:baja={!g.activo}>
+                <tr
+                  class="abrible"
+                  class:baja={!g.activo}
+                  use:menuContextual={() =>
+                    menuFicha(g.nombre, resolve('/procedimientos/[id]', { id: String(g.id) }), [
+                      { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(g.nombre, 'Nombre copiado') },
+                    ])}
+                >
                   <td class="titulo">
                     <a href={resolve('/procedimientos/[id]', { id: String(g.id) })}>{g.nombre}</a>
                     <span class="codigo">{g.codigo}</span>

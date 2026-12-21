@@ -1,15 +1,20 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
+  import { menuContextual } from './clic-derecho.ts';
+  import type { EntradaMenu } from './menu.svelte.ts';
 
   /** Una columna por grupo (estado, existencias…), con una tarjeta por elemento. Las mismas agrupaciones que la lista. */
   let {
     columnas,
     tarjeta,
     clave,
+    menu,
   }: {
     columnas: readonly { nombre: string; tono?: string; elementos: readonly T[] }[];
     tarjeta: Snippet<[T]>;
     clave: (e: T) => string | number;
+    /** El clic derecho de cada tarjeta. */
+    menu?: (e: T) => EntradaMenu[];
   } = $props();
 </script>
 
@@ -19,7 +24,7 @@
       <h3><span class="chapa {c.tono ?? ''}">{c.nombre}</span> <span class="n">{c.elementos.length}</span></h3>
       <div class="tarjetas">
         {#each c.elementos as e (clave(e))}
-          <div class="tarjeta">{@render tarjeta(e)}</div>
+          <div class="tarjeta" use:menuContextual={() => menu?.(e) ?? []}>{@render tarjeta(e)}</div>
         {:else}
           <p class="vacia">Ninguna</p>
         {/each}

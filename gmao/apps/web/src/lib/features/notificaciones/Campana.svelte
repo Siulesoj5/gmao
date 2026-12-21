@@ -2,7 +2,9 @@
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import { api } from '#lib/api/client.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { rutaDeAviso } from './enlaces.ts';
 
   /**
@@ -57,6 +59,17 @@
     await cargar();
   }
 
+  async function leida(n: Datos['lista'][number]) {
+    await api('POST', '/api/notificaciones/leidas', { body: { ids: [n.id] } }).catch(() => {});
+    await cargar();
+  }
+  /** El clic derecho de un aviso: abrirlo y marcarlo como leído (o todos). */
+  const menuAviso = (n: Datos['lista'][number]): EntradaMenu[] => [
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => abrir(n) },
+    !n.leida && { texto: 'Marcar como leído', icono: 'check', hacer: () => leida(n) },
+    datos.sin_leer > 0 && { texto: 'Marcar todo como leído', icono: 'list-checks', hacer: todasLeidas },
+  ];
+
   async function pedirPermiso() {
     permiso = await Notification.requestPermission();
   }
@@ -94,7 +107,7 @@
       {:else}
         <ul>
           {#each datos.lista as n (n.id)}
-            <li>
+            <li use:menuContextual={() => menuAviso(n)}>
               <button type="button" class:nuevo={!n.leida} onclick={() => abrir(n)}>
                 <span>{n.texto}</span>
                 <span class="muted pequeno">{fechaHora(n.creada)}</span>

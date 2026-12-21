@@ -81,7 +81,8 @@ export function opcionesGenerales(t: Element, seleccion: string, origen: string,
   }
   const enlace = t.closest('a[href]');
   // El enlace principal de una fila con menú propio (su nombre) ya lo cubre «Abrir…» de ese menú: no se repite.
-  const principal = enlace && enlace.closest('[data-menu]')?.querySelector('a[href]') === enlace;
+  const conMenu = enlace?.closest('[data-menu]');
+  const principal = !!conMenu && conMenu.querySelector('a[href]') === enlace && !!PROPIOS.get(conMenu)?.().length;
   if (enlace instanceof HTMLAnchorElement && !principal) {
     const url = new URL(enlace.getAttribute('href') ?? '', `${origen}/`);
     const dentro = url.origin === origen;

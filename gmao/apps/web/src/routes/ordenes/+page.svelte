@@ -16,6 +16,9 @@
     type Criterio,
   } from '#lib/features/ordenes/lista.ts';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
+  import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
+  import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Calendario from '#lib/ui/Calendario.svelte';
@@ -76,7 +79,12 @@
     q: buscado || undefined,
   });
   // El tipo se filtra aquí, para poder decir cuántas hay de cada uno en las pestañas.
-  const ordenes = $derived(api('GET', '/api/ordenes', { query: consulta }));
+  // Sube al cambiar una orden desde el clic derecho, para volver a cargar la lista.
+  let version = $state(0);
+  const ordenes = $derived.by(() => {
+    void version;
+    return api('GET', '/api/ordenes', { query: consulta });
+  });
   // Los filtros quedan en la dirección: al abrir una orden y volver atrás siguen puestos, y se puede compartir.
   $effect(() => {
     const partes = Object.entries({
@@ -96,6 +104,14 @@
   const personas = sesion.puede('ordenes.planificar') ? api('GET', '/api/asignables') : Promise.resolve([]);
   const hoy = hoyTexto();
   const ICONO_TIPO = { correctiva: 'wrench', preventiva: 'planes', mejora: 'lightbulb' } as const;
+  let asignables = $state<{ id: number; nombre: string }[]>([]);
+  void personas.then(
+    (l) => (asignables = l),
+    () => undefined,
+  );
+  const accOrden = accionesOrden(sesion.puede('ordenes.planificar'), () => version++);
+  const quien = { yo: sesion.yo?.id, puede: (p: Parameters<typeof sesion.puede>[0]) => sesion.puede(p) };
+  const menuDe = (o: OrdenMenu) => menuOrden(o, quien, asignables, accOrden);
   const prioridadCorta = (p: number) => (p === 1 ? 'Urgente' : PRIORIDADES[p]);
 </script>
 
@@ -150,6 +166,7 @@
     <NuevaOrden
       planifica={sesion.puede('ordenes.planificar')}
       activos={lista}
+      activoInicial={activo_id || null}
       alCrear={(id) => goto(resolve('/ordenes/[id]', { id: String(id) }))}
     />
   {/await}
@@ -203,7 +220,7 @@
               </thead>
               <tbody>
                 {#each g.ordenes as o (o.id)}
-                  <tr>
+                  <tr use:menuContextual={() => menuDe(o)}>
                     <td class="titulo">
                       <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
                         <span class="numero">{o.id}</span>
@@ -239,6 +256,7 @@
           ),
         }))}
         clave={(o) => o.id}
+        menu={menuDe}
       >
         {#snippet tarjeta(o)}
           <a class="tarjeta-titulo" href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
@@ -253,7 +271,12 @@
         {/snippet}
       </Kanban>
     {:else}
-      <Calendario elementos={ordenar(lista, 'urgencia')} fecha={(o) => o.fecha_programada} clave={(o) => o.id}>
+      <Calendario
+        elementos={ordenar(lista, 'urgencia')}
+        fecha={(o) => o.fecha_programada}
+        clave={(o) => o.id}
+        menu={menuDe}
+      >
         {#snippet elemento(o)}
           <a
             class="en-dia {tonoEstado(o.estado)}"

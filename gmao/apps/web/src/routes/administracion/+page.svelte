@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -170,9 +173,9 @@
   let alta = $state(false);
   let nueva = $state({ codigo: '', nombre: '', nivel: 'PLANTA', padre_id: '' });
   const formAlta = new EstadoForm();
-  function empezarAlta() {
-    alta = !alta;
-    nueva.padre_id = String(elegida ?? sesion.yo?.organizacion?.id ?? ordenadas[0]?.id ?? '');
+  function empezarAlta(padre: number | null = null) {
+    alta = padre ? true : !alta;
+    nueva.padre_id = String(padre ?? elegida ?? sesion.yo?.organizacion?.id ?? ordenadas[0]?.id ?? '');
   }
   function crear(e: SubmitEvent) {
     e.preventDefault();
@@ -209,6 +212,41 @@
     { valor: 'administradores', nombre: 'Administradores', icono: 'shield-check' },
     { valor: 'permisos', nombre: 'Simular permisos', icono: 'user-search' },
     { valor: 'auditoria', nombre: 'Auditoría', icono: 'history' },
+  ];
+  /** El clic derecho de una organización (árbol y Kanban): abrirla por un apartado, añadir dentro, entrar en ella… */
+  const menuOrg = (o: Org, hijos: boolean): EntradaMenu[] => [
+    { titulo: o.nombre },
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => abrir(o.id) },
+    {
+      texto: 'Abrir por',
+      icono: 'list',
+      opciones: APARTADOS.map((x) => ({
+        texto: x.nombre,
+        icono: x.icono,
+        hacer: () => abrir(o.id).then(() => (pestana = x.valor)),
+      })),
+    },
+    {
+      texto: 'Abrir en una pestaña nueva',
+      icono: 'external-link',
+      hacer: () => window.open(enlaceOrg(o.id), '_blank', 'noopener'),
+    },
+    'raya',
+    o.id !== sesion.yo?.organizacion?.id &&
+      o.estado !== 'archivada' &&
+      o.estado !== 'eliminada' && {
+        texto: 'Trabajar en esta organización',
+        icono: 'log-in',
+        hacer: () => sesion.cambiarOrganizacion(o.id).catch((e: unknown) => avisos.error(mensajeDeError(e))),
+      },
+    { texto: 'Añadir una organización dentro', icono: 'plus', hacer: () => empezarAlta(o.id) },
+    hijos && {
+      texto: plegadas.includes(o.id) ? 'Desplegar' : 'Plegar',
+      icono: plegadas.includes(o.id) ? 'chevron-down' : 'chevron-right',
+      hacer: () => plegados.alternar(String(o.id)),
+    },
+    'raya',
+    { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(o.codigo, 'Código copiado') },
   ];
   const auditada = $derived(sesion.yo?.organizacion?.id ?? ordenadas[0]?.id ?? null);
 </script>
@@ -425,7 +463,7 @@
       <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
       <input type="search" placeholder="Buscar organización" aria-label="Buscar organización" bind:value={buscar} />
       <Interruptor bind:marcado={verArchivadas} texto="Ver archivadas" borde />
-      <button class="btn primario" type="button" onclick={empezarAlta}>
+      <button class="btn primario" type="button" onclick={() => empezarAlta()}>
         <Icono nombre="plus" tamano={15} />Nueva organización
       </button>
     {/snippet}
@@ -536,7 +574,10 @@
                 <tbody>
                   {#each filas as f (f.o.id)}
                     {@const o = f.o}
-                    <tr class:apagada={o.estado === 'archivada' || o.estado === 'eliminada'}>
+                    <tr
+                      class:apagada={o.estado === 'archivada' || o.estado === 'eliminada'}
+                      use:menuContextual={() => menuOrg(o, !!f.hijos)}
+                    >
                       <td style:padding-left="{14 + f.nivel * 26}px">
                         <div class="nombre">
                           {#if f.hijos}
@@ -585,7 +626,7 @@
             </div>
           </Grupo>
         {:else}
-          <Kanban {columnas} clave={(o) => o.id}>
+          <Kanban {columnas} clave={(o) => o.id} menu={(o) => menuOrg(o, false)}>
             {#snippet tarjeta(o)}
               <button type="button" class="tarjeta-org" onclick={() => abrir(o.id)}>
                 <span class="tit">

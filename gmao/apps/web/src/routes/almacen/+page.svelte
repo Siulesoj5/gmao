@@ -1,6 +1,10 @@
 <script lang="ts">
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
@@ -75,6 +79,12 @@
     proveedor: number;
     lineas: { repuesto_id: number; cantidad: number; precio: null }[];
   } | null>(null);
+  // Desde el clic derecho de un proveedor se llega con ?pedir=<proveedor>: se abre un pedido nuevo para él.
+  const pedirA = Number(page.url.searchParams.get('pedir')) || 0;
+  if (pedirA) {
+    pestana.poner('repuestos');
+    nuevoPedido = { proveedor: pedirA, lineas: [] };
+  }
   let buscar = $state('');
   let familia = $state('');
   let clase = $state('');
@@ -92,6 +102,59 @@
       proveedor: r.proveedor_id ?? 0,
       lineas: [{ repuesto_id: r.id, cantidad: r.cantidad_sugerida, precio: null }],
     });
+
+  // ── Clic derecho ──
+  type Rep = Awaited<typeof repuestos>[number];
+  type Ped = Awaited<typeof pedidos>[number];
+  const irA = (ruta: string) =>
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
+    void goto(ruta);
+  const aparte = (ruta: string) => window.open(ruta, '_blank', 'noopener');
+  const menuRepuesto = (r: Rep): EntradaMenu[] => [
+    { titulo: `${r.codigo} · ${r.descripcion}` },
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => irA(resolve('/almacen/[id]', { id: String(r.id) })) },
+    {
+      texto: 'Abrir en una pestaña nueva',
+      icono: 'external-link',
+      hacer: () => aparte(resolve('/almacen/[id]', { id: String(r.id) })),
+    },
+    'raya',
+    gestiona &&
+      r.activo && {
+        texto: r.proveedor ? `Pedir a ${r.proveedor}` : 'Pedir',
+        icono: 'shopping-cart',
+        hacer: () => {
+          pestana.poner('repuestos');
+          nuevoPedido = {
+            proveedor: r.proveedor_id ?? 0,
+            lineas: [{ repuesto_id: r.id, cantidad: r.cantidad_sugerida || 1, precio: null }],
+          };
+        },
+      },
+    r.pedido_en_camino && {
+      texto: `Ver el pedido ${r.pedido_en_camino}`,
+      icono: 'truck',
+      hacer: () => irA(resolve('/almacen/pedidos/[id]', { id: String(r.pedido_en_camino) })),
+    },
+    'raya',
+    { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(r.codigo, 'Código copiado') },
+    r.referencia_fabricante && {
+      texto: 'Copiar la referencia del fabricante',
+      icono: 'copy',
+      hacer: () => copiar(r.referencia_fabricante!, 'Referencia copiada'),
+    },
+  ];
+  const menuPedido = (p: Ped): EntradaMenu[] => [
+    { titulo: `Pedido ${p.id} · ${p.proveedor}` },
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => irA(resolve('/almacen/pedidos/[id]', { id: String(p.id) })) },
+    {
+      texto: 'Abrir en una pestaña nueva',
+      icono: 'external-link',
+      hacer: () => aparte(resolve('/almacen/pedidos/[id]', { id: String(p.id) })),
+    },
+    'raya',
+    { texto: 'Copiar el número', icono: 'hash', hacer: () => copiar(String(p.id), 'Número copiado') },
+  ];
 </script>
 
 <div class="cabecera">
@@ -203,6 +266,7 @@
             .filter((g) => g.clave !== 'baja')
             .map((g) => ({ nombre: g.nombre, tono: g.tono, elementos: g.elementos }))}
           clave={(r) => r.id}
+          menu={menuRepuesto}
         >
           {#snippet tarjeta(r)}
             <div class="tarjeta-cabeza">
@@ -275,7 +339,7 @@
                   </thead>
                   <tbody>
                     {#each g.elementos as r (r.id)}
-                      <tr class:inactiva={!r.activo}>
+                      <tr class:inactiva={!r.activo} use:menuContextual={() => menuRepuesto(r)}>
                         <td class="nombre">
                           <a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
                           <span class="codigo">{r.codigo}</span>
@@ -372,7 +436,7 @@
       {/snippet}
 
       {#if vistaPedidos.valor === 'kanban'}
-        <Kanban {columnas} clave={(p) => p.id}>
+        <Kanban {columnas} clave={(p) => p.id} menu={menuPedido}>
           {#snippet tarjeta(p)}
             <div class="tarjeta-cabeza">
               <span class="codigo">Pedido {p.id}</span>
@@ -409,7 +473,7 @@
                   </thead>
                   <tbody>
                     {#each g.elementos as p (p.id)}
-                      <tr>
+                      <tr use:menuContextual={() => menuPedido(p)}>
                         <td><a href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>Pedido {p.id}</a></td>
                         <td class="nombre">
                           {p.proveedor}{#if p.referencia}<span class="codigo">{p.referencia}</span>{/if}

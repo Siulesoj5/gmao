@@ -7,6 +7,9 @@
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { Plegados } from '#lib/ui/recordar.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
   import { filasArbol, ICONO_NIVEL, nombreNivel } from './indice.ts';
 
   type Ubicacion = Awaited<ReturnType<typeof cargar>>[number];
@@ -92,6 +95,28 @@
     descripcion = u.descripcion;
   };
   const datos = $derived(Promise.all([ubicaciones, maquinas]));
+
+  /** El clic derecho de una ubicación: lo mismo que los botones de la fila, más ver sus máquinas y copiar la ruta. */
+  const menuUbicacion = (u: Ubicacion, hijos: boolean, plegada: boolean, borrable: boolean): EntradaMenu[] => [
+    { titulo: u.nombre },
+    { texto: 'Ver sus máquinas', icono: 'activos', hacer: () => (elegida = u.id) },
+    hijos && {
+      texto: plegada ? 'Desplegar' : 'Plegar',
+      icono: plegada ? 'chevron-down' : 'chevron-right',
+      hacer: () => plegados.alternar(String(u.id)),
+    },
+    'raya',
+    { texto: 'Añadir dentro', icono: 'plus', hacer: () => (anadiendoEn = u.id) },
+    { texto: 'Cambiar', icono: 'pencil', hacer: () => empezar(u) },
+    {
+      texto: u.activo ? 'Dar de baja' : 'Volver a poner en uso',
+      icono: u.activo ? 'eye-off' : 'eye',
+      hacer: () => guardar(u, { activo: !u.activo }),
+    },
+    borrable && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(u) },
+    'raya',
+    { texto: 'Copiar la ruta', icono: 'copy', hacer: () => copiar(u.ruta, 'Ruta copiada') },
+  ];
 </script>
 
 {#snippet formNueva(nivel: number)}
@@ -152,7 +177,14 @@
             {#if anadiendoEn === 0}{@render formNueva(0)}{/if}
             {#each filas as f (f.u.id)}
               {@const u = f.u}
-              <tr class:inactiva={!u.activo} class:elegida={elegida === u.id}>
+              <tr
+                class:inactiva={!u.activo}
+                class:elegida={elegida === u.id}
+                use:menuContextual={() =>
+                  editando === u.id
+                    ? []
+                    : menuUbicacion(u, !!f.hijos && !q, plegadas.includes(u.id), u.activos === 0 && !f.hijos)}
+              >
                 {#if editando === u.id}
                   <td style:padding-left="{14 + f.nivel * 26}px">
                     <div class="fila editor">
