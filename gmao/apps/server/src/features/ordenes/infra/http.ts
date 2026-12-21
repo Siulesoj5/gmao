@@ -5,6 +5,7 @@ import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acc
 import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import {
   isoDate,
   nowStamp,
@@ -212,7 +213,7 @@ ordenes.post('/:id/acciones', async (c) => {
   const de = o.estado as Estado;
   let a = comprobarTransicion({ estado: de, asignado_id: o.asignado_id }, accion, u);
   const ahora = nowStamp();
-  const stmts: D1PreparedStatement[] = [];
+  const stmts: D1PreparedStatement[] = [exigir(db, '(SELECT estado FROM ordenes WHERE id = ?) = ?', o.id, de)];
 
   const asignarA = async (quien: number) => {
     await comprobarAsignable(db, quien, { org: orgDe(u), activoId: o.activo_id });
@@ -530,8 +531,26 @@ ordenes.post('/:id/materiales', async (c) => {
   } else if (r.enAlmacen < cantidad) {
     fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
   }
-  await db.batch(
-    sentenciasMovimiento(db, {
+  await db.batch([
+    // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
+    b.devolver
+      ? exigir(
+          db,
+          `(SELECT round(SUM(-cantidad), 4) FROM movimientos
+            WHERE orden_id = ? AND repuesto_id = ? AND almacen_id = ?) >= ?`,
+          o.id,
+          r.id,
+          almacenId,
+          cantidad,
+        )
+      : exigir(
+          db,
+          '(SELECT cantidad FROM existencias WHERE repuesto_id = ? AND almacen_id = ?) >= ?',
+          r.id,
+          almacenId,
+          cantidad,
+        ),
+    ...sentenciasMovimiento(db, {
       repuesto_id: r.id,
       almacen_id: almacenId,
       tipo: b.devolver ? 'devolucion' : 'salida',
@@ -541,7 +560,7 @@ ordenes.post('/:id/materiales', async (c) => {
       usuario_id: u.id,
       comentario: optionalText(b.comentario, 300),
     }),
-  );
+  ]);
   if (!b.devolver) await avisoStockBajo(db, r.id, orgDe(u));
   return reply<'postOrdenesByIdMateriales'>(c, { ok: true }, 201);
 });

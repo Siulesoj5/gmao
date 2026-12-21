@@ -10,6 +10,7 @@ import {
 } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import {
   codigoMaestro,
   flag,
@@ -610,7 +611,17 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
   const almacenId = optionalId(b.almacen_id, 'Almacén') ?? fail(400, 'Elige el almacén');
   if (!Array.isArray(b.lineas)) fail(400, 'Faltan las líneas recibidas');
   const fecha = optionalDate(b.fecha, 'Fecha de recepción') ?? new Date().toISOString().slice(0, 10);
-  const stmts: D1PreparedStatement[] = [];
+  // Si la misma recepción llega dos veces (dos personas, o un reintento sin conexión), la segunda no entra en el almacén.
+  const stmts: D1PreparedStatement[] = [
+    exigir(
+      db,
+      `(SELECT estado FROM pedidos WHERE id = ?1) = ?2
+       AND (SELECT round(COALESCE(SUM(recibida), 0), 4) FROM pedido_lineas WHERE pedido_id = ?1) = ?3`,
+      p.id,
+      p.estado,
+      Math.round(p.lineas.reduce((s, l) => s + l.recibida, 0) * 10_000) / 10_000,
+    ),
+  ];
   const estados = await estadosRepuestos(
     db,
     p.lineas.map((l) => l.repuesto_id),
@@ -647,7 +658,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     });
     recibidas.set(linea.id, (recibidas.get(linea.id) ?? 0) + cantidad);
   }
-  if (!stmts.length) fail(400, 'No has indicado nada recibido');
+  if (stmts.length === 1) fail(400, 'No has indicado nada recibido');
   const completo = p.lineas.every((l) => (recibidas.get(l.id) ?? 0) >= l.cantidad);
   const incidencia = optionalText(b.incidencia, 500);
   stmts.push(
