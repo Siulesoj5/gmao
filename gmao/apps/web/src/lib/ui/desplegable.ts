@@ -28,10 +28,11 @@ export const mejorPropioEnMovil = (s: HTMLSelectElement) => s.options.length > 1
  * Los desplegables obligatorios que siguen en «Elige…». El navegador solo mira si el valor está vacío, y en los de
  * tablas (que guardan un id) «ninguno» vale 0.
  */
-export const sinElegir = (f: HTMLFormElement): HTMLSelectElement | null =>
-  [...f.querySelectorAll<HTMLSelectElement>('select[required]')].find(
-    (s) => !s.disabled && (s.value === '' || s.value === '0'),
-  ) ?? null;
+export function sinElegir(f: HTMLFormElement): HTMLSelectElement | null {
+  for (const s of f.elements)
+    if (s instanceof HTMLSelectElement && s.required && !s.disabled && (s.value === '' || s.value === '0')) return s;
+  return null;
+}
 
 /** Pone el valor como si lo hubiera elegido la persona. */
 export function ponerValor(s: HTMLSelectElement, valor: string): void {

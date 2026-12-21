@@ -89,7 +89,7 @@ describe('buscar y añadir en un desplegable', () => {
     </form>`;
     const f = document.querySelector('form')!;
     expect(sinElegir(f)?.id).toBe('falta');
-    f.querySelector<HTMLSelectElement>('#falta')!.value = '7';
+    sinElegir(f)!.value = '7';
     expect(sinElegir(f)).toBeNull();
   });
 });
