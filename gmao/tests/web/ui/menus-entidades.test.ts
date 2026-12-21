@@ -73,6 +73,7 @@ describe('clic derecho de una máquina', () => {
       nuevaOrden: vi.fn(),
       ordenes: vi.fn(),
       copiar: vi.fn(),
+      imprimirQr: vi.fn(),
       enlaceQr: (c: string) => `http://x/m/${c}`,
     };
     const m = { id: 4, codigo: 'TOR-05', nombre: 'Torno' };

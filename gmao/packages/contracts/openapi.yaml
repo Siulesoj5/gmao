@@ -153,6 +153,10 @@ paths:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
   /api/notificaciones/leidas:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1leidas
+  /api/notificaciones/{id}:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1{id}
+  /api/notificaciones/{id}/no-leida:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1{id}~1no-leida
   /api/oee:
     $ref: ./paths/produccion.yaml#/~1api~1oee
   /api/ordenes:
@@ -189,6 +193,10 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/orden:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1orden
+  /api/planes/{id}/saltar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1saltar
   /api/primera-cuenta:
     $ref: ./paths/sesion.yaml#/~1api~1primera-cuenta
   /api/produccion:

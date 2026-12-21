@@ -192,6 +192,28 @@
     }
   }
 
+  async function ordenAhora(p: Plan) {
+    try {
+      const { id } = await api('POST', '/api/planes/{id}/orden', { params: { id: p.id } });
+      avisos.ok(`Creada la orden ${id}`);
+      version++;
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
+    }
+  }
+  async function saltar(p: Plan) {
+    try {
+      const r = await api('POST', '/api/planes/{id}/saltar', { params: { id: p.id } });
+      avisos.ok(
+        r.proxima_fecha
+          ? `La próxima pasa al ${diaCorto(r.proxima_fecha)}`
+          : `La próxima pasa a las ${numero(r.proximas_horas)} h`,
+      );
+      version++;
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
+    }
+  }
   const irA = (ruta: string) =>
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
     void goto(ruta);
@@ -214,6 +236,10 @@
       icono: p.activo ? 'circle-pause' : 'circle-play',
       hacer: () => enUso(p, !p.activo),
     },
+    gestiona &&
+      p.activo &&
+      !p.orden_abierta && { texto: 'Generar la orden ahora', icono: 'plus', hacer: () => ordenAhora(p) },
+    gestiona && !p.orden_abierta && { texto: 'Saltar esta vez', icono: 'arrow-right', hacer: () => saltar(p) },
     gestiona && { texto: 'Duplicar', icono: 'copy', hacer: () => duplicar(p) },
     gestiona && { texto: 'Generar las órdenes que tocan', icono: 'refresh-cw', hacer: generar },
     'raya',

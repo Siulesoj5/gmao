@@ -63,11 +63,23 @@
     await api('POST', '/api/notificaciones/leidas', { body: { ids: [n.id] } }).catch(() => {});
     await cargar();
   }
-  /** El clic derecho de un aviso: abrirlo y marcarlo como leído (o todos). */
+  async function noLeida(n: Datos['lista'][number]) {
+    await api('POST', '/api/notificaciones/{id}/no-leida', { params: { id: n.id } }).catch(() => {});
+    await cargar();
+  }
+  async function borrar(n: Datos['lista'][number]) {
+    await api('DELETE', '/api/notificaciones/{id}', { params: { id: n.id } }).catch(() => {});
+    await cargar();
+  }
+  /** El clic derecho de un aviso: abrirlo, marcarlo como leído o no leído (o todos) y borrarlo. */
   const menuAviso = (n: Datos['lista'][number]): EntradaMenu[] => [
     { texto: 'Abrir', icono: 'arrow-right', hacer: () => abrir(n) },
-    !n.leida && { texto: 'Marcar como leído', icono: 'check', hacer: () => leida(n) },
+    n.leida
+      ? { texto: 'Marcar como no leído', icono: 'eye-off', hacer: () => noLeida(n) }
+      : { texto: 'Marcar como leído', icono: 'check', hacer: () => leida(n) },
     datos.sin_leer > 0 && { texto: 'Marcar todo como leído', icono: 'list-checks', hacer: todasLeidas },
+    'raya',
+    { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(n) },
   ];
 
   async function pedirPermiso() {

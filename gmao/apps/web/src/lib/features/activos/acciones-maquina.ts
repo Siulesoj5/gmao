@@ -13,6 +13,8 @@ export function accionesMaquina(): AccionesMaquina {
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- la ruta va con resolve; solo se añade la consulta.
     ordenes: (id) => void goto(`${resolve('/ordenes')}?estado=todas&activo_id=${id}`),
     copiar: (t, h) => void copiar(t, h),
+    imprimirQr: (id) =>
+      window.open(`${resolve('/activos/[id]/etiqueta', { id: String(id) })}?imprimir=1`, '_blank', 'noopener'),
     enlaceQr: (codigo) => `${location.origin}${resolve('/m/[codigo]', { codigo })}`,
   };
 }

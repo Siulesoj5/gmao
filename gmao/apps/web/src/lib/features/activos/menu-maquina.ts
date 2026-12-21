@@ -2,7 +2,7 @@ import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
 
 /**
  * El clic derecho sobre una máquina (lista, árbol y tarjetas): abrir su ficha, crear una orden o avisar de una avería
- * en ella, ver sus órdenes y copiar el código o el enlace de su etiqueta QR. Dar de baja se hace en la ficha.
+ * en ella, ver sus órdenes, imprimir su etiqueta QR y copiar el código o el enlace de la etiqueta. Dar de baja se hace en la ficha.
  */
 export interface MaquinaMenu {
   id: number;
@@ -16,6 +16,7 @@ export interface AccionesMaquina {
   nuevaOrden: (id: number) => void;
   ordenes: (id: number) => void;
   copiar: (texto: string, hecho: string) => void;
+  imprimirQr: (id: number) => void;
   enlaceQr: (codigo: string) => string;
 }
 
@@ -36,6 +37,7 @@ export function menuMaquina(
     },
     q.veOrdenes && { texto: 'Ver sus órdenes', icono: 'ordenes', hacer: () => a.ordenes(m.id) },
     'raya',
+    { texto: 'Imprimir la etiqueta QR', icono: 'printer', hacer: () => a.imprimirQr(m.id) },
     { texto: 'Copiar el código', icono: 'hash', hacer: () => a.copiar(m.codigo, 'Código copiado') },
     {
       texto: 'Copiar el enlace de la etiqueta QR',

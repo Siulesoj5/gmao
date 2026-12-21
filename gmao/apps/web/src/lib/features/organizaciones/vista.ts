@@ -280,6 +280,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'soporte.consulta': 'Consultó con un acceso de soporte',
   'ordenes.aprobar_gasto': 'Aprobó el gasto de un proveedor',
   'ordenes.rechazar_gasto': 'Rechazó el gasto de un proveedor',
+  'planes.saltar': 'Saltó una vez de un plan preventivo',
   'usuario.permisos': 'Cambió los permisos de una persona',
   'usuario.activos': 'Cambió las máquinas de una persona',
   'usuario.sesiones_cerradas': 'Cerró las sesiones de una persona',
@@ -298,6 +299,7 @@ const MODULOS_AUDITORIA: Record<string, string> = {
   soporte: 'Soporte',
   entorno_prueba: 'Entornos de prueba',
   acceso: 'Permisos',
+  preventivo: 'Preventivo',
   demo: 'Datos de ejemplo',
 };
 export const moduloApunte = (a: { accion: string; modulo: string }) => {

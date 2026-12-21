@@ -1,11 +1,12 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { param } from '../../../shared/http.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
-import { camposPlan, type Frecuencia, proxima, vencido } from '../domain/vencimiento.ts';
+import { camposPlan, type Frecuencia, proxima, saltarVez, vencido } from '../domain/vencimiento.ts';
+import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
@@ -129,6 +130,71 @@ planes.put('/:id', async (c) => {
     .run();
   if (!r.meta.changes) fail(404, 'Ese plan no existe');
   return reply<'putPlanesById'>(c, { ok: true });
+});
+
+/** Un plan de los que ve la persona, con lo que hace falta para generar o saltar, o 404. */
+async function planVisible(c: Context<AppEnv>) {
+  const p = await c.env.DB.prepare(
+    `SELECT p.id, p.titulo, p.activo, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas,
+       (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
+     FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
+  )
+    .bind(param(c))
+    .first<{
+      id: number;
+      titulo: string;
+      activo: number;
+      frecuencia_tipo: Frecuencia;
+      frecuencia_valor: number;
+      ultima_fecha: string;
+      ultimas_horas: number;
+      orden_abierta: number | null;
+    }>();
+  return p ?? fail(404, 'Ese plan no existe');
+}
+
+/** «Generar la orden ahora»: la orden de este plan sin esperar a que toque (si está en uso y no tiene otra abierta). */
+planes.post('/:id/orden', async (c) => {
+  requirePermiso(c, 'preventivo.gestionar');
+  const p = await planVisible(c);
+  if (!p.activo) fail(409, 'El plan está parado: ponlo en uso primero');
+  if (p.orden_abierta) fail(409, `Ya tiene abierta la orden ${p.orden_abierta}`);
+  const creadas = await generarPreventivas(c.env.DB, hoy(), orgDe(c.get('user')), { plan: p.id, aunqueNoToque: true });
+  if (!creadas) fail(409, 'No se ha podido crear: la máquina está de baja o la organización no está en uso');
+  const o = await c.env.DB.prepare(
+    "SELECT id FROM ordenes WHERE plan_id = ? AND estado NOT IN ('cerrada', 'cancelada') ORDER BY id DESC LIMIT 1",
+  )
+    .bind(p.id)
+    .first<{ id: number }>();
+  return reply<'postPlanesByIdOrden'>(c, { id: o!.id }, 201);
+});
+
+/**
+ * «Saltar esta vez»: se da por hecha la próxima vez sin hacerla (ver `saltarVez`), y queda en la auditoría. No se
+ * puede si el plan tiene una orden abierta: primero se termina o se cancela.
+ */
+planes.post('/:id/saltar', async (c) => {
+  requirePermiso(c, 'preventivo.gestionar');
+  const p = await planVisible(c);
+  if (p.orden_abierta) fail(409, `Tiene abierta la orden ${p.orden_abierta}: termínala o cancélala antes`);
+  const n = saltarVez(p);
+  const antes = proxima(p);
+  const despues = proxima({ ...p, ...n });
+  const texto = (x: { fecha: string | null; horas: number | null }) => x.fecha ?? `${x.horas} h`;
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE planes SET ultima_fecha = ?, ultimas_horas = ? WHERE id = ?').bind(
+      n.ultima_fecha,
+      n.ultimas_horas,
+      p.id,
+    ),
+    auditar(c, {
+      accion: 'planes.saltar',
+      modulo: 'preventivo',
+      objeto: `plan:${p.id}`,
+      detalle: `Saltada la vez de ${texto(antes)}: la próxima pasa a ${texto(despues)}`,
+    }),
+  ]);
+  return reply<'postPlanesByIdSaltar'>(c, { proxima_fecha: despues.fecha, proximas_horas: despues.horas });
 });
 
 /**

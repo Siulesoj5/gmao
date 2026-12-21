@@ -23,19 +23,26 @@ interface PlanParaGenerar extends PlanVencimiento {
  * La llaman la tarea programada (cada hora, en todas las organizaciones) y el botón «Generar ahora» del responsable
  * (solo en la suya, `org`). Devuelve cuántas ha creado.
  */
-export async function generarPreventivas(db: D1Database, hoy: string, org?: number): Promise<number> {
+export async function generarPreventivas(
+  db: D1Database,
+  hoy: string,
+  org?: number,
+  /** Solo este plan y, si `aunqueNoToque`, aunque no le toque todavía («Generar la orden ahora»). */
+  solo?: { plan: number; aunqueNoToque: boolean },
+): Promise<number> {
   const { results } = await db
     .prepare(
       `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, p.frecuencia_tipo, p.frecuencia_valor,
          p.ultima_fecha, p.ultimas_horas, a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
        FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR a.organizacion_id = ?)
+         AND (? IS NULL OR p.id = ?)
          AND NOT EXISTS (
          SELECT 1 FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada'))`,
     )
-    .bind(org ?? null, org ?? null)
+    .bind(org ?? null, org ?? null, solo?.plan ?? null, solo?.plan ?? null)
     .all<PlanParaGenerar>();
-  const toca = results.filter((p) => vencido(p, p.horas_uso, hoy));
+  const toca = results.filter((p) => solo?.aunqueNoToque || vencido(p, p.horas_uso, hoy));
   // Una a una: cada orden copia las tareas y los repuestos de su gama.
   for (const p of toca) {
     await crearOrden(db, {
