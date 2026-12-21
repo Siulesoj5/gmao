@@ -171,6 +171,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Maestros',
       icono: 'maestros',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/maestros', nombre: 'Tablas maestras', permiso: 'maestros.gestionar' },
         {
