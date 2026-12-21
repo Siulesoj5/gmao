@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   barraExistencias,
   conRetraso,
+  conSigno,
   diaMes,
+  diasDesde,
   grupoExistencias,
   historiaExistencias,
+  nombreCorto,
   nombreDia,
   porDia,
+  semanasHastaAgotarse,
 } from '#lib/features/almacen/vistas.ts';
 
 describe('repuestos por existencias', () => {
@@ -90,5 +94,30 @@ describe('historia de las existencias', () => {
       { dia: '2026-12-20', cantidad: 7 },
       { dia: '2026-12-21', cantidad: 5 },
     ]);
+  });
+});
+
+describe('ficha de repuesto', () => {
+  it('cuenta las semanas que duran las existencias al consumo del último año', () => {
+    // 11 ud en 12 meses son 11/52 = 0,2115 ud por semana; 2 ud duran 2 / 0,2115 = 9,45 semanas.
+    expect(semanasHastaAgotarse(2, 11)).toBeCloseTo(9.4545, 3);
+    expect(semanasHastaAgotarse(0, 11)).toBe(0);
+    expect(semanasHastaAgotarse(5, 0)).toBeNull();
+  });
+
+  it('escribe las cantidades con su signo y acorta los nombres', () => {
+    expect(conSigno(60)).toBe('+60');
+    expect(conSigno(-0.2)).toBe('−0,2');
+    expect(conSigno(0)).toBe('0');
+    expect(nombreCorto('Marta Ibáñez Soler')).toBe('Marta I.');
+    expect(nombreCorto('Admin')).toBe('Admin');
+  });
+});
+
+describe('días de historia', () => {
+  it('cuenta el primer día y hoy, y nunca menos de dos', () => {
+    // Del 1 al 21 de diciembre van 21 días contando los dos.
+    expect(diasDesde('2026-12-01 09:00:00', '2026-12-21')).toBe(21);
+    expect(diasDesde('2026-12-21 09:00:00', '2026-12-21')).toBe(2);
   });
 });

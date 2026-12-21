@@ -11,9 +11,11 @@
     ESTADOS_KANBAN_PEDIDO,
     porDia,
     porExistencias,
+    TIPOS_MOV,
+    conSigno,
+    nombreCorto as corto,
   } from '#lib/features/almacen/vistas.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
-  import type { NombreIcono } from '#lib/features/marco/iconos.ts';
   import { ESTADOS_PEDIDO, tonoPedido } from '#lib/features/proveedores/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
@@ -85,24 +87,11 @@
     herramienta: 'Herramienta',
     instrumento: 'Instrumento',
   };
-  const TIPOS_MOV = {
-    entrada: { nombre: 'Entrada', icono: 'arrow-down-left', tono: 'entra' },
-    salida: { nombre: 'Salida a orden', icono: 'arrow-up-right', tono: 'sale' },
-    devolucion: { nombre: 'Devolución', icono: 'arrow-down-left', tono: 'entra' },
-    ajuste: { nombre: 'Ajuste de inventario', icono: 'scale', tono: 'ajuste' },
-  } as const satisfies Record<string, { nombre: string; icono: NombreIcono; tono: string }>;
-
   const pedirUno = (r: { id: number; proveedor_id: number | null; cantidad_sugerida: number }) =>
     (nuevoPedido = {
       proveedor: r.proveedor_id ?? 0,
       lineas: [{ repuesto_id: r.id, cantidad: r.cantidad_sugerida, precio: null }],
     });
-  /** «Marta Ibáñez Soler» como «Marta I.», para que quepa en la columna. */
-  const corto = (nombre: string) => {
-    const [n, a] = nombre.split(' ');
-    return a ? `${n} ${a[0]}.` : nombre;
-  };
-  const conSigno = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${numero(Math.abs(n))}`;
 </script>
 
 <div class="cabecera">

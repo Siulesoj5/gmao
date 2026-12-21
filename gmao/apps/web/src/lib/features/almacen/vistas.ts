@@ -1,4 +1,5 @@
-import { fechaLocal, sumarDias } from '#lib/ui/formato.ts';
+import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+import { fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
 
 /**
  * Cómo se agrupan y se pintan los repuestos, los pedidos y los movimientos del almacén. Sin cálculo de reposición:
@@ -81,6 +82,13 @@ export function porDia<T extends { creado: string }>(lista: readonly T[], hoy: s
   return grupos;
 }
 
+/** Cuántos días hay desde un sello (o una fecha) hasta hoy, contando los dos: al menos 2, para poder trazar una línea. */
+export function diasDesde(sello: string, hoy: string): number {
+  const desde = local(sello.length > 10 ? sello : `${sello} 12:00:00`).dia;
+  const dias = Math.round((Date.parse(`${hoy}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86_400_000) + 1;
+  return Math.max(2, dias);
+}
+
 /**
  * Las existencias al final de cada día hacia atrás, desde las de hoy, deshaciendo los movimientos: cada movimiento
  * guarda la cantidad con su signo (las salidas en negativo y los ajustes como la diferencia con lo que había), así que
@@ -105,4 +113,30 @@ export function historiaExistencias(
     cantidad -= porDiaMov.get(dia) ?? 0;
   }
   return puntos.reverse();
+}
+
+/** Cada tipo de movimiento con su icono: lo que entra en verde, lo que sale en rojo y los recuentos en ámbar. */
+export const TIPOS_MOV = {
+  entrada: { nombre: 'Entrada', icono: 'arrow-down-left', tono: 'entra' },
+  salida: { nombre: 'Salida a orden', icono: 'arrow-up-right', tono: 'sale' },
+  devolucion: { nombre: 'Devolución', icono: 'arrow-down-left', tono: 'entra' },
+  ajuste: { nombre: 'Ajuste de inventario', icono: 'scale', tono: 'ajuste' },
+} as const satisfies Record<string, { nombre: string; icono: NombreIcono; tono: string }>;
+
+/** Una cantidad con su signo delante: +60, −2 (con el signo menos de verdad, no el guion). */
+export const conSigno = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${numero(Math.abs(n))}`;
+
+/** «Marta Ibáñez Soler» como «Marta I.», para que quepa en una columna estrecha. */
+export function nombreCorto(nombre: string): string {
+  const [n, a] = nombre.trim().split(/\s+/);
+  return a ? `${n} ${a[0]}.` : nombre;
+}
+
+/**
+ * Cuántas semanas duran las existencias al ritmo de consumo del último año (lo gastado en 12 meses entre 52). Sin
+ * consumo no se agotan: null.
+ */
+export function semanasHastaAgotarse(existencias: number, consumo12Meses: number): number | null {
+  if (consumo12Meses <= 0) return null;
+  return Math.max(0, existencias) / (consumo12Meses / 52);
 }
