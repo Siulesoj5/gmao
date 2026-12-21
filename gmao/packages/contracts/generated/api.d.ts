@@ -820,6 +820,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notificaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un aviso propio */
+        delete: operations["deleteNotificacionesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notificaciones/{id}/no-leida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejar un aviso propio como no leído */
+        post: operations["postNotificacionesByIdNoLeida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notificaciones/leidas": {
         parameters: {
             query?: never;
@@ -932,7 +966,7 @@ export interface paths {
         put?: never;
         /**
          * Aprobar el gasto presupuestado por el proveedor
-         * @description Permiso económico (compras.aprobar), distinto del de planificar.
+         * @description Permiso económico (compras.aprobar), distinto del de planificar. Quien puso el presupuesto no lo aprueba, y desde el umbral de doble aprobación hacen falta dos personas distintas.
          */
         post: operations["postOrdenesByIdAprobarGasto"];
         delete?: never;
@@ -1072,6 +1106,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/rechazar-gasto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar el gasto presupuestado por el proveedor
+         * @description Permiso económico (compras.aprobar). Pide un motivo, borra las aprobaciones que hubiera y deja la orden sin poder empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga interna. Queda en el historial y en la auditoría.
+         */
+        post: operations["postOrdenesByIdRechazarGasto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/reservas": {
         parameters: {
             query?: never;
@@ -1195,7 +1249,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Cambiar nombre, nivel, organización de arriba o notas */
+        /**
+         * Cambiar nombre, nivel, organización de arriba, responsable o notas
+         * @description Con `version` (la leída), si otra persona la ha cambiado entretanto responde 409 en lugar de pisar su cambio.
+         */
         put: operations["putOrganizacionesById"];
         post?: never;
         delete?: never;
@@ -1232,7 +1289,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lo que han hecho los administradores y lo que ha consultado el soporte */
+        /**
+         * Auditoría de la organización, con filtros y por páginas
+         * @description Para quien la administra o tiene `auditoria.ver` en ella. De lo más nuevo a lo más viejo; `antes_de` es el id del último apunte de la página anterior. `accion` acabada en punto filtra por su comienzo («sesion.»).
+         */
         get: operations["getOrganizacionesByIdAuditoria"];
         put?: never;
         post?: never;
@@ -1253,7 +1313,7 @@ export interface paths {
         get: operations["getOrganizacionesByIdConfiguracion"];
         /**
          * Cambiar módulos y ajustes
-         * @description Un valor null quita el propio y vuelve a heredar.
+         * @description Un valor null quita el propio y vuelve a heredar. Con `obligatorios`, lo puesto aquí se impone (o deja de imponerse) a las organizaciones de debajo. Lo que impone una de arriba no se cambia (409), ni se deja un módulo sin otro que necesita (409). Apagar un módulo no borra datos.
          */
         put: operations["putOrganizacionesByIdConfiguracion"];
         post?: never;
@@ -1294,9 +1354,29 @@ export interface paths {
         put?: never;
         /**
          * Cambiar el estado de la organización
-         * @description Al eliminarla se borran los datos personales de su gente. Queda en la auditoría.
+         * @description Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
          */
         post: operations["postOrganizacionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/permisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simular los permisos de una persona en la organización y explicar de dónde sale cada uno
+         * @description Usa el mismo cálculo que el servidor en cada petición. Con `permiso`, `decision` dice si podría hacer esa acción. Solo para personas de las organizaciones que se administran.
+         */
+        get: operations["getOrganizacionesByIdPermisos"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1412,6 +1492,46 @@ export interface paths {
          */
         put: operations["putPlanesById"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/orden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generar ya la orden de un plan
+         * @description Aunque no le toque todavía. El plan tiene que estar en uso y sin otra orden abierta.
+         */
+        post: operations["postPlanesByIdOrden"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/saltar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saltar la próxima vez de un plan
+         * @description Se da por hecha sin hacerla, y el plan vuelve a tocar un periodo después. Queda en la auditoría. No se puede con una orden del plan abierta.
+         */
+        post: operations["postPlanesByIdSaltar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2052,6 +2172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{id}/cerrar-sesiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar todas las sesiones abiertas de una persona
+         * @description Queda en la auditoría.
+         */
+        post: operations["postUsuariosByIdCerrarSesiones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/{id}/contrasena": {
         parameters: {
             query?: never;
@@ -2099,7 +2239,7 @@ export interface paths {
         get?: never;
         /**
          * Permisos propios de una persona, además de los de su rol o quitados de él
-         * @description Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos.
+         * @description Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos. Un permiso no concedido es una prohibición que prevalece sobre cualquier otra vía. Los temporales caducan solos sin tocar el rol.
          */
         put: operations["putUsuariosByIdPermisos"];
         post?: never;
@@ -2319,6 +2459,10 @@ export interface components {
             gama_id: number | null;
             gasto_aprobado: string | null;
             gasto_aprobado_por: string | null;
+            /** @description Cuándo se rechazó el gasto del proveedor (null si no está rechazado) */
+            gasto_rechazado: string | null;
+            gasto_rechazado_por: string | null;
+            gasto_rechazo_motivo: string | null;
             horas_estimadas: number | null;
             horas_parada: number | null;
             horas_trabajo: number | null;
@@ -2371,7 +2515,7 @@ export interface components {
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
          */
-        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver";
+        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar";
         Persona: {
             /** @enum {integer} */
             activo: 0 | 1;
@@ -2402,6 +2546,8 @@ export interface components {
             frecuencia_valor: number;
             gama: string | null;
             gama_id: number | null;
+            /** @description Fechas (AAAA-MM-DD) en que se terminaron sus órdenes en los últimos 13 meses, para el plan anual */
+            hechas?: string[];
             horas_estimadas: number | null;
             horas_uso: number;
             id: number;
@@ -2490,6 +2636,8 @@ export interface components {
             sentido: "sube" | "baja";
             toca_medir: boolean;
             ultima_fecha: string | null;
+            /** @description Valores de las últimas seis medidas vigentes, de la más antigua a la más reciente */
+            ultimas_medidas?: number[];
             ultimo_valor: number | null;
             unidad: string;
             valor_alarma: number;
@@ -2506,19 +2654,27 @@ export interface components {
             /** @enum {integer} */
             critico: 0 | 1;
             descripcion: string;
+            /** @description Lo que falta por llegar de los pedidos enviados o recibidos en parte */
+            en_camino?: number;
             existencias: number;
             /** @description Sin contar las de consigna ni las de terceros */
             existencias_propias: number;
             fabricante: string;
             familia: string | null;
             familia_nombre: string | null;
+            /** @description El hueco del almacén donde hay más existencias */
+            hueco?: string;
             id: number;
+            /** @description Fecha prevista de ese pedido */
+            llega?: string | null;
             /**
              * @description Por debajo del stock crítico, del de seguridad, en el punto de pedido o bien
              * @enum {string}
              */
             nivel: "critico" | "seguridad" | "pedir" | "ok";
             notas: string;
+            /** @description El pedido abierto que llega antes con este repuesto */
+            pedido_en_camino?: number | null;
             /** @description Precio medio ponderado, en euros */
             precio: number;
             proveedor: string | null;
@@ -2541,7 +2697,7 @@ export interface components {
          * @description Ver features/usuarios/domain/roles.ts.
          * @enum {string}
          */
-        Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte";
+        Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte" | "plataforma";
         /** @description La persona que ha entrado, con la lista de lo que puede hacer. */
         Yo: {
             /** @description Solo ve algunas máquinas (permisos por activo). */
@@ -3329,10 +3485,15 @@ export interface operations {
                         id: number;
                         importe: number;
                         incidencia: string;
+                        /** @description Las líneas que ya han llegado enteras */
+                        lineas_recibidas?: number;
+                        lineas_total?: number;
                         notas: string;
                         proveedor: string;
                         proveedor_id: number;
                         referencia: string;
+                        /** @description Lo que se pide, por las dos primeras líneas */
+                        resumen?: string;
                     }[];
                 };
             };
@@ -3403,10 +3564,15 @@ export interface operations {
                         id: number;
                         importe: number;
                         incidencia: string;
+                        /** @description Las líneas que ya han llegado enteras */
+                        lineas_recibidas?: number;
+                        lineas_total?: number;
                         notas: string;
                         proveedor: string;
                         proveedor_id: number;
                         referencia: string;
+                        /** @description Lo que se pide, por las dos primeras líneas */
+                        resumen?: string;
                     } & {
                         lineas: {
                             cantidad: number;
@@ -4806,6 +4972,52 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    deleteNotificacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNotificacionesByIdNoLeida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postNotificacionesLeidas: {
         parameters: {
             query?: never;
@@ -5129,7 +5341,13 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ok"];
+                    "application/json": {
+                        /** @description Si con esta aprobación el gasto queda aprobado */
+                        aprobado: boolean;
+                        /** @description Aprobaciones de otras personas que faltan */
+                        faltan: number;
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -5344,6 +5562,37 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdRechazarGasto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdReservas: {
         parameters: {
             query?: never;
@@ -5525,8 +5774,13 @@ export interface operations {
                         padre_id: number | null;
                         /** @description Estados a los que puede pasar */
                         pasos: components["schemas"]["EstadoOrganizacion"][];
+                        /** @description De esos pasos, los que piden un motivo */
+                        pasos_con_motivo: components["schemas"]["EstadoOrganizacion"][];
                         personas: number;
+                        responsable_id: number | null;
                         ruta: string;
+                        /** @description Se manda al cambiar los datos para no pisar el cambio de otra persona */
+                        version: number;
                     }[];
                 };
             };
@@ -5580,6 +5834,8 @@ export interface operations {
                     nombre: string;
                     notas?: string;
                     padre_id?: number | null;
+                    responsable_id?: number | null;
+                    version?: number;
                 };
             };
         };
@@ -5590,7 +5846,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ok"];
+                    "application/json": {
+                        ok: boolean;
+                        version: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -5658,7 +5917,15 @@ export interface operations {
     };
     getOrganizacionesByIdAuditoria: {
         parameters: {
-            query?: never;
+            query?: {
+                accion?: string;
+                antes_de?: number;
+                desde?: string;
+                hasta?: string;
+                limite?: number;
+                resultado?: "ok" | "denegado" | "error";
+                usuario_id?: number;
+            };
             header?: never;
             path: {
                 id: number;
@@ -5675,10 +5942,21 @@ export interface operations {
                 content: {
                     "application/json": {
                         accion: string;
+                        actuando_por: string | null;
+                        correlacion: string;
                         creado: string;
                         detalle: string;
+                        entorno: components["schemas"]["Entorno"];
                         id: number;
+                        /** @enum {string} */
+                        iniciador: "persona" | "soporte" | "sistema" | "vista";
+                        modulo: string;
+                        motivo: string;
+                        objeto: string;
+                        /** @enum {string} */
+                        resultado: "ok" | "denegado" | "error";
                         usuario: string | null;
+                        usuario_id: number | null;
                     }[];
                 };
             };
@@ -5705,18 +5983,25 @@ export interface operations {
                     "application/json": {
                         ajustes: {
                             /** @enum {string} */
-                            clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas";
+                            clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion";
                             heredado_de: string | null;
+                            impuesto_por: string | null;
                             nombre: string;
+                            obligatorio: boolean;
                             propio: boolean;
                             valor: string;
                         }[];
                         modulos: {
                             activo: boolean;
                             heredado_de: string | null;
+                            /** @description La organización de arriba que lo impone (aquí no se puede cambiar) */
+                            impuesto_por: string | null;
                             modulo: components["schemas"]["Modulo"];
                             nombre: string;
+                            /** @description Lo puesto se impone a las organizaciones de debajo */
+                            obligatorio: boolean;
                             propio: boolean;
+                            requiere: components["schemas"]["Modulo"][];
                         }[];
                     };
                 };
@@ -5741,6 +6026,10 @@ export interface operations {
                     };
                     modulos?: {
                         [key: string]: boolean | null;
+                    };
+                    /** @description Módulo o clave de ajuste → si lo puesto aquí es obligatorio para las de debajo */
+                    obligatorios?: {
+                        [key: string]: boolean;
                     };
                 };
             };
@@ -5824,6 +6113,57 @@ export interface operations {
                     "application/json": {
                         estado: components["schemas"]["EstadoOrganizacion"];
                         ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdPermisos: {
+        parameters: {
+            query: {
+                permiso?: components["schemas"]["Permiso"];
+                usuario_id: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Si puede entrar a trabajar en ella (si no, no tiene ningún permiso allí) */
+                        acceso: boolean;
+                        /** @description Cuántas máquinas tiene permitidas, o null si todas */
+                        activos_limitados: number | null;
+                        decision: boolean | null;
+                        descartados: {
+                            /** @enum {string} */
+                            motivo: "prohibido" | "solo_central" | "entorno_prueba";
+                            permiso: components["schemas"]["Permiso"];
+                            texto: string;
+                        }[];
+                        organizacion_id: number;
+                        permisos: {
+                            origenes: {
+                                hasta: string | null;
+                                organizacion_id: number | null;
+                                texto: string;
+                                /** @enum {string} */
+                                tipo: "rol" | "propio" | "alcance" | "soporte";
+                            }[];
+                            permiso: components["schemas"]["Permiso"];
+                        }[];
+                        soporte: boolean;
+                        usuario_id: number;
                     };
                 };
             };
@@ -6109,6 +6449,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdOrden: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdSaltar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proxima_fecha: string | null;
+                        proximas_horas: number | null;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -7575,7 +7964,11 @@ export interface operations {
                         }[];
                         permisos: {
                             concedido: boolean;
+                            /** @description Hasta cuándo vale (UTC); null si no caduca */
+                            hasta: string | null;
+                            motivo: string;
                             permiso: components["schemas"]["Permiso"];
+                            vigente: boolean;
                         }[];
                     };
                 };
@@ -7607,6 +8000,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUsuariosByIdCerrarSesiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerradas: number;
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -7687,6 +8106,9 @@ export interface operations {
                 "application/json": {
                     permisos: {
                         concedido: boolean;
+                        /** @description Caducidad del permiso: AAAA-MM-DD (hasta el final del día, UTC) o AAAA-MM-DD HH:MM (UTC). Pide un motivo. */
+                        hasta?: string | null;
+                        motivo?: string;
                         permiso: components["schemas"]["Permiso"];
                     }[];
                 };

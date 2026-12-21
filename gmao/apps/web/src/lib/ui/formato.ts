@@ -5,6 +5,12 @@ export const euros = (n: number | null | undefined): string =>
     ? '—'
     : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
 
+/** Euros sin céntimos, para cifras grandes y presupuestos: «14.262 €». */
+export const eurosRedondos = (n: number | null | undefined): string =>
+  n === null || n === undefined
+    ? '—'
+    : n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
 export const numero = (n: number | null | undefined, decimales = 2): string =>
   n === null || n === undefined ? '—' : n.toLocaleString('es-ES', { maximumFractionDigits: decimales });
 

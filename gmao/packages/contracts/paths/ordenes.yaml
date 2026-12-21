@@ -899,7 +899,9 @@
       - ordenes
     operationId: postOrdenesByIdAprobarGasto
     summary: Aprobar el gasto presupuestado por el proveedor
-    description: Permiso económico (compras.aprobar), distinto del de planificar.
+    description: >-
+      Permiso económico (compras.aprobar), distinto del de planificar. Quien puso el presupuesto no lo aprueba, y desde
+      el umbral de doble aprobación hacen falta dos personas distintas.
     parameters:
       - name: id
         in: path
@@ -912,7 +914,63 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Ok.yaml
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                aprobado:
+                  type: boolean
+                  description: Si con esta aprobación el gasto queda aprobado
+                faltan:
+                  type: integer
+                  description: Aprobaciones de otras personas que faltan
+              required:
+                - ok
+                - aprobado
+                - faltan
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/rechazar-gasto:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdRechazarGasto
+    summary: Rechazar el gasto presupuestado por el proveedor
+    description: >-
+      Permiso económico (compras.aprobar). Pide un motivo, borra las aprobaciones que hubiera y deja la orden sin poder
+      empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga interna. Queda en el historial y en
+      la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                minLength: 3
+                maxLength: 300
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/reservas:

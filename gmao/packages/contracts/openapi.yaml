@@ -153,6 +153,10 @@ paths:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
   /api/notificaciones/leidas:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1leidas
+  /api/notificaciones/{id}:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1{id}
+  /api/notificaciones/{id}/no-leida:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1{id}~1no-leida
   /api/oee:
     $ref: ./paths/produccion.yaml#/~1api~1oee
   /api/ordenes:
@@ -189,6 +193,10 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/orden:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1orden
+  /api/planes/{id}/saltar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1saltar
   /api/primera-cuenta:
     $ref: ./paths/sesion.yaml#/~1api~1primera-cuenta
   /api/produccion:
@@ -251,6 +259,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1externalizacion
   /api/ordenes/{id}/aprobar-gasto:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1aprobar-gasto
+  /api/ordenes/{id}/rechazar-gasto:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1rechazar-gasto
   /api/ordenes/{id}/reservas:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas
   /api/ordenes/{id}/reservas/{repuesto}:
@@ -261,6 +271,8 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1habilitaciones
   /api/usuarios/{id}/permisos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1permisos
+  /api/usuarios/{id}/cerrar-sesiones:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1cerrar-sesiones
   /api/usuarios/{id}/activos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1activos
   /api/organizaciones:
@@ -277,6 +289,8 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
   /api/organizaciones/{id}/auditoria:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1auditoria
+  /api/organizaciones/{id}/permisos:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1permisos
   /api/organizacion-activa:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizacion-activa
   /api/soporte/solicitudes:

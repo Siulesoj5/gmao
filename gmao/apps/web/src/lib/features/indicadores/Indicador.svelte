@@ -25,7 +25,9 @@
 <div class="indicador">
   <div class="nombre">{nombre}</div>
   <div class="valor">
-    {#if valor === null}—{:else}{valor.toLocaleString('es-ES', { maximumFractionDigits: 2 })}<small>
+    {#if valor === null}<span class="sin">Sin datos</span>{:else}{valor.toLocaleString('es-ES', {
+        maximumFractionDigits: 2,
+      })}<small>
         {unidad}
       </small>{/if}
   </div>
@@ -43,6 +45,8 @@
     display: grid;
     gap: 4px;
     align-content: start;
+    padding-top: 10px;
+    border-top: 1px solid var(--linea);
   }
   .nombre {
     font-size: 13px;
@@ -50,9 +54,20 @@
     font-weight: 600;
   }
   .valor {
-    font-size: 28px;
-    font-weight: 600;
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
     font-variant-numeric: tabular-nums;
+  }
+  /* Sin dato: un texto discreto a la altura del número, en vez de una raya grande. */
+  .sin {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+    padding: 8px 0 5px;
   }
   small {
     font-size: 14px;

@@ -67,4 +67,35 @@ describe('preventivo', () => {
     expect((await s.request('GET', '/api/planes', { as: t })).status).toBe(200);
     expect((await s.request('POST', '/api/planes/generar', { as: t })).status).toBe(403);
   });
+
+  it('generar la orden de un plan ahora y saltar una vez', async () => {
+    const s = createTestServer();
+    const jefe = await s.persona({ rol: 'responsable' });
+    const tecnico = await s.persona({ rol: 'tecnico' });
+    const torno = await s.maquina();
+    const { data } = await s.api('POST', '/api/planes', {
+      as: jefe,
+      body: {
+        activo_id: torno,
+        titulo: 'Engrase',
+        frecuencia_tipo: 'dias',
+        frecuencia_valor: 30,
+        ultima_fecha: '2027-01-01',
+      },
+    });
+    const params = { id: data.id };
+    // El técnico no puede.
+    expect((await s.api('POST', '/api/planes/{id}/saltar', { as: tecnico, params })).status).toBe(403);
+    // Saltar: del 31 de enero que tocaba al 2 de marzo (31 de enero + 30 días).
+    const saltado = await s.api('POST', '/api/planes/{id}/saltar', { as: jefe, params });
+    expect(saltado.data).toEqual({ proxima_fecha: '2027-03-02', proximas_horas: null });
+    // Generar ahora, aunque no toque; la segunda vez ya tiene una abierta.
+    const orden = await s.api('POST', '/api/planes/{id}/orden', { as: jefe, params });
+    expect(orden.status).toBe(201);
+    const o = await s.api('GET', '/api/ordenes/{id}', { as: jefe, params: { id: orden.data.id } });
+    expect(o.data).toMatchObject({ tipo: 'preventiva', estado: 'pendiente', titulo: 'Engrase' });
+    expect((await s.api('POST', '/api/planes/{id}/orden', { as: jefe, params })).status).toBe(409);
+    // Con la orden abierta no se salta.
+    expect((await s.api('POST', '/api/planes/{id}/saltar', { as: jefe, params })).status).toBe(409);
+  });
 });

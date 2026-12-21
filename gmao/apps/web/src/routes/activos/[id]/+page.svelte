@@ -171,6 +171,7 @@
     </p>
     <p class="muted qr">
       Etiqueta QR: <a href={resolve('/m/[codigo]', { codigo: a.codigo })}>{enlaceQr(a.codigo)}</a>
+      · <a href={resolve('/activos/[id]/etiqueta', { id: String(a.id) })}>imprimir la etiqueta</a>
     </p>
   {/snippet}
 </Cargando>
@@ -375,6 +376,6 @@
   }
   .qr {
     margin: 12px 0 16px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 </style>

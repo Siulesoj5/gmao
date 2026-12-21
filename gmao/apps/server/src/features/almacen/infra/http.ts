@@ -1,6 +1,13 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
+import {
+  conPermiso,
+  enPrueba,
+  filtroActivos,
+  orgDe,
+  requireCatalogoComun,
+  requirePermiso,
+} from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
@@ -137,7 +144,18 @@ const columnasRepuesto = (org: number) => `r.id, r.codigo, r.descripcion, r.fami
       WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)))
     FROM orden_reservas x JOIN ordenes o ON o.id = x.orden_id JOIN activos ao ON ao.id = o.activo_id
     WHERE x.repuesto_id = r.id AND ao.organizacion_id = ${org}
-      AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')), 0) AS reservado`;
+      AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')), 0) AS reservado,
+  COALESCE((SELECT SUM(MAX(0, l.cantidad - l.recibida)) FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
+    WHERE l.repuesto_id = r.id AND x.organizacion_id = ${org} AND x.estado IN ('pedido', 'parcial')), 0) AS en_camino,
+  (SELECT x.id FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
+    WHERE l.repuesto_id = r.id AND x.organizacion_id = ${org} AND x.estado IN ('pedido', 'parcial')
+      AND l.recibida < l.cantidad ORDER BY x.fecha_prevista IS NULL, x.fecha_prevista, x.id LIMIT 1) AS pedido_en_camino,
+  (SELECT x.fecha_prevista FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
+    WHERE l.repuesto_id = r.id AND x.organizacion_id = ${org} AND x.estado IN ('pedido', 'parcial')
+      AND l.recibida < l.cantidad ORDER BY x.fecha_prevista IS NULL, x.fecha_prevista, x.id LIMIT 1) AS llega,
+  COALESCE((SELECT e.hueco FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
+    WHERE e.repuesto_id = r.id AND al.organizacion_id = ${org} AND e.hueco != ''
+    ORDER BY e.cantidad DESC LIMIT 1), '') AS hueco`;
 const DESDE_REPUESTO = `FROM repuestos r LEFT JOIN familias_repuesto f ON f.codigo = r.familia
   LEFT JOIN proveedores p ON p.id = r.proveedor_id`;
 
@@ -307,6 +325,7 @@ export const CAMPOS_REPUESTO = [
 
 almacen.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const b = await readOpBody<'postAlmacenRepuestos'>(c);
   const f = await camposRepuesto(c.env.DB, b);
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ?').bind(f.codigo).first()) {
@@ -325,6 +344,7 @@ almacen.post('/repuestos', async (c) => {
 /** El precio medio no se cambia aquí: lo calculan las entradas. */
 almacen.put('/repuestos/:id', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const id = param(c);
   const f = await camposRepuesto(c.env.DB, await readOpBody<'putAlmacenRepuestosById'>(c));
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
@@ -432,7 +452,7 @@ almacen.post('/movimientos', async (c) => {
   if (tipo === 'entrada') {
     const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
     const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? r.precio;
-    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio }));
+    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio }, enPrueba(c.get('user'))));
   } else {
     const contado = optionalNumber(b.cantidad, 'Cantidad contada', 0, 1_000_000) ?? fail(400, 'Falta la cantidad');
     const diferencia = Math.round((contado - r.enAlmacen) * 10_000) / 10_000;
@@ -457,7 +477,11 @@ type Pedido = OpResponse<'getAlmacenPedidosById'>;
 
 const COLUMNAS_PEDIDO = `x.id, x.proveedor_id, p.nombre AS proveedor, x.estado, x.referencia, x.fecha_pedido,
   x.fecha_prevista, x.fecha_recepcion, x.incidencia, x.notas, x.creado, u.nombre AS creado_por,
-  COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe`;
+  COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe,
+  (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id) AS lineas_total,
+  (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id AND l.recibida >= l.cantidad) AS lineas_recibidas,
+  COALESCE((SELECT group_concat(d, ', ') FROM (SELECT r.descripcion AS d FROM pedido_lineas l
+    JOIN repuestos r ON r.id = l.repuesto_id WHERE l.pedido_id = x.id ORDER BY l.id LIMIT 2)), '') AS resumen`;
 const DESDE_PEDIDO = `FROM pedidos x JOIN proveedores p ON p.id = x.proveedor_id
   LEFT JOIN usuarios u ON u.id = x.creado_por`;
 
@@ -586,14 +610,19 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     const e =
       estados.get(linea.repuesto_id) ?? (await estadoRepuesto(db, linea.repuesto_id, almacenId, orgDe(c.get('user'))));
     stmts.push(
-      ...sentenciasEntrada(db, e, {
-        almacen_id: almacenId,
-        cantidad,
-        precio: linea.precio,
-        pedido_id: p.id,
-        usuario_id: c.get('user').id,
-        comentario: `Pedido ${p.referencia || p.id}`,
-      }),
+      ...sentenciasEntrada(
+        db,
+        e,
+        {
+          almacen_id: almacenId,
+          cantidad,
+          precio: linea.precio,
+          pedido_id: p.id,
+          usuario_id: c.get('user').id,
+          comentario: `Pedido ${p.referencia || p.id}`,
+        },
+        enPrueba(c.get('user')),
+      ),
       db.prepare('UPDATE pedido_lineas SET recibida = round(recibida + ?, 4) WHERE id = ?').bind(cantidad, linea.id),
     );
     estados.set(linea.repuesto_id, {

@@ -1,0 +1,28 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { resolve } from '$app/paths';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import CabeceraPestanas from '#lib/ui/CabeceraPestanas.svelte';
+  import { PESTANAS_CALIDAD, type PestanaCalidad } from './vistas.ts';
+
+  /**
+   * Cabecera común de Gestión de calidad: tres pestañas (causa raíz, acciones y buzón), que son páginas distintas.
+   * Cada persona ve las que su permiso le deja.
+   */
+  let { actual, herramientas }: { actual: PestanaCalidad; herramientas?: Snippet } = $props();
+  const sesion = leerSesion();
+  const veMejora = sesion.puede('ordenes.ver_todas');
+  const veBuzon = sesion.puede('sugerencias.enviar') || sesion.puede('sugerencias.gestionar');
+  const enlace = (p: PestanaCalidad) =>
+    p === 'sugerencias'
+      ? resolve('/sugerencias')
+      : p === 'acciones'
+        ? `${resolve('/mejora')}?pestana=acciones`
+        : resolve('/mejora');
+  const pestanas = PESTANAS_CALIDAD.filter((p) => (p.valor === 'sugerencias' ? veBuzon : veMejora)).map((p) => ({
+    ...p,
+    href: enlace(p.valor),
+  }));
+</script>
+
+<CabeceraPestanas titulo="Gestión de calidad" {pestanas} {actual} {herramientas} />

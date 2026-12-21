@@ -17,13 +17,14 @@ const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
   o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
   o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion, o.ejecucion, o.motivo_externalizacion,
   o.presupuesto_externo, o.gasto_aprobado, ga.nombre AS gasto_aprobado_por,
+  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazo_motivo,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id) AS tareas_total,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id AND t.resultado <> '') AS tareas_hechas`;
 
 const DESDE = `FROM ordenes o JOIN activos a ON a.id = o.activo_id
   LEFT JOIN usuarios s ON s.id = o.solicitante_id LEFT JOIN usuarios p ON p.id = o.asignado_id
   LEFT JOIN proveedores pr ON pr.id = o.proveedor_id LEFT JOIN planes pl ON pl.id = o.plan_id
-  LEFT JOIN usuarios ga ON ga.id = o.gasto_aprobado_por`;
+  LEFT JOIN usuarios ga ON ga.id = o.gasto_aprobado_por LEFT JOIN usuarios gr ON gr.id = o.gasto_rechazado_por`;
 
 export interface Filtro {
   estado?: string;

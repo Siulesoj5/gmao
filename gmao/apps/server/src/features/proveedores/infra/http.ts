@@ -166,7 +166,7 @@ const VALORES = (f: ReturnType<typeof campos>) => [
 ];
 
 proveedores.post('/', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const f = campos(await readOpBody<'postProveedores'>(c));
   await comprobarUnico(c.env.DB, f);
   const fila = await c.env.DB.prepare(
@@ -180,7 +180,7 @@ proveedores.post('/', async (c) => {
 });
 
 proveedores.put('/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const f = campos(await readOpBody<'putProveedoresById'>(c));
   await comprobarUnico(c.env.DB, f, id);

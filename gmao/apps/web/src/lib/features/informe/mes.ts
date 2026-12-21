@@ -85,3 +85,59 @@ export function variacion(actual: number | null, anterior: number | null, decima
   const t = Math.abs(d).toLocaleString('es-ES', { maximumFractionDigits: decimales });
   return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${t}`;
 }
+
+export type Valoracion = { texto: 'cumple' | 'no cumple' | 'mejora' | 'empeora' | 'igual'; bien: boolean | null };
+
+/**
+ * Cómo ha ido un indicador: con objetivo, si lo cumple; sin él, si mejora o empeora frente al mes anterior (hacia
+ * donde es bueno lo dice `mejorSiSube`). Sin dato, null.
+ */
+export function valorar(
+  actual: number | null,
+  anterior: number | null,
+  objetivo: number | null,
+  mejorSiSube: boolean,
+): Valoracion | null {
+  if (actual === null) return null;
+  if (objetivo !== null) {
+    const ok = mejorSiSube ? actual >= objetivo : actual <= objetivo;
+    return { texto: ok ? 'cumple' : 'no cumple', bien: ok };
+  }
+  if (anterior === null) return null;
+  if (actual === anterior) return { texto: 'igual', bien: null };
+  const mejor = actual > anterior === mejorSiSube;
+  return { texto: mejor ? 'mejora' : 'empeora', bien: mejor };
+}
+
+/**
+ * El párrafo «En resumen» del informe, hecho con frases fijas a partir de los números: la disponibilidad frente a su
+ * objetivo, hacia dónde va el tiempo de reparación y si el preventivo llega a su objetivo.
+ */
+export function fraseResumen(
+  r: { disponibilidad: number | null; mttr: number | null; porcentaje_preventivo: number | null; fallos: number },
+  ra: { mttr: number | null; fallos: number },
+  objetivos: { disponibilidad: number; preventivo: number },
+): string {
+  const partes: string[] = [];
+  if (r.disponibilidad !== null)
+    partes.push(
+      r.disponibilidad >= objetivos.disponibilidad
+        ? 'la disponibilidad está en el objetivo o por encima'
+        : `la disponibilidad se queda por debajo del objetivo del ${objetivos.disponibilidad} %`,
+    );
+  if (r.mttr !== null && ra.mttr !== null && r.mttr !== ra.mttr)
+    partes.push(`el tiempo medio de reparación ${r.mttr < ra.mttr ? 'baja' : 'sube'} frente al mes anterior`);
+  if (r.fallos !== ra.fallos)
+    partes.push(
+      `hay ${r.fallos < ra.fallos ? 'menos' : 'más'} averías que el mes anterior (${r.fallos} frente a ${ra.fallos})`,
+    );
+  if (r.porcentaje_preventivo !== null)
+    partes.push(
+      r.porcentaje_preventivo >= objetivos.preventivo
+        ? 'el preventivo llega a su objetivo'
+        : `el preventivo sigue por debajo del ${objetivos.preventivo} %`,
+    );
+  if (!partes.length) return 'No hay datos suficientes este mes para sacar conclusiones.';
+  const frase = partes.length === 1 ? partes[0]! : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+  return `${frase[0]!.toUpperCase()}${frase.slice(1)}.`;
+}

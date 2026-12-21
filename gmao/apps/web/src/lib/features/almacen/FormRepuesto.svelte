@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -140,7 +141,7 @@
     </label>
     {#if clase === 'instrumento'}
       <label class="campo">
-        <span>Próxima calibración</span><input type="date" bind:value={proxima_calibracion} />
+        <span>Próxima calibración</span><CampoFecha bind:value={proxima_calibracion} />
       </label>
     {/if}
     <label class="campo">

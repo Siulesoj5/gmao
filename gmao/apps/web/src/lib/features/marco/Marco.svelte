@@ -103,7 +103,7 @@
         <button class="btn sutil" type="button" onclick={() => sesion.salir()}>Salir</button>
       </span>
     </header>
-    {#if actual && actual.seccion.paginas.length > 1}
+    {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
       <nav class="pestanas-seccion" aria-label={actual.seccion.nombre}>
         {#each actual.seccion.paginas as p (p.ruta)}
           <a href={resolve(p.ruta)} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>{p.nombre}</a>
@@ -132,7 +132,7 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    width: 284px;
+    width: 256px;
     padding: 18px 12px;
     position: sticky;
     top: 0;
@@ -150,7 +150,7 @@
     color: var(--muted);
     text-decoration: none;
     font-size: 14.5px;
-    white-space: nowrap;
+    line-height: 1.3;
   }
   .menu a :global(svg) {
     flex: none;
@@ -179,9 +179,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin: 12px 32px 0;
+    margin: 12px 28px 0;
     border-bottom: 1px solid var(--border);
-    max-width: 1136px;
+    max-width: 1504px;
   }
   .pestanas-seccion a {
     padding: 8px 14px;
@@ -206,6 +206,7 @@
     margin-bottom: 12px;
     color: var(--text);
     background: none;
+    text-decoration: none;
   }
   header {
     display: flex;
@@ -214,8 +215,8 @@
     padding: 14px 32px 0;
   }
   main {
-    padding: 20px 32px 48px;
-    max-width: 1200px;
+    padding: 18px 28px 48px;
+    max-width: 1560px;
   }
   .aviso-org {
     background: var(--accent-soft);
@@ -286,10 +287,42 @@
     .pestanas-seccion {
       margin: 8px 16px 0;
     }
+    /* Arriba, quién eres a la izquierda y el tema y Salir a la derecha; debajo, la organización a lo ancho. */
     header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
       padding: 8px 16px 0;
-      flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px 8px;
+    }
+    header > .fila:first-child {
+      display: contents;
+    }
+    header > .fila:first-child > :first-child {
+      grid-row: 1;
+      grid-column: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    header > .fila:last-child {
+      grid-row: 1;
+      grid-column: 2;
+      gap: 2px;
+    }
+    header > .fila:first-child > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .org {
+      display: flex;
+      min-width: 0;
+    }
+    .org select {
+      flex: 1;
+      min-width: 0;
+      max-width: none;
     }
     main {
       padding: 12px 16px 32px;

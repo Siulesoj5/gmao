@@ -32,7 +32,7 @@ import { panel } from './features/panel/infra/http.ts';
 import { soporte } from './features/soporte/infra/http.ts';
 import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
-import { maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
+import { auditarDenegacion, correlacion, maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -42,7 +42,7 @@ import { maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use('*', securityHeaders);
-  app.use('/api/*', maintenance, sameOrigin, requireSession);
+  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession);
 
   app.route('/api/salud', salud);
   app.route('/api/acerca', acerca);
@@ -78,6 +78,9 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/panel', panel);
 
   app.all('/api/*', notFound);
-  app.onError(handleError);
+  app.onError((err, c) => {
+    auditarDenegacion(err, c);
+    return handleError(err, c);
+  });
   return app;
 }

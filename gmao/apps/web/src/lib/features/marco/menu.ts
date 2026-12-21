@@ -51,6 +51,8 @@ export interface Seccion {
   nombre: string;
   icono: NombreIcono;
   paginas: readonly Pagina[];
+  /** La sección pinta sus propias pestañas en la cabecera de cada página, así que el marco no pone las suyas. */
+  pestanasPropias?: boolean;
 }
 
 /** Las quince secciones del menú, en bloques que se separan con una línea. */
@@ -59,6 +61,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Panel de control',
       icono: 'panel',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/', nombre: 'Mi resumen', permiso: null },
         { ruta: '/panel', nombre: 'Taller', permiso: 'panel.ver' },
@@ -84,7 +87,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       nombre: 'Avisos de avería',
       icono: 'averias',
       paginas: [
-        { ruta: '/correctivo', nombre: 'Correctivo', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
+        { ruta: '/correctivo', nombre: 'Avisos', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
         { ruta: '/averias', nombre: 'Historial de averías', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
       ],
     },
@@ -99,7 +102,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       nombre: 'Planes de mantenimiento',
       icono: 'planes',
       paginas: [
-        { ruta: '/preventivo', nombre: 'Preventivo', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/preventivo', nombre: 'Planes', permiso: 'preventivo.ver', modulo: 'preventivo' },
         { ruta: '/rondas', nombre: 'Rondas de medida', permiso: 'preventivo.medir', modulo: 'rondas' },
       ],
     },
@@ -143,6 +146,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Gestión de calidad',
       icono: 'calidad',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         {
@@ -157,6 +161,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Indicadores e informes',
       icono: 'indicadores',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/indicadores', nombre: 'Indicadores', permiso: 'indicadores.ver', modulo: 'indicadores' },
         { ruta: '/informe', nombre: 'Informe mensual', permiso: 'indicadores.ver', modulo: 'indicadores' },
@@ -167,8 +172,9 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Maestros',
       icono: 'maestros',
+      pestanasPropias: true,
       paginas: [
-        { ruta: '/maestros', nombre: 'Tablas maestras', permiso: 'maestros.gestionar' },
+        { ruta: '/maestros', nombre: 'Tablas maestras', permiso: 'maestros.gestionar', tambien: 'catalogos.gestionar' },
         {
           ruta: '/importar',
           nombre: 'Cargar desde Excel',
@@ -180,6 +186,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Administración',
       icono: 'administracion',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/administracion', nombre: 'Organizaciones', permiso: 'organizaciones.gestionar' },
         { ruta: '/configuracion', nombre: 'Configuración', permiso: 'ajustes.gestionar' },

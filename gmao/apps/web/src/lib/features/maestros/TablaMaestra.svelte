@@ -1,23 +1,36 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { descargarCsv } from '#lib/ui/formato.ts';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
+  import { copiar } from '#lib/ui/portapapeles.ts';
 
   type Lista = Parameters<typeof api<'GET', '/api/maestros/{lista}'>>[2]['params']['lista'];
 
   /**
    * Una tabla maestra sencilla (código, nombre y, en algunas, un dato más). El administrador añade códigos, cambia los
-   * nombres y da de baja; un código que no se ha usado nunca se puede borrar. El código no cambia, porque lo guardan
-   * las órdenes y las averías.
+   * nombres en la misma fila y los da de baja con el interruptor; un código que no se ha usado nunca se puede borrar.
+   * El código no cambia, porque lo guardan las órdenes y las averías.
    */
-  let { lista, editable, titulo = true }: { lista: Lista; editable: boolean; titulo?: boolean } = $props();
+  let {
+    lista,
+    editable,
+    titulo = true,
+    uso = '',
+    alCambiar,
+  }: { lista: Lista; editable: boolean; titulo?: boolean; uso?: string; alCambiar?: () => void } = $props();
   let version = $state(0);
   const datos = $derived.by(() => {
     void version;
     return api('GET', '/api/maestros/{lista}', { params: { lista } });
   });
   let verBajas = $state(false);
+  let buscar = $state('');
   let editando = $state<string | null>(null);
   let nombre = $state('');
   let detalle = $state('');
@@ -25,6 +38,10 @@
   let nuevoNombre = $state('');
   let nuevoDetalle = $state('');
   const form = new EstadoForm();
+  const cambiado = () => {
+    version++;
+    alCambiar?.();
+  };
 
   async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle) {
     try {
@@ -32,19 +49,43 @@
         params: { lista, codigo },
         body: { nombre: n.trim(), ...(d ? { detalle: d.trim() } : {}), activo },
       });
-      avisos.ok('Guardado');
+      avisos.ok(activo ? 'Guardado' : 'Dado de baja');
       editando = null;
-      version++;
+      cambiado();
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');
     }
   }
 
+  type Fila = Awaited<typeof datos>['filas'][number];
+  /** El clic derecho de una fila: cambiarla, darla de baja o volver a ponerla, borrarla si no se usa y copiar. */
+  const menuFila = (f: Fila): EntradaMenu[] => [
+    { titulo: f.nombre },
+    editable && {
+      texto: 'Cambiar',
+      icono: 'pencil',
+      hacer: () => {
+        editando = f.codigo;
+        nombre = f.nombre;
+        detalle = f.detalle ?? '';
+      },
+    },
+    editable && {
+      texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
+      icono: f.activo ? 'eye-off' : 'eye',
+      hacer: () => guardar(f.codigo, !f.activo, f.nombre, f.detalle ?? ''),
+    },
+    editable && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f.codigo) },
+    'raya',
+    { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(f.codigo, 'Código copiado') },
+    { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(f.nombre, 'Nombre copiado') },
+  ];
+
   async function borrar(codigo: string) {
     try {
       await api('DELETE', '/api/maestros/{lista}/{codigo}', { params: { lista, codigo } });
       avisos.ok('Borrado');
-      version++;
+      cambiado();
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido borrar');
     }
@@ -63,104 +104,272 @@
       });
       avisos.ok('Añadido');
       nuevoCodigo = nuevoNombre = nuevoDetalle = '';
-      version++;
+      cambiado();
     });
   }
 </script>
 
 <Cargando promesa={datos}>
   {#snippet children(d)}
-    {@const filas = d.filas.filter((f) => verBajas || f.activo)}
-    <div class="fila cabeza">
-      {#if titulo}<h2>{d.nombre}</h2>{/if}
-      {#if d.filas.some((f) => !f.activo)}
-        <label class="fila muted">
-          <input type="checkbox" bind:checked={verBajas} /> Ver también las dadas de baja
-        </label>
-      {/if}
+    {@const q = buscar.trim().toLowerCase()}
+    {@const filas = d.filas.filter(
+      (f) => (verBajas || f.activo) && `${f.codigo} ${f.nombre} ${f.detalle ?? ''}`.toLowerCase().includes(q),
+    )}
+    {@const maxUsos = Math.max(1, ...d.filas.map((f) => f.usos))}
+    {@const bajas = d.filas.filter((f) => !f.activo).length}
+    <div class="cabeza-tabla">
+      <div>
+        {#if titulo}<h2>{d.nombre}</h2>{/if}
+        {#if uso}<p class="muted uso">{uso} Un código usado no se borra: se da de baja.</p>{/if}
+      </div>
+      <div class="herramientas">
+        <input type="search" placeholder="Buscar código o nombre" aria-label="Buscar" bind:value={buscar} />
+        {#if bajas}<Interruptor bind:marcado={verBajas} texto="Ver de baja ({bajas})" borde />{/if}
+        <button
+          class="btn"
+          type="button"
+          onclick={() =>
+            descargarCsv(
+              `${lista}.csv`,
+              ['Código', 'Nombre', ...(d.detalle ? [d.detalle] : []), 'Usos', 'En uso'],
+              d.filas.map((f) => [
+                f.codigo,
+                f.nombre,
+                ...(d.detalle ? [f.detalle ?? ''] : []),
+                f.usos,
+                f.activo ? 'sí' : 'no',
+              ]),
+            )}
+        >
+          <Icono nombre="download" tamano={15} />Exportar
+        </button>
+      </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}<th class="num">Usos</th>
-          {#if editable}<th></th>{/if}
-        </tr>
-      </thead>
-      <tbody>
-        {#each filas as f (f.codigo)}
-          <tr class:inactiva={!f.activo}>
-            <td><strong>{f.codigo}</strong></td>
-            {#if editando === f.codigo}
-              <td><input aria-label="Nombre" bind:value={nombre} /></td>
-              {#if d.detalle}<td><input aria-label={d.detalle} bind:value={detalle} /></td>{/if}
-              <td class="num">{f.usos}</td>
-              <td class="fila">
-                <button class="btn" type="button" onclick={() => guardar(f.codigo, Boolean(f.activo))}>Guardar</button>
-                <button class="btn sutil" type="button" onclick={() => (editando = null)}>Cancelar</button>
-              </td>
-            {:else}
+    <div class="tabla-ancha">
+      <table class="fija">
+        <colgroup>
+          <col style:width="170px" /><col />{#if d.detalle}<col style:width="170px" />{/if}<col
+            style:width="230px"
+          /><col style:width="80px" />{#if editable}<col style:width="170px" />{/if}
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}<th>Dónde se usa</th><th>En uso</th>
+            {#if editable}<th></th>{/if}
+          </tr>
+        </thead>
+        <tbody>
+          {#each filas as f (f.codigo)}
+            <tr
+              class:inactiva={!f.activo}
+              class:editando={editando === f.codigo}
+              use:menuContextual={() => (editando === f.codigo ? [] : menuFila(f))}
+            >
+              <td class="recorta" title={f.codigo}><span class="codigo">{f.codigo}</span></td>
+              {#if editando === f.codigo}
+                <td><input class="en-fila" aria-label="Nombre" bind:value={nombre} /></td>
+                {#if d.detalle}<td><input class="en-fila" aria-label={d.detalle} bind:value={detalle} /></td>{/if}
+              {:else}
+                <td class="nombre">{f.nombre}</td>
+                {#if d.detalle}<td class="muted">{f.detalle}</td>{/if}
+              {/if}
               <td>
-                {f.nombre}{#if !f.activo}<span class="muted"> · de baja</span>{/if}
+                {#if f.usos}
+                  <span class="usos">
+                    <span class="barra" style:width="{Math.max(3, (f.usos / maxUsos) * 70)}px"></span>
+                    {f.usos}
+                    {f.usos === 1 ? 'uso' : 'usos'}
+                  </span>
+                {:else}<span class="muted">Sin usar</span>{/if}
               </td>
-              {#if d.detalle}<td>{f.detalle}</td>{/if}
-              <td class="num">{f.usos}</td>
+              <td>
+                <Interruptor
+                  marcado={Boolean(f.activo)}
+                  etiqueta="{f.nombre} en uso"
+                  disabled={!editable}
+                  cambiar={(v) => guardar(f.codigo, v, f.nombre, f.detalle ?? '')}
+                />
+              </td>
               {#if editable}
-                <td class="fila">
-                  <button
-                    class="btn"
-                    type="button"
-                    onclick={() => {
-                      editando = f.codigo;
-                      nombre = f.nombre;
-                      detalle = f.detalle ?? '';
-                    }}
-                  >
-                    Cambiar
-                  </button>
-                  <button
-                    class="btn sutil"
-                    type="button"
-                    onclick={() => guardar(f.codigo, !f.activo, f.nombre, f.detalle ?? '')}
-                  >
-                    {f.activo ? 'Dar de baja' : 'Recuperar'}
-                  </button>
-                  {#if f.usos === 0}
-                    <button class="btn sutil" type="button" onclick={() => borrar(f.codigo)}>Borrar</button>
+                <td class="acciones">
+                  {#if editando === f.codigo}
+                    <button class="btn primario peq" type="button" onclick={() => guardar(f.codigo, Boolean(f.activo))}>
+                      Guardar
+                    </button>
+                    <button class="btn peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
+                  {:else}
+                    <button
+                      class="icono"
+                      type="button"
+                      aria-label="Cambiar {f.nombre}"
+                      onclick={() => {
+                        editando = f.codigo;
+                        nombre = f.nombre;
+                        detalle = f.detalle ?? '';
+                      }}
+                    >
+                      <Icono nombre="pencil" tamano={15} />
+                    </button>
+                    {#if f.usos === 0}
+                      <button
+                        class="icono"
+                        type="button"
+                        aria-label="Borrar {f.nombre}"
+                        onclick={() => borrar(f.codigo)}
+                      >
+                        <Icono nombre="x" tamano={15} />
+                      </button>
+                    {/if}
                   {/if}
                 </td>
               {/if}
-            {/if}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    {#if editable}
-      <form class="fila nuevo" onsubmit={anadir}>
-        <label class="campo"><span>Código</span><input required maxlength="20" bind:value={nuevoCodigo} /></label>
-        <label class="campo ancho">
-          <span>Nombre</span><input required maxlength="120" bind:value={nuevoNombre} />
-        </label>
-        {#if d.detalle}
-          <label class="campo">
-            <span>{d.detalle}</span><input required maxlength="60" bind:value={nuevoDetalle} />
-          </label>
+            </tr>
+          {:else}
+            <tr>
+              <td colspan="6" class="muted">{q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ninguno.'}</td>
+            </tr>
+          {/each}
+        </tbody>
+        {#if editable}
+          <tfoot>
+            <tr>
+              <td>
+                <input
+                  class="en-fila"
+                  form="nuevo-{lista}"
+                  placeholder="Código"
+                  aria-label="Código nuevo"
+                  required
+                  maxlength="20"
+                  bind:value={nuevoCodigo}
+                />
+              </td>
+              <td>
+                <input
+                  class="en-fila"
+                  form="nuevo-{lista}"
+                  placeholder="Nombre"
+                  aria-label="Nombre nuevo"
+                  required
+                  maxlength="120"
+                  bind:value={nuevoNombre}
+                />
+              </td>
+              {#if d.detalle}
+                <td>
+                  <input
+                    class="en-fila"
+                    form="nuevo-{lista}"
+                    placeholder={d.detalle}
+                    aria-label="{d.detalle} nuevo"
+                    required
+                    maxlength="60"
+                    bind:value={nuevoDetalle}
+                  />
+                </td>
+              {/if}
+              <td colspan="2"></td>
+              <td class="acciones">
+                <form id="nuevo-{lista}" onsubmit={anadir}>
+                  <button class="btn peq" disabled={form.ocupado}><Icono nombre="plus" tamano={14} />Añadir</button>
+                </form>
+              </td>
+            </tr>
+          </tfoot>
         {/if}
-        <button class="btn primario" disabled={form.ocupado}>Añadir</button>
-      </form>
-      {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    {/if}
+      </table>
+    </div>
+    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    <p class="muted nota">
+      <Icono nombre="info" tamano={14} />El código no se puede cambiar porque lo guardan las órdenes y las averías.
+    </p>
   {/snippet}
 </Cargando>
 
 <style>
-  .nuevo {
-    margin-top: 12px;
-    align-items: end;
+  .cabeza-tabla {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
   }
-  .ancho {
-    flex: 1 1 240px;
+  .cabeza-tabla h2 {
+    margin: 0;
+    font-size: 18px;
   }
-  td input {
+  .uso {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+  }
+  .fija {
+    table-layout: fixed;
     width: 100%;
+  }
+  .nombre {
+    white-space: normal;
+  }
+  .recorta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .editando td {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+  .en-fila {
+    width: 100%;
+    border: 0;
+    border-bottom: 1.5px solid var(--border);
+    background: transparent;
+    padding: 4px 2px;
+    font: inherit;
+  }
+  .en-fila:focus {
+    outline: none;
+    border-bottom-color: var(--accent);
+  }
+  .usos {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .barra {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .acciones {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .acciones .btn + .btn {
+    margin-left: 6px;
+  }
+  .icono {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+  }
+  .icono:hover {
+    color: var(--text);
+    background: var(--panel-2);
+  }
+  tfoot td {
+    border-bottom: 0;
+    border-top: 1px solid var(--border);
+  }
+  .nota {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    margin-top: 10px;
   }
 </style>

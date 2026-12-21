@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
-import { nowStamp } from '../../../shared/http.ts';
+import { fail } from '../../../shared/errors.ts';
+import { nowStamp, param } from '../../../shared/http.ts';
 
 /** Los avisos de cada persona: los suyos y nada más. Se monta en /api/notificaciones. */
 export const notificaciones = new Hono<AppEnv>();
@@ -35,4 +36,22 @@ notificaciones.post('/leidas', async (c) => {
     .bind(nowStamp(), u.id, ...(ids ?? []))
     .run();
   return reply<'postNotificacionesLeidas'>(c, { ok: true });
+});
+
+/** Vuelve a dejar un aviso como no leído (solo los propios). */
+notificaciones.post('/:id/no-leida', async (c) => {
+  const r = await c.env.DB.prepare('UPDATE notificaciones SET leida = NULL WHERE id = ? AND usuario_id = ?')
+    .bind(param(c), c.get('user').id)
+    .run();
+  if (!r.meta.changes) fail(404, 'Ese aviso no existe');
+  return reply<'postNotificacionesByIdNoLeida'>(c, { ok: true });
+});
+
+/** Borra un aviso de la campana (solo los propios). Lo que avisaba sigue donde estaba. */
+notificaciones.delete('/:id', async (c) => {
+  const r = await c.env.DB.prepare('DELETE FROM notificaciones WHERE id = ? AND usuario_id = ?')
+    .bind(param(c), c.get('user').id)
+    .run();
+  if (!r.meta.changes) fail(404, 'Ese aviso no existe');
+  return reply<'deleteNotificacionesById'>(c, { ok: true });
 });

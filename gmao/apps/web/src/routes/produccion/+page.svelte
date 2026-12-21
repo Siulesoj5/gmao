@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -84,7 +85,7 @@
               </option>{/each}{/await}
         </select>
       </label>
-      <label class="campo"><span>Día</span><input type="date" required max={fechaLocal()} bind:value={dia} /></label>
+      <label class="campo"><span>Día</span><CampoFecha required max={fechaLocal()} bind:value={dia} /></label>
       <label class="campo">
         <span>Turno</span>
         <select bind:value={turno}>
@@ -125,8 +126,8 @@
 {/if}
 
 <div class="fila periodo">
-  <label class="campo"><span>Desde</span><input type="date" bind:value={desde} max={hasta} /></label>
-  <label class="campo"><span>Hasta</span><input type="date" bind:value={hasta} min={desde} /></label>
+  <label class="campo"><span>Desde</span><CampoFecha bind:value={desde} max={hasta} /></label>
+  <label class="campo"><span>Hasta</span><CampoFecha bind:value={hasta} min={desde} /></label>
 </div>
 
 {#if ve}

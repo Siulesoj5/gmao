@@ -47,6 +47,17 @@ export function proxima(p: PlanVencimiento): { fecha: string | null; horas: numb
   return { fecha: null, horas: p.ultimas_horas + p.frecuencia_valor };
 }
 
+/**
+ * «Saltar esta vez»: se da por hecha la próxima vez sin hacerla, así el plan vuelve a tocar un periodo después.
+ * La última vez pasa a ser la próxima que tocaba (la fecha o las horas); el resto del plan no cambia.
+ */
+export function saltarVez(p: PlanVencimiento): Pick<PlanVencimiento, 'ultima_fecha' | 'ultimas_horas'> {
+  const n = proxima(p);
+  return n.fecha !== null
+    ? { ultima_fecha: n.fecha, ultimas_horas: p.ultimas_horas }
+    : { ultima_fecha: p.ultima_fecha, ultimas_horas: n.horas ?? p.ultimas_horas };
+}
+
 /** ¿Toca ya? `hoy` en AAAA-MM-DD; `horasUso`, el contador actual de la máquina. */
 export function vencido(p: PlanVencimiento, horasUso: number, hoy: string): boolean {
   const n = proxima(p);

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { orgDe, requirePermiso } from '../../../shared/acceso.ts';
+import { orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { ApiException } from '../../../shared/errors.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
@@ -144,6 +144,7 @@ importar.post('/activos', async (c) => {
  */
 importar.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const db = c.env.DB;
   const b = await readOpBody<'postImportarRepuestos'>(c);
   const filas = leerFilas(b.filas);

@@ -41,7 +41,7 @@ const detalleDe = (l: Lista, b: Record<string, unknown>): string | null =>
   l.detalle ? text(b.detalle, l.detalle.nombre.toLowerCase(), 60) : null;
 
 maestros.post('/:lista', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const l = lista(c);
   const b = await readOpBody<'postMaestrosByLista'>(c);
   const codigo = l.tabla === 'especialidades' ? codigoMaestro(b.codigo).toLowerCase() : codigoMaestro(b.codigo);
@@ -63,7 +63,7 @@ maestros.post('/:lista', async (c) => {
 
 /** El código no cambia (lo guardan las órdenes y las averías); el nombre, el dato de más y el estado, sí. */
 maestros.put('/:lista/:codigo', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const l = lista(c);
   const codigo = c.req.param('codigo');
   const b = await readOpBody<'putMaestrosByListaByCodigo'>(c);
@@ -83,7 +83,7 @@ maestros.put('/:lista/:codigo', async (c) => {
 });
 
 maestros.delete('/:lista/:codigo', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const l = lista(c);
   const codigo = c.req.param('codigo');
   const usos = await c.env.DB.prepare(consultaUsos(l))

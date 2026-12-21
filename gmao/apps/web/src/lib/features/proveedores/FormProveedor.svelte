@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -92,7 +93,7 @@
   {#if homologado}
     <div class="rejilla">
       <label class="campo">
-        <span>Homologado hasta (vacío: sin caducidad)</span><input type="date" bind:value={homologado_hasta} />
+        <span>Homologado hasta (vacío: sin caducidad)</span><CampoFecha bind:value={homologado_hasta} />
       </label>
       <label class="campo">
         <span>Para qué trabajos está homologado</span><input maxlength="300" bind:value={alcance_homologacion} />

@@ -609,6 +609,14 @@
                       - 'null'
                   importe:
                     type: number
+                  lineas_total:
+                    type: integer
+                  lineas_recibidas:
+                    type: integer
+                    description: Las líneas que ya han llegado enteras
+                  resumen:
+                    type: string
+                    description: Lo que se pide, por las dos primeras líneas
                 required:
                   - id
                   - proveedor_id

@@ -11,7 +11,7 @@ import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/con
 import { generarCondicionales, lecturasVigentes } from './generar.ts';
 
 export type Punto = OpResponse<'getPuntos'>[number];
-export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto>>;
+export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto> | 'ultimas_medidas'>;
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -32,7 +32,8 @@ export const DESDE_PUNTO = `FROM puntos_medida p JOIN activos a ON a.id = p.acti
   LEFT JOIN tax_elementos e ON e.id = p.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id`;
 
 export async function conEstado(db: D1Database, p: PuntoBase): Promise<Punto> {
-  return { ...p, ...estadoPunto(p, await lecturasVigentes(db, p.id), hoy()) };
+  const lecturas = await lecturasVigentes(db, p.id);
+  return { ...p, ...estadoPunto(p, lecturas, hoy()), ultimas_medidas: lecturas.slice(-6).map((l) => l.valor) };
 }
 
 puntos.get('/', async (c) => {

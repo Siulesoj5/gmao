@@ -4,7 +4,7 @@ import type { AppEnv } from '../../../env.ts';
 import { randomHex, sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp } from '../../../shared/http.ts';
-import { sentenciaAuditoria } from '../../../shared/auditoria.ts';
+import { auditar } from '../../../shared/auditoria.ts';
 import type { PersonaSesion, SessionUser } from '../../../shared/user.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
 import { MODULOS, moduloDeRuta } from '../../organizaciones/domain/herencia.ts';
@@ -106,10 +106,9 @@ function comprobarOrganizacion(c: C): void {
   });
   if (motivo) fail(403, motivo);
   if (u.soporte && u.org) {
-    const apunte = sentenciaAuditoria(c.env.DB, {
-      organizacion_id: u.org.id,
-      usuario_id: u.id,
+    const apunte = auditar(c, {
       accion: 'soporte.consulta',
+      modulo: 'soporte',
       detalle: `${c.req.method} ${c.req.path}`,
     })
       .run()

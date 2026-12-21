@@ -75,6 +75,16 @@ describe('avisar con la máquina parada', () => {
     expect(await estadoActivo(s, torno)).toBe('servicio');
     await s.api('POST', '/api/notificaciones/leidas', { as: jefe, body: {} });
     expect((await misAvisos(s, jefe)).sin_leer).toBe(0);
+
+    // Uno vuelve a no leído; los de otra persona no se tocan; y se puede borrar.
+    const [primero] = (await misAvisos(s, jefe)).lista;
+    const params = { id: primero!.id };
+    await s.api('POST', '/api/notificaciones/{id}/no-leida', { as: jefe, params });
+    expect((await misAvisos(s, jefe)).sin_leer).toBe(1);
+    expect((await s.api('DELETE', '/api/notificaciones/{id}', { as: tec, params })).status).toBe(404);
+    const antes = (await misAvisos(s, jefe)).lista.length;
+    expect((await s.api('DELETE', '/api/notificaciones/{id}', { as: jefe, params })).status).toBe(200);
+    expect((await misAvisos(s, jefe)).lista.length).toBe(antes - 1);
   });
 });
 

@@ -5,6 +5,10 @@
   import Cifra from '#lib/features/inicio/Cifra.svelte';
   import FilaOrden from '#lib/features/inicio/FilaOrden.svelte';
   import FilaTarea from '#lib/features/inicio/FilaTarea.svelte';
+  import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
+  import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
+  import PestanasPanel from '#lib/features/inicio/PestanasPanel.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import {
     comparar,
     cuandoToca,
@@ -23,6 +27,8 @@
   import SolicitarSoporte from '#lib/features/organizaciones/SolicitarSoporte.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import Grupo from '#lib/ui/Grupo.svelte';
+  import { Plegados } from '#lib/ui/recordar.svelte.ts';
 
   /**
    * Inicio, en dos columnas. Arriba, el saludo y las cifras de lo que espera (según lo que puedo hacer). A la
@@ -37,10 +43,25 @@
 
   // El personal de soporte sin un acceso autorizado no ve ninguna organización: solo puede pedir acceso.
   const sinAcceso = !yo.organizacion || !sesion.puede('activos.ver');
-  const mias = sinAcceso
-    ? Promise.resolve([])
-    : api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
-  const abiertas = planifica ? api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }) : null;
+  // Sube al cambiar una orden desde el clic derecho, para volver a cargar lo pendiente.
+  let version = $state(0);
+  const mias = $derived.by(() => {
+    void version;
+    return sinAcceso ? Promise.resolve([]) : api('GET', '/api/ordenes', { query: { estado: 'abiertas', mias: '1' } });
+  });
+  const abiertas = $derived.by(() => {
+    void version;
+    return planifica ? api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }) : null;
+  });
+  let asignables = $state<{ id: number; nombre: string }[]>([]);
+  if (planifica)
+    void api('GET', '/api/asignables').then(
+      (l) => (asignables = l),
+      () => undefined,
+    );
+  const accOrden = accionesOrden(planifica, () => version++);
+  const quien = { yo: yo.id, puede: (p: Parameters<typeof sesion.puede>[0]) => sesion.puede(p) };
+  const menuDe = (o: OrdenMenu) => menuOrden(o, quien, asignables, accOrden);
   const planes = sesion.puede('preventivo.ver') ? api('GET', '/api/planes') : null;
   // Quien solo avisa ve también cómo acabaron sus últimos avisos.
   const ultimos = !ejecuta && !planifica ? api('GET', '/api/ordenes', { query: { mias: '1' } }) : null;
@@ -60,20 +81,33 @@
   /** Un indicador sin dato no enseña una raya grande: dice que no hay datos y por qué puede ser. */
   const formato = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
-  const resumen = Promise.all([mias, abiertas ?? Promise.resolve([]), planes ?? Promise.resolve([])]);
+  const plegados = new Plegados('inicio');
+
+  const resumen = $derived(Promise.all([mias, abiertas ?? Promise.resolve([]), planes ?? Promise.resolve([])]));
 </script>
+
+<PestanasPanel actual="resumen" />
 
 <header class="saludo">
   <div>
     <h1>Hola, {yo.nombre.split(' ')[0]}</h1>
-    <p class="fecha muted">{fechaLarga()}</p>
+    <p class="fecha muted">
+      {fechaLarga()}{#await resumen then [lista, todas]}
+        {@const tareas = porHacer(lista, todas, { planifica, ejecuta })}
+        &nbsp;· {frasePendientes(tareas.length, tareas.filter((x) => x.orden.prioridad === 1).length)
+          .replace(/\.$/, '')
+          .replace(/^T/, 't')}
+      {/await}
+    </p>
   </div>
   {#if avisa}
-    <a class="btn primario" href="{resolve('/ordenes')}?nueva=1">+ Avisar de una avería</a>
+    <a class="btn primario" href="{resolve('/ordenes')}?nueva=1">
+      <Icono nombre="plus" tamano={15} />Avisar de una avería
+    </a>
   {/if}
 </header>
 
-{#if yo.rol === 'soporte'}
+{#if yo.rol === 'soporte' || yo.rol === 'plataforma'}
   <SolicitarSoporte alCambiar={() => window.location.reload()} />
 {/if}
 
@@ -93,16 +127,15 @@
   {#snippet children([lista, todas, listaPlanes])}
     {@const t = cuentasTecnico(lista)}
     {@const r = cuentasResponsable(todas, listaPlanes)}
-    {@const pies = piesResponsable(todas, listaPlanes)}
     {@const tareas = porHacer(lista, todas, { planifica, ejecuta })}
-    {@const urgentes = tareas.filter((x) => x.orden.prioridad === 1).length}
-    <p class="frase">{frasePendientes(tareas.length, urgentes)}</p>
+    {@const pies = piesResponsable(todas, listaPlanes)}
 
     <div class="cifras">
       {#if planifica}
         <Cifra
           valor={r.avisos}
           nombre="Avisos por revisar"
+          icono="averias"
           ruta="/ordenes"
           filtro="?estado=aviso"
           alerta
@@ -111,6 +144,7 @@
         <Cifra
           valor={r.sin_asignar}
           nombre="Sin asignar"
+          icono="user-x"
           ruta="/ordenes"
           filtro="?estado=pendiente"
           pie={pies.sin_asignar}
@@ -118,6 +152,7 @@
         <Cifra
           valor={r.por_validar}
           nombre="Partes por validar"
+          icono="clipboard-check"
           ruta="/ordenes"
           filtro="?estado=terminada"
           pie={pies.por_validar}
@@ -125,17 +160,30 @@
         {#if planes}<Cifra
             valor={r.vencidos}
             nombre="Preventivos vencidos"
+            icono="planes"
             ruta="/preventivo"
             alerta
             pie={pies.vencidos}
           />{/if}
       {:else if ejecuta}
-        <Cifra valor={t.urgentes} nombre="Urgentes" ruta="/ordenes" filtro="?mias=1" alerta />
-        <Cifra valor={t.en_curso} nombre="En curso" ruta="/ordenes" filtro="?mias=1&estado=en_curso" />
-        <Cifra valor={t.por_empezar} nombre="Por empezar" ruta="/ordenes" filtro="?mias=1&estado=asignada" />
-        <Cifra valor={t.en_espera} nombre="En espera" ruta="/ordenes" filtro="?mias=1&estado=en_espera" />
+        <Cifra valor={t.urgentes} nombre="Urgentes" icono="circle-alert" ruta="/ordenes" filtro="?mias=1" alerta />
+        <Cifra valor={t.en_curso} nombre="En curso" icono="ordenes" ruta="/ordenes" filtro="?mias=1&estado=en_curso" />
+        <Cifra
+          valor={t.por_empezar}
+          nombre="Por empezar"
+          icono="user"
+          ruta="/ordenes"
+          filtro="?mias=1&estado=asignada"
+        />
+        <Cifra
+          valor={t.en_espera}
+          nombre="En espera"
+          icono="circle-pause"
+          ruta="/ordenes"
+          filtro="?mias=1&estado=en_espera"
+        />
       {:else}
-        <Cifra valor={tareas.length} nombre="Mis avisos abiertos" ruta="/ordenes" filtro="?mias=1" />
+        <Cifra valor={tareas.length} nombre="Mis avisos abiertos" icono="averias" ruta="/ordenes" filtro="?mias=1" />
       {/if}
     </div>
   {/snippet}
@@ -147,20 +195,29 @@
       {#snippet children([lista, todas, listaPlanes])}
         {@const tareas = porHacer(lista, todas, { planifica, ejecuta })}
 
-        <div class="titulo">
-          <h2>{planifica || ejecuta ? 'Por hacer' : 'Mis avisos abiertos'}</h2>
-          <a href={resolve('/ordenes')}>Ver todas las órdenes</a>
-        </div>
-        {#if tareas.length === 0}
-          <p class="muted">Nada pendiente. Cuando llegue un aviso o te asignen una orden, saldrá aquí.</p>
-        {:else}
-          <ul class="lista">
-            {#each tareas.slice(0, 8) as x (x.orden.id)}<FilaTarea tipo={x.tipo} orden={x.orden} />{/each}
-          </ul>
-          {#if tareas.length > 8}
-            <p class="mas"><a href={resolve('/ordenes')}>Ver las {tareas.length}</a></p>
+        {@const nombrePorHacer = planifica || ejecuta ? 'Por hacer' : 'Mis avisos abiertos'}
+        <Grupo
+          nombre={nombrePorHacer}
+          n={tareas.length}
+          plegado={plegados.plegado('por-hacer')}
+          alternar={() => plegados.alternar('por-hacer')}
+        >
+          {#snippet derecha()}<a class="enlace" href={resolve('/ordenes')}>Ver todas las órdenes</a>{/snippet}
+          {#if tareas.length === 0}
+            <p class="muted">Nada pendiente. Cuando llegue un aviso o te asignen una orden, saldrá aquí.</p>
+          {:else}
+            <ul class="lista">
+              {#each tareas.slice(0, 8) as x (x.orden.id)}<FilaTarea
+                  tipo={x.tipo}
+                  orden={x.orden}
+                  menu={menuDe}
+                />{/each}
+            </ul>
+            {#if tareas.length > 8}
+              <p class="mas"><a href={resolve('/ordenes')}>Ver las {tareas.length}</a></p>
+            {/if}
           {/if}
-        {/if}
+        </Grupo>
 
         {#if ultimos}
           {#await ultimos then todos}
@@ -169,7 +226,7 @@
               .toSorted((a, b) => b.creada.localeCompare(a.creada))
               .slice(0, 5)}
             {#if cerrados.length}
-              <div class="titulo"><h2>Cómo acabaron tus últimos avisos</h2></div>
+              <h2 class="doc-seccion">Cómo acabaron tus últimos avisos</h2>
               <ul class="lista">
                 {#each cerrados as o (o.id)}<FilaOrden orden={o} />{/each}
               </ul>
@@ -181,25 +238,29 @@
           {@const semana = (
             planifica ? preventivoSemana(listaPlanes) : preventivoParaMi(listaPlanes, yo.especialidad)
           ).slice(0, 6)}
-          <div class="titulo">
-            <h2>Preventivo de esta semana</h2>
-            <a href={resolve('/preventivo')}>Ver todo el preventivo</a>
-          </div>
-          {#if semana.length === 0}
-            <p class="muted">No hay nada vencido ni nada que toque en los próximos 7 días.</p>
-          {:else}
-            <ul class="planes">
-              {#each semana as p (p.id)}
-                <li class:vencido={p.vencido}>
-                  <span class="dia">{diaCorto(p.proxima_fecha!)}</span>
-                  <span><strong>{p.activo_codigo}</strong> {p.titulo}</span>
-                  <span class="cuando">
-                    {p.vencido ? cuandoToca(p.proxima_fecha!) : (p.tipo_inspeccion_nombre ?? '')}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
+          <Grupo
+            nombre="Preventivo de esta semana"
+            n={semana.length}
+            plegado={plegados.plegado('preventivo')}
+            alternar={() => plegados.alternar('preventivo')}
+          >
+            {#snippet derecha()}<a class="enlace" href={resolve('/preventivo')}>Ver el plan</a>{/snippet}
+            {#if semana.length === 0}
+              <p class="muted">No hay nada vencido ni nada que toque en los próximos 7 días.</p>
+            {:else}
+              <ul class="planes">
+                {#each semana as p (p.id)}
+                  <li class:vencido={p.vencido}>
+                    <span class="dia">{diaCorto(p.proxima_fecha!)}</span>
+                    <span><strong>{p.activo_codigo}</strong> {p.titulo}</span>
+                    <span class="cuando">
+                      {p.vencido ? cuandoToca(p.proxima_fecha!) : (p.tipo_inspeccion_nombre ?? '')}
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </Grupo>
         {/if}
       {/snippet}
     </Cargando>
@@ -208,7 +269,7 @@
   {#if indicadores}
     <aside class="taller">
       <div class="titulo">
-        <h2>Cómo va el taller</h2>
+        <h2><Icono nombre="activity" tamano={17} />Cómo va el taller</h2>
         <span class="muted">últimos 30 días</span>
       </div>
       <Cargando promesa={indicadores}>
@@ -261,10 +322,6 @@
   .fecha::first-letter {
     text-transform: uppercase;
   }
-  .frase {
-    font-size: 17px;
-    margin: 4px 0 20px;
-  }
   .columnas {
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
@@ -287,7 +344,7 @@
     gap: 16px 0;
     padding: 16px 0;
     margin-bottom: 28px;
-    border-top: 1px solid var(--text);
+    border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
   .titulo {
@@ -296,26 +353,23 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 4px 16px;
-    border-bottom: 1px solid var(--text);
-    padding-bottom: 6px;
     margin: 0;
-  }
-  .lista + .titulo,
-  .planes + .titulo,
-  .principal > p + .titulo,
-  .mas + .titulo {
-    margin-top: 32px;
   }
   .titulo h2 {
-    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
   }
-  .titulo a {
-    font-weight: 600;
+  .enlace {
     font-size: 14px;
     text-decoration: none;
   }
-  .titulo a:hover {
+  .enlace:hover {
     text-decoration: underline;
+  }
+  .titulo h2 {
+    margin: 0;
   }
   .lista,
   .planes {

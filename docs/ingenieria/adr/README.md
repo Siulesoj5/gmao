@@ -3,17 +3,18 @@
 Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las alternativas que se descartaron. Se copia
 `plantilla.md` con el número siguiente. Una decisión no se borra: si cambia, se escribe otra que la sustituye.
 
-| N.º                                                         | Decisión                                                          |
-| ----------------------------------------------------------- | ----------------------------------------------------------------- |
-| [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                          |
-| [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                              |
-| [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                 |
-| [0004](0004-contrato-openapi.md)                            | Un contrato OpenAPI entre pantalla y servidor                     |
-| [0005](0005-pruebas-en-carpeta-tests.md)                    | Las pruebas viven en `tests/`, fuera del código                   |
-| [0006](0006-licencia-agpl.md)                               | Licencia AGPL-3.0 y enlace «Código fuente»                        |
-| [0007](0007-monorepo-y-vertical-slices.md)                  | Monorepo y una carpeta por funcionalidad                          |
-| [0008](0008-roles-y-permisos-en-el-servidor.md)             | Cinco roles con permisos, comprobados en el servidor              |
-| [0009](0009-cierre-en-dos-pasos.md)                         | El cierre de una orden lo valida una segunda persona              |
-| [0010](0010-modulos-de-mantenimiento-segun-une-en-13306.md) | Los módulos de mantenimiento siguen la UNE-EN 13306:2018          |
-| [0011](0011-planificacion-y-planta.md)                      | Planificación y planta sin servicios externos                     |
-| [0012](0012-varias-organizaciones-en-una-instalacion.md)    | Varias organizaciones en una instalación, con permisos por ámbito |
+| N.º                                                         | Decisión                                                                                       |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                                                       |
+| [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                                                           |
+| [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                                              |
+| [0004](0004-contrato-openapi.md)                            | Un contrato OpenAPI entre pantalla y servidor                                                  |
+| [0005](0005-pruebas-en-carpeta-tests.md)                    | Las pruebas viven en `tests/`, fuera del código                                                |
+| [0006](0006-licencia-agpl.md)                               | Licencia AGPL-3.0 y enlace «Código fuente»                                                     |
+| [0007](0007-monorepo-y-vertical-slices.md)                  | Monorepo y una carpeta por funcionalidad                                                       |
+| [0008](0008-roles-y-permisos-en-el-servidor.md)             | Cinco roles con permisos, comprobados en el servidor                                           |
+| [0009](0009-cierre-en-dos-pasos.md)                         | El cierre de una orden lo valida una segunda persona                                           |
+| [0010](0010-modulos-de-mantenimiento-segun-une-en-13306.md) | Los módulos de mantenimiento siguen la UNE-EN 13306:2018                                       |
+| [0011](0011-planificacion-y-planta.md)                      | Planificación y planta sin servicios externos                                                  |
+| [0012](0012-varias-organizaciones-en-una-instalacion.md)    | Varias organizaciones en una instalación, con permisos por ámbito                              |
+| [0013](0013-fundamentos-de-la-administracion.md)            | Fundamentos de la administración: ámbito central, auditoría inalterable y permisos explicables |

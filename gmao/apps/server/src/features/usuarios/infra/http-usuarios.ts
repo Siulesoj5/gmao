@@ -1,10 +1,20 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
-import { sentenciaAuditoria } from '../../../shared/auditoria.ts';
+import { auditar } from '../../../shared/auditoria.ts';
+import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { optionalDate, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
+import {
+  isoDate,
+  nowStamp,
+  optionalDate,
+  oneOf,
+  optionalNumber,
+  optionalText,
+  param,
+  text,
+} from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
@@ -118,6 +128,7 @@ type Accesos = OpResponse<'getUsuariosByIdAccesos'>;
 /** Las habilitaciones, los permisos propios y las máquinas a las que está limitada una persona. */
 usuarios.get('/:id/accesos', async (c) => {
   const db = c.env.DB;
+  const ahora = nowStamp();
   const p = (await buscarPersona(db, param(c), orgDe(c.get('user')))) ?? fail(404, 'Esa persona no existe');
   const [habilitaciones, permisos, activos] = await db.batch([
     db
@@ -126,7 +137,9 @@ usuarios.get('/:id/accesos', async (c) => {
          WHERE h.usuario_id = ? ORDER BY t.nombre`,
       )
       .bind(p.id),
-    db.prepare('SELECT permiso, concedido FROM usuario_permisos WHERE usuario_id = ? ORDER BY permiso').bind(p.id),
+    db
+      .prepare('SELECT permiso, concedido, hasta, motivo FROM usuario_permisos WHERE usuario_id = ? ORDER BY permiso')
+      .bind(p.id),
     db
       .prepare(
         `SELECT a.id, a.codigo, a.nombre FROM usuario_activos x JOIN activos a ON a.id = x.activo_id
@@ -136,9 +149,17 @@ usuarios.get('/:id/accesos', async (c) => {
   ]);
   return reply<'getUsuariosByIdAccesos'>(c, {
     habilitaciones: (habilitaciones?.results ?? []) as Accesos['habilitaciones'],
-    permisos: ((permisos?.results ?? []) as { permiso: string; concedido: number }[])
+    permisos: (
+      (permisos?.results ?? []) as { permiso: string; concedido: number; hasta: string | null; motivo: string }[]
+    )
       .filter((x) => esPermiso(x.permiso))
-      .map((x) => ({ permiso: x.permiso as Accesos['permisos'][number]['permiso'], concedido: x.concedido === 1 })),
+      .map((x) => ({
+        permiso: x.permiso as Accesos['permisos'][number]['permiso'],
+        concedido: x.concedido === 1,
+        hasta: x.hasta,
+        motivo: x.motivo,
+        vigente: !x.hasta || x.hasta > ahora,
+      })),
     activos: (activos?.results ?? []) as Accesos['activos'],
   });
 });
@@ -171,10 +192,21 @@ usuarios.put('/:id/habilitaciones', async (c) => {
   return reply<'putUsuariosByIdHabilitaciones'>(c, { ok: true });
 });
 
+/** Un momento de caducidad: «AAAA-MM-DD» (vale hasta el final de ese día, UTC) o «AAAA-MM-DD HH:MM:SS» (UTC). */
+function caducidad(v: unknown): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(v) && !Number.isNaN(Date.parse(v)))
+    return `${v.replace('T', ' ').slice(0, 16)}${v.length > 16 ? v.slice(16, 19) : ':00'}`;
+  const d = isoDate(v);
+  if (d) return `${d} 23:59:59`;
+  return fail(400, 'Caducidad: fecha no válida');
+}
+
 /**
- * Permisos propios: además de los de su rol (concedido) o quitados de su rol. Sirve, por ejemplo, para dar a alguien
- * los permisos económicos sin darle más técnicos. Solo se conceden permisos que tiene quien los da, y nadie se los
- * cambia a sí mismo.
+ * Permisos propios: además de los de su rol (concedido) o prohibidos (no concedido; una prohibición prevalece sobre
+ * cualquier otra vía). Una concesión puede ser temporal (`hasta`, con un motivo): al caducar deja de valer sin tocar
+ * el rol. Solo se conceden permisos que tiene quien los da, y nadie se los cambia a sí mismo. Cambiar privilegios
+ * queda en la auditoría y avisa a quien administra la organización.
  */
 usuarios.put('/:id/permisos', async (c) => {
   const db = c.env.DB;
@@ -183,9 +215,14 @@ usuarios.put('/:id/permisos', async (c) => {
   if (p.id === u.id) fail(400, 'No puedes cambiar tus propios permisos');
   const b = await readOpBody<'putUsuariosByIdPermisos'>(c);
   if (!Array.isArray(b.permisos)) fail(400, 'Falta la lista de permisos');
+  const ahora = nowStamp();
   const filas = b.permisos.map((x) => {
     if (!esPermiso(x?.permiso)) fail(400, 'Permiso no válido');
-    return { permiso: x.permiso, concedido: x.concedido === true };
+    const hasta = caducidad(x.hasta);
+    const motivo = optionalText(x.motivo, 300);
+    if (hasta !== null && hasta <= ahora) fail(400, 'La caducidad tiene que ser futura');
+    if (hasta !== null && !motivo) fail(400, `Un permiso temporal necesita un motivo («${x.permiso}»)`);
+    return { permiso: x.permiso, concedido: x.concedido === true, hasta, motivo };
   });
   for (const x of filas)
     if (x.concedido && !tiene(u, x.permiso)) fail(403, `No puedes conceder «${x.permiso}»: tú no lo tienes`);
@@ -194,19 +231,47 @@ usuarios.put('/:id/permisos', async (c) => {
     ...filas.map((x) =>
       db
         .prepare(
-          `INSERT INTO usuario_permisos (usuario_id, permiso, concedido) VALUES (?, ?, ?)
-           ON CONFLICT (usuario_id, permiso) DO UPDATE SET concedido = excluded.concedido`,
+          `INSERT INTO usuario_permisos (usuario_id, permiso, concedido, hasta, motivo, concedido_por)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (usuario_id, permiso) DO UPDATE SET concedido = excluded.concedido, hasta = excluded.hasta,
+             motivo = excluded.motivo, concedido_por = excluded.concedido_por`,
         )
-        .bind(p.id, x.permiso, x.concedido ? 1 : 0),
+        .bind(p.id, x.permiso, x.concedido ? 1 : 0, x.hasta, x.motivo, u.id),
     ),
-    sentenciaAuditoria(db, {
-      organizacion_id: orgDe(u),
-      usuario_id: u.id,
+    auditar(c, {
       accion: 'usuario.permisos',
-      detalle: `Persona ${p.id}: ${filas.map((x) => `${x.concedido ? '+' : '-'}${x.permiso}`).join(' ') || 'sin permisos propios'}`,
+      objeto: `usuario:${p.id}`,
+      detalle: `Persona ${p.id}: ${
+        filas.map((x) => `${x.concedido ? '+' : '-'}${x.permiso}${x.hasta ? ` hasta ${x.hasta}` : ''}`).join(' ') ||
+        'sin permisos propios'
+      }`,
+      motivo: filas
+        .map((x) => x.motivo)
+        .filter(Boolean)
+        .join('; '),
+    }),
+    ...sentenciasNotificar(db, {
+      para: 'organizaciones.gestionar',
+      tipo: 'alarma',
+      texto: `${u.nombre} ha cambiado los permisos propios de ${p.nombre}`,
+      enlace: '/usuarios',
+      organizacion: orgDe(u),
+      salvo: u.id,
     }),
   ]);
   return reply<'putUsuariosByIdPermisos'>(c, { ok: true });
+});
+
+/** Cierra todas las sesiones abiertas de una persona (por ejemplo, si ha perdido el móvil). Queda en la auditoría. */
+usuarios.post('/:id/cerrar-sesiones', async (c) => {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const p = (await buscarPersona(db, param(c), orgDe(u))) ?? fail(404, 'Esa persona no existe');
+  const [borradas] = await db.batch([
+    db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(p.id),
+    auditar(c, { accion: 'usuario.sesiones_cerradas', modulo: 'sesion', objeto: `usuario:${p.id}` }),
+  ]);
+  return reply<'postUsuariosByIdCerrarSesiones'>(c, { ok: true, cerradas: Number(borradas?.meta.changes ?? 0) });
 });
 
 /** Permisos por activo: las máquinas con las que trabaja la persona. Lista vacía: todas las de la organización. */
@@ -228,9 +293,8 @@ usuarios.put('/:id/activos', async (c) => {
   await db.batch([
     db.prepare('DELETE FROM usuario_activos WHERE usuario_id = ?').bind(p.id),
     ...ids.map((a) => db.prepare('INSERT INTO usuario_activos (usuario_id, activo_id) VALUES (?, ?)').bind(p.id, a)),
-    sentenciaAuditoria(db, {
-      organizacion_id: orgDe(u),
-      usuario_id: u.id,
+    auditar(c, {
+      objeto: `usuario:${p.id}`,
       accion: 'usuario.activos',
       detalle: `Persona ${p.id}: ${ids.length ? ids.join(', ') : 'todas las máquinas'}`,
     }),

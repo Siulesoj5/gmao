@@ -52,6 +52,20 @@
       alCambiar();
     });
   }
+  let rechazando = $state(false);
+  let motivoRechazo = $state('');
+  async function rechazar(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      await api('POST', '/api/ordenes/{id}/rechazar-gasto', { params: { id: o.id }, body: { motivo: motivoRechazo } });
+      avisos.ok('Gasto rechazado');
+      rechazando = false;
+      motivoRechazo = '';
+      alCambiar();
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
+    }
+  }
   async function aprobar() {
     try {
       await api('POST', '/api/ordenes/{id}/aprobar-gasto', { params: { id: o.id } });
@@ -74,20 +88,44 @@
           · presupuesto {euros(o.presupuesto_externo)}
           {#if o.gasto_aprobado}
             <span class="chapa bien">Aprobado por {o.gasto_aprobado_por} el {fechaHora(o.gasto_aprobado)}</span>
+          {:else if o.gasto_rechazado}
+            <span class="chapa alerta">Rechazado por {o.gasto_rechazado_por} el {fechaHora(o.gasto_rechazado)}</span>
           {:else}
             <span class="chapa alerta">Gasto sin aprobar</span>
           {/if}
         {/if}
       {/if}
     </p>
+    {#if o.gasto_rechazado && !o.gasto_aprobado}
+      <p class="muted">
+        Motivo: «{o.gasto_rechazo_motivo}». Para seguir, cambia el presupuesto o el proveedor, o hazla interna.
+      </p>
+    {/if}
     <div class="fila">
       {#if puedeCambiar && !editando}
         <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar</button>
       {/if}
       {#if o.ejecucion !== 'interna' && o.presupuesto_externo !== null && !o.gasto_aprobado && sesion.puede('compras.aprobar')}
-        <button class="btn primario" type="button" onclick={aprobar}>Aprobar el gasto</button>
+        {#if !o.gasto_rechazado}
+          <button class="btn primario" type="button" onclick={aprobar}>Aprobar el gasto</button>
+          <button class="btn" type="button" onclick={() => (rechazando = !rechazando)}>Rechazar</button>
+        {/if}
       {/if}
     </div>
+    {#if rechazando}
+      <form class="fila" onsubmit={rechazar}>
+        <input
+          aria-label="Motivo del rechazo"
+          placeholder="Por qué se rechaza (queda en el historial)"
+          required
+          minlength="3"
+          maxlength="300"
+          bind:value={motivoRechazo}
+        />
+        <button class="btn peligro" disabled={motivoRechazo.trim().length < 3}>Rechazar el gasto</button>
+        <button class="btn sutil" type="button" onclick={() => (rechazando = false)}>Cancelar</button>
+      </form>
+    {/if}
     {#if editando}
       <form class="formulario" onsubmit={guardar}>
         <div class="pestanas" role="group" aria-label="Ejecución">

@@ -50,24 +50,20 @@ export function averiasPorMes(
 /** «Torno › Cabezal y husillo › Plato y garras» → «Plato y garras» (el último nivel de la taxonomía). */
 export const ultimoNivel = (clave: string) => clave.split(' › ').at(-1)!.trim();
 
-export type Vista = 'visual' | 'lista';
-const KEY = 'vista-maquinas';
-
-/** La vista de la lista de máquinas: la visual por defecto; se recuerda si alguien elige la lista. */
-export function leerVista(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Vista {
-  try {
-    return storage?.getItem(KEY) === 'lista' ? 'lista' : 'visual';
-  } catch {
-    return 'visual';
-  }
-}
-
-export function guardarVista(v: Vista, storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) {
-  try {
-    storage?.setItem(KEY, v);
-  } catch {
-    // Sin almacenamiento: vale hasta recargar.
-  }
+/**
+ * Agrupa las máquinas por su ubicación (la ruta completa, «Nave 1 › Mecanizado»), por orden alfabético y las que no
+ * tienen ubicación al final. Dentro de cada grupo, por código.
+ */
+export function porUbicacion<T extends { ubicacion: string; codigo: string }>(lista: readonly T[]) {
+  const grupos = new Map<string, T[]>();
+  for (const a of lista) grupos.set(a.ubicacion, [...(grupos.get(a.ubicacion) ?? []), a]);
+  return [...grupos.entries()]
+    .map(([ubicacion, maquinas]) => ({
+      ubicacion,
+      nombre: ubicacion || 'Sin ubicación',
+      maquinas: maquinas.toSorted((x, y) => x.codigo.localeCompare(y.codigo, 'es')),
+    }))
+    .toSorted((a, b) => (!a.ubicacion ? 1 : !b.ubicacion ? -1 : a.ubicacion.localeCompare(b.ubicacion, 'es')));
 }
 
 /**

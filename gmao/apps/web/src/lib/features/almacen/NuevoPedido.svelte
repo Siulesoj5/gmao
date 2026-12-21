@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -78,7 +79,7 @@
     </label>
     <label class="campo"><span>Referencia (n.º de pedido)</span><input maxlength="60" bind:value={referencia} /></label>
     <label class="campo">
-      <span>Fecha prevista (si no, la del plazo pactado)</span><input type="date" bind:value={fecha_prevista} />
+      <span>Fecha prevista (si no, la del plazo pactado)</span><CampoFecha bind:value={fecha_prevista} />
     </label>
   </div>
   <table>

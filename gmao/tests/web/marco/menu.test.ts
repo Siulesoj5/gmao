@@ -67,10 +67,10 @@ describe('menú según los permisos', () => {
       'Taller',
       'Máquinas',
       'Producción y OEE',
-      'Correctivo',
+      'Avisos',
       'Historial de averías',
       'Órdenes de trabajo',
-      'Preventivo',
+      'Planes',
       'Gamas de trabajo',
       'Codificación de averías',
       'Almacén',
@@ -94,6 +94,10 @@ describe('menú según los permisos', () => {
     expect(
       paginas(['maestros.gestionar', 'usuarios.gestionar', 'ajustes.gestionar', 'organizaciones.gestionar']),
     ).toEqual(['Mi resumen', 'Personas', 'Tablas maestras', 'Organizaciones', 'Configuración']);
+  });
+
+  it('quien cuida las tablas comunes de la instalación también ve Tablas maestras', () => {
+    expect(paginas(['catalogos.gestionar'])).toEqual(['Mi resumen', 'Tablas maestras']);
   });
 
   it('con un módulo apagado en la organización, sus pantallas no salen, ni la sección si se queda vacía', () => {
@@ -131,7 +135,7 @@ describe('sección de una dirección', () => {
   it('una ficha cae en la sección de su lista', () => {
     expect(de('/activos/12')).toEqual(['Activos', 'Máquinas']);
     expect(de('/almacen/pedidos/3')).toEqual(['Repuestos', 'Almacén']);
-    expect(de('/preventivo/puntos/7')).toEqual(['Planes de mantenimiento', 'Preventivo']);
+    expect(de('/preventivo/puntos/7')).toEqual(['Planes de mantenimiento', 'Planes']);
   });
 
   it('no confunde una ruta con otra que empieza igual', () => {

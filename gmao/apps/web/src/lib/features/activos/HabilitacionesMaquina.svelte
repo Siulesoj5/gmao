@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -95,7 +96,7 @@
           {#each ps as p (p.id)}<option value={String(p.id)}>{p.nombre}</option>{/each}
         {/await}
       </select>
-      <input type="date" aria-label="Hasta" bind:value={caduca} />
+      <CampoFecha aria-label="Hasta" bind:value={caduca} />
       <button
         class="btn"
         type="button"
