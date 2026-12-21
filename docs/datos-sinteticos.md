@@ -148,6 +148,84 @@ Lo que **es un supuesto de ingeniería**, a falta de datos publicados de tallere
 Los artículos de pago no se han podido leer enteros: las cifras de las fuentes son las que dan sus resúmenes o
 fuentes secundarias que los citan. Antes de usar estas cifras en un trabajo conviene leer los originales.
 
+## Almacén
+
+`scripts/datos-sinteticos/almacen.mjs` añade a los datos del taller su almacén: proveedores, artículos, existencias,
+pedidos y movimientos desde septiembre de 2020. No es una lista suelta: cada salida va a una orden de trabajo que de
+verdad gastó ese material, y cada orden que estuvo «en espera» tiene su pedido, que llega cuando la orden se reanuda.
+
+```sh
+node scripts/datos-sinteticos/almacen.mjs   # mismas opciones: --semilla --desde --hasta --salida
+```
+
+Deja en `gmao/datos-sinteticos/`:
+
+- `almacen.sql`: se carga sobre una base que ya tenga los datos de `generar.mjs` (con la misma semilla y fechas) y el
+  almacén vacío. Las personas, las máquinas y los almacenes se buscan por su correo o su código.
+- `quitar-almacen.sql`: quita lo anterior y devuelve a las órdenes el coste que tenían. Es para usarlo antes de trabajar
+  con el almacén: si ya hay pedidos nuevos con estos artículos, la base de datos no deja borrarlos.
+- `gmao-sintetico-con-almacen.sqlite` y `resumen-almacen.json`.
+
+Con la semilla por defecto: 163 artículos, 9 proveedores, 4 almacenes, 216 pedidos y 3 058 movimientos, con
+material en 1 354 órdenes. Quedan unos 11 612 € en existencias propias.
+
+**Cambia el coste de materiales de las órdenes terminadas.** En `generar.mjs` es un número al azar dentro de un
+intervalo; con el almacén pasa a ser la suma de lo que salió para esa orden, que es lo que hace la aplicación al
+terminarla. En los trabajos de un tercero (rebobinados, gas del secador) se conserva el importe y se suman las piezas.
+
+### Cómo se simula
+
+- **Consumo:** `catalogo-almacen.mjs` dice qué gasta cada trabajo y cada plan preventivo.
+- **Reposición:** los lunes se pide lo que ha llegado a su punto de pedido, agrupado por proveedor, hasta su máximo y
+  en múltiplos del envase. Antes de los cambios de aceite y de taladrina se hace acopio.
+- **Entregas:** el plazo pactado por una lognormal (mediana 0,8, σ = 0,3); una de cada diez en dos veces, un 5 % con
+  incidencia y un 2 % anuladas.
+- **Precio medio ponderado**, como la aplicación (`almacen/domain/valoracion.ts`), e inventario cada julio.
+- Si falta algo y la orden no esperó, se compra en el mostrador del proveedor un 8 % más caro.
+- El último día quedan un pedido en camino, uno recibido en parte, un borrador y tres artículos por debajo de sus
+  niveles, puestos a propósito (`FINAL`) para que haya algo que ver en cada pantalla.
+
+### Qué es real y qué es un supuesto
+
+**Referencia y precio de una tarifa publicada** (tiendas consultadas en diciembre de 2026, sin IVA):
+
+| Artículo                                    | Precio            | Fuente                              |
+| ------------------------------------------- | ----------------- | ----------------------------------- |
+| SKF 6205-2RSH                               | 8,43 €            | RS España                           |
+| Schneider LC1D09B7                          | 58,82 €           | RS España                           |
+| Mersen FR10GG50V4 (caja de 10)              | 19,16 €           | RS España                           |
+| SMC KQ2H08-02AS                             | 12,37 €           | RS España                           |
+| SMC AF30P-060S                              | 3,91-5,49 €       | RS España                           |
+| SKF LGEP 2/1                                | 41,95 €           | RS España                           |
+| Loctite 243 y 577, 50 ml                    | 55,46 € y 31,37 € | RS España                           |
+| Mitutoyo 500-196-30 y 2046A                 | 124,21 € y ~50 €  | RS España                           |
+| Fluke 117 y 1507                            | 264 € y 793 €     | RS España                           |
+| 3M 6200                                     | 24,45 €           | RS España                           |
+| Cogelsa Ultrasol E55, 20 l                  | 172,48 €          | Lubricalia                          |
+| Mobil Vactra Oil No. 2, 20 l                | 109-159 €         | tiendas de Países Bajos y Finlandia |
+| Bomba de taladrina MB-1/40, 0,12 kW, 142 mm | 189,77 €          | Corefluid                           |
+
+**Referencia comprobada, precio estimado:** Telemecanique XCKN2118P20 y XCKP2118P16, Schneider ZBE102, XB4BS8442 y
+LRD14, ContiTech XPA 1250, Optibelt 17×1250, SMC KQ2H10-02AS, Condor MDR 3/11, ABAC 2236113054 (placa de válvulas del
+B6000) y 2236116963 (aceite Pro), Haas 93-2309 (cabezal del enclavamiento Euchner), 93-3018 y 93-5810 (rascadores de
+las VF; en un distribuidor de EE. UU., 50,95 y 10 dólares). Mobil DTE 25 es ISO VG 46 y DTE 26, VG 68 (ficha de Mobil).
+
+**Supuestos**, a falta de los despieces de cada máquina:
+
+- Todos los demás precios y las referencias que no están en las listas anteriores: son designaciones habituales
+  escritas de memoria, sin contrastar con el catálogo del fabricante.
+- **Qué pieza lleva cada máquina.** Las medidas de correas, rodamientos y retenes de los tornos, las fresadoras y el
+  compresor son plausibles por tamaño y potencia, pero no salen de su manual. No sirven para pedir recambios. Los
+  recambios sin referencia de fabricante la tienen vacía a propósito.
+- Los litros de cada cambio, salvo los 114 l del depósito de las ST-10 (Haas). La FTV-1 lleva cono R8.
+- El índice de precios por año, los niveles de existencias y los plazos de entrega.
+- Los **proveedores son inventados**, con dominios `.example` y sin NIF ni teléfono, para no atribuir a una empresa real
+  pedidos ni incidencias que no existieron.
+
+`tests/scripts/almacen-sintetico.test.ts` comprueba que las existencias son la suma de los movimientos y nunca bajan de
+cero, que cada salida cae dentro del trabajo de su orden, que los pedidos cuadran con las entradas, que cada espera
+tiene su pedido, que cada pieza va en la máquina en la que se usa y que `quitar-almacen.sql` lo deja todo como estaba.
+
 ## Comprobaciones
 
 `tests/scripts/datos-sinteticos.test.ts` comprueba, con valores calculados a mano, la función gamma, la Weibull, la
