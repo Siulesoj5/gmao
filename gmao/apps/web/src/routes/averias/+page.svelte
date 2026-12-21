@@ -5,6 +5,9 @@
   import { api } from '#lib/api/client.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { descargarCsv, euros, fecha, numero } from '#lib/ui/formato.ts';
 
   /**
@@ -98,6 +101,18 @@
       ]),
     );
   }
+  // Solo se ordena: los filtros están arriba y las cifras y el CSV salen de ellos.
+  const columnas = new ListaColumnas<Fila>('averias', {
+    ot: { nombre: 'OT', tipo: 'numero', valor: (f) => f.id, sinFiltro: true },
+    fecha: { nombre: 'Fecha', tipo: 'fecha', valor: (f) => f.fin ?? f.creada, sinFiltro: true },
+    maquina: { nombre: 'Máquina', valor: (f) => f.activo_codigo, sinFiltro: true },
+    averia: { nombre: 'Avería', valor: (f) => f.titulo, sinFiltro: true },
+    elemento: { nombre: 'Elemento', valor: (f) => f.elemento, sinFiltro: true },
+    modo: { nombre: 'Modo · causa', valor: (f) => f.modo_nombre, sinFiltro: true },
+    parada: { nombre: 'Parada', tipo: 'numero', valor: (f) => f.horas_parada, sinFiltro: true },
+    tbf: { nombre: 'TBF', tipo: 'numero', valor: (f) => f.tbf_horas, sinFiltro: true },
+    coste: { nombre: 'Coste', tipo: 'numero', valor: (f) => f.coste_total, sinFiltro: true },
+  });
   const h = (v: number | null) => (v === null ? '—' : `${numero(v, 1)} h`);
 </script>
 
@@ -195,20 +210,37 @@
       <div><span class="grande">{euros(s.coste_total)}</span> de coste</div>
     </div>
     <p class="fila">
-      <button class="btn" type="button" disabled={!r.filas.length} onclick={() => exportar(r.filas)}>
+      <button class="btn" type="button" disabled={!r.filas.length} onclick={() => exportar(columnas.ordenar(r.filas))}>
         Exportar a CSV
       </button>
     </p>
+    <FiltrosColumnas lista={columnas} filas={r.filas} />
     <div class="tabla-ancha">
       <table>
         <thead>
           <tr>
-            <th>OT</th><th>Fecha</th><th>Máquina</th><th>Avería</th><th>Elemento</th><th>Modo · causa</th>
-            <th class="num">Parada</th><th class="num">TBF</th><th class="num">Coste</th>
+            <th aria-sort={columnas.sentido('ot')}><CabeceraColumna lista={columnas} columna="ot" /></th><th
+              aria-sort={columnas.sentido('fecha')}
+            >
+              <CabeceraColumna lista={columnas} columna="fecha" />
+            </th><th aria-sort={columnas.sentido('maquina')}>
+              <CabeceraColumna lista={columnas} columna="maquina" />
+            </th><th aria-sort={columnas.sentido('averia')}>
+              <CabeceraColumna lista={columnas} columna="averia" />
+            </th><th aria-sort={columnas.sentido('elemento')}>
+              <CabeceraColumna lista={columnas} columna="elemento" />
+            </th><th aria-sort={columnas.sentido('modo')}><CabeceraColumna lista={columnas} columna="modo" /></th>
+            <th class="num" aria-sort={columnas.sentido('parada')}>
+              <CabeceraColumna lista={columnas} columna="parada" />
+            </th><th class="num" aria-sort={columnas.sentido('tbf')}>
+              <CabeceraColumna lista={columnas} columna="tbf" />
+            </th><th class="num" aria-sort={columnas.sentido('coste')}>
+              <CabeceraColumna lista={columnas} columna="coste" />
+            </th>
           </tr>
         </thead>
         <tbody>
-          {#each r.filas as f (f.id)}
+          {#each columnas.ordenar(r.filas) as f (f.id)}
             <tr>
               <td><a href={resolve('/ordenes/[id]', { id: String(f.id) })}>{f.id}</a></td>
               <td>{fecha(f.fin ?? f.creada)}</td>

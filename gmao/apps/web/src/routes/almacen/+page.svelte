@@ -24,6 +24,9 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { euros, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Kanban from '#lib/ui/Kanban.svelte';
@@ -106,6 +109,44 @@
   // ── Clic derecho ──
   type Rep = Awaited<typeof repuestos>[number];
   type Ped = Awaited<typeof pedidos>[number];
+  const columnas = new ListaColumnas<Rep>('almacen', {
+    repuesto: { nombre: 'Repuesto', valor: (r) => r.descripcion, etiquetas: (r) => CLASES[r.clase] },
+    familia: { nombre: 'Familia', valor: (r) => r.familia_nombre },
+    existencias: { nombre: 'Existencias', tipo: 'numero', valor: (r) => r.existencias },
+    hueco: { nombre: 'Hueco', valor: (r) => r.hueco },
+    precio: { nombre: 'Precio medio', tipo: 'numero', unidad: '€', valor: (r) => r.precio },
+    valor: { nombre: 'Valor', tipo: 'numero', unidad: '€', valor: (r) => r.valor },
+  });
+  const columnasPedidos = new ListaColumnas<Ped>('almacen.pedidos', {
+    pedido: { nombre: 'Pedido', tipo: 'numero', valor: (p) => p.id },
+    proveedor: { nombre: 'Proveedor', valor: (p) => p.proveedor },
+    que: { nombre: 'Qué se pide', valor: (p) => p.resumen },
+    cuando: {
+      nombre: 'Cuándo',
+      tipo: 'fecha',
+      valor: (p) => (p.estado === 'recibido' ? (p.fecha_recepcion ?? p.fecha_prevista) : p.fecha_prevista),
+    },
+    importe: { nombre: 'Importe', tipo: 'numero', unidad: '€', valor: (p) => p.importe },
+  });
+  type Mov = Awaited<typeof movimientos>[number];
+  const origen = (m: Mov) =>
+    m.orden_id
+      ? 'Orden de trabajo'
+      : m.pedido_id
+        ? 'Pedido'
+        : m.tipo === 'ajuste'
+          ? 'Recuento de inventario'
+          : m.tipo === 'entrada'
+            ? 'Entrada sin pedido'
+            : TIPOS_MOV[m.tipo].nombre;
+  const columnasMov = new ListaColumnas<Mov>('almacen.movimientos', {
+    hora: { nombre: 'Hora', tipo: 'fecha', valor: (m) => m.creado, sinFiltro: true },
+    repuesto: { nombre: 'Repuesto', valor: (m) => m.repuesto },
+    origen: { nombre: 'Origen', valor: origen },
+    cantidad: { nombre: 'Cantidad', tipo: 'numero', valor: (m) => m.cantidad },
+    precio: { nombre: 'Precio', tipo: 'numero', unidad: '€', valor: (m) => m.precio },
+    quien: { nombre: 'Quién', valor: (m) => m.usuario },
+  });
   const irA = (ruta: string) =>
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
     void goto(ruta);
@@ -230,12 +271,13 @@
     {#if pestana.valor === 'repuestos'}
       {@const familias = [...new Set(lista.map((r) => r.familia_nombre).filter((f): f is string => !!f))].sort()}
       {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
+      {@const coinciden = lista.filter(
         (r) =>
           (!familia || r.familia_nombre === familia) &&
           (!clase || r.clase === clase) &&
           `${r.codigo} ${r.descripcion} ${r.referencia_fabricante} ${r.fabricante}`.toLowerCase().includes(q),
       )}
+      {@const visibles = columnas.filtrar(coinciden)}
       {@const grupos = porExistencias(visibles)}
       {@const activos = lista.filter((r) => r.activo)}
       {@const enCamino = new Set(activos.map((r) => r.pedido_en_camino).filter((p) => p)).size}
@@ -251,6 +293,7 @@
           <option value="">Todas las clases</option>
           {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
         </select>
+        <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
       </div>
       <p class="resumen">
         <span><b>{activos.length}</b> repuestos</span>
@@ -327,18 +370,30 @@
               <div class="tabla-ancha">
                 <table class="fija">
                   <colgroup>
-                    <col /><col style:width="130px" /><col style:width="210px" /><col style:width="90px" /><col
-                      style:width="100px"
+                    <col /><col style:width="130px" /><col style:width="210px" /><col style:width="95px" /><col
+                      style:width="135px"
                     /><col style:width="100px" /><col style:width="190px" />
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Repuesto</th><th>Familia</th><th>Existencias</th><th>Hueco</th>
-                      <th class="num">Precio medio</th><th class="num">Valor</th><th></th>
+                      <th aria-sort={columnas.sentido('repuesto')}>
+                        <CabeceraColumna lista={columnas} columna="repuesto" />
+                      </th><th aria-sort={columnas.sentido('familia')}>
+                        <CabeceraColumna lista={columnas} columna="familia" />
+                      </th><th aria-sort={columnas.sentido('existencias')}>
+                        <CabeceraColumna lista={columnas} columna="existencias" />
+                      </th><th aria-sort={columnas.sentido('hueco')}>
+                        <CabeceraColumna lista={columnas} columna="hueco" />
+                      </th>
+                      <th class="num" aria-sort={columnas.sentido('precio')}>
+                        <CabeceraColumna lista={columnas} columna="precio" />
+                      </th><th class="num" aria-sort={columnas.sentido('valor')}>
+                        <CabeceraColumna lista={columnas} columna="valor" />
+                      </th><th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {#each g.elementos as r (r.id)}
+                    {#each columnas.ordenar(g.elementos) as r (r.id)}
                       <tr class:inactiva={!r.activo} use:menuContextual={() => menuRepuesto(r)}>
                         <td class="nombre">
                           <a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
@@ -378,7 +433,9 @@
           {/if}
         {/each}
         {#if !visibles.length}
-          <p class="muted vacio">No hay repuestos{buscar || familia || clase ? ' que coincidan' : ' todavía'}.</p>
+          <p class="muted vacio">
+            No hay repuestos{buscar || familia || clase || columnas.filtradas.length ? ' que coincidan' : ' todavía'}.
+          </p>
         {/if}
       {/if}
       <p class="muted nota">
@@ -394,11 +451,12 @@
     {#snippet children(lista)}
       {@const proveedores = [...new Set(lista.map((p) => p.proveedor))].sort()}
       {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
+      {@const coinciden = lista.filter(
         (p) =>
           (!proveedor || p.proveedor === proveedor) &&
           `${p.id} ${p.proveedor} ${p.referencia} ${p.resumen ?? ''}`.toLowerCase().includes(q),
       )}
+      {@const visibles = columnasPedidos.filtrar(coinciden)}
       {@const abiertos = lista.filter((p) => p.estado === 'pedido' || p.estado === 'parcial')}
       {@const tarde = abiertos.filter((p) => conRetraso(p, hoy)).length}
       {@const estados = vistaPedidos.valor === 'kanban' ? ESTADOS_KANBAN_PEDIDO : Object.keys(ESTADOS_PEDIDO)}
@@ -414,6 +472,7 @@
           <option value="">Todos los proveedores</option>
           {#each proveedores as p (p)}<option value={p}>{p}</option>{/each}
         </select>
+        <FiltrosColumnas lista={columnasPedidos} filas={coinciden} enFila />
       </div>
       <p class="resumen">
         <span><b>{abiertos.length}</b> {abiertos.length === 1 ? 'pedido abierto' : 'pedidos abiertos'}</span>
@@ -468,11 +527,21 @@
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Pedido</th><th>Proveedor</th><th>Qué se pide</th><th>Cuándo</th><th class="num">Importe</th>
+                      <th aria-sort={columnasPedidos.sentido('pedido')}>
+                        <CabeceraColumna lista={columnasPedidos} columna="pedido" />
+                      </th><th aria-sort={columnasPedidos.sentido('proveedor')}>
+                        <CabeceraColumna lista={columnasPedidos} columna="proveedor" />
+                      </th><th aria-sort={columnasPedidos.sentido('que')}>
+                        <CabeceraColumna lista={columnasPedidos} columna="que" />
+                      </th><th aria-sort={columnasPedidos.sentido('cuando')}>
+                        <CabeceraColumna lista={columnasPedidos} columna="cuando" />
+                      </th><th class="num" aria-sort={columnasPedidos.sentido('importe')}>
+                        <CabeceraColumna lista={columnasPedidos} columna="importe" />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {#each g.elementos as p (p.id)}
+                    {#each columnasPedidos.ordenar(g.elementos) as p (p.id)}
                       <tr use:menuContextual={() => menuPedido(p)}>
                         <td><a href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>Pedido {p.id}</a></td>
                         <td class="nombre">
@@ -501,7 +570,7 @@
     {#snippet children(lista)}
       {@const desde = periodo === 'todo' ? '' : sumarDias(hoy, -Number(periodo) + 1)}
       {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
+      {@const coinciden = lista.filter(
         (m) =>
           (!tipoMov || m.tipo === tipoMov) &&
           (!desde || m.creado.slice(0, 10) >= sumarDias(desde, -1)) &&
@@ -509,7 +578,7 @@
             .toLowerCase()
             .includes(q),
       )}
-      {@const dias = porDia(visibles, hoy).filter((d) => !desde || d.dia >= desde)}
+      {@const dias = porDia(columnasMov.filtrar(coinciden), hoy).filter((d) => !desde || d.dia >= desde)}
       {@const importe = (tipo: string) =>
         dias
           .flatMap((d) => d.elementos)
@@ -527,6 +596,7 @@
           <option value="30">Últimos 30 días</option>
           <option value="todo">Todos</option>
         </select>
+        <FiltrosColumnas lista={columnasMov} filas={coinciden} enFila />
       </div>
       <p class="resumen">
         <span><b>{n}</b> {n === 1 ? 'movimiento' : 'movimientos'}</span>
@@ -545,18 +615,30 @@
           <div class="tabla-ancha">
             <table class="fija">
               <colgroup>
-                <col style:width="70px" /><col style:width="40px" /><col /><col style:width="220px" /><col
+                <col style:width="85px" /><col style:width="40px" /><col /><col style:width="220px" /><col
                   style:width="110px"
                 /><col style:width="100px" /><col style:width="170px" />
               </colgroup>
               <thead>
                 <tr>
-                  <th>Hora</th><th><span class="oculto">Tipo</span></th><th>Repuesto</th><th>Origen</th>
-                  <th class="num">Cantidad</th><th class="num">Precio</th><th>Quién</th>
+                  <th aria-sort={columnasMov.sentido('hora')}>
+                    <CabeceraColumna lista={columnasMov} columna="hora" />
+                  </th><th><span class="oculto">Tipo</span></th><th aria-sort={columnasMov.sentido('repuesto')}>
+                    <CabeceraColumna lista={columnasMov} columna="repuesto" />
+                  </th><th aria-sort={columnasMov.sentido('origen')}>
+                    <CabeceraColumna lista={columnasMov} columna="origen" />
+                  </th>
+                  <th class="num" aria-sort={columnasMov.sentido('cantidad')}>
+                    <CabeceraColumna lista={columnasMov} columna="cantidad" />
+                  </th><th class="num" aria-sort={columnasMov.sentido('precio')}>
+                    <CabeceraColumna lista={columnasMov} columna="precio" />
+                  </th><th aria-sort={columnasMov.sentido('quien')}>
+                    <CabeceraColumna lista={columnasMov} columna="quien" />
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {#each d.elementos as m (m.id)}
+                {#each columnasMov.ordenar(d.elementos) as m (m.id)}
                   {@const t = TIPOS_MOV[m.tipo]}
                   <tr>
                     <td class="muted">{m.hora}</td>

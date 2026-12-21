@@ -9,6 +9,9 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { fecha, numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados } from '#lib/ui/recordar.svelte.ts';
@@ -34,6 +37,21 @@
   const plegados = new Plegados('averias', ['repetitivas']);
   const PRIORIDAD: Record<number, string> = { 1: 'Urgente', 2: 'Alta', 3: 'Normal', 4: 'Baja' };
   const dias = (n: number) => (n < 1 ? 'hoy' : `${numero(n, 0)} d`);
+
+  type Averia = Awaited<typeof panel>['abiertas'][number];
+  const columnas = new ListaColumnas<Averia>('correctivo', {
+    averia: { nombre: 'Avería', valor: (o) => o.titulo, etiquetas: (o) => `${o.activo_codigo} ${o.activo_nombre}` },
+    prioridad: {
+      nombre: 'Prioridad',
+      valor: (o) => o.prioridad,
+      etiquetas: (o) => PRIORIDAD[o.prioridad] ?? String(o.prioridad),
+      porValor: true,
+      sentidos: ['La más urgente primero', 'La menos urgente primero'],
+    },
+    modalidad: { nombre: 'Modalidad', valor: (o) => MODALIDADES[o.modalidad] ?? o.modalidad },
+    abierta: { nombre: 'Abierta', tipo: 'numero', unidad: 'días', valor: (o) => Math.floor(o.dias_abierta) },
+    asignado: { nombre: 'Asignada a', valor: (o) => o.asignado, etiquetas: (o) => o.asignado ?? 'Sin asignar' },
+  });
 
   async function decidir(id: number, accion: 'aprobar' | 'rechazar') {
     try {
@@ -75,8 +93,11 @@
   {#snippet children(p)}
     {@const maquinas = [...new Set(p.abiertas.map((o) => o.activo_codigo))].sort()}
     {@const texto = buscar.trim().toLowerCase()}
-    {@const abiertas = p.abiertas
-      .filter((o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)))
+    {@const coinciden = p.abiertas.filter(
+      (o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)),
+    )}
+    {@const abiertas = columnas
+      .filtrar(coinciden)
       .map((o) => ({ ...o, estado: o.estado as Estado, fecha_programada: null }))}
     {@const inmediatas = p.abiertas.filter((o) => o.modalidad === 'inmediato').length}
     {@const paradas = new Set(p.abiertas.filter((o) => o.activo_estado === 'parada').map((o) => o.activo_id)).size}
@@ -86,6 +107,7 @@
         <option value="">Todas las máquinas</option>
         {#each maquinas as m (m)}<option value={m}>{m}</option>{/each}
       </select>
+      <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
     </div>
     <p class="resumen">
       <span class:alerta={p.abiertas.length > 0}><b>{p.abiertas.length}</b> abiertas</span>
@@ -108,15 +130,27 @@
         <div class="tabla-ancha">
           <table class="fija">
             <colgroup>
-              <col /><col style:width="110px" /><col style:width="110px" /><col style:width="80px" /><col
+              <col /><col style:width="120px" /><col style:width="125px" /><col style:width="105px" /><col
                 style:width={g.estado === 'aviso' && planifica ? '220px' : '200px'}
               />
             </colgroup>
             <thead>
-              <tr><th>Avería</th><th>Prioridad</th><th>Modalidad</th><th>Abierta</th><th>Asignada a</th></tr>
+              <tr>
+                <th aria-sort={columnas.sentido('averia')}><CabeceraColumna lista={columnas} columna="averia" /></th><th
+                  aria-sort={columnas.sentido('prioridad')}
+                >
+                  <CabeceraColumna lista={columnas} columna="prioridad" />
+                </th><th aria-sort={columnas.sentido('modalidad')}>
+                  <CabeceraColumna lista={columnas} columna="modalidad" />
+                </th><th aria-sort={columnas.sentido('abierta')}>
+                  <CabeceraColumna lista={columnas} columna="abierta" />
+                </th><th aria-sort={columnas.sentido('asignado')}>
+                  <CabeceraColumna lista={columnas} columna="asignado" />
+                </th>
+              </tr>
             </thead>
             <tbody>
-              {#each g.ordenes as o (o.id)}
+              {#each columnas.ordenar(g.ordenes) as o (o.id)}
                 <tr>
                   <td class="averia">
                     <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
@@ -160,7 +194,9 @@
         </div>
       </Grupo>
     {:else}
-      <p class="muted vacio">No hay averías abiertas{buscar || activo ? ' que coincidan' : ''}.</p>
+      <p class="muted vacio">
+        No hay averías abiertas{buscar || activo || columnas.filtradas.length ? ' que coincidan' : ''}.
+      </p>
     {/each}
 
     <Grupo

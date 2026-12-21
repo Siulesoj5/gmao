@@ -3,6 +3,9 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -73,6 +76,19 @@
     condicionada: 'Condicionada',
     desfavorable: 'Desfavorable',
   };
+  type Inspeccion = Awaited<typeof planes>[number];
+  const columnas = new ListaColumnas<Inspeccion>('inspecciones', {
+    inspeccion: { nombre: 'Inspección', valor: (p) => p.tipo_inspeccion_nombre ?? p.titulo },
+    norma: { nombre: 'Norma', valor: (p) => p.normativa },
+    instalacion: { nombre: 'Instalación', valor: (p) => p.activo_codigo },
+    ultima: { nombre: 'Última', tipo: 'fecha', valor: (p) => p.ultima_fecha },
+    caduca: { nombre: 'Caduca', tipo: 'fecha', valor: (p) => p.proxima_fecha },
+    resultado: {
+      nombre: 'Resultado',
+      valor: (p) => (p.ultimo_resultado ? (RESULTADO[p.ultimo_resultado] ?? p.ultimo_resultado) : null),
+    },
+    quien: { nombre: 'Quién', valor: (p) => p.proveedor },
+  });
 </script>
 
 {#if gestiona}
@@ -133,17 +149,28 @@
 
 <Cargando promesa={planes}>
   {#snippet children(lista)}
+    <FiltrosColumnas lista={columnas} filas={lista} />
     <div class="tabla-ancha">
       <table>
         <thead>
           <tr>
-            <th>Inspección</th><th>Norma</th><th>Instalación</th><th>Última</th><th>Caduca</th><th>Resultado</th><th>
-              Quién
-            </th>
+            <th aria-sort={columnas.sentido('inspeccion')}>
+              <CabeceraColumna lista={columnas} columna="inspeccion" />
+            </th><th aria-sort={columnas.sentido('norma')}><CabeceraColumna lista={columnas} columna="norma" /></th><th
+              aria-sort={columnas.sentido('instalacion')}
+            >
+              <CabeceraColumna lista={columnas} columna="instalacion" />
+            </th><th aria-sort={columnas.sentido('ultima')}>
+              <CabeceraColumna lista={columnas} columna="ultima" />
+            </th><th aria-sort={columnas.sentido('caduca')}>
+              <CabeceraColumna lista={columnas} columna="caduca" />
+            </th><th aria-sort={columnas.sentido('resultado')}>
+              <CabeceraColumna lista={columnas} columna="resultado" />
+            </th><th aria-sort={columnas.sentido('quien')}><CabeceraColumna lista={columnas} columna="quien" /></th>
           </tr>
         </thead>
         <tbody>
-          {#each lista as p (p.id)}
+          {#each columnas.ordenar(columnas.filtrar(lista)) as p (p.id)}
             {@const d = dias(p.proxima_fecha)}
             <tr>
               <td>
@@ -170,7 +197,11 @@
               <td>{p.proveedor ?? '—'}</td>
             </tr>
           {:else}
-            <tr><td colspan="7" class="muted">No hay inspecciones obligatorias apuntadas.</td></tr>
+            <tr>
+              <td colspan="7" class="muted">
+                {lista.length ? 'Ninguna inspección con estos filtros.' : 'No hay inspecciones obligatorias apuntadas.'}
+              </td>
+            </tr>
           {/each}
         </tbody>
       </table>

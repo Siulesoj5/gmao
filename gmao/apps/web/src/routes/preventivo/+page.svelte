@@ -22,6 +22,9 @@
   } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
@@ -94,6 +97,27 @@
   });
   const activos = api('GET', '/api/activos');
   type Plan = Awaited<typeof planes>[number];
+
+  // La frecuencia se compara en días; las de horas de uso no se pueden pasar a días y van detrás, por sus horas.
+  const DIAS_FRECUENCIA = { dias: 1, meses: 365 / 12, horas: 1 };
+  const columnas = new ListaColumnas<Plan>('planes', {
+    plan: { nombre: 'Plan', valor: (p) => p.titulo, etiquetas: (p) => `${p.activo_codigo} ${p.activo_nombre}` },
+    frecuencia: {
+      nombre: 'Frecuencia',
+      valor: (p) => (p.frecuencia_tipo === 'horas' ? 1e6 : 0) + p.frecuencia_valor * DIAS_FRECUENCIA[p.frecuencia_tipo],
+      etiquetas: (p) => frecuenciaTexto(p),
+      porValor: true,
+      sentidos: ['La más frecuente primero', 'La menos frecuente primero'],
+    },
+    ultima: {
+      nombre: 'Última vez',
+      tipo: 'fecha',
+      valor: (p) => (p.frecuencia_tipo === 'horas' ? null : p.ultima_fecha),
+    },
+    proxima: { nombre: 'Próxima', tipo: 'fecha', valor: (p) => p.proxima_fecha },
+    gama: { nombre: 'Gama', valor: (p) => p.gama, etiquetas: (p) => p.gama || 'Sin gama' },
+    uso: { nombre: 'En uso', valor: (p) => (p.activo ? 'En uso' : 'Parado') },
+  });
 
   /** Poner un plan en uso o dejarlo parado, sin tocar lo demás. */
   async function enUso(p: Plan, activo: boolean) {
@@ -246,6 +270,21 @@
     { texto: 'Copiar el título', icono: 'copy', hacer: () => copiar(p.titulo, 'Título copiado') },
   ];
   type Punto = Awaited<typeof puntos>[number];
+  const columnasPuntos = new ListaColumnas<Punto>('puntos', {
+    punto: {
+      nombre: 'Punto de medida',
+      valor: (p) => p.nombre,
+      etiquetas: (p) => `${p.activo_codigo} ${p.activo_nombre}`,
+    },
+    ultima: { nombre: 'Última medida', tipo: 'fecha', valor: (p) => p.ultima_fecha },
+    estado: { nombre: 'Estado', valor: (p) => NIVELES[p.nivel].nombre },
+    alarma: { nombre: 'Alarma prevista', tipo: 'fecha', valor: (p) => p.fecha_alarma_prevista },
+    proxima: {
+      nombre: 'Próxima medida',
+      tipo: 'fecha',
+      valor: (p) => p.proxima_medida,
+    },
+  });
   const menuPunto = (p: Punto): EntradaMenu[] => [
     { titulo: p.nombre },
     {
@@ -363,15 +402,29 @@
   <div class="tabla-ancha">
     <table class="fija">
       <colgroup>
-        <col /><col style:width="170px" /><col style:width="110px" /><col style:width="120px" /><col
+        <col /><col style:width="170px" /><col style:width="125px" /><col style:width="120px" /><col
           style:width="150px"
-        /><col style:width="80px" />
+        /><col style:width="100px" />
       </colgroup>
       <thead>
-        <tr><th>Plan</th><th>Frecuencia</th><th>Última vez</th><th>Próxima</th><th>Gama</th><th>En uso</th></tr>
+        <tr>
+          <th aria-sort={columnas.sentido('plan')}><CabeceraColumna lista={columnas} columna="plan" /></th><th
+            aria-sort={columnas.sentido('frecuencia')}
+          >
+            <CabeceraColumna lista={columnas} columna="frecuencia" />
+          </th><th aria-sort={columnas.sentido('ultima')}><CabeceraColumna lista={columnas} columna="ultima" /></th><th
+            aria-sort={columnas.sentido('proxima')}
+          >
+            <CabeceraColumna lista={columnas} columna="proxima" />
+          </th><th aria-sort={columnas.sentido('gama')}><CabeceraColumna lista={columnas} columna="gama" /></th><th
+            aria-sort={columnas.sentido('uso')}
+          >
+            <CabeceraColumna lista={columnas} columna="uso" />
+          </th>
+        </tr>
       </thead>
       <tbody>
-        {#each lista as p (p.id)}{@render filaPlan(p)}{/each}
+        {#each columnas.ordenar(lista) as p (p.id)}{@render filaPlan(p)}{/each}
       </tbody>
     </table>
   </div>
@@ -431,7 +484,8 @@
 
   <Cargando promesa={planes}>
     {#snippet children(todos)}
-      {@const lista = todos.filter((p) => pasa(p, p.titulo))}
+      {@const coinciden = todos.filter((p) => pasa(p, p.titulo))}
+      {@const lista = columnas.filtrar(coinciden)}
       {@const usados = todos.filter((p) => p.activo)}
       <p class="resumen">
         <span class:alerta={usados.some((p) => p.vencido)}>
@@ -440,6 +494,7 @@
         <span><b>{usados.filter((p) => grupoDe(p, hoy) === 'semana').length}</b> esta semana</span>
         <span><b>{usados.length}</b> planes en uso</span>
       </p>
+      <FiltrosColumnas lista={columnas} filas={coinciden} />
       {#if lista.length === 0}
         <p class="muted vacio">{todos.length ? 'Ningún plan con estos filtros.' : 'No hay planes todavía.'}</p>
       {:else if vista.valor === 'lista'}
@@ -536,7 +591,8 @@
   <Cargando promesa={puntos}>
     {#snippet children(todos)}
       {@const enUsoP = todos.filter((p) => p.activo)}
-      {@const lista = todos.filter((p) => pasa(p, p.nombre))}
+      {@const coinciden = todos.filter((p) => pasa(p, p.nombre))}
+      {@const lista = columnasPuntos.ordenar(columnasPuntos.filtrar(coinciden))}
       <p class="resumen">
         <span class:alerta={enUsoP.some((p) => p.nivel === 'alerta')}>
           <b>{enUsoP.filter((p) => p.nivel === 'alerta').length}</b> en alerta
@@ -549,17 +605,28 @@
         </span>
         <span><b>{enUsoP.filter((p) => p.toca_medir).length}</b> toca medir</span>
       </p>
+      <FiltrosColumnas lista={columnasPuntos} filas={coinciden} />
       <div class="tabla-ancha">
         <table class="fija">
           <colgroup>
-            <col /><col style:width="130px" /><col style:width="190px" /><col style:width="120px" /><col
-              style:width="130px"
+            <col /><col style:width="145px" /><col style:width="190px" /><col style:width="120px" /><col
+              style:width="155px"
             /><col style:width="190px" />
           </colgroup>
           <thead>
             <tr>
-              <th>Punto de medida</th><th>Última medida</th><th>Tendencia</th><th>Estado</th><th>Alarma prevista</th>
-              <th>Próxima medida</th>
+              <th aria-sort={columnasPuntos.sentido('punto')}>
+                <CabeceraColumna lista={columnasPuntos} columna="punto" />
+              </th><th aria-sort={columnasPuntos.sentido('ultima')}>
+                <CabeceraColumna lista={columnasPuntos} columna="ultima" />
+              </th><th>Tendencia</th><th aria-sort={columnasPuntos.sentido('estado')}>
+                <CabeceraColumna lista={columnasPuntos} columna="estado" />
+              </th><th aria-sort={columnasPuntos.sentido('alarma')}>
+                <CabeceraColumna lista={columnasPuntos} columna="alarma" />
+              </th>
+              <th aria-sort={columnasPuntos.sentido('proxima')}>
+                <CabeceraColumna lista={columnasPuntos} columna="proxima" />
+              </th>
             </tr>
           </thead>
           <tbody>

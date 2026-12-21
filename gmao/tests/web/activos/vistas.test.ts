@@ -83,4 +83,18 @@ describe('árbol de activos', () => {
       ['SUELTA', 0],
     ]);
   });
+  it('con un orden puesto, lo aplica entre las que cuelgan de la misma', () => {
+    const lista = [
+      { id: 1, padre_id: null, codigo: 'LIN-1', horas: 5 },
+      { id: 2, padre_id: 1, codigo: 'FRE-1', horas: 10 },
+      { id: 3, padre_id: 1, codigo: 'TOR-1', horas: 90 },
+      { id: 4, padre_id: null, codigo: 'COMP', horas: 1 },
+    ];
+    expect(enArbol(lista, (a, b) => b.horas - a.horas).map((a) => a.codigo)).toEqual([
+      'LIN-1',
+      'TOR-1',
+      'FRE-1',
+      'COMP',
+    ]);
+  });
 });
