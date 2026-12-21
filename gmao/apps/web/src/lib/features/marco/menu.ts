@@ -84,7 +84,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       nombre: 'Avisos de avería',
       icono: 'averias',
       paginas: [
-        { ruta: '/correctivo', nombre: 'Correctivo', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
+        { ruta: '/correctivo', nombre: 'Avisos', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
         { ruta: '/averias', nombre: 'Historial de averías', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
       ],
     },

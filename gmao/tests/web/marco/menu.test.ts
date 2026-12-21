@@ -67,7 +67,7 @@ describe('menú según los permisos', () => {
       'Taller',
       'Máquinas',
       'Producción y OEE',
-      'Correctivo',
+      'Avisos',
       'Historial de averías',
       'Órdenes de trabajo',
       'Preventivo',

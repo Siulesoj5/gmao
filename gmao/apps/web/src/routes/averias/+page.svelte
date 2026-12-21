@@ -25,6 +25,7 @@
   let repetitivas = $state(q.get('repetitivas') === '1');
 
   const activos = api('GET', '/api/activos');
+  const correctivo = api('GET', '/api/correctivo');
   const taxonomia = api('GET', '/api/taxonomia');
   const averias = $derived(
     api('GET', '/api/averias', {
@@ -99,8 +100,21 @@
   const h = (v: number | null) => (v === null ? '—' : `${numero(v, 1)} h`);
 </script>
 
-<p><a href={resolve('/correctivo')}>← Correctivo</a></p>
+<p><a href={resolve('/correctivo')}>← Avisos de avería</a></p>
 <h1>Historial de averías</h1>
+
+{#await correctivo then p}
+  {@const u = p.ultimos_12_meses}
+  <p class="resumen" aria-label="Últimos 12 meses">
+    <span>Últimos 12 meses:</span>
+    <span><b>{u.averias}</b> averías</span>
+    <span><b>{u.inmediatas}</b> de correctivo inmediato · <b>{u.diferidas}</b> diferido</span>
+    <span><b>{h(u.horas_hasta_empezar)}</b> de media hasta empezar</span>
+    <span><b>{numero(u.horas_parada, 1)} h</b> de parada</span>
+    <span><b>{h(u.parada_media_horas)}</b> de parada media</span>
+    <span><b>{euros(u.coste)}</b> de coste</span>
+  </p>
+{/await}
 
 <div class="filtros rejilla">
   <label class="campo">
@@ -217,7 +231,8 @@
     </div>
     <p class="muted nota">
       TBF: horas de uso de la máquina desde su avería anterior. MTBF y MTTR, como medias de esta lista, siguen la UNE-EN
-      15341:2019+A1:2022 y la codificación de la ISO 14224:2016.
+      15341:2019+A1:2022 y la codificación de la ISO 14224:2016. Correctivo inmediato: se repara en cuanto se detecta
+      para evitar consecuencias inaceptables; diferido: se aplaza según las reglas dadas (UNE-EN 13306:2018, 7.7 y 7.8).
     </p>
   {/snippet}
 </Cargando>
