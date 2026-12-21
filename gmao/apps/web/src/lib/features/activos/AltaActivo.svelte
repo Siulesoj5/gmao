@@ -53,10 +53,15 @@
   };
   void leerClases();
   const altaClase = conAlta(() =>
-    creadorPara(sesion, { tipo: 'clase' }, async (x) => {
-      await leerClases();
-      clase_id = x.id;
-    }),
+    creadorPara(
+      sesion,
+      { tipo: 'clase' },
+      async (x) => {
+        await leerClases();
+        clase_id = x.id;
+      },
+      leerClases,
+    ),
   );
   let maquinas = $state.raw<Respuesta<'/api/activos'>>([]);
   void api('GET', '/api/activos')

@@ -22,11 +22,19 @@
   } = $props();
   const sesion = leerSesion();
   const visibles = $derived(lista.filter((r) => r.id === valor || (r.activo && !quitar.includes(r.id))));
+  const cargar = async () => {
+    lista = await api('GET', '/api/almacen/repuestos').catch(() => lista);
+  };
   const alta = conAlta(() =>
-    creadorPara(sesion, { tipo: 'repuesto' }, async (x) => {
-      lista = await api('GET', '/api/almacen/repuestos');
-      valor = x.id;
-    }),
+    creadorPara(
+      sesion,
+      { tipo: 'repuesto' },
+      async (x) => {
+        await cargar();
+        valor = x.id;
+      },
+      cargar,
+    ),
   );
 </script>
 

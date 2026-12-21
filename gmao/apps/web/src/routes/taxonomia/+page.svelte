@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import TablaMaestra from '#lib/features/maestros/TablaMaestra.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -32,7 +33,9 @@
     { valor: 'causas', nombre: 'Causas', icono: 'search' },
     { valor: 'deteccion', nombre: 'Detección', icono: 'eye' },
   ] as const;
-  let pestana = $state<(typeof PARTES)[number]['valor']>('arbol');
+  // Con ?parte=causas se entra directo a esa lista (el acceso desde los desplegables del parte de cierre).
+  const parte = page.url.searchParams.get('parte');
+  let pestana = $state<(typeof PARTES)[number]['valor']>(PARTES.find((p) => p.valor === parte)?.valor ?? 'arbol');
   let verBajas = $state(false);
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },

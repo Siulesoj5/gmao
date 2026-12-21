@@ -14,6 +14,8 @@ export interface OpcionMenu {
   marcada?: boolean;
   peligro?: boolean;
   desactivada?: boolean;
+  /** Al pie de la lista y siempre a la vista: añadir lo que falta, ir a la tabla. */
+  pie?: 'crear' | 'tabla';
   hacer?: () => unknown;
   /** Un submenú (o una función que lo da al abrirlo). */
   opciones?: EntradaMenu[] | (() => EntradaMenu[]);
@@ -52,6 +54,8 @@ export interface Creador {
   hacer: (texto: string) => unknown;
   /** Si la persona no puede añadirlo, qué tiene que hacer (se enseña en gris en lugar de la opción). */
   impedido?: string | undefined;
+  /** Ir a la tabla de la que sale la lista. Sin él, la persona no puede verla. */
+  tabla?: { texto: string; hacer: () => unknown } | undefined;
 }
 
 /** Las opciones que cumplen lo que se busca, con el título de su grupo. El grupo también cuenta para la búsqueda. */
@@ -70,16 +74,26 @@ export function filtrar(entradas: readonly EntradaLimpia[], busca: string): Entr
   return limpiar(out);
 }
 
-/** La última línea: añadir lo que se ha escrito, o por qué no se puede. Nada si ya hay una opción que se llama igual. */
+/**
+ * El pie de la lista: añadir lo que se ha escrito (o por qué no se puede; nada si ya hay una opción que se llama igual)
+ * y el acceso a la tabla.
+ */
 export function entradaCrear(c: Creador, entradas: readonly EntradaLimpia[], busca: string): EntradaMenu[] {
   const t = busca.trim();
   const n = normalizar(t);
-  if (n && entradas.some((e) => e !== 'raya' && !esTitulo(e) && normalizar(e.texto) === n)) return [];
-  if (c.impedido) return t ? ['raya', { texto: c.impedido, icono: 'info', desactivada: true }] : [];
-  return [
-    'raya',
-    { texto: t ? `Añadir «${t}»…` : `Añadir ${c.que} que no está…`, icono: 'plus', hacer: () => c.hacer(t) },
-  ];
+  const esta = n && entradas.some((e) => e !== 'raya' && !esTitulo(e) && normalizar(e.texto) === n);
+  const pie: EntradaMenu[] = [];
+  if (c.impedido) {
+    if (t && !esta) pie.push({ texto: c.impedido, icono: 'info', desactivada: true, pie: 'crear' });
+  } else if (!esta)
+    pie.push({
+      texto: t ? `Añadir «${t}»…` : `Añadir ${c.que} que no está…`,
+      icono: 'plus',
+      hacer: () => c.hacer(t),
+      pie: 'crear',
+    });
+  if (c.tabla) pie.push({ ...c.tabla, icono: 'maestros', pie: 'tabla' });
+  return pie;
 }
 
 interface Abierto {

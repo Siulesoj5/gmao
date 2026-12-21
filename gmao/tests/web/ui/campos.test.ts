@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { tablaDe } from '#lib/features/maestros/tablas.ts';
+import type { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
 import { codigoDeNombre, siguienteCodigo } from '#lib/ui/codigos.ts';
 import { sinElegir } from '#lib/ui/desplegable.ts';
 import { entradaCrear, filtrar, limpiar, type EntradaLimpia } from '#lib/ui/menu.svelte.ts';
@@ -91,5 +93,34 @@ describe('buscar y añadir en un desplegable', () => {
     expect(sinElegir(f)?.id).toBe('falta');
     sinElegir(f)!.value = '7';
     expect(sinElegir(f)).toBeNull();
+  });
+});
+
+describe('acceso a la tabla desde el desplegable', () => {
+  const con = (...permisos: string[]) => ({
+    yo: { permisos } as unknown as Sesion['yo'],
+    puede: (p: string) => permisos.includes(p),
+  });
+
+  it('cada lista lleva a su pantalla, solo si la persona puede entrar', () => {
+    const habilitaciones = { tipo: 'maestro', lista: 'habilitaciones' } as const;
+    expect(tablaDe(con('catalogos.gestionar'), habilitaciones)).toMatchObject({
+      ruta: '/maestros',
+      busca: '?tabla=habilitaciones',
+    });
+    expect(tablaDe(con('ordenes.ejecutar'), habilitaciones)).toBeNull();
+    const causas = { tipo: 'maestro', lista: 'causas' } as const;
+    expect(tablaDe(con('taxonomia.ver'), causas)).toMatchObject({ ruta: '/taxonomia', busca: '?parte=causas' });
+    expect(tablaDe(con('proveedores.ver'), { tipo: 'proveedor' })?.ruta).toBe('/proveedores');
+    expect(tablaDe(con('proveedores.ver'), { tipo: 'repuesto' })).toBeNull();
+    // Las ubicaciones no las ve quien solo cuida las tablas comunes.
+    expect(tablaDe(con('catalogos.gestionar'), { tipo: 'ubicacion' })).toBeNull();
+    expect(tablaDe(con('maestros.gestionar'), { tipo: 'ubicacion' })).not.toBeNull();
+  });
+
+  it('sale al pie aunque no se pueda añadir', () => {
+    const tabla = { texto: 'Abrir la tabla maestra', hacer: () => undefined };
+    const pie = entradaCrear({ que: 'una causa', hacer: () => undefined, impedido: 'Pídelo.', tabla }, [], '');
+    expect(limpiar(pie)).toMatchObject([{ texto: tabla.texto, pie: 'tabla' }]);
   });
 });

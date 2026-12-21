@@ -38,11 +38,16 @@
     p.homologacion_vigente ? '' : p.homologado ? ' (homologación caducada)' : ' (sin homologar)';
   const alta = $derived(
     conAlta(() =>
-      creadorPara(sesion, { tipo: 'proveedor', servicio: servicio || homologado, homologado }, async (x) => {
-        await cargar();
-        const p = lista.find((l) => l.id === x.id);
-        if (p && (!homologado || p.homologacion_vigente)) valor = p.id;
-      }),
+      creadorPara(
+        sesion,
+        { tipo: 'proveedor', servicio: servicio || homologado, homologado },
+        async (x) => {
+          await cargar();
+          const p = lista.find((l) => l.id === x.id);
+          if (p && (!homologado || p.homologacion_vigente)) valor = p.id;
+        },
+        cargar,
+      ),
     ),
   );
 </script>

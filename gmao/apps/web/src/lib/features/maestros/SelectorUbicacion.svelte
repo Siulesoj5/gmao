@@ -25,10 +25,15 @@
     fijo
       ? undefined
       : conAlta(() =>
-          creadorPara(sesion, { tipo: 'ubicacion' }, async (x) => {
-            await cargar();
-            valor = x.id;
-          }),
+          creadorPara(
+            sesion,
+            { tipo: 'ubicacion' },
+            async (x) => {
+              await cargar();
+              valor = x.id;
+            },
+            cargar,
+          ),
         ),
   );
 </script>

@@ -1,16 +1,18 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
   import { TIPOS_PROVEEDOR } from '#lib/features/proveedores/etiquetas.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { codigoDeNombre } from '#lib/ui/codigos.ts';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { normalizar, parecidos } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { type Anadido, altaRapida, nombreDe, type QueAlta } from './alta-rapida.svelte.ts';
+  import { type Anadido, altaRapida, direccionDe, nombreDe } from './alta-rapida.svelte.ts';
   import { DETALLE_OPCIONAL, detallesDe, EN_MINUSCULAS, leerLista, olvidarLista } from './listas.ts';
   import SelectorMaestro from './SelectorMaestro.svelte';
   import SelectorUbicacion from './SelectorUbicacion.svelte';
+  import { type QueAlta, tablaDe } from './tablas.ts';
 
   /**
    * La ventana para añadir a una tabla maestra lo que falta, sin perder lo que se lleva escrito en el formulario de
@@ -32,6 +34,7 @@
     q.tipo === 'proveedor' && q.servicio ? 'servicio_tecnico' : 'repuestos',
   );
   let homologado = $state(q.tipo === 'proveedor' && Boolean(q.homologado));
+  const tabla = tablaDe(leerSesion(), q);
   const form = new EstadoForm();
 
   interface Existente extends Anadido {
@@ -241,6 +244,10 @@
       <div class="fila">
         <button class="btn primario" disabled={form.ocupado || !listo}>Añadir</button>
         <button class="btn sutil" type="button" onclick={() => altaRapida.cerrar(null)}>Cancelar</button>
+        {#if tabla}
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección sale de resolve() -->
+          <a class="tabla" href={direccionDe(tabla)} target="_blank" rel="noopener">Abrir {tabla.nombre}</a>
+        {/if}
       </div>
     </form>
   </div>
@@ -274,6 +281,10 @@
   h2,
   p {
     margin: 0;
+  }
+  .tabla {
+    margin-left: auto;
+    font-size: 13.5px;
   }
   .muted {
     font-size: 13px;

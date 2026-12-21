@@ -25,6 +25,7 @@
     ancho?: number;
     desde?: DOMRect;
   }
+  const esPie = (o: EntradaLimpia): o is OpcionMenu => o !== 'raya' && !esTitulo(o) && o.pie !== undefined;
   let subs = $state<Nivel[]>([]);
   let abiertoEn = $state<number[]>([]);
   const visibles = $derived.by(() => {
@@ -116,7 +117,7 @@
     } else if (e.target === casilla && e.key === 'Enter') {
       // Intro elige la primera que cumple lo escrito.
       e.preventDefault();
-      if (menu.texto.trim()) botones[0]?.click();
+      if (menu.texto.trim() && botones[0]?.dataset.pie !== 'tabla') botones[0]?.click();
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const paso = e.key === 'ArrowDown' ? 1 : -1;
@@ -166,6 +167,29 @@
   onresize={moverse}
 />
 
+{#snippet opcion(nivel: number, o: OpcionMenu, i: number)}
+  <button
+    type="button"
+    role={o.marcada === undefined ? 'menuitem' : 'menuitemradio'}
+    aria-checked={o.marcada}
+    aria-haspopup={o.opciones ? 'menu' : undefined}
+    aria-expanded={o.opciones ? estaAbierto(nivel, i) : undefined}
+    disabled={o.desactivada}
+    class:peligro={o.peligro}
+    class:abierto={o.opciones && estaAbierto(nivel, i)}
+    data-i={i}
+    data-pie={o.pie}
+    onclick={(e) => elegir(nivel, i, e.currentTarget)}
+    onpointerover={(e) => encima(nivel, i, e.currentTarget, e)}
+  >
+    {#if o.icono}<Icono nombre={o.icono} tamano={15} />{:else}<span class="hueco"></span>{/if}
+    <span class="texto">{o.texto}</span>
+    {#if o.pista}<span class="pista">{o.pista}</span>{/if}
+    {#if o.marcada}<Icono nombre="check" tamano={15} />{/if}
+    {#if o.opciones}<Icono nombre="chevron-right" tamano={14} />{/if}
+  </button>
+{/snippet}
+
 {#each niveles as n, nivel (nivel)}
   <div
     class="menu-propio"
@@ -190,7 +214,7 @@
         bind:this={casilla}
         bind:value={menu.texto}
       />
-      {#if visibles.every((e) => e === 'raya' || esTitulo(e) || e.icono === 'plus' || e.icono === 'info')}
+      {#if visibles.every((e) => e === 'raya' || esTitulo(e) || e.pie)}
         <span class="nada">{menu.texto.trim() ? 'No hay ninguna que se llame así' : 'La lista está vacía'}</span>
       {/if}
     {/if}
@@ -200,28 +224,14 @@
       {:else if esTitulo(o)}
         <span class="titulo">{o.titulo}</span>
       {:else}
-        <button
-          type="button"
-          role={o.marcada === undefined ? 'menuitem' : 'menuitemradio'}
-          aria-checked={o.marcada}
-          aria-haspopup={o.opciones ? 'menu' : undefined}
-          aria-expanded={o.opciones ? estaAbierto(nivel, i) : undefined}
-          disabled={o.desactivada}
-          class:peligro={o.peligro}
-          class:crear={nivel === 0 && menu.abierto?.crear && i === n.entradas.length - 1 && o.marcada === undefined}
-          class:abierto={o.opciones && estaAbierto(nivel, i)}
-          data-i={i}
-          onclick={(e) => elegir(nivel, i, e.currentTarget)}
-          onpointerover={(e) => encima(nivel, i, e.currentTarget, e)}
-        >
-          {#if o.icono}<Icono nombre={o.icono} tamano={15} />{:else}<span class="hueco"></span>{/if}
-          <span class="texto">{o.texto}</span>
-          {#if o.pista}<span class="pista">{o.pista}</span>{/if}
-          {#if o.marcada}<Icono nombre="check" tamano={15} />{/if}
-          {#if o.opciones}<Icono nombre="chevron-right" tamano={14} />{/if}
-        </button>
+        {#if !o.pie}{@render opcion(nivel, o, i)}{/if}
       {/if}
     {/each}
+    {#if n.entradas.some(esPie)}
+      <div class="pie">
+        {#each n.entradas as o, i (i)}{#if esPie(o)}{@render opcion(nivel, o, i)}{/if}{/each}
+      </div>
+    {/if}
   </div>
 {/each}
 
@@ -302,23 +312,14 @@
     cursor: default;
     background: transparent;
   }
-  /* «Añadir…» se ve siempre, aunque la lista sea larga. */
-  button.crear {
+  /* «Añadir…» y el acceso a la tabla se ven siempre, aunque la lista sea larga. */
+  .pie {
     position: sticky;
     bottom: -5px;
-    width: calc(100% + 10px);
-    margin: 0 -5px -5px;
-    padding: 9px 15px;
+    margin: 5px -5px -5px;
+    padding: 5px;
     border-top: 1px solid var(--border);
-    border-radius: 0;
     background: var(--panel);
-  }
-  button.crear:hover,
-  button.crear:focus {
-    background: var(--panel-2);
-  }
-  hr:has(+ .crear) {
-    display: none;
   }
   .peligro,
   .peligro :global(svg) {

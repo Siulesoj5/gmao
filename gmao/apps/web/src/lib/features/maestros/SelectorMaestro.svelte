@@ -58,11 +58,16 @@
     );
   };
   const creador = () =>
-    creadorPara(sesion, { tipo: 'maestro', lista }, async (x) => {
-      await cargar();
-      const nueva = filas.find((f) => normalizar(f.nombre) === normalizar(x.nombre));
-      if (nueva) poner(de(nueva));
-    });
+    creadorPara(
+      sesion,
+      { tipo: 'maestro', lista },
+      async (x) => {
+        await cargar();
+        const nueva = filas.find((f) => normalizar(f.nombre) === normalizar(x.nombre));
+        if (nueva) poner(de(nueva));
+      },
+      cargar,
+    );
   const alta = $derived(fijo ? undefined : conAlta(creador));
 </script>
 

@@ -49,14 +49,22 @@
   const form = new EstadoForm();
   const sesion = leerSesion();
   let taxonomia = $state.raw(cargarTaxonomia());
+  async function releer() {
+    const nueva = cargarTaxonomia();
+    await nueva;
+    taxonomia = nueva;
+  }
   // Si el elemento que ha fallado no está en la lista, se añade sin perder el parte.
   const altaElemento = conAlta(() =>
-    creadorPara(sesion, { tipo: 'elemento', clase_id: orden.clase_id ?? null }, async (x) => {
-      const nueva = cargarTaxonomia();
-      await nueva;
-      taxonomia = nueva;
-      elemento_id = x.id;
-    }),
+    creadorPara(
+      sesion,
+      { tipo: 'elemento', clase_id: orden.clase_id ?? null },
+      async (x) => {
+        await releer();
+        elemento_id = x.id;
+      },
+      releer,
+    ),
   );
   const vigente = <T extends { activo: 0 | 1 }>(l: T[]) => l.filter((x) => x.activo);
 
