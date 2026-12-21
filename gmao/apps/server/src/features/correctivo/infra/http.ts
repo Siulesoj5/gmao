@@ -10,6 +10,7 @@ import { esRepetitiva, horasEntre, media, tiempoEntreFallos } from '../domain/hi
 type Averia = OpResponse<'getAverias'>['filas'][number];
 interface FilaSql extends Omit<Averia, 'tbf_horas' | 'repetitiva' | 'coste_total'> {
   horas_anterior: number | null;
+  horas_anterior_mismo_elemento: number | null;
   anterior_mismo_elemento: string | null;
 }
 
@@ -26,6 +27,8 @@ correctivo.use('/correctivo', conPermiso('ordenes.ver_todas'));
 const CON_ANTERIOR = `WITH f AS (
   SELECT o.*,
     LAG(o.horas_uso_fallo) OVER (PARTITION BY o.activo_id ORDER BY o.creada, o.id) AS horas_anterior,
+    LAG(o.horas_uso_fallo) OVER (PARTITION BY o.activo_id, o.elemento_id ORDER BY o.creada, o.id)
+      AS horas_anterior_mismo_elemento,
     LAG(o.creada) OVER (PARTITION BY o.activo_id, o.elemento_id ORDER BY o.creada, o.id) AS anterior_mismo_elemento
   FROM ordenes o WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada')`;
 
@@ -44,7 +47,8 @@ correctivo.get('/averias', async (c) => {
        f.modo, m.nombre AS modo_nombre, f.mecanismo, me.nombre AS mecanismo_nombre, f.causa, ca.nombre AS causa_nombre,
        f.deteccion, de.nombre AS deteccion_nombre, f.horas_parada, f.horas_trabajo, f.coste_materiales,
        f.coste_externo, round(${manoObraSql('f')}, 2) AS coste_mano_obra, f.horas_uso_fallo,
-       pu.nombre AS asignado, pr.nombre AS proveedor, f.trabajo_realizado, f.horas_anterior, f.anterior_mismo_elemento
+       pu.nombre AS asignado, pr.nombre AS proveedor, f.trabajo_realizado, f.horas_anterior,
+       f.horas_anterior_mismo_elemento, f.anterior_mismo_elemento
      FROM f JOIN activos a ON a.id = f.activo_id LEFT JOIN tax_clases cl ON cl.id = a.clase_id
      LEFT JOIN tax_elementos e ON e.id = f.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id
      LEFT JOIN tax_modos m ON m.codigo = f.modo LEFT JOIN tax_mecanismos me ON me.codigo = f.mecanismo
@@ -63,13 +67,19 @@ correctivo.get('/averias', async (c) => {
       ),
     )
     .all<FilaSql>();
-  const filas: Averia[] = results.map(({ horas_anterior, anterior_mismo_elemento, ...f }) => ({
-    ...f,
-    tbf_horas: tiempoEntreFallos(f.horas_uso_fallo, horas_anterior),
-    repetitiva: esRepetitiva(f.elemento_id, f.creada, anterior_mismo_elemento),
-    coste_total:
-      Math.round(((f.coste_materiales ?? 0) + (f.coste_externo ?? 0) + (f.coste_mano_obra ?? 0)) * 100) / 100,
-  }));
+  const filas: Averia[] = results.map(
+    ({ horas_anterior, horas_anterior_mismo_elemento, anterior_mismo_elemento, ...f }) => ({
+      ...f,
+      // Con un elemento elegido, el tiempo entre fallos es el de ese elemento, no el de toda la máquina.
+      tbf_horas: tiempoEntreFallos(
+        f.horas_uso_fallo,
+        num('elemento_id') ? horas_anterior_mismo_elemento : horas_anterior,
+      ),
+      repetitiva: esRepetitiva(f.elemento_id, f.creada, anterior_mismo_elemento),
+      coste_total:
+        Math.round(((f.coste_materiales ?? 0) + (f.coste_externo ?? 0) + (f.coste_mano_obra ?? 0)) * 100) / 100,
+    }),
+  );
   const vistas = c.req.query('repetitivas') === '1' ? filas.filter((f) => f.repetitiva) : filas;
   return reply<'getAverias'>(c, {
     filas: vistas,

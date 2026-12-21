@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
+  import EntreAverias from '#lib/features/correctivo/EntreAverias.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { descargarCsv, euros, fecha, numero } from '#lib/ui/formato.ts';
 
@@ -194,6 +195,7 @@
       <div><span class="grande">{h(s.tbf_medio_horas)}</span> de uso entre averías (MTBF)</div>
       <div><span class="grande">{euros(s.coste_total)}</span> de coste</div>
     </div>
+    <EntreAverias filas={r.filas} mtbf={s.tbf_medio_horas} porElemento={elemento_id > 0} />
     <p class="fila">
       <button class="btn" type="button" disabled={!r.filas.length} onclick={() => exportar(r.filas)}>
         Exportar a CSV
@@ -231,9 +233,10 @@
       </table>
     </div>
     <p class="muted nota">
-      TBF: horas de uso de la máquina desde su avería anterior. MTBF y MTTR, como medias de esta lista, siguen la UNE-EN
-      15341:2019+A1:2022 y la codificación de la ISO 14224:2016. Correctivo inmediato: se repara en cuanto se detecta
-      para evitar consecuencias inaceptables; diferido: se aplaza según las reglas dadas (UNE-EN 13306:2018, 7.7 y 7.8).
+      TBF: horas de uso de la máquina desde su avería anterior; si se elige un elemento, desde la avería anterior de ese
+      elemento. MTBF y MTTR, como medias de esta lista, siguen la UNE-EN 15341:2019+A1:2022 y la codificación de la ISO
+      14224:2016. Correctivo inmediato: se repara en cuanto se detecta para evitar consecuencias inaceptables; diferido:
+      se aplaza según las reglas dadas (UNE-EN 13306:2018, 7.7 y 7.8).
     </p>
   {/snippet}
 </Cargando>

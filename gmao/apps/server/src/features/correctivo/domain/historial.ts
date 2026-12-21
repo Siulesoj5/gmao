@@ -4,7 +4,7 @@ import { diasEntre } from '../../proveedores/domain/estadisticas.ts';
  * Reglas del historial de averías (mantenimiento correctivo), sin base de datos.
  *
  * - Tiempo entre fallos (TBF, «time between failures»): horas de funcionamiento de la máquina entre una avería y la
- *   anterior de la misma máquina. Es el dato con el que se calcula el MTBF de la UNE-EN 15341:2019+A1:2022
+ *   anterior de la misma máquina o, si se mira un solo elemento, la anterior de ese elemento en esa máquina. Es el dato con el que se calcula el MTBF de la UNE-EN 15341:2019+A1:2022
  *   y el que necesitan los modelos de fiabilidad.
  * - Avería repetitiva: el mismo elemento de la misma máquina vuelve a fallar antes de `DIAS_REPETITIVA` días. No es
  *   un término de la norma sino un criterio de gestión habitual para buscar reparaciones mal hechas o causas raíz

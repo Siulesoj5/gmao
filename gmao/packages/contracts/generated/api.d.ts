@@ -4205,7 +4205,7 @@ export interface operations {
                             prioridad: number;
                             proveedor: string | null;
                             repetitiva: boolean;
-                            /** @description Horas de uso desde la avería anterior de la máquina */
+                            /** @description Horas de uso desde la avería anterior de la máquina; si se filtra por elemento, desde la avería anterior de ese elemento en la misma máquina */
                             tbf_horas: number | null;
                             titulo: string;
                             trabajo_realizado: string;

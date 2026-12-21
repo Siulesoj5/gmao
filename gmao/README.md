@@ -40,7 +40,7 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Parte de cierre obligatorio, clasificado con la codificación de averías, validado por el responsable; repuestos
   sacados del almacén, otros materiales y trabajo de proveedores.
 - Correctivo: averías abiertas por urgencia, cifras del año y averías que se repiten. Historial de averías con
-  filtros, MTBF, MTTR y exportación a CSV.
+  filtros, MTBF, MTTR, gráficos de las horas de uso entre averías y del acumulado, y exportación a CSV.
 - Preventivo sistemático (por calendario o por horas de uso) y basado en la condición: puntos de medida con
   umbrales de alerta y alarma, y predictivo por tendencia. Las órdenes se generan solas cada hora.
 - Almacén: repuestos, consumibles, herramientas e instrumentos (con su próxima calibración) en un mismo catálogo, con
