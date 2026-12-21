@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import Avatar from '#lib/ui/Avatar.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { PERMISOS_ADMINISTRACION } from './etiquetas.ts';
 
@@ -44,38 +46,46 @@
   }
 </script>
 
-<table>
-  <thead>
-    <tr>
-      <th>Persona</th>
-      {#each PERMISOS_ADMINISTRACION as [p, n] (p)}<th title={n}>{n}</th>{/each}
-    </tr>
-  </thead>
-  <tbody>
-    {#each admins as a (a.usuario_id)}
-      <tr>
-        <td>{a.nombre}<br /><span class="muted">{a.email}</span></td>
-        {#each PERMISOS_ADMINISTRACION as [p, n] (p)}
+<p class="muted">
+  Personas que administran esta organización (y las que cuelgan de ella) con unos permisos concretos. Solo se dan
+  permisos que tiene quien los da.
+</p>
+<div class="tabla-ancha">
+  <table class="fija">
+    <colgroup><col style:width="260px" /><col /></colgroup>
+    <thead><tr><th>Persona</th><th>Qué puede hacer aquí</th></tr></thead>
+    <tbody>
+      {#each admins as a (a.usuario_id)}
+        <tr>
           <td>
-            <input
-              type="checkbox"
-              aria-label="{n}: {a.nombre}"
-              checked={a.permisos.includes(p)}
-              onchange={(e) => cambiar(a.usuario_id, p, e.currentTarget.checked)}
-            />
+            <span class="persona">
+              <Avatar nombre={a.nombre} tamano={28} />
+              <span><span class="nombre">{a.nombre}</span><span class="muted correo">{a.email}</span></span>
+            </span>
           </td>
-        {/each}
-      </tr>
-    {:else}
-      <tr>
-        <td colspan={PERMISOS_ADMINISTRACION.length + 1} class="muted">
-          Nadie tiene alcance puesto en esta organización.
-        </td>
-      </tr>
-    {/each}
-  </tbody>
-</table>
-<div class="fila">
+          <td>
+            <div class="permisos">
+              {#each PERMISOS_ADMINISTRACION as [p, n] (p)}
+                <label class="casilla">
+                  <input
+                    type="checkbox"
+                    aria-label="{n}: {a.nombre}"
+                    checked={a.permisos.includes(p)}
+                    onchange={(e) => cambiar(a.usuario_id, p, e.currentTarget.checked)}
+                  />
+                  {n}
+                </label>
+              {/each}
+            </div>
+          </td>
+        </tr>
+      {:else}
+        <tr><td colspan="2" class="muted">Nadie tiene alcance puesto en esta organización.</td></tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+<div class="anadir">
   <select bind:value={nuevo} aria-label="Persona">
     <option value="">Añadir una persona…</option>
     {#await personas then ps}
@@ -93,7 +103,51 @@
       nuevo = '';
     }}
   >
-    Dar alcance
+    <Icono nombre="plus" tamano={15} />Dar alcance
   </button>
+  <span class="muted pequeno">Se pueden añadir las personas de la organización en la que estás trabajando.</span>
 </div>
-<p class="muted">Las personas que se pueden añadir son las de la organización en la que estás trabajando.</p>
+
+<style>
+  .fija {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .persona {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nombre {
+    display: block;
+    font-weight: 550;
+  }
+  .correo {
+    display: block;
+    font-size: 13px;
+  }
+  .permisos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 6px 16px;
+  }
+  .casilla {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .casilla input {
+    margin-top: 3px;
+  }
+  .anadir {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .pequeno {
+    font-size: 13px;
+  }
+</style>

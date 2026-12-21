@@ -1,5 +1,9 @@
 <script lang="ts">
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import Grupo from '#lib/ui/Grupo.svelte';
+  import { Plegados } from '#lib/ui/recordar.svelte.ts';
+  import { chapaDescartado, chapaOrigen, nombrePermiso, porGrupoPermiso, type FilaPermiso } from './vista.ts';
 
   /**
    * Simulación de permisos: qué puede hacer una persona en esta organización y de dónde sale cada permiso (rol,
@@ -30,45 +34,164 @@
     void id;
     void simular();
   });
+  const plegados = new Plegados('administracion.permisos');
+  const filas = $derived.by((): FilaPermiso[] =>
+    resultado
+      ? [
+          ...resultado.permisos.map((p) => ({ permiso: p.permiso, tiene: true, origenes: p.origenes })),
+          ...resultado.descartados.map((d) => ({
+            permiso: d.permiso,
+            tiene: false,
+            origenes: [],
+            motivo: d.motivo,
+            texto: d.texto,
+          })),
+        ]
+      : [],
+  );
+  const grupos = $derived(porGrupoPermiso(filas));
+  const temporales = $derived(
+    resultado?.permisos.filter((p) => p.origenes.some((o) => o.tipo === 'propio' && o.hasta)).length ?? 0,
+  );
+  const prohibidos = $derived(resultado?.descartados.filter((d) => d.motivo === 'prohibido').length ?? 0);
 </script>
 
-<p class="muted">
-  Elige una persona para ver qué podría hacer si trabajara en esta organización y de dónde sale cada permiso.
-</p>
-<label class="campo">
-  <span>Persona</span>
-  <select bind:value={usuario} onchange={simular}>
-    <option value="">Elige…</option>
-    {#await personas then lista}
-      {#each lista.filter((p) => p.activo) as p (p.id)}<option value={String(p.id)}>{p.nombre}</option>{/each}
-    {/await}
-  </select>
-</label>
+<div class="barra">
+  <label class="elegir-persona">
+    <Icono nombre="user-search" tamano={16} />
+    <select bind:value={usuario} onchange={simular} aria-label="Persona">
+      <option value="">Elige una persona…</option>
+      {#await personas then lista}
+        {#each lista.filter((p) => p.activo) as p (p.id)}<option value={String(p.id)}>{p.nombre}</option>{/each}
+      {/await}
+    </select>
+  </label>
+  <span class="muted pequeno">
+    Qué podría hacer si trabajara en esta organización. Se calcula igual que al entrar en el programa.
+  </span>
+</div>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if resultado}
   {#if !resultado.acceso}
-    <p class="chapa alerta">No puede entrar en esta organización: no tiene ningún permiso aquí.</p>
+    <p class="aviso-fila">
+      <span class="chapa alerta">Sin acceso</span> No puede entrar en esta organización: no tiene ningún permiso aquí.
+    </p>
   {:else}
-    {#if resultado.soporte}<p class="muted">Entra por un acceso de soporte: solo consulta y queda auditado.</p>{/if}
-    {#if resultado.activos_limitados !== null}
-      <p class="muted">Limitada a {resultado.activos_limitados} máquinas.</p>
-    {/if}
-    <table>
-      <thead><tr><th>Permiso</th><th>De dónde sale</th></tr></thead>
-      <tbody>
-        {#each resultado.permisos as p (p.permiso)}
-          <tr>
-            <td><code>{p.permiso}</code></td>
-            <td>{p.origenes.map((o) => o.texto).join(' · ')}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+    <p class="resumen">
+      <span><b>{resultado.permisos.length}</b> permisos</span>
+      {#if temporales}<span><b>{temporales}</b> temporales</span>{/if}
+      {#if prohibidos}<span class="rojo"><b>{prohibidos}</b> prohibidos</span>{/if}
+      {#if resultado.soporte}<span class="muted">
+          Entra por un acceso de soporte: solo consulta y queda auditado.
+        </span>{/if}
+      {#if resultado.activos_limitados !== null}
+        <span class="muted">Limitada a {resultado.activos_limitados} máquinas.</span>
+      {/if}
+    </p>
   {/if}
-  {#if resultado.descartados.length}
-    <h4>Descartados</h4>
-    <ul>
-      {#each resultado.descartados as d (d.permiso)}<li><code>{d.permiso}</code>: {d.texto}</li>{/each}
-    </ul>
-  {/if}
+  {#each grupos as g (g.grupo)}
+    <Grupo
+      nombre={g.grupo}
+      n={g.filas.length}
+      plegado={plegados.plegado(g.grupo)}
+      alternar={() => plegados.alternar(g.grupo)}
+    >
+      <div class="tabla-ancha">
+        <table class="fija">
+          <colgroup><col style:width="36%" /><col style:width="200px" /><col /></colgroup>
+          <thead><tr><th>Permiso</th><th>De dónde sale</th><th>Detalle</th></tr></thead>
+          <tbody>
+            {#each g.filas as f (f.permiso)}
+              <tr>
+                <td>
+                  <span class="permiso" class:quitado={!f.tiene} title={f.permiso}>
+                    <Icono nombre={f.tiene ? 'check' : 'x'} tamano={15} />{nombrePermiso(f.permiso)}
+                  </span>
+                </td>
+                <td>
+                  {#if f.tiene}
+                    {#each f.origenes as o, i (i)}
+                      {@const c = chapaOrigen(o)}<span class="chapa sin-punto {c.tono}">{c.nombre}</span>
+                    {/each}
+                  {:else}
+                    {@const c = chapaDescartado(f.motivo ?? '')}<span class="chapa sin-punto {c.tono}">{c.nombre}</span>
+                  {/if}
+                </td>
+                <td class="muted">
+                  {f.tiene ? f.origenes.map((o) => o.texto).join(' · ') : f.texto}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </Grupo>
+  {/each}
 {/if}
+
+<style>
+  .barra {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+  }
+  .elegir-persona {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 0 0 10px;
+    background: var(--hoja);
+  }
+  .elegir-persona select {
+    border: 0;
+    background: transparent;
+    min-width: 240px;
+  }
+  .pequeno {
+    font-size: 13px;
+  }
+  .resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0 0 14px;
+  }
+  .resumen b {
+    font-weight: 650;
+  }
+  .rojo {
+    color: var(--danger);
+  }
+  .fija {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .permiso {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .permiso > :global(svg) {
+    color: var(--ok);
+    flex: none;
+  }
+  .permiso.quitado {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .permiso.quitado > :global(svg) {
+    color: var(--muted);
+  }
+  td .chapa + .chapa {
+    margin-left: 4px;
+  }
+  .aviso-fila {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+</style>

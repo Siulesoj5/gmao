@@ -1,0 +1,315 @@
+import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+import type { EstadoOrganizacion } from './etiquetas.ts';
+
+/** Color de la pastilla de cada estado de una organización (clases de `.chapa` en app.css; sin clase, azul). */
+export const TONO_ESTADO_ORG: Record<EstadoOrganizacion, string> = {
+  alta: 'violeta',
+  prueba: '',
+  activa: 'bien',
+  suspendida: 'aviso',
+  baja: 'alerta',
+  archivada: 'gris',
+  eliminada: 'gris',
+};
+
+/** Icono de cada nivel del árbol de organizaciones (los códigos de la tabla maestra «Niveles de organización»). */
+export function iconoNivel(nivel: string, prueba = false): NombreIcono {
+  if (prueba) return 'flask-conical';
+  if (nivel === 'GRUPO') return 'building-2';
+  if (nivel === 'PLANTA' || nivel === 'CENTRO' || nivel === 'AREA') return 'factory';
+  return 'building';
+}
+
+export interface OrgPlana {
+  id: number;
+  nombre: string;
+  codigo: string;
+  padre_id: number | null;
+  estado: EstadoOrganizacion;
+  personas: number;
+}
+
+export interface FilaOrg<O> {
+  o: O;
+  nivel: number;
+  hijos: number;
+}
+
+/** Las archivadas y las eliminadas solo salen si se piden. */
+export const oculta = (o: { estado: EstadoOrganizacion }) => o.estado === 'archivada' || o.estado === 'eliminada';
+
+/**
+ * El árbol de organizaciones aplanado en el orden en que se lee: cada una seguida de las suyas, por nombre, sin las
+ * que cuelgan de una plegada. Si la de arriba no está en la lista (no se administra), sale arriba del todo. Con una
+ * búsqueda, solo las que coinciden por nombre o código, sin sangrar.
+ */
+export function filasOrganizaciones<O extends OrgPlana>(
+  lista: readonly O[],
+  {
+    plegadas = [],
+    buscar = '',
+    archivadas = false,
+  }: { plegadas?: readonly number[]; buscar?: string; archivadas?: boolean } = {},
+): FilaOrg<O>[] {
+  const visibles = lista.filter((o) => archivadas || !oculta(o));
+  const q = buscar.trim().toLocaleLowerCase('es');
+  if (q)
+    return visibles
+      .filter((o) => `${o.nombre} ${o.codigo}`.toLocaleLowerCase('es').includes(q))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      .map((o) => ({ o, nivel: 0, hijos: 0 }));
+  const ids = new Set(visibles.map((o) => o.id));
+  const hijos = new Map<number | null, O[]>();
+  for (const o of visibles) {
+    const p = o.padre_id !== null && ids.has(o.padre_id) ? o.padre_id : null;
+    hijos.set(p, [...(hijos.get(p) ?? []), o]);
+  }
+  for (const l of hijos.values()) l.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const filas: FilaOrg<O>[] = [];
+  const recorrer = (p: number | null, nivel: number) => {
+    for (const o of hijos.get(p) ?? []) {
+      const dentro = hijos.get(o.id) ?? [];
+      filas.push({ o, nivel, hijos: dentro.length });
+      if (!plegadas.includes(o.id)) recorrer(o.id, nivel + 1);
+    }
+  };
+  recorrer(null, 0);
+  return filas;
+}
+
+/** Las cifras de la línea de arriba: cuántas hay, cuántas funcionan, en alta, suspendidas y la gente de todas. */
+export function resumenOrganizaciones(lista: readonly OrgPlana[]) {
+  const vivas = lista.filter((o) => !oculta(o));
+  return {
+    total: vivas.length,
+    enUso: vivas.filter((o) => o.estado === 'activa' || o.estado === 'prueba').length,
+    alta: vivas.filter((o) => o.estado === 'alta').length,
+    suspendidas: vivas.filter((o) => o.estado === 'suspendida').length,
+    personas: vivas.reduce((s, o) => s + o.personas, 0),
+  };
+}
+
+/** Las columnas del Kanban por estado, en el orden en que suele avanzar una organización. */
+export const COLUMNAS_ORG: readonly EstadoOrganizacion[] = [
+  'alta',
+  'prueba',
+  'activa',
+  'suspendida',
+  'baja',
+  'archivada',
+];
+
+/** Nombre de cada permiso tal como lo lee una persona, y el grupo en que sale en la simulación. */
+export const PERMISOS: Record<string, { nombre: string; grupo: string }> = {
+  'ordenes.ver_todas': { nombre: 'Ver todas las órdenes', grupo: 'Órdenes' },
+  'ordenes.avisar': { nombre: 'Avisar de una avería', grupo: 'Órdenes' },
+  'ordenes.planificar': { nombre: 'Planificar las órdenes', grupo: 'Órdenes' },
+  'ordenes.ejecutar': { nombre: 'Hacer y cerrar órdenes', grupo: 'Órdenes' },
+  'activos.ver': { nombre: 'Ver las máquinas', grupo: 'Máquinas' },
+  'activos.editar': { nombre: 'Cambiar las máquinas', grupo: 'Máquinas' },
+  'uso.registrar': { nombre: 'Apuntar horas de uso', grupo: 'Máquinas' },
+  'produccion.registrar': { nombre: 'Apuntar la producción', grupo: 'Máquinas' },
+  'preventivo.ver': { nombre: 'Ver el preventivo', grupo: 'Preventivo' },
+  'preventivo.gestionar': { nombre: 'Cambiar los planes', grupo: 'Preventivo' },
+  'preventivo.medir': { nombre: 'Tomar medidas', grupo: 'Preventivo' },
+  'almacen.ver': { nombre: 'Ver el almacén', grupo: 'Repuestos' },
+  'almacen.consumir': { nombre: 'Sacar repuestos', grupo: 'Repuestos' },
+  'almacen.gestionar': { nombre: 'Gestionar el almacén', grupo: 'Repuestos' },
+  'proveedores.ver': { nombre: 'Ver los proveedores', grupo: 'Repuestos' },
+  'costes.ver': { nombre: 'Ver los costes', grupo: 'Costes' },
+  'costes.gestionar': { nombre: 'Cambiar los presupuestos', grupo: 'Costes' },
+  'compras.aprobar': { nombre: 'Aprobar gastos', grupo: 'Costes' },
+  'indicadores.ver': { nombre: 'Ver los indicadores', grupo: 'Indicadores' },
+  'panel.ver': { nombre: 'Ver el panel de control', grupo: 'Indicadores' },
+  'sugerencias.enviar': { nombre: 'Proponer mejoras', grupo: 'Calidad' },
+  'sugerencias.gestionar': { nombre: 'Gestionar el buzón de sugerencias', grupo: 'Calidad' },
+  'taxonomia.ver': { nombre: 'Ver la codificación de averías', grupo: 'Maestros' },
+  'maestros.gestionar': { nombre: 'Ubicaciones y almacenes', grupo: 'Maestros' },
+  'catalogos.gestionar': { nombre: 'Tablas comunes de la instalación', grupo: 'Maestros' },
+  'usuarios.gestionar': { nombre: 'Gestionar personas', grupo: 'Administración' },
+  'organizaciones.gestionar': { nombre: 'Administrar la organización', grupo: 'Administración' },
+  'ajustes.gestionar': { nombre: 'Ajustes generales', grupo: 'Administración' },
+  'auditoria.ver': { nombre: 'Ver la auditoría', grupo: 'Administración' },
+};
+const ORDEN_GRUPOS = [
+  'Órdenes',
+  'Máquinas',
+  'Preventivo',
+  'Repuestos',
+  'Costes',
+  'Indicadores',
+  'Calidad',
+  'Maestros',
+  'Administración',
+  'Otros',
+];
+export const nombrePermiso = (p: string) => PERMISOS[p]?.nombre ?? p;
+
+/** Una fila de la simulación: concedido con sus orígenes o descartado con su motivo. */
+export interface FilaPermiso {
+  permiso: string;
+  tiene: boolean;
+  origenes: readonly { tipo: string; texto: string; hasta: string | null }[];
+  motivo?: string;
+  texto?: string;
+}
+
+/** Los permisos simulados (los que tiene y los descartados) por grupos, en el orden de arriba y por nombre. */
+export function porGrupoPermiso(filas: readonly FilaPermiso[]): { grupo: string; filas: FilaPermiso[] }[] {
+  const grupos = new Map<string, FilaPermiso[]>();
+  for (const f of filas) {
+    const g = PERMISOS[f.permiso]?.grupo ?? 'Otros';
+    grupos.set(g, [...(grupos.get(g) ?? []), f]);
+  }
+  return ORDEN_GRUPOS.filter((g) => grupos.has(g)).map((g) => ({
+    grupo: g,
+    filas: grupos.get(g)!.sort((a, b) => nombrePermiso(a.permiso).localeCompare(nombrePermiso(b.permiso), 'es')),
+  }));
+}
+
+/** La pastilla de «De dónde sale» de cada origen de un permiso. */
+export function chapaOrigen(o: { tipo: string; hasta: string | null }): { nombre: string; tono: string } {
+  if (o.tipo === 'rol') return { nombre: 'Rol', tono: 'gris' };
+  if (o.tipo === 'propio')
+    return o.hasta ? { nombre: 'Propio temporal', tono: 'aviso' } : { nombre: 'Propio', tono: 'violeta' };
+  if (o.tipo === 'alcance') return { nombre: 'Alcance', tono: '' };
+  return { nombre: 'Soporte', tono: 'aviso' };
+}
+
+/** La pastilla de un permiso descartado. */
+export const chapaDescartado = (motivo: string) =>
+  motivo === 'prohibido'
+    ? { nombre: 'Prohibido', tono: 'alerta' }
+    : motivo === 'solo_central'
+      ? { nombre: 'Solo la central', tono: 'gris' }
+      : { nombre: 'No en pruebas', tono: 'gris' };
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/**
+ * El título de un día de la auditoría: «Hoy, 20 de diciembre», «Ayer, 19 de diciembre» o «Lunes, 14 de diciembre».
+ * Fechas en AAAA-MM-DD.
+ */
+export function tituloDia(dia: string, hoy: string): string {
+  const d = new Date(`${dia}T00:00:00Z`);
+  const fecha = `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
+  const dif = Math.round((Date.parse(`${hoy}T00:00:00Z`) - d.getTime()) / 86_400_000);
+  const nombre = dif === 0 ? 'Hoy' : dif === 1 ? 'Ayer' : DIAS[d.getUTCDay()]!;
+  return `${nombre[0]!.toUpperCase()}${nombre.slice(1)}, ${fecha}`;
+}
+
+/**
+ * Los apuntes de la auditoría (que llegan del más nuevo al más viejo) agrupados por día, sin cambiar el orden. El día
+ * de cada uno lo da `diaDe` (en la pantalla, el día en la hora de la persona); por defecto, el del sello.
+ */
+export function porDia<A extends { creado: string }>(
+  apuntes: readonly A[],
+  diaDe: (a: A) => string = (a) => a.creado.slice(0, 10),
+): { dia: string; apuntes: A[] }[] {
+  const dias = new Map<string, A[]>();
+  for (const a of apuntes) {
+    const d = diaDe(a);
+    dias.set(d, [...(dias.get(d) ?? []), a]);
+  }
+  return [...dias].map(([dia, l]) => ({ dia, apuntes: l }));
+}
+
+/** La pastilla del resultado de un apunte. */
+export const CHAPA_RESULTADO: Record<'ok' | 'denegado' | 'error', { nombre: string; tono: string }> = {
+  ok: { nombre: 'Hecho', tono: 'bien' },
+  denegado: { nombre: 'Denegado', tono: 'alerta' },
+  error: { nombre: 'Error', tono: 'aviso' },
+};
+
+/** Icono de cada módulo: el mismo de su sección en el menú. */
+export const ICONO_MODULO: Record<string, NombreIcono> = {
+  correctivo: 'averias',
+  preventivo: 'planes',
+  rondas: 'activos',
+  plan: 'planificacion',
+  almacen: 'repuestos',
+  proveedores: 'externos',
+  externos: 'externos',
+  costes: 'costes',
+  produccion: 'indicadores',
+  mejora: 'calidad',
+  indicadores: 'indicadores',
+  sugerencias: 'calidad',
+};
+
+/** De dónde viene un módulo o un ajuste, con su icono: impuesto desde arriba, puesto aquí, heredado o por defecto. */
+export function origenValor(x: { propio: boolean; heredado_de: string | null; impuesto_por: string | null }): {
+  texto: string;
+  icono: NombreIcono;
+} {
+  if (x.impuesto_por) return { texto: `Obligatorio desde ${x.impuesto_por}`, icono: 'lock' };
+  if (x.propio) return { texto: 'Propio de esta organización', icono: 'pencil' };
+  if (x.heredado_de) return { texto: `Heredado de ${x.heredado_de}`, icono: 'corner-left-up' };
+  return { texto: 'Valor por defecto', icono: 'corner-left-up' };
+}
+
+/** Lo que hizo cada acción de la auditoría, dicho como una frase, para cuando el apunte no trae detalle. */
+export const ACCIONES_AUDITORIA: Record<string, string> = {
+  'sesion.entrada': 'Entró en el programa',
+  'sesion.salida': 'Salió del programa',
+  'sesion.fallo': 'Intento fallido de entrar',
+  'sesion.bloqueo': 'Cuenta bloqueada por intentos fallidos',
+  'acceso.denegado': 'Intentó algo sin permiso',
+  'demo.carga': 'Cargó los datos de ejemplo',
+  'entorno_prueba.copia': 'Creó un entorno de prueba',
+  'organizacion.alta': 'Dio de alta una organización',
+  'organizacion.cambio': 'Cambió los datos de una organización',
+  'organizacion.estado': 'Cambió el estado de una organización',
+  'organizacion.configuracion': 'Cambió módulos o ajustes',
+  'organizacion.administradores': 'Cambió los administradores',
+  'soporte.solicitud': 'Pidió acceso de soporte',
+  'soporte.consulta': 'Consultó con un acceso de soporte',
+  'usuario.permisos': 'Cambió los permisos de una persona',
+  'usuario.activos': 'Cambió las máquinas de una persona',
+  'usuario.sesiones_cerradas': 'Cerró las sesiones de una persona',
+};
+export const textoApunte = (a: { accion: string; detalle: string }) =>
+  a.detalle || ACCIONES_AUDITORIA[a.accion] || a.accion;
+
+/** El nombre del módulo de un apunte, con mayúscula y acentos. */
+const MODULOS_AUDITORIA: Record<string, string> = {
+  sesion: 'Sesión',
+  ordenes: 'Órdenes',
+  organizacion: 'Organizaciones',
+  organizaciones: 'Organizaciones',
+  usuario: 'Personas',
+  usuarios: 'Personas',
+  soporte: 'Soporte',
+  entorno_prueba: 'Entornos de prueba',
+  acceso: 'Permisos',
+  demo: 'Datos de ejemplo',
+};
+export const moduloApunte = (a: { accion: string; modulo: string }) => {
+  const m = a.modulo || a.accion.split('.')[0]!;
+  return MODULOS_AUDITORIA[m] ?? `${m[0]?.toUpperCase() ?? ''}${m.slice(1)}`;
+};
+
+/** El texto del botón que lleva una organización a cada estado. */
+export const VERBO_ESTADO: Record<EstadoOrganizacion, string> = {
+  alta: 'Volver a alta',
+  prueba: 'Pasar a prueba',
+  activa: 'Activar',
+  suspendida: 'Suspender',
+  baja: 'Dar de baja',
+  archivada: 'Archivar',
+  eliminada: 'Eliminar',
+};

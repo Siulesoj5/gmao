@@ -185,6 +185,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Administración',
       icono: 'administracion',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/administracion', nombre: 'Organizaciones', permiso: 'organizaciones.gestionar' },
         { ruta: '/configuracion', nombre: 'Configuración', permiso: 'ajustes.gestionar' },

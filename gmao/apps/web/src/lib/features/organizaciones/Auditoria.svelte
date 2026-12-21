@@ -1,6 +1,9 @@
 <script lang="ts">
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
-  import { fechaHora } from '#lib/ui/formato.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import Avatar from '#lib/ui/Avatar.svelte';
+  import { fechaLocal } from '#lib/ui/formato.ts';
+  import { CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
 
   /**
    * La auditoría de una organización, de lo más nuevo a lo más viejo, con filtros y por páginas. Los apuntes no se
@@ -42,50 +45,178 @@
     e.preventDefault();
     void cargar();
   }
+  // Los sellos llegan en UTC: el día y la hora se enseñan en la hora de la persona.
+  const local = (s: string) => new Date(`${s.replace(' ', 'T')}Z`);
+  const hora = (s: string) => local(s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const dias = $derived(porDia(filas, (a) => fechaLocal(local(a.creado))));
+  const hoy = fechaLocal();
+  const denegados = $derived(filas.filter((f) => f.resultado !== 'ok').length);
+  const QUIEN: Record<Apunte['iniciador'], string> = {
+    persona: '',
+    soporte: 'Soporte técnico',
+    sistema: 'Sistema',
+    vista: 'Vista',
+  };
+  const quien = (f: Apunte) => f.usuario ?? (QUIEN[f.iniciador] || 'Desconocido');
 </script>
 
-<form class="fila" onsubmit={filtrar}>
-  <label class="campo">
-    <span>Acción (o su comienzo, como «sesion.»)</span><input bind:value={filtro.accion} maxlength="60" />
+<p class="resumen">
+  <span><b>{filas.length}{hayMas ? '+' : ''}</b> apuntes</span>
+  {#if denegados}<span class="rojo"><b>{denegados}</b> denegados o con error</span>{/if}
+  <span class="muted">Los apuntes no se pueden cambiar ni borrar.</span>
+</p>
+<form class="filtros" onsubmit={filtrar}>
+  <label class="filtro">
+    <Icono nombre="search" tamano={15} />
+    <input
+      bind:value={filtro.accion}
+      maxlength="60"
+      placeholder="Acción, o su comienzo («sesion.»)"
+      aria-label="Acción o su comienzo"
+    />
   </label>
-  <label class="campo">
-    <span>Resultado</span>
-    <select bind:value={filtro.resultado}>
-      <option value="">Todos</option>
-      <option value="ok">Correcto</option>
+  <label class="filtro">
+    <Icono nombre="calendar" tamano={15} />
+    <input type="date" bind:value={filtro.desde} aria-label="Desde" />
+    <span class="muted">a</span>
+    <input type="date" bind:value={filtro.hasta} aria-label="Hasta" />
+  </label>
+  <label class="filtro">
+    <Icono nombre="circle-alert" tamano={15} />
+    <select bind:value={filtro.resultado} aria-label="Resultado">
+      <option value="">Resultado: todos</option>
+      <option value="ok">Hecho</option>
       <option value="denegado">Denegado</option>
       <option value="error">Error</option>
     </select>
   </label>
-  <label class="campo"><span>Desde</span><input type="date" bind:value={filtro.desde} /></label>
-  <label class="campo"><span>Hasta</span><input type="date" bind:value={filtro.hasta} /></label>
   <button class="btn">Filtrar</button>
 </form>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
-<div class="tabla-ancha">
-  <table>
-    <thead><tr><th>Cuándo (UTC)</th><th>Quién</th><th>Qué</th><th>Resultado</th><th>Detalle</th></tr></thead>
-    <tbody>
-      {#each filas as f (f.id)}
-        <tr>
-          <td>{fechaHora(f.creado)}</td>
-          <td>
-            {f.usuario ?? '—'}
-            {#if f.actuando_por}<div class="muted">por {f.actuando_por}</div>{/if}
-            {#if f.iniciador !== 'persona'}<div class="muted">{f.iniciador}</div>{/if}
-          </td>
-          <td>
-            {f.accion}{#if f.entorno === 'prueba'}<span class="muted"> · prueba</span>{/if}
-          </td>
-          <td><span class="chapa" class:alerta={f.resultado !== 'ok'}>{f.resultado}</span></td>
-          <td>
-            {f.detalle}{#if f.motivo}<div class="muted">Motivo: {f.motivo}</div>{/if}
-          </td>
-        </tr>
-      {:else}
-        <tr><td colspan="5" class="muted">Sin apuntes.</td></tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
-{#if hayMas}<button class="btn" type="button" onclick={() => cargar(true)}>Ver más antiguos</button>{/if}
+{#each dias as d (d.dia)}
+  <h3 class="dia">{tituloDia(d.dia, hoy)}</h3>
+  <div class="tabla-ancha">
+    <table class="fija">
+      <colgroup>
+        <col style:width="70px" /><col style:width="210px" /><col /><col style:width="150px" /><col
+          style:width="120px"
+        />
+      </colgroup>
+      <tbody>
+        {#each d.apuntes as f (f.id)}
+          {@const c = CHAPA_RESULTADO[f.resultado]}
+          <tr>
+            <td class="muted hora">{hora(f.creado)}</td>
+            <td>
+              <span class="persona">
+                {#if f.usuario}<Avatar nombre={f.usuario} tamano={26} />{:else}<span class="sin-persona">
+                    <Icono nombre={f.iniciador === 'sistema' ? 'cpu' : 'user'} tamano={14} />
+                  </span>{/if}
+                <span class="nombre">{quien(f)}</span>
+              </span>
+            </td>
+            <td>
+              <div>
+                {textoApunte(f)}{#if f.entorno === 'prueba'}<span class="muted"> · prueba</span>{/if}
+              </div>
+              {#if f.motivo || f.actuando_por}
+                <div class="muted pequeno">
+                  {#if f.motivo}Motivo: {f.motivo}{/if}{#if f.motivo && f.actuando_por}
+                    ·
+                  {/if}{#if f.actuando_por}por {f.actuando_por}{/if}
+                </div>
+              {/if}
+            </td>
+            <td><span class="chapa gris sin-punto" title={f.accion}>{moduloApunte(f)}</span></td>
+            <td><span class="chapa {c.tono}">{c.nombre}</span></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{:else}
+  <p class="muted">Sin apuntes con estos filtros.</p>
+{/each}
+{#if hayMas}<button class="btn mas" type="button" onclick={() => cargar(true)}>Ver más antiguos</button>{/if}
+
+<style>
+  .resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0 0 12px;
+  }
+  .resumen b {
+    font-weight: 650;
+  }
+  .rojo {
+    color: var(--danger);
+  }
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 6px;
+  }
+  .filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 10px;
+    background: var(--hoja);
+    color: var(--muted);
+  }
+  .filtro input,
+  .filtro select {
+    border: 0;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .dia {
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 8px;
+  }
+  .fija {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .hora {
+    font-variant-numeric: tabular-nums;
+  }
+  .persona {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .persona .nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sin-persona {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .pequeno {
+    font-size: 13px;
+  }
+  .mas {
+    margin-top: 12px;
+  }
+</style>
