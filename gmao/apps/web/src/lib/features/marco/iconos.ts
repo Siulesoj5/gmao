@@ -791,6 +791,40 @@ export const ICONOS = {
     ['path', { d: 'M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9' }],
     ['path', { d: 'M12 12v3' }],
   ],
+  timer: [
+    ['line', { x1: '10', x2: '14', y1: '2', y2: '2' }],
+    ['line', { x1: '12', x2: '15', y1: '14', y2: '11' }],
+    ['circle', { cx: '12', cy: '14', r: '8' }],
+  ],
+  'chart-scatter': [
+    ['circle', { cx: '7.5', cy: '7.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '18.5', cy: '5.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '11.5', cy: '11.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '7.5', cy: '16.5', r: '.5', fill: 'currentColor' }],
+    ['circle', { cx: '17.5', cy: '14.5', r: '.5', fill: 'currentColor' }],
+    ['path', { d: 'M3 3v16a2 2 0 0 0 2 2h16' }],
+  ],
+  'chart-bar-big': [
+    ['path', { d: 'M3 3v16a2 2 0 0 0 2 2h16' }],
+    ['rect', { x: '7', y: '13', width: '9', height: '4', rx: '1' }],
+    ['rect', { x: '7', y: '5', width: '12', height: '4', rx: '1' }],
+  ],
+  'calendar-check': [
+    ['path', { d: 'M8 2v3' }],
+    ['path', { d: 'M16 2v3' }],
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }],
+    ['path', { d: 'M3 9h18' }],
+    ['path', { d: 'm9 15 2 2 4-4' }],
+  ],
+  zap: [
+    [
+      'path',
+      {
+        d: 'M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z',
+      },
+    ],
+  ],
+  'chevron-left': [['path', { d: 'm15 18-6-6 6-6' }]],
 } satisfies Record<string, Elemento[]>;
 
 export type NombreIcono = keyof typeof ICONOS;

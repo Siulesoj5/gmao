@@ -160,6 +160,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Indicadores e informes',
       icono: 'indicadores',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/indicadores', nombre: 'Indicadores', permiso: 'indicadores.ver', modulo: 'indicadores' },
         { ruta: '/informe', nombre: 'Informe mensual', permiso: 'indicadores.ver', modulo: 'indicadores' },

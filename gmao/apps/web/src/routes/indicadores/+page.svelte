@@ -1,235 +1,549 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { porCodigo, ultimoNivel } from '#lib/features/activos/vistas.ts';
-  import ColumnasMes from '#lib/features/indicadores/ColumnasMes.svelte';
-  import Indicador from '#lib/features/indicadores/Indicador.svelte';
+  import { comparar } from '#lib/features/inicio/resumen.ts';
+  import BarrasMes from '#lib/features/indicadores/BarrasMes.svelte';
+  import CabeceraIndicadores from '#lib/features/indicadores/CabeceraIndicadores.svelte';
   import Jackknife from '#lib/features/indicadores/Jackknife.svelte';
-  import LineaMes from '#lib/features/indicadores/LineaMes.svelte';
+  import { jackknife, type Cuadrante } from '#lib/features/indicadores/jackknife.ts';
   import MatrizCriticidad from '#lib/features/indicadores/MatrizCriticidad.svelte';
+  import {
+    chispa,
+    cumple,
+    mesesEntre,
+    OBJETIVOS,
+    periodoAnterior,
+    PERIODOS,
+    rangoPeriodo,
+    type Periodo,
+  } from '#lib/features/indicadores/panel.ts';
   import Pareto from '#lib/features/indicadores/Pareto.svelte';
-  import { ultimosMeses } from '#lib/features/indicadores/serie.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import type { NombreIcono } from '#lib/features/marco/iconos.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
-  import { fechaLocal, sumarDias } from '#lib/ui/formato.ts';
+  import { descargarCsv, fechaLocal, numero } from '#lib/ui/formato.ts';
+  import Grupo from '#lib/ui/Grupo.svelte';
+  import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
+  import SelectorVista from '#lib/ui/SelectorVista.svelte';
 
+  /**
+   * Indicadores e informes: los indicadores del periodo (MTBF, MTTR y disponibilidad de la UNE-EN 13306; proporción
+   * de preventivo de la UNE-EN 15341) con su tendencia mes a mes, y el análisis de averías con el Pareto, el
+   * Jack-knife y las máquinas que hay que vigilar.
+   */
   type Dimension = 'activo' | 'clase' | 'elemento' | 'modo' | 'mecanismo' | 'causa';
   type Medida = 'numero' | 'horas_parada' | 'coste';
-
-  const DIMENSIONES: Record<Dimension, string> = {
-    activo: 'Máquina',
-    clase: 'Clase de equipo',
-    elemento: 'Elemento (componente)',
-    modo: 'Modo de fallo',
-    mecanismo: 'Mecanismo de fallo',
-    causa: 'Causa',
+  const DIMENSIONES = [
+    { valor: 'activo', nombre: 'Máquina', icono: 'activos' },
+    { valor: 'clase', nombre: 'Clase', icono: 'boxes' },
+    { valor: 'elemento', nombre: 'Elemento', icono: 'package' },
+    { valor: 'modo', nombre: 'Modo de fallo', icono: 'zap' },
+    { valor: 'mecanismo', nombre: 'Mecanismo', icono: 'wrench' },
+    { valor: 'causa', nombre: 'Causa', icono: 'search' },
+  ] as const satisfies readonly { valor: Dimension; nombre: string; icono: NombreIcono }[];
+  const MEDIDAS = [
+    { valor: 'numero', nombre: 'Averías', icono: 'hash', unidad: 'averías' },
+    { valor: 'horas_parada', nombre: 'Horas de parada', icono: 'clock', unidad: 'h' },
+    { valor: 'coste', nombre: 'Coste', icono: 'euro', unidad: '€' },
+  ] as const satisfies readonly { valor: Medida; nombre: string; icono: NombreIcono; unidad: string }[];
+  const ZONA: Record<Cuadrante, { nombre: string; tono: string }> = {
+    'agudo-cronico': { nombre: 'Agudo y crónico', tono: 'alerta' },
+    agudo: { nombre: 'Agudo', tono: 'violeta' },
+    cronico: { nombre: 'Crónico', tono: 'aviso' },
+    controlado: { nombre: 'Bajo control', tono: 'gris' },
   };
-  const MEDIDAS: Record<Medida, { nombre: string; unidad: string }> = {
-    numero: { nombre: 'Número de averías', unidad: 'averías' },
-    horas_parada: { nombre: 'Horas de parada', unidad: 'h' },
-    coste: { nombre: 'Coste de materiales', unidad: '€' },
-  };
 
+  const pestana = $derived(page.url.searchParams.get('pestana') === 'analisis' ? 'analisis' : 'indicadores');
   const hoy = fechaLocal();
-  const haceUnAnio = sumarDias(hoy, -365);
-  let desde = $state(haceUnAnio);
-  let hasta = $state(hoy);
+  const periodo = new Recordado<Periodo>('indicadores.periodo', '12m', Object.keys(PERIODOS) as Periodo[]);
+  let otroDesde = $state(rangoPeriodo('12m', hoy).desde);
+  let otroHasta = $state(hoy);
   let activo_id = $state(0);
-  let dimension = $state<Dimension>('activo');
-  let medida = $state<Medida>('numero');
+  const dimension = new Recordado<Dimension>(
+    'indicadores.dimension',
+    'activo',
+    DIMENSIONES.map((d) => d.valor),
+  );
+  const medida = new Recordado<Medida>(
+    'indicadores.medida',
+    'numero',
+    MEDIDAS.map((m) => m.valor),
+  );
+  const plegados = new Plegados('indicadores');
 
+  const rango = $derived(
+    periodo.valor === 'otro' ? { desde: otroDesde, hasta: otroHasta } : rangoPeriodo(periodo.valor, hoy),
+  );
+  const filtro = $derived({ ...rango, activo_id: activo_id || undefined });
   const activos = api('GET', '/api/activos');
-  const periodo = $derived({ desde, hasta, activo_id: activo_id || undefined });
-  const resumen = $derived(api('GET', '/api/indicadores/resumen', { query: periodo }));
-  const pareto = $derived(api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension, medida } }));
 
-  // Evolución: los indicadores de cada uno de los últimos 12 meses (de la máquina elegida o de todo el taller).
-  const meses = ultimosMeses(12);
+  const resumen = $derived(
+    pestana === 'indicadores'
+      ? Promise.all([
+          api('GET', '/api/indicadores/resumen', { query: filtro }),
+          api('GET', '/api/indicadores/resumen', { query: { ...periodoAnterior(rango), activo_id: filtro.activo_id } }),
+        ])
+      : null,
+  );
+  const meses = $derived(mesesEntre(rango.desde, rango.hasta));
   const evolucion = $derived(
-    Promise.all(
-      meses.map((m) =>
-        api('GET', '/api/indicadores/resumen', {
-          query: { desde: m.desde, hasta: m.hasta, activo_id: activo_id || undefined },
-        }).then((r) => ({ ...m, r })),
-      ),
-    ),
+    pestana === 'indicadores'
+      ? Promise.all(
+          meses.map((m) =>
+            api('GET', '/api/indicadores/resumen', {
+              query: { desde: m.desde, hasta: m.hasta, activo_id: filtro.activo_id },
+            }).then((r) => ({ ...m, r })),
+          ),
+        )
+      : null,
   );
 
-  // Jack-knife: averías y horas de parada de cada categoría, en el periodo y la dimensión elegidos.
-  let dimensionJk = $state<Dimension>('activo');
-  const jk = $derived(
-    Promise.all([
-      api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension: dimensionJk, medida: 'numero' } }),
-      api('GET', '/api/indicadores/pareto', { query: { ...periodo, dimension: dimensionJk, medida: 'horas_parada' } }),
-    ]),
-  );
-  const nombreJk = $derived((c: string) =>
-    dimensionJk === 'activo'
-      ? c.split(' · ')[0]!
-      : dimensionJk === 'elemento'
-        ? ultimoNivel(c)
-        : c.split(' · ').at(-1)!,
-  );
+  const datosIndicadores = $derived(resumen && evolucion ? Promise.all([resumen, evolucion]) : null);
 
-  // Matriz de criticidad: cada máquina por su criticidad y sus averías del periodo.
+  const analisis = $derived(
+    pestana === 'analisis'
+      ? Promise.all([
+          api('GET', '/api/indicadores/pareto', {
+            query: { ...filtro, dimension: dimension.valor, medida: medida.valor },
+          }),
+          api('GET', '/api/indicadores/pareto', { query: { ...filtro, dimension: dimension.valor, medida: 'numero' } }),
+          api('GET', '/api/indicadores/pareto', {
+            query: { ...filtro, dimension: dimension.valor, medida: 'horas_parada' },
+          }),
+        ])
+      : null,
+  );
   const matriz = $derived(
-    Promise.all([
-      activos,
-      api('GET', '/api/indicadores/pareto', { query: { desde, hasta, dimension: 'activo', medida: 'numero' } }),
-    ]).then(([lista, p]) => {
-      const n = porCodigo(p.barras);
-      return lista.map((a) => ({
-        id: a.id,
-        codigo: a.codigo,
-        criticidad: a.criticidad,
-        averias: n.get(a.codigo) ?? 0,
-      }));
-    }),
+    pestana === 'analisis' && !activo_id
+      ? Promise.all([
+          activos,
+          api('GET', '/api/indicadores/pareto', { query: { ...rango, dimension: 'activo', medida: 'numero' } }),
+        ]).then(([lista, p]) => {
+          const n = porCodigo(p.barras);
+          return lista.map((a) => ({
+            id: a.id,
+            codigo: a.codigo,
+            criticidad: a.criticidad,
+            averias: n.get(a.codigo) ?? 0,
+          }));
+        })
+      : null,
   );
+  const nombreCorto = (c: string) =>
+    dimension.valor === 'activo'
+      ? c.split(' · ')[0]!
+      : dimension.valor === 'elemento'
+        ? ultimoNivel(c)
+        : c.split(' · ').at(-1)!;
+  const nombreDim = $derived(DIMENSIONES.find((d) => d.valor === dimension.valor)!.nombre.toLowerCase());
+  const med = $derived(MEDIDAS.find((m) => m.valor === medida.valor)!);
+  const frente = 'que antes';
+
+  interface Fila {
+    clave: string;
+    r: {
+      mtbf: number | null;
+      mttr: number | null;
+      disponibilidad: number | null;
+      porcentaje_preventivo: number | null;
+      fallos: number;
+      horas_parada: number;
+    };
+  }
+  function exportar(lista: readonly Fila[]) {
+    descargarCsv(
+      `indicadores-${rango.desde}-${rango.hasta}.csv`,
+      ['Mes', 'MTBF (h)', 'MTTR (h)', 'Disponibilidad (%)', 'Preventivo (%)', 'Averías', 'Horas de parada'],
+      lista.map((m) => [
+        m.clave,
+        m.r.mtbf,
+        m.r.mttr,
+        m.r.disponibilidad,
+        m.r.porcentaje_preventivo,
+        m.r.fallos,
+        m.r.horas_parada,
+      ]),
+    );
+  }
 </script>
 
-<h1>Indicadores</h1>
-
-<div class="fila filtros">
-  <label class="campo"><span>Desde</span><input type="date" bind:value={desde} /></label>
-  <label class="campo"><span>Hasta</span><input type="date" bind:value={hasta} /></label>
-  <label class="campo">
-    <span>Máquina</span>
-    <select bind:value={activo_id}>
-      <option value={0}>Todo el taller</option>
+<CabeceraIndicadores actual={pestana}>
+  {#snippet herramientas()}
+    <select
+      aria-label="Periodo"
+      value={periodo.valor}
+      onchange={(e) => periodo.poner(e.currentTarget.value as Periodo)}
+    >
+      {#each Object.entries(PERIODOS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+    </select>
+    {#if periodo.valor === 'otro'}
+      <input type="date" aria-label="Desde" bind:value={otroDesde} />
+      <input type="date" aria-label="Hasta" bind:value={otroHasta} />
+    {/if}
+    <select aria-label="Máquina" bind:value={activo_id}>
+      <option value={0}>Todas las máquinas</option>
       {#await activos then lista}
         {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
       {/await}
     </select>
-  </label>
-</div>
-
-<Cargando promesa={resumen}>
-  {#snippet children(r)}
-    <div class="rejilla">
-      <Indicador nombre="MTBF" valor={r.mtbf} unidad="h" ayuda="Tiempo medio entre fallos (UNE-EN 13306)" />
-      <Indicador nombre="MTTR" valor={r.mttr} unidad="h" ayuda="Tiempo medio de reparación (UNE-EN 13306)" />
-      <Indicador
-        nombre="Disponibilidad"
-        valor={r.disponibilidad}
-        unidad="%"
-        ayuda="Funcionamiento / (funcionamiento + parada)"
-      />
-      <Indicador
-        nombre="Preventivo"
-        valor={r.porcentaje_preventivo}
-        unidad="%"
-        ayuda="De las horas de mantenimiento (UNE-EN 15341)"
-      />
-      <Indicador nombre="Averías" valor={r.fallos} unidad="" ayuda="Correctivas terminadas en el periodo" />
-      <Indicador nombre="Funcionamiento" valor={r.horas_funcionamiento} unidad="h" ayuda="Horas de uso registradas" />
-    </div>
-    {#if r.fallos === 0}<p class="muted">Sin averías en el periodo, MTBF y MTTR no se pueden calcular.</p>{/if}
+    {#if evolucion}
+      {#await evolucion then lista}
+        <button class="btn" type="button" onclick={() => exportar(lista)}>
+          <Icono nombre="download" tamano={15} />Exportar
+        </button>
+      {/await}
+    {/if}
   {/snippet}
-</Cargando>
+</CabeceraIndicadores>
 
-<h2>Mes a mes <span class="muted sub">· últimos 12 meses</span></h2>
-<Cargando promesa={evolucion}>
-  {#snippet children(lista)}
-    <div class="graficas">
-      <LineaMes
-        titulo="Disponibilidad (%)"
-        unidad="%"
-        maximo={100}
-        minimo={Math.floor(Math.min(...lista.map((m) => m.r.disponibilidad ?? 100), 100) / 5) * 5 - 5}
-        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.disponibilidad }))}
-      />
-      <ColumnasMes
-        titulo="Averías"
-        meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, n: m.r.fallos }))}
-      />
-      <LineaMes
-        titulo="MTTR (h)"
-        unidad="h"
-        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.mttr }))}
-      />
-      <LineaMes
-        titulo="Preventivo (% de las horas de mantenimiento)"
-        unidad="%"
-        minimo={0}
-        maximo={100}
-        puntos={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.porcentaje_preventivo }))}
-      />
-    </div>
-  {/snippet}
-</Cargando>
+{#snippet tarjeta(nombre: string, norma: string, valor: string, nota: string, tono: string, linea: string)}
+  <div>
+    <span class="kpi-cabeza"><span>{nombre}</span><span class="muted">{norma}</span></span>
+    <span class="grande">{valor}</span>
+    <span class="nota {tono}">{nota}</span>
+    {#if linea}
+      <svg class="chispa {tono}" viewBox="-2 -2 124 34" aria-hidden="true"><path d={linea} /></svg>
+    {/if}
+  </div>
+{/snippet}
 
-<h2>Diagrama Jack-knife</h2>
-<p class="muted explica">
-  Cada punto es una categoría: cuántas averías ha tenido y cuánto dura cada una de media. Arriba a la derecha está lo
-  que más parada causa y hay que atacar primero.
-</p>
-<div class="fila filtros">
-  <label class="campo">
-    <span>Por</span>
-    <select bind:value={dimensionJk}>
-      {#each Object.entries(DIMENSIONES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-    </select>
-  </label>
-</div>
-<Cargando promesa={jk}>
-  {#snippet children([n, d])}
-    <Jackknife
-      numero={n.barras}
-      parada={d.barras}
-      nombre={nombreJk}
-      titulo="Averías y MTTR por {DIMENSIONES[dimensionJk].toLowerCase()}"
-    />
-  {/snippet}
-</Cargando>
+{#snippet grafica(icono: NombreIcono, titulo: string, sub: string, cuerpo: Snippet)}
+  <figure class="tarjeta-grafica">
+    <figcaption>
+      <span class="titulo"><Icono nombre={icono} tamano={17} />{titulo}</span>
+      <span class="muted">{sub}</span>
+    </figcaption>
+    {@render cuerpo()}
+  </figure>
+{/snippet}
 
-{#if !activo_id}
-  <h2>Criticidad y averías</h2>
-  <Cargando promesa={matriz}>
-    {#snippet children(m)}
-      <MatrizCriticidad maquinas={m} />
+{#if pestana === 'indicadores' && datosIndicadores}
+  <Cargando promesa={datosIndicadores}>
+    {#snippet children(datos)}
+      {@const r = datos[0][0]}
+      {@const ra = datos[0][1]}
+      {@const lista = datos[1]}
+      {@const serie = (f: (m: (typeof lista)[number]) => number | null) => chispa(lista.map(f), 120, 30)}
+      {@const cMtbf = comparar(r.mtbf, ra.mtbf, true, 'h', frente)}
+      {@const cMttr = comparar(r.mttr, ra.mttr, false, 'h', frente)}
+      {@const cFallos = comparar(r.fallos, ra.fallos, false, '', frente)}
+      {@const okDisp = cumple(r.disponibilidad, OBJETIVOS.disponibilidad, true)}
+      {@const okPrev = cumple(r.porcentaje_preventivo, OBJETIVOS.preventivo, true)}
+      {@const tono = (c: { tono: string } | null) =>
+        c ? (c.tono === 'mejor' ? 'bien' : c.tono === 'peor' ? 'mal' : '') : ''}
+      {@const tonoOk = (ok: boolean | null) => (ok === null ? '' : ok ? 'bien' : 'mal')}
+      {@const h = (v: number | null, u: string, d = 1) => (v === null ? '—' : `${numero(v, d)} ${u}`)}
+      <div class="kpis">
+        {@render tarjeta(
+          'MTBF',
+          'UNE-EN 13306',
+          h(r.mtbf, 'h', 0),
+          cMtbf?.texto ?? 'sin averías para calcularlo',
+          tono(cMtbf),
+          serie((m) => m.r.mtbf),
+        )}
+        {@render tarjeta(
+          'MTTR',
+          'UNE-EN 13306',
+          h(r.mttr, 'h'),
+          cMttr?.texto ?? 'sin averías para calcularlo',
+          tono(cMttr),
+          serie((m) => m.r.mttr),
+        )}
+        {@render tarjeta(
+          'Disponibilidad',
+          'UNE-EN 13306',
+          h(r.disponibilidad, '%', 2),
+          `objetivo ${OBJETIVOS.disponibilidad} %`,
+          tonoOk(okDisp),
+          serie((m) => m.r.disponibilidad),
+        )}
+        {@render tarjeta(
+          'Preventivo',
+          'UNE-EN 15341',
+          h(r.porcentaje_preventivo, '%', 0),
+          `objetivo ${OBJETIVOS.preventivo} % de las horas`,
+          tonoOk(okPrev),
+          serie((m) => m.r.porcentaje_preventivo),
+        )}
+        {@render tarjeta(
+          'Averías',
+          'correctivas terminadas',
+          String(r.fallos),
+          cFallos?.texto ?? '',
+          tono(cFallos),
+          serie((m) => m.r.fallos),
+        )}
+      </div>
+      <p class="muted pie-kpis">
+        {numero(r.horas_funcionamiento, 0)} horas de funcionamiento registradas y {numero(r.horas_parada, 1)} de parada por
+        avería en el periodo.{r.fallos === 0 ? ' Sin averías, el MTBF y el MTTR no se pueden calcular.' : ''}
+      </p>
+
+      {@const dispMin = Math.floor(
+        Math.min(OBJETIVOS.disponibilidad, ...lista.map((m) => m.r.disponibilidad ?? 100)) - 2,
+      )}
+      <div class="graficas">
+        {#snippet gDisp()}
+          <BarrasMes
+            meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.disponibilidad }))}
+            unidad="%"
+            objetivo={OBJETIVOS.disponibilidad}
+            minimo={Math.max(0, dispMin)}
+          />
+        {/snippet}
+        {#snippet gFallos()}
+          <BarrasMes
+            meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.fallos }))}
+            color="var(--danger)"
+          />
+        {/snippet}
+        {#snippet gMttr()}
+          <BarrasMes
+            meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.mttr }))}
+            unidad="h"
+            color="#7c3aed"
+            objetivo={OBJETIVOS.mttr}
+          />
+        {/snippet}
+        {#snippet gPrev()}
+          <BarrasMes
+            meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.porcentaje_preventivo }))}
+            unidad="%"
+            color="#0e7490"
+            objetivo={OBJETIVOS.preventivo}
+          />
+        {/snippet}
+        {@render grafica('activity', 'Disponibilidad', '%', gDisp)}
+        {@render grafica('averias', 'Averías', 'correctivas terminadas', gFallos)}
+        {@render grafica('timer', 'MTTR', 'horas', gMttr)}
+        {@render grafica('calendar-check', 'Preventivo', '% de las horas de mantenimiento', gPrev)}
+      </div>
     {/snippet}
   </Cargando>
+{:else if analisis}
+  <div class="controles">
+    <span class="muted">Agrupar por</span>
+    <SelectorVista
+      etiqueta="Agrupar por"
+      opciones={DIMENSIONES}
+      valor={dimension.valor}
+      cambiar={(v) => dimension.poner(v)}
+    />
+    <span class="muted">Medir</span>
+    <SelectorVista etiqueta="Medir" opciones={MEDIDAS} valor={medida.valor} cambiar={(v) => medida.poner(v)} />
+  </div>
+  <Cargando promesa={analisis}>
+    {#snippet children([p, n, d])}
+      {@const jk = jackknife(n.barras, d.barras)}
+      {@const vigilar = jk.puntos.filter((x) => x.cuadrante !== 'controlado').sort((a, b) => b.parada - a.parada)}
+      <div class="graficas">
+        <div class="tarjeta-grafica">
+          <Pareto barras={p.barras} unidad={med.unidad} titulo="Pareto: {med.nombre.toLowerCase()} por {nombreDim}" />
+        </div>
+        <div class="tarjeta-grafica">
+          <Jackknife
+            numero={n.barras}
+            parada={d.barras}
+            nombre={nombreCorto}
+            titulo="Jack-knife: cuántas veces y cuánto duran"
+          />
+        </div>
+      </div>
+
+      <Grupo
+        nombre="A vigilar"
+        n={vigilar.length}
+        plegado={plegados.plegado('vigilar')}
+        alternar={() => plegados.alternar('vigilar')}
+      >
+        {#snippet cabeza()}<span class="nombre-grupo">
+            {dimension.valor === 'activo' ? 'Máquinas' : 'Categorías'} a vigilar
+          </span>{/snippet}
+        {#snippet derecha()}fuera de la zona bajo control del Jack-knife{/snippet}
+        {#if vigilar.length}
+          <div class="tabla-ancha">
+            <table class="fija">
+              <colgroup>
+                <col /><col style:width="110px" /><col style:width="110px" /><col style:width="140px" /><col
+                  style:width="190px"
+                />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>{DIMENSIONES.find((x) => x.valor === dimension.valor)!.nombre}</th><th class="num">Averías</th><th
+                    class="num"
+                  >
+                    MTTR
+                  </th><th class="num">Horas de parada</th><th>Zona del Jack-knife</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each vigilar as x (x.clave)}
+                  <tr>
+                    <td class="recorta" title={x.clave}>{x.clave}</td>
+                    <td class="num">{x.n}</td>
+                    <td class="num">{numero(x.mttr, 1)} h</td>
+                    <td class="num">{numero(x.parada, 1)} h</td>
+                    <td><span class="chapa {ZONA[x.cuadrante].tono}">{ZONA[x.cuadrante].nombre}</span></td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {:else}
+          <p class="muted vacio">Nada fuera de lo normal en este periodo.</p>
+        {/if}
+      </Grupo>
+    {/snippet}
+  </Cargando>
+
+  {#if matriz}
+    <Cargando promesa={matriz}>
+      {#snippet children(m)}
+        <Grupo
+          nombre="Criticidad y averías"
+          plegado={plegados.plegado('matriz')}
+          alternar={() => plegados.alternar('matriz')}
+        >
+          <div class="tarjeta-grafica"><MatrizCriticidad maquinas={m} /></div>
+        </Grupo>
+      {/snippet}
+    </Cargando>
+  {/if}
 {/if}
 
-<h2>Diagrama de Pareto</h2>
-<div class="fila filtros">
-  <label class="campo">
-    <span>Por</span>
-    <select bind:value={dimension}>
-      {#each Object.entries(DIMENSIONES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-    </select>
-  </label>
-  <label class="campo">
-    <span>Medida</span>
-    <select bind:value={medida}>
-      {#each Object.entries(MEDIDAS) as [v, m] (v)}<option value={v}>{m.nombre}</option>{/each}
-    </select>
-  </label>
-</div>
-<Cargando promesa={pareto}>
-  {#snippet children(p)}
-    <Pareto
-      barras={p.barras}
-      unidad={MEDIDAS[medida].unidad}
-      titulo="{MEDIDAS[medida].nombre} por {DIMENSIONES[dimension].toLowerCase()}"
-    />
-  {/snippet}
-</Cargando>
-
 <style>
-  .filtros {
-    margin-bottom: 16px;
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--hoja);
+    margin: 0 0 6px;
   }
-  .sub {
-    font-weight: 400;
-    font-size: 15px;
+  .kpis > div {
+    display: grid;
+    gap: 4px;
+    padding: 14px 18px;
+    border-left: 1px solid var(--border);
+    min-width: 0;
   }
-  .explica {
-    margin-top: -4px;
-    max-width: 720px;
+  .kpis > div:first-child {
+    border-left: 0;
+  }
+  .kpi-cabeza {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .kpi-cabeza .muted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+  }
+  .grande {
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .nota {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nota.bien {
+    color: var(--ok);
+  }
+  .nota.mal {
+    color: var(--danger);
+  }
+  .chispa {
+    width: 120px;
+    height: 32px;
+    margin-top: 4px;
+  }
+  .chispa path {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .chispa.bien path {
+    stroke: var(--ok);
+  }
+  .chispa.mal path {
+    stroke: var(--danger);
+  }
+  .pie-kpis {
+    font-size: 13px;
+    margin: 0 0 16px;
   }
   .graficas {
     display: grid;
-    gap: 32px 48px;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+  .tarjeta-grafica {
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--hoja);
+    padding: 14px 18px;
+    min-width: 0;
+  }
+  .tarjeta-grafica figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+  }
+  .titulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 650;
+    font-size: 15px;
+  }
+  .controles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 16px;
+  }
+  .controles .muted:not(:first-child) {
+    margin-left: 14px;
+  }
+  .nombre-grupo {
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+  .fija {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .recorta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vacio {
+    margin-left: 28px;
+  }
+  @media (max-width: 1100px) {
+    .kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .kpis > div {
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
   }
 </style>
