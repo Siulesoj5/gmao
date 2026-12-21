@@ -1,0 +1,7 @@
+type: object
+properties:
+  id:
+    type: integer
+required:
+  - id
+description: 'Respuesta de las rutas que crean algo: su id.'

@@ -1,0 +1,232 @@
+import type { Permiso, Yo } from '../sesion/sesion.svelte.ts';
+import type { NombreIcono } from './iconos.ts';
+
+export type Modulo = Yo['modulos'][number];
+
+export type Ruta =
+  | '/'
+  | '/panel'
+  | '/ordenes'
+  | '/plan'
+  | '/correctivo'
+  | '/preventivo'
+  | '/averias'
+  | '/rondas'
+  | '/procedimientos'
+  | '/mejora'
+  | '/sugerencias'
+  | '/activos'
+  | '/almacen'
+  | '/proveedores'
+  | '/produccion'
+  | '/indicadores'
+  | '/costes'
+  | '/informe'
+  | '/taxonomia'
+  | '/maestros'
+  | '/administracion'
+  | '/usuarios'
+  | '/importar'
+  | '/configuracion';
+
+/**
+ * Una pantalla del programa, el permiso que hace falta para verla y el módulo al que pertenece. Quien no tiene el
+ * permiso no la ve, y tampoco sale si el módulo está apagado en la organización en la que se trabaja.
+ */
+export interface Pagina {
+  ruta: Ruta;
+  nombre: string;
+  permiso: Permiso | null;
+  /** Otro permiso que también da acceso. */
+  tambien?: Permiso;
+  /** El módulo que tiene que estar activado. */
+  modulo?: Modulo;
+}
+
+/**
+ * Una entrada del menú lateral. Agrupa varias pantallas, que salen como pestañas encima del contenido; la entrada lleva
+ * a la primera que la persona puede ver, y no sale si no puede ver ninguna.
+ */
+export interface Seccion {
+  nombre: string;
+  icono: NombreIcono;
+  paginas: readonly Pagina[];
+  /** La sección pinta sus propias pestañas en la cabecera de cada página, así que el marco no pone las suyas. */
+  pestanasPropias?: boolean;
+}
+
+/** Las quince secciones del menú, en bloques que se separan con una línea. */
+export const BLOQUES: readonly (readonly Seccion[])[] = [
+  [
+    {
+      nombre: 'Panel de control',
+      icono: 'panel',
+      pestanasPropias: true,
+      paginas: [
+        { ruta: '/', nombre: 'Mi resumen', permiso: null },
+        { ruta: '/panel', nombre: 'Taller', permiso: 'panel.ver' },
+      ],
+    },
+  ],
+  [
+    {
+      nombre: 'Activos',
+      icono: 'activos',
+      paginas: [
+        { ruta: '/activos', nombre: 'Máquinas', permiso: 'activos.ver' },
+        {
+          ruta: '/produccion',
+          nombre: 'Producción y OEE',
+          permiso: 'produccion.registrar',
+          tambien: 'indicadores.ver',
+          modulo: 'produccion',
+        },
+      ],
+    },
+    {
+      nombre: 'Avisos de avería',
+      icono: 'averias',
+      paginas: [
+        { ruta: '/correctivo', nombre: 'Avisos', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
+        { ruta: '/averias', nombre: 'Historial de averías', permiso: 'ordenes.ver_todas', modulo: 'correctivo' },
+      ],
+    },
+    {
+      nombre: 'Órdenes de trabajo',
+      icono: 'ordenes',
+      paginas: [
+        { ruta: '/ordenes', nombre: 'Órdenes de trabajo', permiso: 'ordenes.avisar', tambien: 'ordenes.ver_todas' },
+      ],
+    },
+    {
+      nombre: 'Planes de mantenimiento',
+      icono: 'planes',
+      paginas: [
+        { ruta: '/preventivo', nombre: 'Planes', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/rondas', nombre: 'Rondas de medida', permiso: 'preventivo.medir', modulo: 'rondas' },
+      ],
+    },
+    {
+      nombre: 'Planificación',
+      icono: 'planificacion',
+      paginas: [{ ruta: '/plan', nombre: 'Plan semanal', permiso: 'ordenes.planificar', modulo: 'plan' }],
+    },
+  ],
+  [
+    {
+      nombre: 'Procedimientos y documentación',
+      icono: 'procedimientos',
+      paginas: [
+        { ruta: '/procedimientos', nombre: 'Gamas de trabajo', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/taxonomia', nombre: 'Codificación de averías', permiso: 'taxonomia.ver' },
+      ],
+    },
+    {
+      nombre: 'Personal y recursos',
+      icono: 'personal',
+      paginas: [{ ruta: '/usuarios', nombre: 'Personas', permiso: 'usuarios.gestionar' }],
+    },
+    {
+      nombre: 'Repuestos',
+      icono: 'repuestos',
+      paginas: [{ ruta: '/almacen', nombre: 'Almacén', permiso: 'almacen.ver', modulo: 'almacen' }],
+    },
+    {
+      nombre: 'Servicios externos',
+      icono: 'externos',
+      paginas: [{ ruta: '/proveedores', nombre: 'Proveedores', permiso: 'proveedores.ver', modulo: 'proveedores' }],
+    },
+  ],
+  [
+    {
+      nombre: 'Costes y presupuestos',
+      icono: 'costes',
+      paginas: [{ ruta: '/costes', nombre: 'Costes y presupuesto', permiso: 'costes.ver', modulo: 'costes' }],
+    },
+    {
+      nombre: 'Gestión de calidad',
+      icono: 'calidad',
+      pestanasPropias: true,
+      paginas: [
+        { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        {
+          ruta: '/sugerencias',
+          nombre: 'Buzón de sugerencias',
+          permiso: 'sugerencias.enviar',
+          tambien: 'sugerencias.gestionar',
+          modulo: 'sugerencias',
+        },
+      ],
+    },
+    {
+      nombre: 'Indicadores e informes',
+      icono: 'indicadores',
+      pestanasPropias: true,
+      paginas: [
+        { ruta: '/indicadores', nombre: 'Indicadores', permiso: 'indicadores.ver', modulo: 'indicadores' },
+        { ruta: '/informe', nombre: 'Informe mensual', permiso: 'indicadores.ver', modulo: 'indicadores' },
+      ],
+    },
+  ],
+  [
+    {
+      nombre: 'Maestros',
+      icono: 'maestros',
+      pestanasPropias: true,
+      paginas: [
+        { ruta: '/maestros', nombre: 'Tablas maestras', permiso: 'maestros.gestionar', tambien: 'catalogos.gestionar' },
+        {
+          ruta: '/importar',
+          nombre: 'Cargar desde Excel',
+          permiso: 'activos.editar',
+          tambien: 'almacen.gestionar',
+        },
+      ],
+    },
+    {
+      nombre: 'Administración',
+      icono: 'administracion',
+      pestanasPropias: true,
+      paginas: [
+        { ruta: '/administracion', nombre: 'Organizaciones', permiso: 'organizaciones.gestionar' },
+        { ruta: '/configuracion', nombre: 'Configuración', permiso: 'ajustes.gestionar' },
+      ],
+    },
+  ],
+];
+
+const puedeVer = (p: Pagina, permisos: readonly string[], modulos?: readonly string[]) =>
+  (p.permiso === null || permisos.includes(p.permiso) || (p.tambien !== undefined && permisos.includes(p.tambien))) &&
+  (p.modulo === undefined || modulos === undefined || modulos.includes(p.modulo));
+
+/**
+ * Los bloques del menú que ve alguien con estos permisos y estos módulos activados (sin `modulos`, todos): en cada
+ * sección solo las pantallas que puede ver, sin secciones vacías ni bloques vacíos.
+ */
+export function menuPara(permisos: readonly string[], modulos?: readonly string[]): Seccion[][] {
+  return BLOQUES.map((bloque) =>
+    bloque
+      .map((s) => ({ ...s, paginas: s.paginas.filter((p) => puedeVer(p, permisos, modulos)) }))
+      .filter((s) => s.paginas.length > 0),
+  ).filter((b) => b.length > 0);
+}
+
+/** Las pantallas que ve alguien, en el orden del menú. */
+export function paginasPara(permisos: readonly string[], modulos?: readonly string[]): Pagina[] {
+  return menuPara(permisos, modulos).flatMap((b) => b.flatMap((s) => s.paginas));
+}
+
+/**
+ * La sección a la que pertenece una dirección (sin la base de la aplicación): la de la pantalla cuya ruta es el
+ * comienzo más largo de la dirección, para que la ficha de una máquina (`/activos/12`) caiga en Activos. El inicio
+ * solo cuenta si la dirección es exactamente `/`.
+ */
+export function seccionDe(secciones: readonly Seccion[], ruta: string): { seccion: Seccion; pagina: Pagina } | null {
+  let mejor: { seccion: Seccion; pagina: Pagina } | null = null;
+  for (const seccion of secciones)
+    for (const pagina of seccion.paginas) {
+      const coincide = pagina.ruta === '/' ? ruta === '/' : ruta === pagina.ruta || ruta.startsWith(`${pagina.ruta}/`);
+      if (coincide && (!mejor || pagina.ruta.length > mejor.pagina.ruta.length)) mejor = { seccion, pagina };
+    }
+  return mejor;
+}

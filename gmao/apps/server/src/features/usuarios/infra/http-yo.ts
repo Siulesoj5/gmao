@@ -1,0 +1,48 @@
+import { Hono } from 'hono';
+import type { AppEnv } from '../../../env.ts';
+import { reply } from '../../../shared/contract.ts';
+import { verifyPassword } from '../../../shared/crypto.ts';
+import { fail } from '../../../shared/errors.ts';
+import { readBody } from '../../../shared/http.ts';
+import { strongPassword } from '../domain/credenciales.ts';
+import { ROL_NOMBRES } from '../domain/roles.ts';
+import { soloLectura } from '../../organizaciones/domain/estados.ts';
+import { NOMBRES_MODULOS } from '../../organizaciones/domain/herencia.ts';
+import { cambiarContrasena, datosContrasena } from './d1-repo.ts';
+
+/** La propia cuenta: quién soy, qué puedo hacer y cambiar mi contraseña. Se monta en /api. */
+export const yo = new Hono<AppEnv>();
+
+yo.get('/yo', (c) => {
+  const u = c.get('user');
+  return reply<'getYo'>(c, {
+    id: u.id,
+    nombre: u.nombre,
+    email: u.email,
+    rol: u.rol,
+    rol_nombre: ROL_NOMBRES[u.rol],
+    especialidad: u.especialidad,
+    permisos: u.permisos,
+    debe_cambiar_contrasena: u.debe_cambiar_contrasena,
+    viendo_por: u.viendo_por ?? null,
+    organizacion: u.org ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte } : null,
+    organizaciones: u.organizaciones,
+    modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
+    soporte: u.soporte,
+    activos_limitados: u.activos !== null,
+  });
+});
+
+/** Con la contraseña temporal no se pide la actual; si no, sí. */
+yo.post('/yo/contrasena', async (c) => {
+  const u = c.get('user');
+  const b = await readBody<{ password: string; actual?: string }>(c);
+  if (!u.debe_cambiar_contrasena) {
+    const guardada = await datosContrasena(c.env.DB, u.id);
+    const ok =
+      guardada && (await verifyPassword(String(b.actual ?? ''), guardada.password_hash, guardada.password_salt));
+    if (!ok) fail(400, 'La contraseña actual no es correcta');
+  }
+  await cambiarContrasena(c.env.DB, u.id, strongPassword(b.password, u));
+  return reply<'postYoContrasena'>(c, { ok: true });
+});

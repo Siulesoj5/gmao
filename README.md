@@ -4,17 +4,18 @@ Gestión del mantenimiento asistido por ordenador (GMAO) de código abierto para
 
 ## Estado
 
-En desarrollo.
+En desarrollo. La aplicación del taller (`gmao/`) ya funciona: personas y roles, máquinas, órdenes de trabajo
+con cierre clasificado, preventivo, etiquetas QR, indicadores y diagrama de Pareto. Ver `gmao/README.md`.
 
 ## Estructura
 
-| Carpeta | Contenido |
-|---|---|
-| `gmao/` | Aplicación web del GMAO que instala cada taller o empresa |
-| `servidor-global/` | API que recibe los registros anónimos y web pública de la base de datos |
-| `fiabilidad/` | Motor de cálculo: vida consumida, modelos de fallo, actualización bayesiana y diagnóstico por vibraciones |
-| `taxonomia/` | Taxonomía de fallos de equipos de taller, ampliación de la ISO 14224 |
-| `docs/` | Manuales de instalación y de uso |
+| Carpeta            | Contenido                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `gmao/`            | Aplicación web del GMAO que instala cada taller o empresa                                                 |
+| `servidor-global/` | API que recibe los registros anónimos y web pública de la base de datos                                   |
+| `fiabilidad/`      | Motor de cálculo: vida consumida, modelos de fallo, actualización bayesiana y diagnóstico por vibraciones |
+| `taxonomia/`       | Taxonomía de fallos de equipos de taller, ampliación de la ISO 14224                                      |
+| `docs/`            | Manuales de instalación y de uso; en `docs/ingenieria/`, arquitectura, roles, pruebas y decisiones (ADR)  |
 
 ## Licencias
 

@@ -1,0 +1,128 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+    description: Lo que va en la etiqueta QR
+  nombre:
+    type: string
+  clase_id:
+    type:
+      - integer
+      - 'null'
+  clase:
+    type:
+      - string
+      - 'null'
+  fabricante:
+    type: string
+  modelo:
+    type: string
+  anio:
+    type:
+      - integer
+      - 'null'
+  ubicacion:
+    type: string
+    description: Ruta completa de la ubicación («Nave 1 › Torneado»)
+  criticidad:
+    type: string
+    enum:
+      - A
+      - B
+      - C
+  estado:
+    type: string
+    enum:
+      - servicio
+      - parada
+      - baja
+  horas_uso:
+    type: number
+    description: Horas de funcionamiento acumuladas
+  notas:
+    type: string
+  ordenes_abiertas:
+    type: integer
+  ubicacion_id:
+    type:
+      - integer
+      - 'null'
+  numero_serie:
+    type: string
+    description: Solo en el GMAO del taller; nunca se envía a la base global
+  fecha_puesta_servicio:
+    type:
+      - string
+      - 'null'
+    format: date
+  garantia_hasta:
+    type:
+      - string
+      - 'null'
+    format: date
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+    description: Servicio técnico habitual
+  valor_reposicion:
+    type:
+      - number
+      - 'null'
+    description: Euros que costaría una nueva equivalente
+  proveedor:
+    type:
+      - string
+      - 'null'
+  ciclo_ideal_s:
+    type:
+      - number
+      - 'null'
+    description: Tiempo de ciclo ideal por pieza, en segundos (para el OEE)
+  consignacion:
+    type: string
+    description: Cómo dejarla sin energía, bloqueada y señalizada
+  epis:
+    type: string
+  padre_id:
+    type:
+      - integer
+      - 'null'
+  padre_codigo:
+    type:
+      - string
+      - 'null'
+  centro_coste:
+    type:
+      - string
+      - 'null'
+required:
+  - id
+  - codigo
+  - nombre
+  - clase_id
+  - clase
+  - fabricante
+  - modelo
+  - anio
+  - ubicacion
+  - criticidad
+  - estado
+  - horas_uso
+  - notas
+  - ordenes_abiertas
+  - ubicacion_id
+  - numero_serie
+  - fecha_puesta_servicio
+  - garantia_hasta
+  - proveedor_id
+  - valor_reposicion
+  - proveedor
+  - ciclo_ideal_s
+  - consignacion
+  - epis
+  - padre_id
+  - padre_codigo
+  - centro_coste

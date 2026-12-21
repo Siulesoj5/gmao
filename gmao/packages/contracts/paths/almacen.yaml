@@ -1,0 +1,837 @@
+# almacen: Almacén de repuestos: existencias, movimientos y pedidos a proveedores
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/almacen/almacenes:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenAlmacenes
+    summary: Los almacenes, con cuántos artículos tienen y su valor
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  ubicacion_id:
+                    type:
+                      - integer
+                      - 'null'
+                  ubicacion:
+                    type:
+                      - string
+                      - 'null'
+                  activo:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  articulos:
+                    type: integer
+                  valor:
+                    type: number
+                  tipo:
+                    type: string
+                    enum:
+                      - propio
+                      - consigna
+                      - terceros
+                  propietario_id:
+                    type:
+                      - integer
+                      - 'null'
+                  propietario:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - codigo
+                  - nombre
+                  - ubicacion_id
+                  - ubicacion
+                  - activo
+                  - articulos
+                  - valor
+                  - tipo
+                  - propietario_id
+                  - propietario
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenAlmacenes
+    summary: Añadir un almacén
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: &a2
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              ubicacion_id:
+                type:
+                  - integer
+                  - 'null'
+              activo:
+                type: boolean
+              tipo:
+                type: string
+                enum:
+                  - propio
+                  - consigna
+                  - terceros
+              propietario_id:
+                type:
+                  - integer
+                  - 'null'
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: &a3
+              $ref: ../components/schemas/Id.yaml
+      default: *a1
+/api/almacen/almacenes/{id}:
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenAlmacenesById
+    summary: Cambiar un almacén o darlo de baja
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: *a2
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: &a5
+              $ref: ../components/schemas/Ok.yaml
+      default: *a1
+/api/almacen/repuestos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestos
+    summary: Los repuestos con sus existencias y si hay que pedirlos
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Solo los de esta máquina
+      - name: a_pedir
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - '1'
+        description: Solo los que hay que pedir
+      - name: clase
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - repuesto
+            - consumible
+            - herramienta
+            - instrumento
+        description: Solo los de esta clase
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Repuesto.yaml
+      default: *a1
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepuestos
+    summary: Dar de alta un repuesto
+    description: Responsables y administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: &a4
+            type: object
+            properties:
+              codigo:
+                type: string
+              descripcion:
+                type: string
+              familia:
+                type:
+                  - string
+                  - 'null'
+              unidad:
+                type: string
+              fabricante:
+                type: string
+              referencia_fabricante:
+                type: string
+              proveedor_id:
+                type:
+                  - integer
+                  - 'null'
+              referencia_proveedor:
+                type: string
+              precio:
+                type: number
+                minimum: 0
+                description: Solo al dar de alta
+              stock_minimo:
+                type: number
+                minimum: 0
+              stock_maximo:
+                type:
+                  - number
+                  - 'null'
+                minimum: 0
+              punto_pedido:
+                type:
+                  - number
+                  - 'null'
+                minimum: 0
+              critico:
+                type: boolean
+              notas:
+                type: string
+              activo:
+                type: boolean
+              clase:
+                type: string
+                enum:
+                  - repuesto
+                  - consumible
+                  - herramienta
+                  - instrumento
+              stock_critico:
+                type: number
+              proxima_calibracion:
+                type:
+                  - string
+                  - 'null'
+            required:
+              - codigo
+              - descripcion
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a3
+      default: *a1
+/api/almacen/repuestos/{id}:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosById
+    summary: Un repuesto con existencias por almacén, movimientos, máquinas y consumo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Repuesto.yaml
+                - type: object
+                  properties:
+                    por_almacen:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          almacen_id:
+                            type: integer
+                          almacen_codigo:
+                            type: string
+                          almacen:
+                            type: string
+                          cantidad:
+                            type: number
+                          hueco:
+                            type: string
+                          almacen_tipo:
+                            type: string
+                            enum:
+                              - propio
+                              - consigna
+                              - terceros
+                        required:
+                          - almacen_id
+                          - almacen_codigo
+                          - almacen
+                          - cantidad
+                          - hueco
+                          - almacen_tipo
+                    movimientos:
+                      type: array
+                      items: &a6
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          creado:
+                            type: string
+                          tipo:
+                            type: string
+                            enum:
+                              - entrada
+                              - salida
+                              - devolucion
+                              - ajuste
+                          cantidad:
+                            type: number
+                          precio:
+                            type: number
+                          repuesto_id:
+                            type: integer
+                          repuesto_codigo:
+                            type: string
+                          repuesto:
+                            type: string
+                          unidad:
+                            type: string
+                          almacen_id:
+                            type: integer
+                          almacen:
+                            type: string
+                          orden_id:
+                            type:
+                              - integer
+                              - 'null'
+                          pedido_id:
+                            type:
+                              - integer
+                              - 'null'
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                          comentario:
+                            type: string
+                        required:
+                          - id
+                          - creado
+                          - tipo
+                          - cantidad
+                          - precio
+                          - repuesto_id
+                          - repuesto_codigo
+                          - repuesto
+                          - unidad
+                          - almacen_id
+                          - almacen
+                          - orden_id
+                          - pedido_id
+                          - usuario
+                          - comentario
+                    maquinas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          activo_id:
+                            type: integer
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                          cantidad:
+                            type: number
+                        required:
+                          - activo_id
+                          - codigo
+                          - nombre
+                          - cantidad
+                    consumo_12_meses:
+                      type: number
+                    plazo_entrega_dias:
+                      type:
+                        - integer
+                        - 'null'
+                    punto_pedido_sugerido:
+                      type:
+                        - number
+                        - 'null'
+                      description: Consumo diario × plazo del proveedor + stock mínimo
+                    stock_seguridad_sugerido:
+                      type:
+                        - number
+                        - 'null'
+                      description: z · σ · √plazo, con un nivel de servicio del 95 %
+                  required:
+                    - por_almacen
+                    - movimientos
+                    - maquinas
+                    - consumo_12_meses
+                    - plazo_entrega_dias
+                    - punto_pedido_sugerido
+                    - stock_seguridad_sugerido
+      default: *a1
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosById
+    summary: Cambiar un repuesto
+    description: Responsables y administradores. El precio medio lo calculan las entradas.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: *a4
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/repuestos/{id}/maquinas:
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdMaquinas
+    summary: Las máquinas en las que va el repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              maquinas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    activo_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                  required:
+                    - activo_id
+            required:
+              - maquinas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/movimientos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenMovimientos
+    summary: Los últimos movimientos
+    parameters:
+      - name: repuesto_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: orden_id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items: *a6
+      default: *a1
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenMovimientos
+    summary: Entrada sin pedido o ajuste de inventario
+    description: Responsables y administradores. En el ajuste, cantidad es lo contado en ese almacén.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - entrada
+                  - ajuste
+              repuesto_id:
+                type: integer
+              almacen_id:
+                type: integer
+              cantidad:
+                type: number
+                minimum: 0
+              precio:
+                type: number
+                minimum: 0
+              hueco:
+                type: string
+              comentario:
+                type: string
+            required:
+              - tipo
+              - repuesto_id
+              - almacen_id
+              - cantidad
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/pedidos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenPedidos
+    summary: Los pedidos a proveedores
+    parameters:
+      - name: proveedor_id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items: &a7
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  proveedor_id:
+                    type: integer
+                  proveedor:
+                    type: string
+                  estado:
+                    type: string
+                    enum:
+                      - borrador
+                      - pedido
+                      - parcial
+                      - recibido
+                      - cancelado
+                  referencia:
+                    type: string
+                  fecha_pedido:
+                    type:
+                      - string
+                      - 'null'
+                  fecha_prevista:
+                    type:
+                      - string
+                      - 'null'
+                  fecha_recepcion:
+                    type:
+                      - string
+                      - 'null'
+                  incidencia:
+                    type: string
+                  notas:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type:
+                      - string
+                      - 'null'
+                  importe:
+                    type: number
+                  lineas_total:
+                    type: integer
+                  lineas_recibidas:
+                    type: integer
+                    description: Las líneas que ya han llegado enteras
+                  resumen:
+                    type: string
+                    description: Lo que se pide, por las dos primeras líneas
+                required:
+                  - id
+                  - proveedor_id
+                  - proveedor
+                  - estado
+                  - referencia
+                  - fecha_pedido
+                  - fecha_prevista
+                  - fecha_recepcion
+                  - incidencia
+                  - notas
+                  - creado
+                  - creado_por
+                  - importe
+      default: *a1
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenPedidos
+    summary: Crear un pedido (en borrador)
+    description: Responsables y administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              referencia:
+                type: string
+              fecha_prevista:
+                type:
+                  - string
+                  - 'null'
+                format: date
+              notas:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                    precio:
+                      type: number
+                      minimum: 0
+                  required:
+                    - repuesto_id
+                    - cantidad
+            required:
+              - proveedor_id
+              - lineas
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a3
+      default: *a1
+/api/almacen/pedidos/{id}:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenPedidosById
+    summary: Un pedido con sus líneas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - *a7
+                - type: object
+                  properties:
+                    lineas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          repuesto_id:
+                            type: integer
+                          repuesto_codigo:
+                            type: string
+                          repuesto:
+                            type: string
+                          unidad:
+                            type: string
+                          cantidad:
+                            type: number
+                          precio:
+                            type: number
+                          recibida:
+                            type: number
+                        required:
+                          - id
+                          - repuesto_id
+                          - repuesto_codigo
+                          - repuesto
+                          - unidad
+                          - cantidad
+                          - precio
+                          - recibida
+                  required:
+                    - lineas
+      default: *a1
+/api/almacen/pedidos/{id}/acciones:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenPedidosByIdAcciones
+    summary: Enviar o cancelar un pedido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum:
+                  - enviar
+                  - cancelar
+              fecha:
+                type: string
+                format: date
+            required:
+              - accion
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/pedidos/{id}/recepcion:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenPedidosByIdRecepcion
+    summary: Recibir un pedido (todo o en parte)
+    description: Lo recibido entra en el almacén elegido y recalcula el precio medio.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              fecha:
+                type: string
+                format: date
+              incidencia:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    linea_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      minimum: 0
+                  required:
+                    - linea_id
+                    - cantidad
+            required:
+              - almacen_id
+              - lineas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - parcial
+                    - recibido
+              required:
+                - ok
+                - estado
+      default: *a1

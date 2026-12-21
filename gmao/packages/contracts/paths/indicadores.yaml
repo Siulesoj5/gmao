@@ -1,0 +1,176 @@
+# indicadores: Gráficas e indicadores de mantenimiento
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/indicadores/pareto:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresPareto
+    summary: Diagrama de Pareto de las averías
+    parameters:
+      - name: dimension
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - activo
+            - clase
+            - elemento
+            - modo
+            - mecanismo
+            - causa
+      - name: medida
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - numero
+            - horas_parada
+            - coste
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, 365 días antes de «hasta»
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, hoy
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Solo esta máquina
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                activoId:
+                  type:
+                    - integer
+                    - 'null'
+                dimension:
+                  type: string
+                medida:
+                  type: string
+                barras:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      valor:
+                        type: number
+                      porcentaje:
+                        type: number
+                      acumulado:
+                        type: number
+                    required:
+                      - clave
+                      - valor
+                      - porcentaje
+                      - acumulado
+              required:
+                - desde
+                - hasta
+                - activoId
+                - dimension
+                - medida
+                - barras
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/resumen:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresResumen
+    summary: MTBF, MTTR, disponibilidad y proporción de preventivo
+    description: Definiciones de la UNE-EN 13306 (ver features/indicadores/domain/kpi.ts).
+    parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, 365 días antes de «hasta»
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, hoy
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Solo esta máquina
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                activoId:
+                  type:
+                    - integer
+                    - 'null'
+                horas_funcionamiento:
+                  type: number
+                fallos:
+                  type: integer
+                horas_parada:
+                  type: number
+                mtbf:
+                  type:
+                    - number
+                    - 'null'
+                mttr:
+                  type:
+                    - number
+                    - 'null'
+                disponibilidad:
+                  type:
+                    - number
+                    - 'null'
+                porcentaje_preventivo:
+                  type:
+                    - number
+                    - 'null'
+              required:
+                - desde
+                - hasta
+                - activoId
+                - horas_funcionamiento
+                - fallos
+                - horas_parada
+                - mtbf
+                - mttr
+                - disponibilidad
+                - porcentaje_preventivo
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -1,0 +1,2 @@
+type: string
+description: Código de la tabla maestra de especialidades, o '' si el rol no lleva.

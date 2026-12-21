@@ -1,0 +1,206 @@
+# proveedores: Tabla maestra de proveedores y sus estadísticas
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/proveedores:
+  get:
+    tags:
+      - proveedores
+    operationId: getProveedores
+    summary: Todos los proveedores
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Proveedor.yaml
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - proveedores
+    operationId: postProveedores
+    summary: Dar de alta un proveedor
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo: &a2
+                type: string
+              nombre: &a3
+                type: string
+              nif: &a4
+                type: string
+              tipo: &a5
+                type: string
+                enum:
+                  - repuestos
+                  - servicio_tecnico
+                  - fabricante
+                  - subcontrata
+                  - otros
+              contacto: &a6
+                type: string
+              telefono: &a7
+                type: string
+              email: &a8
+                type: string
+              web: &a9
+                type: string
+              direccion: &a10
+                type: string
+              plazo_entrega_dias: &a11
+                type:
+                  - integer
+                  - 'null'
+                description: Plazo de entrega pactado
+              homologado:
+                type: boolean
+              notas:
+                type: string
+              activo:
+                type: boolean
+              homologado_hasta:
+                type:
+                  - string
+                  - 'null'
+              alcance_homologacion:
+                type: string
+            required:
+              - codigo
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default: *a1
+/api/proveedores/{id}:
+  get:
+    tags:
+      - proveedores
+    operationId: getProveedoresById
+    summary: Un proveedor con sus estadísticas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Proveedor.yaml
+                - type: object
+                  properties:
+                    estadisticas:
+                      type: object
+                      properties:
+                        pedidos:
+                          type: integer
+                        importe:
+                          type: number
+                        recibidos:
+                          type: integer
+                        plazo_medio_dias:
+                          type:
+                            - number
+                            - 'null'
+                          description: Días reales entre pedido y recepción
+                        a_tiempo_pct:
+                          type:
+                            - number
+                            - 'null'
+                        incidencias_pct:
+                          type:
+                            - number
+                            - 'null'
+                        intervenciones_terminadas:
+                          type: integer
+                        coste_intervenciones:
+                          type: number
+                        horas_parada_intervenciones:
+                          type: number
+                        reincidencias_30_dias:
+                          type: integer
+                          description: Averías del mismo elemento en los 30 días siguientes a su trabajo
+                        consumo_repuestos_12_meses:
+                          type: number
+                      required:
+                        - pedidos
+                        - importe
+                        - recibidos
+                        - plazo_medio_dias
+                        - a_tiempo_pct
+                        - incidencias_pct
+                        - intervenciones_terminadas
+                        - coste_intervenciones
+                        - horas_parada_intervenciones
+                        - reincidencias_30_dias
+                        - consumo_repuestos_12_meses
+                  required:
+                    - estadisticas
+      default: *a1
+  put:
+    tags:
+      - proveedores
+    operationId: putProveedoresById
+    summary: Cambiar un proveedor
+    description: Administradores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo: *a2
+              nombre: *a3
+              nif: *a4
+              tipo: *a5
+              contacto: *a6
+              telefono: *a7
+              email: *a8
+              web: *a9
+              direccion: *a10
+              plazo_entrega_dias: *a11
+              homologado:
+                type: boolean
+              notas:
+                type: string
+              activo:
+                type: boolean
+              homologado_hasta:
+                type:
+                  - string
+                  - 'null'
+              alcance_homologacion:
+                type: string
+            required:
+              - codigo
+              - nombre
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default: *a1

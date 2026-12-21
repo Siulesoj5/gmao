@@ -1,0 +1,381 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { api } from '#lib/api/client.ts';
+  import { CRITICIDADES, ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
+  import IconoMaquina from '#lib/features/activos/IconoMaquina.svelte';
+  import { averiasPorMes, iconoClase, ultimoNivel } from '#lib/features/activos/vistas.ts';
+  import BarrasHorizontales from '#lib/features/indicadores/BarrasHorizontales.svelte';
+  import ColumnasMes from '#lib/features/indicadores/ColumnasMes.svelte';
+  import Indicador from '#lib/features/indicadores/Indicador.svelte';
+  import { comparar, periodos } from '#lib/features/inicio/resumen.ts';
+  import RegistrarUso from '#lib/features/activos/RegistrarUso.svelte';
+  import SeguridadMaquina from '#lib/features/activos/SeguridadMaquina.svelte';
+  import HabilitacionesMaquina from '#lib/features/activos/HabilitacionesMaquina.svelte';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
+  import { ESTADOS, fechaCorta, tonoEstado, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
+  import Cargando from '#lib/ui/Cargando.svelte';
+  import { euros, fecha, numero } from '#lib/ui/formato.ts';
+  import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
+
+  const sesion = leerSesion();
+  const id = $derived(Number(page.params.id));
+  let version = $state(0);
+  const activo = $derived.by(() => {
+    void version;
+    return api('GET', '/api/activos/{id}', { params: { id } });
+  });
+  // El historial de la máquina, de la más reciente a la más antigua (el servidor ordena por prioridad).
+  const ordenes = $derived(
+    api('GET', '/api/ordenes', { query: { activo_id: id } }).then((l) =>
+      l.toSorted((a, b) => b.creada.localeCompare(a.creada)),
+    ),
+  );
+  let todas = $state(false);
+  let editando = $state(false);
+  const repuestos = $derived(
+    sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')
+      ? api('GET', '/api/almacen/repuestos', { query: { activo_id: id } })
+      : null,
+  );
+  const puntos = $derived(
+    sesion.puede('preventivo.ver') && sesion.tieneModulo('preventivo')
+      ? api('GET', '/api/puntos', { query: { activo_id: id } })
+      : null,
+  );
+  // Indicadores de esta máquina: el último año frente al anterior, y qué le falla más en los últimos tres años.
+  const anio = periodos(365);
+  const indicadores = $derived(
+    sesion.puede('indicadores.ver') && sesion.tieneModulo('indicadores')
+      ? Promise.all([
+          api('GET', '/api/indicadores/resumen', { query: { ...anio.actual, activo_id: id } }),
+          api('GET', '/api/indicadores/resumen', { query: { ...anio.anterior, activo_id: id } }),
+          api('GET', '/api/indicadores/pareto', {
+            query: { ...periodos(3 * 365).actual, activo_id: id, dimension: 'elemento', medida: 'numero' },
+          }),
+        ])
+      : null,
+  );
+  /** La dirección que va en la etiqueta QR pegada a la máquina. */
+  const enlaceQr = (codigo: string) => `${location.origin}${resolve('/m/[codigo]', { codigo })}`;
+</script>
+
+<p><a href={resolve('/activos')}>← Máquinas</a></p>
+<Cargando promesa={activo}>
+  {#snippet children(a)}
+    <div class="titulo {a.estado}">
+      <span class="dibujo"><IconoMaquina icono={iconoClase(a.clase)} /></span>
+      <div>
+        <h1>{a.codigo} · {a.nombre}</h1>
+        <span class="chapa" class:alerta={a.estado === 'parada'} class:bien={a.estado === 'servicio'}>
+          {ESTADOS_ACTIVO[a.estado]}
+        </span>
+      </div>
+    </div>
+    {#if editando}
+      <AltaActivo
+        activo={a}
+        alGuardar={() => {
+          editando = false;
+          version++;
+        }}
+        alCancelar={() => (editando = false)}
+      />
+    {/if}
+    <dl class="rejilla">
+      <div>
+        <dt>Clase</dt>
+        <dd>{a.clase ?? 'Sin clase'}</dd>
+      </div>
+      <div>
+        <dt>Criticidad</dt>
+        <dd>{CRITICIDADES[a.criticidad]}</dd>
+      </div>
+      <div>
+        <dt>Horas de uso</dt>
+        <dd>{numero(a.horas_uso)} h</dd>
+      </div>
+      <div>
+        <dt>Fabricante y modelo</dt>
+        <dd>{[a.fabricante, a.modelo, a.anio].filter(Boolean).join(' · ') || '—'}</dd>
+      </div>
+      <div>
+        <dt>Ubicación</dt>
+        <dd>{a.ubicacion || '—'}</dd>
+      </div>
+      {#if a.padre_id}
+        <div>
+          <dt>Forma parte de</dt>
+          <dd><a href={resolve('/activos/[id]', { id: String(a.padre_id) })}>{a.padre_codigo}</a></dd>
+        </div>
+      {/if}
+      {#if a.hijos.length}
+        <div>
+          <dt>Sus partes</dt>
+          <dd>
+            {#each a.hijos as h, i (h.id)}{i ? ', ' : ''}<a href={resolve('/activos/[id]', { id: String(h.id) })}>
+                {h.codigo}
+              </a>{/each}
+          </dd>
+        </div>
+      {/if}
+      {#if a.centro_coste}
+        <div>
+          <dt>Centro de coste</dt>
+          <dd>{a.centro_coste}</dd>
+        </div>
+      {/if}
+      {#if a.numero_serie}
+        <div>
+          <dt>N.º de serie</dt>
+          <dd>{a.numero_serie}</dd>
+        </div>
+      {/if}
+      <div>
+        <dt>Puesta en servicio</dt>
+        <dd>{fecha(a.fecha_puesta_servicio)}</dd>
+      </div>
+      {#if a.garantia_hasta}
+        <div>
+          <dt>Garantía hasta</dt>
+          <dd>{fecha(a.garantia_hasta)}</dd>
+        </div>
+      {/if}
+      <div>
+        <dt>Servicio técnico</dt>
+        <dd>{a.proveedor ?? '—'}</dd>
+      </div>
+      {#if a.ciclo_ideal_s !== null}
+        <div>
+          <dt>Ciclo ideal por pieza</dt>
+          <dd>{numero(a.ciclo_ideal_s, 1)} s</dd>
+        </div>
+      {/if}
+      {#if a.valor_reposicion !== null}
+        <div>
+          <dt>Valor de reposición</dt>
+          <dd>{euros(a.valor_reposicion)}</dd>
+        </div>
+      {/if}
+    </dl>
+    {#if a.notas}<p class="muted">{a.notas}</p>{/if}
+    <p class="fila">
+      {#if sesion.puede('activos.editar') && !editando}
+        <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar la ficha</button>
+      {/if}
+      {#if sesion.puede('ordenes.ver_todas')}
+        <a class="btn" href="{resolve('/averias')}?activo_id={a.id}">Historial de averías</a>
+      {/if}
+    </p>
+    <p class="muted qr">
+      Etiqueta QR: <a href={resolve('/m/[codigo]', { codigo: a.codigo })}>{enlaceQr(a.codigo)}</a>
+      · <a href={resolve('/activos/[id]/etiqueta', { id: String(a.id) })}>imprimir la etiqueta</a>
+    </p>
+  {/snippet}
+</Cargando>
+
+{#if indicadores}
+  <h2>Cómo va <span class="muted sub">· últimos 12 meses</span></h2>
+  <Cargando promesa={indicadores}>
+    {#snippet children([ahora, antes, elementos])}
+      <div class="rejilla kpis">
+        <Indicador
+          nombre="Disponibilidad"
+          valor={ahora.disponibilidad}
+          unidad="%"
+          ayuda="Funcionamiento / (funcionamiento + parada)"
+          medidor
+          cambio={comparar(ahora.disponibilidad, antes.disponibilidad, true, 'puntos', 'que el año anterior')}
+        />
+        <Indicador
+          nombre="Averías"
+          valor={ahora.fallos}
+          unidad=""
+          ayuda="Correctivas terminadas"
+          cambio={comparar(ahora.fallos, antes.fallos, false, '', 'que el año anterior')}
+        />
+        <Indicador
+          nombre="MTBF"
+          valor={ahora.mtbf}
+          unidad="h"
+          ayuda="Tiempo medio entre fallos"
+          cambio={comparar(ahora.mtbf, antes.mtbf, true, 'h', 'que el año anterior')}
+        />
+        <Indicador
+          nombre="MTTR"
+          valor={ahora.mttr}
+          unidad="h"
+          ayuda="Tiempo medio de reparación"
+          cambio={comparar(ahora.mttr, antes.mttr, false, 'h', 'que el año anterior')}
+        />
+      </div>
+      <div class="graficas">
+        {#await ordenes then lista}
+          <ColumnasMes meses={averiasPorMes(lista)} titulo="Averías de cada mes" />
+        {/await}
+        <BarrasHorizontales
+          barras={elementos.barras.slice(0, 6)}
+          unidad={['avería', 'averías']}
+          titulo="Qué falla más (3 años)"
+          nombre={ultimoNivel}
+          apilada
+        />
+      </div>
+    {/snippet}
+  </Cargando>
+{/if}
+
+<Cargando promesa={activo}>
+  {#snippet children(a)}
+    <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+    <HabilitacionesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+    {#if sesion.puede('uso.registrar')}
+      <div class="uso">
+        <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => version++} />
+      </div>
+    {/if}
+  {/snippet}
+</Cargando>
+
+{#if puntos}
+  <Cargando promesa={puntos}>
+    {#snippet children(lista)}
+      {#if lista.length}
+        <h2>Puntos de medida <span class="muted sub">· mantenimiento basado en la condición</span></h2>
+        <table>
+          <thead><tr><th>Punto</th><th>Última medida</th><th>Estado</th><th>Alarma prevista</th></tr></thead>
+          <tbody>
+            {#each lista as p (p.id)}
+              <tr>
+                <td><a href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a></td>
+                <td>
+                  {p.ultimo_valor === null ? '—' : `${numero(p.ultimo_valor)} ${p.unidad} · ${fecha(p.ultima_fecha)}`}
+                </td>
+                <td><span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span></td>
+                <td>{fecha(p.fecha_alarma_prevista)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    {/snippet}
+  </Cargando>
+{/if}
+
+{#if repuestos}
+  <Cargando promesa={repuestos}>
+    {#snippet children(lista)}
+      {#if lista.length}
+        <h2>Repuestos de esta máquina</h2>
+        <table>
+          <thead><tr><th>Código</th><th>Descripción</th><th class="num">Existencias</th><th></th></tr></thead>
+          <tbody>
+            {#each lista as r (r.id)}
+              <tr>
+                <td><a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.codigo}</a></td>
+                <td>{r.descripcion}</td>
+                <td class="num">{numero(r.existencias)} {r.unidad}</td>
+                <td>
+                  {#if r.a_pedir}<span class="chapa alerta">Hay que pedir</span>{/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    {/snippet}
+  </Cargando>
+{/if}
+
+<Adjuntos
+  entidad="activo"
+  {id}
+  yo={sesion.yo!.id}
+  puedeSubir={sesion.puede('activos.editar')}
+  puedeBorrarTodo={sesion.puede('activos.editar')}
+/>
+
+<h2>Órdenes de esta máquina</h2>
+<Cargando promesa={ordenes}>
+  {#snippet children(lista)}
+    {#if lista.length === 0}
+      <p class="muted">Ninguna.</p>
+    {:else}
+      <table>
+        <thead><tr><th>N.º</th><th>Qué pasa</th><th>Tipo</th><th>Estado</th><th>Creada</th></tr></thead>
+        <tbody>
+          {#each todas ? lista : lista.slice(0, 15) as o (o.id)}
+            <tr>
+              <td><a href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.id}</a></td>
+              <td>{o.titulo}</td>
+              <td>{TIPOS[o.tipo]}</td>
+              <td><span class="chapa {tonoEstado(o.estado)}">{ESTADOS[o.estado]}</span></td>
+              <td>{fechaCorta(o.creada)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      {#if lista.length > 15 && !todas}
+        <p><button class="btn" type="button" onclick={() => (todas = true)}>Ver las {lista.length}</button></p>
+      {/if}
+    {/if}
+  {/snippet}
+</Cargando>
+
+<style>
+  .titulo {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .titulo h1 {
+    margin: 0 0 4px;
+  }
+  .dibujo {
+    color: var(--accent);
+  }
+  .parada .dibujo {
+    color: var(--danger);
+  }
+  .baja .dibujo {
+    color: var(--muted);
+  }
+  dl {
+    margin: 0;
+  }
+  dt {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  dd {
+    margin: 2px 0 0;
+  }
+  .sub {
+    font-weight: 400;
+    font-size: 15px;
+  }
+  .kpis {
+    margin-bottom: 32px;
+  }
+  .graficas {
+    display: grid;
+    gap: 32px 48px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  @media (max-width: 900px) {
+    .graficas {
+      grid-template-columns: 1fr;
+    }
+  }
+  .uso {
+    margin-top: 36px;
+    max-width: 560px;
+  }
+  .qr {
+    margin: 12px 0 16px;
+    overflow-wrap: anywhere;
+  }
+</style>

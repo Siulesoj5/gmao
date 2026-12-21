@@ -1,0 +1,80 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  nombre:
+    type: string
+  nif:
+    type: string
+  tipo:
+    type: string
+    enum:
+      - repuestos
+      - servicio_tecnico
+      - fabricante
+      - subcontrata
+      - otros
+  contacto:
+    type: string
+  telefono:
+    type: string
+  email:
+    type: string
+  web:
+    type: string
+  direccion:
+    type: string
+  plazo_entrega_dias:
+    type:
+      - integer
+      - 'null'
+    description: Plazo de entrega pactado
+  homologado:
+    type: integer
+    enum:
+      - 0
+      - 1
+  notas:
+    type: string
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  pedidos:
+    type: integer
+  repuestos:
+    type: integer
+  intervenciones:
+    type: integer
+  homologado_hasta:
+    type:
+      - string
+      - 'null'
+  alcance_homologacion:
+    type: string
+  homologacion_vigente:
+    type: boolean
+required:
+  - id
+  - codigo
+  - nombre
+  - nif
+  - tipo
+  - contacto
+  - telefono
+  - email
+  - web
+  - direccion
+  - plazo_entrega_dias
+  - homologado
+  - notas
+  - activo
+  - pedidos
+  - repuestos
+  - intervenciones
+  - homologado_hasta
+  - alcance_homologacion
+  - homologacion_vigente

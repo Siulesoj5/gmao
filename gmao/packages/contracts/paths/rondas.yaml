@@ -1,0 +1,163 @@
+# rondas: Rondas de medida por la planta
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/rondas:
+  get:
+    tags:
+      - rondas
+    operationId: getRondas
+    summary: Rondas de medida
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  descripcion:
+                    type: string
+                  activo:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  puntos:
+                    type: integer
+                  toca_medir:
+                    type: integer
+                    description: Puntos a los que ya les toca medida
+                required:
+                  - id
+                  - nombre
+                  - descripcion
+                  - activo
+                  - puntos
+                  - toca_medir
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - rondas
+    operationId: postRondas
+    summary: Crear una ronda
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              descripcion:
+                type: string
+              activo:
+                type: boolean
+              puntos:
+                type: array
+                items:
+                  type: integer
+                description: Puntos de medida en el orden del recorrido
+            required:
+              - nombre
+              - puntos
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/rondas/{id}:
+  get:
+    tags:
+      - rondas
+    operationId: getRondasById
+    summary: Una ronda con sus puntos en orden y el estado de cada uno
+    description: Las medidas se apuntan en POST /api/puntos/{id}/lecturas.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                descripcion:
+                  type: string
+                activo:
+                  type: integer
+                  enum:
+                    - 0
+                    - 1
+                puntos:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/PuntoMedida.yaml
+              required:
+                - id
+                - nombre
+                - descripcion
+                - activo
+                - puntos
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - rondas
+    operationId: putRondasById
+    summary: Cambiar una ronda
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              descripcion:
+                type: string
+              activo:
+                type: boolean
+              puntos:
+                type: array
+                items:
+                  type: integer
+                description: Puntos de medida en el orden del recorrido
+            required:
+              - nombre
+              - puntos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

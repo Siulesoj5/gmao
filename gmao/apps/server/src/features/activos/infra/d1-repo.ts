@@ -1,0 +1,95 @@
+import { filtroActivos, orgDe } from '../../../shared/acceso.ts';
+import type { OpResponse } from '../../../shared/contract.ts';
+import { fail } from '../../../shared/errors.ts';
+import type { SessionUser } from '../../../shared/user.ts';
+
+/** Quién mira: su organización y, si los tiene, sus permisos por activo. */
+type Ambito = Pick<SessionUser, 'org' | 'activos'>;
+
+export type Activo = OpResponse<'getActivosById'>;
+
+/** La ruta completa de cada ubicación («Nave 1 › Torneado»), para enseñarla junto a la máquina. */
+const RUTAS = `WITH RECURSIVE ru (id, ruta) AS (
+  SELECT id, nombre FROM ubicaciones WHERE padre_id IS NULL
+  UNION ALL SELECT u.id, ru.ruta || ' › ' || u.nombre FROM ubicaciones u JOIN ru ON u.padre_id = ru.id)`;
+
+const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fabricante, a.modelo, a.anio, a.ubicacion_id,
+  COALESCE(ru.ruta, '') AS ubicacion, a.criticidad, a.estado, a.horas_uso, a.notas, a.numero_serie,
+  a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
+  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste,
+  (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
+
+const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id
+  LEFT JOIN proveedores pr ON pr.id = a.proveedor_id LEFT JOIN activos pa ON pa.id = a.padre_id`;
+
+export async function listarActivos(db: D1Database, u: Ambito): Promise<Activo[]> {
+  const { results } = await db
+    .prepare(`${RUTAS} SELECT ${COLUMNAS} ${DESDE} WHERE ${filtroActivos(u)} ORDER BY a.codigo`)
+    .all<Activo>();
+  return results;
+}
+
+/** Una máquina que la persona puede ver; si es de otra organización o no tiene permiso, como si no existiera. */
+export async function buscarActivo(db: D1Database, id: number, u: Ambito): Promise<Activo> {
+  return (
+    (await db
+      .prepare(`${RUTAS} SELECT ${COLUMNAS} ${DESDE} WHERE a.id = ? AND ${filtroActivos(u)}`)
+      .bind(id)
+      .first<Activo>()) ?? fail(404, 'Ese activo no existe')
+  );
+}
+
+export async function activoPorCodigo(db: D1Database, codigo: string, u: Ambito): Promise<Activo> {
+  return (
+    (await db
+      .prepare(`${RUTAS} SELECT ${COLUMNAS} ${DESDE} WHERE a.codigo = ? AND ${filtroActivos(u)}`)
+      .bind(codigo.toUpperCase())
+      .first<Activo>()) ?? fail(404, 'No hay ningún activo con ese código')
+  );
+}
+
+export async function codigoLibre(db: D1Database, codigo: string, id = 0): Promise<void> {
+  if (await db.prepare('SELECT 1 FROM activos WHERE codigo = ? AND id != ?').bind(codigo, id).first()) {
+    fail(409, `Ya hay un activo con el código ${codigo}`);
+  }
+}
+
+export async function claseExiste(db: D1Database, claseId: number | null): Promise<void> {
+  if (claseId !== null && !(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
+    fail(400, 'Esa clase de equipo no existe');
+  }
+}
+
+export async function ubicacionExiste(db: D1Database, id: number | null, u: Ambito): Promise<void> {
+  if (
+    id !== null &&
+    !(await db.prepare('SELECT 1 FROM ubicaciones WHERE id = ? AND organizacion_id = ?').bind(id, orgDe(u)).first())
+  ) {
+    fail(400, 'Esa ubicación no existe: elígela de la lista');
+  }
+}
+
+/**
+ * La máquina de la que cuelga (árbol de activos) tiene que ser de la misma organización, y no puede ser ella misma
+ * ni una de las que cuelgan de ella.
+ */
+export async function comprobarPadreActivo(db: D1Database, id: number, padre: number | null, u: Ambito) {
+  if (padre === null) return;
+  if (padre === id) fail(400, 'Una máquina no puede colgar de sí misma');
+  const { results } = await db
+    .prepare('SELECT id, padre_id FROM activos WHERE organizacion_id = ?')
+    .bind(orgDe(u))
+    .all<{ id: number; padre_id: number | null }>();
+  if (!results.some((r) => r.id === padre)) fail(400, 'La máquina de la que cuelga no existe');
+  const porId = new Map(results.map((r) => [r.id, r.padre_id]));
+  const vistos = new Set<number>();
+  for (let n: number | null | undefined = padre; n != null && !vistos.has(n); n = porId.get(n)) {
+    if (n === id) fail(400, 'Una máquina no puede colgar de una de las suyas');
+    vistos.add(n);
+  }
+}
+
+export async function centroCosteExiste(db: D1Database, codigo: string | null): Promise<void> {
+  if (codigo && !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first()))
+    fail(400, 'Ese centro de coste no existe');
+}

@@ -1,0 +1,214 @@
+/api/sugerencias:
+  get:
+    tags:
+      - sugerencias
+    operationId: getSugerencias
+    summary: Las sugerencias (todas para quien gestiona; si no, las propias)
+    parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - nueva
+            - en_estudio
+            - aceptada
+            - rechazada
+            - hecha
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  categoria:
+                    type: string
+                    enum:
+                      - seguridad
+                      - mejora
+                      - calidad
+                      - medio_ambiente
+                      - otra
+                  texto:
+                    type: string
+                  anonima:
+                    type: boolean
+                  estado:
+                    type: string
+                    enum:
+                      - nueva
+                      - en_estudio
+                      - aceptada
+                      - rechazada
+                      - hecha
+                  respuesta:
+                    type: string
+                  respondida:
+                    type:
+                      - string
+                      - 'null'
+                  creado:
+                    type: string
+                  activo_id:
+                    type:
+                      - integer
+                      - 'null'
+                  activo_codigo:
+                    type:
+                      - string
+                      - 'null'
+                  activo_nombre:
+                    type:
+                      - string
+                      - 'null'
+                  orden_id:
+                    type:
+                      - integer
+                      - 'null'
+                  autor:
+                    type:
+                      - string
+                      - 'null'
+                    description: null si es anónima
+                  respondida_por:
+                    type:
+                      - string
+                      - 'null'
+                  mia:
+                    type: boolean
+                required:
+                  - id
+                  - categoria
+                  - texto
+                  - anonima
+                  - estado
+                  - respuesta
+                  - respondida
+                  - creado
+                  - activo_id
+                  - activo_codigo
+                  - activo_nombre
+                  - orden_id
+                  - autor
+                  - respondida_por
+                  - mia
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - sugerencias
+    operationId: postSugerencias
+    summary: Enviar una sugerencia
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              categoria:
+                type: string
+                enum:
+                  - seguridad
+                  - mejora
+                  - calidad
+                  - medio_ambiente
+                  - otra
+              texto:
+                type: string
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              anonima:
+                type: boolean
+            required:
+              - texto
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sugerencias/{id}:
+  put:
+    tags:
+      - sugerencias
+    operationId: putSugerenciasById
+    summary: Estudiar y contestar una sugerencia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum:
+                  - nueva
+                  - en_estudio
+                  - aceptada
+                  - rechazada
+                  - hecha
+              respuesta:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sugerencias/{id}/orden:
+  post:
+    tags:
+      - sugerencias
+    operationId: postSugerenciasByIdOrden
+    summary: Convertir la sugerencia en una orden de mejora
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              titulo:
+                type: string
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

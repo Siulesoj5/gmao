@@ -1,0 +1,7 @@
+type: object
+properties:
+  error:
+    type: string
+required:
+  - error
+description: Respuesta de cualquier ruta cuando algo falla (shared/errors.ts).

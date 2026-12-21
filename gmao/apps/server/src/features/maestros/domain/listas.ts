@@ -1,0 +1,119 @@
+/**
+ * Las tablas maestras sencillas (código, nombre y, en algunas, un dato más), editables por el administrador desde
+ * Tablas maestras. Cada una dice dónde se usan sus códigos: un código en uso no se borra, se da de baja.
+ *
+ * Las de modos, mecanismos, causas y métodos de detección son la parte de listas del maestro de codificación de
+ * averías: siguen la estructura del anexo B de la ISO 14224:2016 y cada taller puede añadir las suyas.
+ */
+export interface Lista {
+  tabla: string;
+  nombre: string;
+  /** El dato de más que lleva cada fila (columna y cómo se llama en pantalla), o null. */
+  detalle: { columna: string; nombre: string } | null;
+  /** Consultas que cuentan cuántas veces se usa un código (con un único `?`). */
+  usos: readonly string[];
+}
+
+export const LISTAS = {
+  especialidades: {
+    tabla: 'especialidades',
+    nombre: 'Especialidades',
+    detalle: null,
+    usos: [
+      'SELECT COUNT(*) FROM usuarios WHERE especialidad = ?',
+      'SELECT COUNT(*) FROM ordenes WHERE especialidad = ?',
+      'SELECT COUNT(*) FROM planes WHERE especialidad = ?',
+      'SELECT COUNT(*) FROM puntos_medida WHERE especialidad = ?',
+    ],
+  },
+  familias: {
+    tabla: 'familias_repuesto',
+    nombre: 'Familias de repuestos',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM repuestos WHERE familia = ?'],
+  },
+  magnitudes: {
+    tabla: 'magnitudes',
+    nombre: 'Magnitudes de medida',
+    detalle: { columna: 'unidad', nombre: 'Unidad' },
+    usos: ['SELECT COUNT(*) FROM puntos_medida WHERE magnitud = ?'],
+  },
+  modos: {
+    tabla: 'tax_modos',
+    nombre: 'Modos de fallo',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM ordenes WHERE modo = ?'],
+  },
+  mecanismos: {
+    tabla: 'tax_mecanismos',
+    nombre: 'Mecanismos de fallo',
+    detalle: { columna: 'grupo', nombre: 'Grupo' },
+    usos: [
+      'SELECT COUNT(*) FROM ordenes WHERE mecanismo = ?',
+      'SELECT COUNT(*) FROM tax_elementos WHERE mecanismo_esperado = ?',
+    ],
+  },
+  causas: {
+    tabla: 'tax_causas',
+    nombre: 'Causas de fallo',
+    detalle: { columna: 'grupo', nombre: 'Grupo' },
+    usos: ['SELECT COUNT(*) FROM ordenes WHERE causa = ?'],
+  },
+  deteccion: {
+    tabla: 'tax_deteccion',
+    nombre: 'Métodos de detección',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM ordenes WHERE deteccion = ?'],
+  },
+  riesgos: {
+    tabla: 'riesgos',
+    nombre: 'Riesgos de las máquinas',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM activo_riesgos WHERE riesgo = ?'],
+  },
+  inspecciones: {
+    tabla: 'tipos_inspeccion',
+    nombre: 'Inspecciones obligatorias',
+    detalle: { columna: 'normativa', nombre: 'Norma' },
+    usos: ['SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?'],
+  },
+  monedas: {
+    tabla: 'monedas',
+    nombre: 'Monedas (ISO 4217)',
+    detalle: { columna: 'simbolo', nombre: 'Símbolo' },
+    usos: ["SELECT COUNT(*) FROM organizacion_ajustes WHERE clave = 'moneda' AND valor = ?"],
+  },
+  centros_coste: {
+    tabla: 'centros_coste',
+    nombre: 'Centros de coste',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM activos WHERE centro_coste = ?'],
+  },
+  motivos_externalizacion: {
+    tabla: 'motivos_externalizacion',
+    nombre: 'Motivos para encargar fuera',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM ordenes WHERE motivo_externalizacion = ?'],
+  },
+  habilitaciones: {
+    tabla: 'tipos_habilitacion',
+    nombre: 'Habilitaciones del personal',
+    detalle: { columna: 'normativa', nombre: 'Norma' },
+    usos: [
+      'SELECT COUNT(*) FROM usuario_habilitaciones WHERE tipo = ?',
+      'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',
+    ],
+  },
+  niveles_organizacion: {
+    tabla: 'niveles_organizacion',
+    nombre: 'Niveles de organización',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM organizaciones WHERE nivel = ?'],
+  },
+} as const satisfies Record<string, Lista>;
+
+export type NombreLista = keyof typeof LISTAS;
+export const NOMBRES_LISTAS = Object.keys(LISTAS) as NombreLista[];
+
+/** Una única consulta que suma todos los usos de un código. */
+export const consultaUsos = (l: Lista): string => `SELECT ${l.usos.map((u) => `(${u})`).join(' + ')} AS n`;

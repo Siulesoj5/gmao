@@ -1,0 +1,81 @@
+# ajustes: Ajustes generales y enlace al código fuente
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/acerca:
+  get:
+    tags:
+      - ajustes
+    operationId: getAcerca
+    summary: Nombre del taller y enlace al código fuente
+    description: Sin sesión. Con la licencia AGPL, la pantalla enseña el enlace al código.
+    security: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre_taller:
+                  type: string
+                codigo_fuente:
+                  type:
+                    - string
+                    - 'null'
+              required:
+                - nombre_taller
+                - codigo_fuente
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ajustes:
+  get:
+    tags:
+      - ajustes
+    operationId: getAjustes
+    summary: Ver los ajustes
+    description: Administradores.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre_taller:
+                  type: string
+                codigo_fuente:
+                  type: string
+              required:
+                - nombre_taller
+                - codigo_fuente
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - ajustes
+    operationId: putAjustes
+    summary: Cambiar los ajustes
+    description: Administradores.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre_taller:
+                type: string
+              codigo_fuente:
+                type: string
+                description: Empieza por https:// o ''
+            required: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -1,0 +1,254 @@
+# plan: Plan semanal: carga de cada persona, órdenes por programar y ventanas de parada
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/plan:
+  get:
+    tags:
+      - plan
+    operationId: getPlan
+    summary: Plan de un periodo (por defecto, 7 días desde hoy)
+    description: Órdenes abiertas sin programar, atrasadas o programadas en el periodo.
+    parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      especialidad:
+                        type: string
+                      horas_semana:
+                        type: number
+                      horas_dia:
+                        type: number
+                    required:
+                      - id
+                      - nombre
+                      - especialidad
+                      - horas_semana
+                      - horas_dia
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - correctiva
+                          - preventiva
+                          - mejora
+                      modalidad:
+                        type: string
+                      prioridad:
+                        type: integer
+                      estado:
+                        type: string
+                        enum:
+                          - pendiente
+                          - asignada
+                          - en_curso
+                          - en_espera
+                      especialidad:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      criticidad:
+                        type: string
+                        enum:
+                          - A
+                          - B
+                          - C
+                      asignado_id:
+                        type:
+                          - integer
+                          - 'null'
+                      fecha_programada:
+                        type:
+                          - string
+                          - 'null'
+                      horas_estimadas:
+                        type:
+                          - number
+                          - 'null'
+                      maquina_parada:
+                        type: integer
+                        enum:
+                          - 0
+                          - 1
+                      creada:
+                        type: string
+                      permiso:
+                        type: string
+                      permiso_autorizado:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - titulo
+                      - tipo
+                      - modalidad
+                      - prioridad
+                      - estado
+                      - especialidad
+                      - activo_id
+                      - activo_codigo
+                      - criticidad
+                      - asignado_id
+                      - fecha_programada
+                      - horas_estimadas
+                      - maquina_parada
+                      - creada
+                      - permiso
+                      - permiso_autorizado
+                ventanas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_id:
+                        type:
+                          - integer
+                          - 'null'
+                      activo_codigo:
+                        type:
+                          - string
+                          - 'null'
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      motivo:
+                        type: string
+                    required:
+                      - id
+                      - activo_id
+                      - activo_codigo
+                      - desde
+                      - hasta
+                      - motivo
+                cartera:
+                  type: object
+                  properties:
+                    ordenes:
+                      type: integer
+                    horas:
+                      type: number
+                    sin_estimar:
+                      type: integer
+                    capacidad_semanal:
+                      type: number
+                    semanas:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - ordenes
+                    - horas
+                    - sin_estimar
+                    - capacidad_semanal
+                    - semanas
+                  description: Trabajo pendiente (backlog) en horas y en semanas de capacidad del equipo
+              required:
+                - desde
+                - hasta
+                - personas
+                - ordenes
+                - ventanas
+                - cartera
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/ventanas:
+  post:
+    tags:
+      - plan
+    operationId: postPlanVentanas
+    summary: Añadir una ventana de parada de producción
+    description: 'Sin máquina: toda la planta.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              desde:
+                type: string
+                format: date
+              hasta:
+                type: string
+                format: date
+              motivo:
+                type: string
+            required:
+              - desde
+              - hasta
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/ventanas/{id}:
+  delete:
+    tags:
+      - plan
+    operationId: deletePlanVentanasById
+    summary: Quitar una ventana de parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

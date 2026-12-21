@@ -1,0 +1,51 @@
+type: object
+properties:
+  id:
+    type: integer
+  nombre:
+    type: string
+  email:
+    type: string
+  rol:
+    $ref: ./Rol.yaml
+  especialidad:
+    $ref: ./Especialidad.yaml
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  ultima_conexion:
+    type:
+      - string
+      - 'null'
+  telefono:
+    type: string
+  puesto:
+    type: string
+  coste_hora:
+    type:
+      - number
+      - 'null'
+    description: Euros por hora de trabajo
+  notas:
+    type: string
+  horas_semana:
+    type: number
+    description: Horas de trabajo por semana, para el plan semanal
+  organizacion_id:
+    type: integer
+required:
+  - id
+  - nombre
+  - email
+  - rol
+  - especialidad
+  - activo
+  - ultima_conexion
+  - telefono
+  - puesto
+  - coste_hora
+  - notas
+  - horas_semana
+  - organizacion_id

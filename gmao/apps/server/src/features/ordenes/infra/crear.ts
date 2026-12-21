@@ -1,0 +1,113 @@
+import { fail } from '../../../shared/errors.ts';
+import type { Estado } from '../domain/estados.ts';
+
+/** Lo necesario para crear una orden. Los campos que faltan toman su valor por defecto de la tabla. */
+export interface NuevaOrden {
+  activo_id: number;
+  tipo: string;
+  prioridad: number;
+  estado: Estado;
+  titulo: string;
+  descripcion?: string;
+  especialidad?: string;
+  solicitante_id?: number | null;
+  asignado_id?: number | null;
+  horas_uso_fallo?: number | null;
+  modalidad: string;
+  plan_id?: number | null;
+  punto_id?: number | null;
+  gama_id?: number | null;
+  maquina_parada?: boolean;
+  fecha_programada?: string | null;
+  horas_estimadas?: number | null;
+  permiso?: string;
+  /** Comentario del primer apunte del historial. */
+  comentario?: string;
+}
+
+/** Comprueba que la gama existe y está en uso, y devuelve sus horas estimadas. */
+export async function comprobarGama(db: D1Database, id: number | null): Promise<{ horas: number | null } | null> {
+  if (id === null) return null;
+  const g = await db
+    .prepare('SELECT horas_estimadas FROM gamas WHERE id = ? AND activo = 1')
+    .bind(id)
+    .first<{ horas_estimadas: number | null }>();
+  return g ? { horas: g.horas_estimadas } : fail(400, 'Esa gama no existe o está dada de baja');
+}
+
+/**
+ * Crea la orden con su primer apunte del historial y, si tiene gama, copia sus tareas (el checklist) y reserva sus
+ * repuestos. Si la máquina queda parada, la marca como parada. Devuelve el id.
+ */
+export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number> {
+  const fila = await db
+    .prepare(
+      `INSERT INTO ordenes (activo_id, tipo, prioridad, estado, titulo, descripcion, especialidad, solicitante_id,
+         asignado_id, horas_uso_fallo, modalidad, plan_id, punto_id, gama_id, maquina_parada, fecha_programada,
+         horas_estimadas, permiso)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    )
+    .bind(
+      o.activo_id,
+      o.tipo,
+      o.prioridad,
+      o.estado,
+      o.titulo,
+      o.descripcion ?? '',
+      o.especialidad ?? '',
+      o.solicitante_id ?? null,
+      o.asignado_id ?? null,
+      o.horas_uso_fallo ?? null,
+      o.modalidad,
+      o.plan_id ?? null,
+      o.punto_id ?? null,
+      o.gama_id ?? null,
+      o.maquina_parada ? 1 : 0,
+      o.fecha_programada ?? null,
+      o.horas_estimadas ?? null,
+      o.permiso ?? '',
+    )
+    .first<{ id: number }>();
+  const id = fila!.id;
+  const stmts: D1PreparedStatement[] = [
+    db
+      .prepare('INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (?, ?, NULL, ?, ?)')
+      .bind(id, o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
+  ];
+  if (o.gama_id) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo)
+           SELECT ?, posicion, texto, tipo, unidad, minimo, maximo FROM gama_tareas WHERE gama_id = ?`,
+        )
+        .bind(id, o.gama_id),
+      db
+        .prepare(
+          `INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad)
+           SELECT ?, repuesto_id, cantidad FROM gama_repuestos WHERE gama_id = ?`,
+        )
+        .bind(id, o.gama_id),
+    );
+  }
+  if (o.maquina_parada) {
+    stmts.push(
+      db.prepare("UPDATE activos SET estado = 'parada' WHERE id = ? AND estado = 'servicio'").bind(o.activo_id),
+    );
+  }
+  await db.batch(stmts);
+  return id;
+}
+
+/**
+ * Cuando una orden con la máquina parada se termina o se cancela, la máquina vuelve a «servicio» si no queda otra
+ * orden abierta que la tenga parada.
+ */
+export const sentenciaVolverAServicio = (db: D1Database, ordenId: number, activoId: number) =>
+  db
+    .prepare(
+      `UPDATE activos SET estado = 'servicio' WHERE id = ? AND estado = 'parada' AND NOT EXISTS (
+         SELECT 1 FROM ordenes WHERE activo_id = ? AND id <> ? AND maquina_parada = 1
+           AND estado NOT IN ('terminada', 'cerrada', 'cancelada'))`,
+    )
+    .bind(activoId, activoId, ordenId);

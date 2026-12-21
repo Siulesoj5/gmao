@@ -1,0 +1,28 @@
+# Configuración de Cloudflare Workers. Cómo desplegar tu propia copia: docs/ingenieria/despliegue.md (raíz del repositorio).
+name = "gmao"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# La pantalla (apps/web) se compila a apps/web/build y el Worker la sirve como archivos estáticos.
+# Todo lo que no es /api/ cae en index.html: SvelteKit resuelve la ruta en el navegador.
+[assets]
+directory = "../web/build"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Versión desplegada: las respuestas guardadas en el navegador dejan de valer tras un despliegue.
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Base de datos. Al desplegar tu copia, crea la tuya con `npx wrangler d1 create gmao` y pon aquí su id.
+# Las tablas salen de migrations/: `npx wrangler d1 migrations apply gmao`.
+[[d1_databases]]
+binding = "DB"
+database_name = "gmao"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Tareas programadas: cada hora, generar las órdenes de los planes preventivos que vencen (ver src/scheduled.ts).
+[triggers]
+crons = ["0 * * * *"]

@@ -1,0 +1,140 @@
+<script lang="ts" module>
+  const ETIQUETA = { ok: 'Bien', mal: 'Mal', na: 'No aplica' } as const;
+</script>
+
+<script lang="ts">
+  import { api, type Respuesta } from '#lib/api/client.ts';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { numero } from '#lib/ui/formato.ts';
+
+  type Tarea = Respuesta<'/api/ordenes/{id}'>['tareas'][number];
+
+  /**
+   * El checklist de la gama, copiado en la orden. Las comprobaciones se marcan bien / mal / no aplica; las medidas
+   * se escriben y el resultado sale solo según sus límites. Se rellena con la orden en curso.
+   */
+  let {
+    ordenId,
+    tareas,
+    editable,
+    alCambiar,
+  }: { ordenId: number; tareas: Tarea[]; editable: boolean; alCambiar: () => void } = $props();
+  const form = new EstadoForm();
+  const valores = $state<Record<number, number | null>>({});
+
+  function marcar(t: Tarea, body: { resultado?: '' | 'ok' | 'mal' | 'na'; valor?: number | null }) {
+    void form.run(async () => {
+      await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params: { id: ordenId, tarea: t.id }, body });
+      alCambiar();
+    });
+  }
+  const limites = (t: Tarea) =>
+    t.minimo !== null && t.maximo !== null
+      ? `${numero(t.minimo)}–${numero(t.maximo)} ${t.unidad}`
+      : t.minimo !== null
+        ? `≥ ${numero(t.minimo)} ${t.unidad}`
+        : t.maximo !== null
+          ? `≤ ${numero(t.maximo)} ${t.unidad}`
+          : t.unidad;
+  const hechas = $derived(tareas.filter((t) => t.resultado).length);
+</script>
+
+<section>
+  <h2>Checklist <span class="muted">({hechas} de {tareas.length})</span></h2>
+  {#if !editable && hechas < tareas.length}
+    <p class="muted">Se rellena con la orden en curso, por quien trabaja en ella.</p>
+  {/if}
+  <ol class="tareas">
+    {#each tareas as t (t.id)}
+      <li class:mal={t.resultado === 'mal'} class:bien={t.resultado === 'ok'}>
+        <div class="texto">
+          {t.texto}
+          {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
+          {#if t.resultado && t.usuario}<div class="muted pequeno">{t.usuario}</div>{/if}
+        </div>
+        {#if t.tipo === 'medida'}
+          <span class="fila">
+            {#if editable}
+              <input
+                type="number"
+                step="any"
+                aria-label={`Valor de «${t.texto}»`}
+                value={valores[t.id] ?? t.valor ?? ''}
+                oninput={(e) => (valores[t.id] = e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
+              />
+              <button
+                class="btn"
+                type="button"
+                disabled={form.ocupado || (valores[t.id] ?? null) === null}
+                onclick={() => marcar(t, { valor: valores[t.id] ?? null })}
+              >
+                Apuntar
+              </button>
+              <button
+                class="btn sutil"
+                type="button"
+                disabled={form.ocupado}
+                onclick={() => marcar(t, { resultado: 'na' })}
+              >
+                No aplica
+              </button>
+            {:else if t.valor !== null}
+              <strong>{numero(t.valor, 3)} {t.unidad}</strong>
+            {/if}
+            {#if t.resultado}<span class="chapa {t.resultado === 'mal' ? 'alerta' : 'bien'}">
+                {ETIQUETA[t.resultado]}
+              </span>{/if}
+          </span>
+        {:else}
+          <span class="fila" role="group" aria-label={t.texto}>
+            {#each ['ok', 'mal', 'na'] as const as r (r)}
+              <button
+                class="btn"
+                class:primario={t.resultado === r}
+                type="button"
+                aria-pressed={t.resultado === r}
+                disabled={!editable || form.ocupado}
+                onclick={() => marcar(t, { resultado: t.resultado === r ? '' : r })}
+              >
+                {ETIQUETA[r]}
+              </button>
+            {/each}
+          </span>
+        {/if}
+      </li>
+    {/each}
+  </ol>
+  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+</section>
+
+<style>
+  .tareas {
+    display: grid;
+    gap: 6px;
+    padding-left: 20px;
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-left: 3px solid transparent;
+  }
+  li.bien {
+    border-left-color: var(--ok);
+  }
+  li.mal {
+    border-left-color: var(--danger);
+  }
+  .texto {
+    flex: 1 1 260px;
+  }
+  input[type='number'] {
+    width: 110px;
+  }
+  .pequeno {
+    font-size: 12px;
+  }
+</style>

@@ -1,0 +1,141 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  descripcion:
+    type: string
+  familia:
+    type:
+      - string
+      - 'null'
+  familia_nombre:
+    type:
+      - string
+      - 'null'
+  unidad:
+    type: string
+  fabricante:
+    type: string
+  referencia_fabricante:
+    type: string
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  referencia_proveedor:
+    type: string
+  precio:
+    type: number
+    description: Precio medio ponderado, en euros
+  stock_minimo:
+    type: number
+  stock_maximo:
+    type:
+      - number
+      - 'null'
+  punto_pedido:
+    type:
+      - number
+      - 'null'
+  critico:
+    type: integer
+    enum:
+      - 0
+      - 1
+  notas:
+    type: string
+  activo:
+    type: integer
+    enum:
+      - 0
+      - 1
+  existencias:
+    type: number
+  punto_efectivo:
+    type: number
+  a_pedir:
+    type: boolean
+  cantidad_sugerida:
+    type: number
+  valor:
+    type: number
+  reservado:
+    type: number
+    description: Reservado para órdenes abiertas y aún no sacado
+  clase:
+    type: string
+    enum:
+      - repuesto
+      - consumible
+      - herramienta
+      - instrumento
+  stock_critico:
+    type: number
+    description: Lo que tiene que haber siempre; por debajo, alarma
+  proxima_calibracion:
+    type:
+      - string
+      - 'null'
+  existencias_propias:
+    type: number
+    description: Sin contar las de consigna ni las de terceros
+  nivel:
+    type: string
+    enum:
+      - critico
+      - seguridad
+      - pedir
+      - ok
+    description: Por debajo del stock crítico, del de seguridad, en el punto de pedido o bien
+  en_camino:
+    type: number
+    description: Lo que falta por llegar de los pedidos enviados o recibidos en parte
+  pedido_en_camino:
+    type:
+      - integer
+      - 'null'
+    description: El pedido abierto que llega antes con este repuesto
+  llega:
+    type:
+      - string
+      - 'null'
+    description: Fecha prevista de ese pedido
+  hueco:
+    type: string
+    description: El hueco del almacén donde hay más existencias
+required:
+  - id
+  - codigo
+  - descripcion
+  - familia
+  - familia_nombre
+  - unidad
+  - fabricante
+  - referencia_fabricante
+  - proveedor_id
+  - proveedor
+  - referencia_proveedor
+  - precio
+  - stock_minimo
+  - stock_maximo
+  - punto_pedido
+  - critico
+  - notas
+  - activo
+  - existencias
+  - punto_efectivo
+  - a_pedir
+  - cantidad_sugerida
+  - valor
+  - reservado
+  - clase
+  - stock_critico
+  - proxima_calibracion
+  - existencias_propias
+  - nivel

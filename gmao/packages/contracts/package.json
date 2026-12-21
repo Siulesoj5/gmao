@@ -1,0 +1,15 @@
+{
+  "name": "@gmao/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Contrato OpenAPI 3.1 de la API del GMAO y tipos generados a partir de él.",
+  "types": "./generated/api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./generated/api.d.ts"
+    },
+    "./openapi.yaml": "./openapi.yaml"
+  }
+}

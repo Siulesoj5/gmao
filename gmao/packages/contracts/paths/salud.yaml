@@ -1,0 +1,18 @@
+# salud: Comprobar que el servidor responde
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/salud:
+  get:
+    tags:
+      - salud
+    operationId: getSalud
+    summary: El servidor responde
+    security: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

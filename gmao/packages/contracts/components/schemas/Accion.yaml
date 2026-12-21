@@ -1,0 +1,61 @@
+type: object
+properties:
+  id:
+    type: integer
+  analisis_id:
+    type:
+      - integer
+      - 'null'
+  analisis:
+    type:
+      - string
+      - 'null'
+  titulo:
+    type: string
+  descripcion:
+    type: string
+  responsable_id:
+    type:
+      - integer
+      - 'null'
+  responsable:
+    type:
+      - string
+      - 'null'
+  fecha_limite:
+    type:
+      - string
+      - 'null'
+  estado:
+    type: string
+    enum:
+      - pendiente
+      - en_curso
+      - hecha
+      - descartada
+  eficacia:
+    type: string
+    enum:
+      - ''
+      - eficaz
+      - no_eficaz
+    description: Si ha evitado que se repita la avería
+  creado:
+    type: string
+  hecha:
+    type:
+      - string
+      - 'null'
+required:
+  - id
+  - analisis_id
+  - analisis
+  - titulo
+  - descripcion
+  - responsable_id
+  - responsable
+  - fecha_limite
+  - estado
+  - eficacia
+  - creado
+  - hecha

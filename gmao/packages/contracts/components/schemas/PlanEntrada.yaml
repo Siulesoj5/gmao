@@ -1,0 +1,39 @@
+type: object
+properties:
+  titulo:
+    type: string
+  instrucciones:
+    type: string
+  especialidad:
+    type: string
+  frecuencia_tipo:
+    type: string
+    enum:
+      - dias
+      - meses
+      - horas
+  frecuencia_valor:
+    type: number
+  ultima_fecha:
+    type: string
+    format: date
+  ultimas_horas:
+    type: number
+  activo:
+    type: boolean
+  gama_id:
+    type:
+      - integer
+      - 'null'
+  tipo_inspeccion:
+    type:
+      - string
+      - 'null'
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+required:
+  - titulo
+  - frecuencia_tipo
+  - frecuencia_valor

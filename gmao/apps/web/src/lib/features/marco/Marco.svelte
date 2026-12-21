@@ -1,0 +1,349 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { afterNavigate } from '$app/navigation';
+  import { page } from '$app/state';
+  import type { Snippet } from 'svelte';
+  import Campana from '../notificaciones/Campana.svelte';
+  import BotonTema from '../tema/BotonTema.svelte';
+  import type { Sesion } from '../sesion/sesion.svelte.ts';
+  import { mensajeDeError } from '#lib/api/client.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+  import Icono from './Icono.svelte';
+  import { menuPara, seccionDe } from './menu.ts';
+
+  /**
+   * El marco de la pantalla: menú lateral con las secciones que permiten los permisos, cabecera con quién soy, las
+   * pestañas de la sección en la que se está (si tiene más de una pantalla) y el contenido.
+   */
+  let { sesion, children }: { sesion: Sesion; children: Snippet } = $props();
+  const yo = $derived(sesion.yo!);
+  const bloques = $derived(menuPara(yo.permisos, yo.modulos));
+  // La dirección sin la base de la aplicación, para buscar en qué sección se está.
+  const base = resolve('/').replace(/\/$/, '');
+  const ruta = $derived(page.url.pathname.slice(base.length) || '/');
+  const actual = $derived(seccionDe(bloques.flat(), ruta));
+  const org = $derived(yo.organizacion);
+  // Cambiar de organización cambia todo lo que se ve: se vuelve a cargar la pantalla desde el inicio.
+  async function cambiar(e: Event) {
+    const id = Number((e.currentTarget as HTMLSelectElement).value);
+    try {
+      await sesion.cambiarOrganizacion(id);
+      window.location.assign(resolve('/'));
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
+    }
+  }
+  // En el móvil el menú va plegado: se abre con «Menú» y se cierra al ir a otra pantalla.
+  let menuAbierto = $state(false);
+  afterNavigate(() => (menuAbierto = false));
+</script>
+
+{#if yo.viendo_por}
+  <div class="viendo" role="status">
+    Estás viendo el programa como <strong>{yo.nombre}</strong> ({yo.rol_nombre}). Solo puedes mirar.
+    <button class="btn" type="button" onclick={() => sesion.dejarDeVerComo()}>Volver a mi cuenta</button>
+  </div>
+{/if}
+{#if yo.soporte}
+  <div class="aviso-org" role="status">
+    Acceso de soporte a <strong>{org?.nombre}</strong>: solo consulta, y todo lo que mires queda registrado.
+  </div>
+{:else if org?.entorno === 'prueba'}
+  <div class="aviso-org prueba" role="status">
+    Entorno de prueba: los cambios que hagas aquí no afectan a los datos reales.
+  </div>
+{/if}
+{#if org?.solo_lectura}
+  <div class="aviso-org" role="status">
+    {org.nombre} está en solo lectura ({org.estado}): se puede consultar, pero no cambiar.
+  </div>
+{/if}
+<div class="marco" class:abierto={menuAbierto}>
+  <div class="barra-movil">
+    <a class="marca" href={resolve('/')}>GMAO</a>
+    <span class="fila">
+      <Campana />
+      <button class="btn" type="button" aria-expanded={menuAbierto} onclick={() => (menuAbierto = !menuAbierto)}>
+        {menuAbierto ? 'Cerrar' : 'Menú'}
+      </button>
+    </span>
+  </div>
+  <nav class="menu" aria-label="Menú">
+    <a class="marca solo-ancho" href={resolve('/')}>GMAO</a>
+    {#each bloques as bloque, i (i)}
+      {#if i > 0}<hr />{/if}
+      {#each bloque as s (s.nombre)}
+        <a href={resolve(s.paginas[0]!.ruta)} aria-current={actual?.seccion.nombre === s.nombre ? 'page' : undefined}>
+          <Icono nombre={s.icono} />
+          <span>{s.nombre}</span>
+        </a>
+      {/each}
+    {/each}
+  </nav>
+  <div class="cuerpo">
+    <header>
+      <span class="fila">
+        <span><strong>{yo.nombre}</strong> <span class="muted">· {yo.rol_nombre}</span></span>
+        {#if yo.organizaciones.length > 1}
+          <label class="org">
+            <span class="muted">Organización</span>
+            <select value={org?.id} onchange={cambiar}>
+              {#each yo.organizaciones as o (o.id)}
+                <option value={o.id}>{o.ruta}{o.entorno === 'prueba' ? ' (prueba)' : ''}</option>
+              {/each}
+            </select>
+          </label>
+        {:else if org}
+          <span class="muted">{org.nombre}</span>
+        {/if}
+      </span>
+      <span class="fila">
+        <span class="solo-ancho"><Campana /></span>
+        <BotonTema />
+        <button class="btn sutil" type="button" onclick={() => sesion.salir()}>Salir</button>
+      </span>
+    </header>
+    {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
+      <nav class="pestanas-seccion" aria-label={actual.seccion.nombre}>
+        {#each actual.seccion.paginas as p (p.ruta)}
+          <a href={resolve(p.ruta)} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>{p.nombre}</a>
+        {/each}
+      </nav>
+    {/if}
+    <main>{@render children()}</main>
+  </div>
+</div>
+
+<style>
+  .marco {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    min-height: 100dvh;
+  }
+  .barra-movil {
+    display: none;
+  }
+  /* Sin esto, una tabla ancha estira toda la página en el móvil en vez de desplazarse dentro de su caja. */
+  .cuerpo {
+    min-width: 0;
+  }
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 256px;
+    padding: 18px 12px;
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    min-height: 100dvh;
+  }
+  .menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14.5px;
+    line-height: 1.3;
+  }
+  .menu a :global(svg) {
+    flex: none;
+  }
+  .menu a:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+  .menu a[aria-current='page'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+    border-radius: 0 7px 7px 0;
+    font-weight: 600;
+  }
+  .menu a[aria-current='page'] :global(svg) {
+    color: var(--accent);
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 7px 10px;
+  }
+  /* Las pantallas de la sección, como pestañas encima del contenido. */
+  .pestanas-seccion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 12px 28px 0;
+    border-bottom: 1px solid var(--border);
+    max-width: 1504px;
+  }
+  .pestanas-seccion a {
+    padding: 8px 14px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14.5px;
+  }
+  .pestanas-seccion a:hover {
+    color: var(--text);
+  }
+  .pestanas-seccion a[aria-current='page'] {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+    font-weight: 600;
+  }
+  .marca,
+  .menu a.marca {
+    font-weight: 700;
+    font-size: 18px;
+    margin-bottom: 12px;
+    color: var(--text);
+    background: none;
+    text-decoration: none;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 32px 0;
+  }
+  main {
+    padding: 18px 28px 48px;
+    max-width: 1560px;
+  }
+  .aviso-org {
+    background: var(--accent-soft);
+    color: var(--text);
+    padding: 8px 16px;
+  }
+  .aviso-org.prueba {
+    background: var(--warn);
+    color: #111;
+  }
+  .org {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .org select {
+    max-width: 320px;
+  }
+  .viendo {
+    background: var(--warn);
+    color: #111;
+    padding: 8px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 720px) {
+    .marco {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+    }
+    .solo-ancho {
+      display: none;
+    }
+    .barra-movil {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 20;
+      box-shadow: var(--shadow);
+    }
+    .barra-movil .marca {
+      margin: 0;
+    }
+    .menu {
+      display: none;
+      width: auto;
+      position: static;
+      max-height: none;
+      min-height: 0;
+      border-right: 0;
+      padding: 4px 12px 16px;
+    }
+    .abierto .menu {
+      display: flex;
+    }
+    .menu .solo-ancho {
+      display: none;
+    }
+    .menu a {
+      padding: 10px;
+    }
+    .pestanas-seccion {
+      margin: 8px 16px 0;
+    }
+    /* Arriba, quién eres a la izquierda y el tema y Salir a la derecha; debajo, la organización a lo ancho. */
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding: 8px 16px 0;
+      gap: 4px 8px;
+    }
+    header > .fila:first-child {
+      display: contents;
+    }
+    header > .fila:first-child > :first-child {
+      grid-row: 1;
+      grid-column: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    header > .fila:last-child {
+      grid-row: 1;
+      grid-column: 2;
+      gap: 2px;
+    }
+    header > .fila:first-child > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .org {
+      display: flex;
+      min-width: 0;
+    }
+    .org select {
+      flex: 1;
+      min-width: 0;
+      max-width: none;
+    }
+    main {
+      padding: 12px 16px 32px;
+    }
+  }
+  /* Al imprimir (el informe mensual, por ejemplo) solo sale el contenido. */
+  @media print {
+    .marco {
+      display: block;
+      min-height: 0;
+    }
+    nav,
+    header,
+    .barra-movil,
+    .aviso-org,
+    .viendo {
+      display: none !important;
+    }
+    main {
+      padding: 0;
+      max-width: none;
+    }
+  }
+</style>

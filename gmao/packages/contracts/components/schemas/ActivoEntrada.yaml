@@ -1,0 +1,76 @@
+type: object
+properties:
+  codigo:
+    type: string
+  nombre:
+    type: string
+  clase_id:
+    type:
+      - integer
+      - 'null'
+  fabricante:
+    type: string
+  modelo:
+    type: string
+  anio:
+    type:
+      - integer
+      - 'null'
+  criticidad:
+    type: string
+    enum:
+      - A
+      - B
+      - C
+  estado:
+    type: string
+    enum:
+      - servicio
+      - parada
+      - baja
+  notas:
+    type: string
+  ubicacion_id:
+    type:
+      - integer
+      - 'null'
+  numero_serie:
+    type: string
+    description: Solo en el GMAO del taller; nunca se envía a la base global
+  fecha_puesta_servicio:
+    type:
+      - string
+      - 'null'
+    format: date
+  garantia_hasta:
+    type:
+      - string
+      - 'null'
+    format: date
+  proveedor_id:
+    type:
+      - integer
+      - 'null'
+    description: Servicio técnico habitual
+  valor_reposicion:
+    type:
+      - number
+      - 'null'
+    description: Euros que costaría una nueva equivalente
+  ciclo_ideal_s:
+    type:
+      - number
+      - 'null'
+    description: Tiempo de ciclo ideal por pieza, en segundos
+  padre_id:
+    type:
+      - integer
+      - 'null'
+    description: La máquina de la que cuelga (árbol de activos)
+  centro_coste:
+    type:
+      - string
+      - 'null'
+required:
+  - codigo
+  - nombre

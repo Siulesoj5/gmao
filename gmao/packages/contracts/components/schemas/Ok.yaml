@@ -1,0 +1,7 @@
+type: object
+properties:
+  ok:
+    const: true
+required:
+  - ok
+description: Respuesta de las rutas que solo confirman que se ha hecho.

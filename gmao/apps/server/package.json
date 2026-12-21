@@ -1,0 +1,15 @@
+{
+  "name": "@gmao/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "hono": "^4.13.23"
+  }
+}

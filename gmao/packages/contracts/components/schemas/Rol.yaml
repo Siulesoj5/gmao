@@ -1,0 +1,10 @@
+type: string
+enum:
+  - administrador
+  - responsable
+  - tecnico
+  - operador
+  - consulta
+  - soporte
+  - plataforma
+description: Ver features/usuarios/domain/roles.ts.

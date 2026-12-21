@@ -1,0 +1,136 @@
+import type { Esquema } from '#lib/api/client.ts';
+
+/** Nombres para la pantalla de los estados, acciones, tipos y prioridades de las órdenes de trabajo. */
+
+export type Orden = Esquema<'Orden'>;
+export type Estado = Orden['estado'];
+export type Accion =
+  | 'aprobar'
+  | 'rechazar'
+  | 'asignar'
+  | 'iniciar'
+  | 'pausar'
+  | 'reanudar'
+  | 'terminar'
+  | 'cerrar'
+  | 'reabrir'
+  | 'cancelar';
+
+export const ESTADOS: Record<Estado, string> = {
+  aviso: 'Aviso',
+  pendiente: 'Pendiente',
+  asignada: 'Asignada',
+  en_curso: 'En curso',
+  en_espera: 'En espera',
+  terminada: 'Terminada',
+  cerrada: 'Cerrada',
+  cancelada: 'Cancelada',
+};
+
+/** El texto del botón de cada acción. */
+export const ACCIONES: Record<Accion, string> = {
+  aprobar: 'Aprobar',
+  rechazar: 'Rechazar',
+  asignar: 'Asignar',
+  iniciar: 'Empezar',
+  pausar: 'Poner en espera',
+  reanudar: 'Seguir',
+  terminar: 'Terminar y cerrar el parte',
+  cerrar: 'Validar y cerrar',
+  reabrir: 'Devolver al técnico',
+  cancelar: 'Cancelar',
+};
+
+/** La acción que hace avanzar la orden: es el botón que se destaca. */
+const AVANCE: readonly Accion[] = ['aprobar', 'asignar', 'iniciar', 'terminar', 'cerrar', 'reanudar'];
+export const accionPrincipal = (acciones: readonly Accion[]): Accion | undefined =>
+  AVANCE.find((a) => acciones.includes(a));
+
+export const TIPOS: Record<Orden['tipo'], string> = {
+  correctiva: 'Correctiva (avería)',
+  preventiva: 'Preventiva',
+  mejora: 'Mejora',
+};
+
+export const PRIORIDADES: Record<number, string> = {
+  1: 'Urgente: máquina parada',
+  2: 'Alta',
+  3: 'Normal',
+  4: 'Baja',
+};
+
+/**
+ * Tono de la pastilla de cada estado: el aviso, en ámbar (espera que alguien lo mire); lo parado, en rojo; lo que
+ * avanza, en violeta y azul; lo acabado, en verde, y lo que no pasará, en gris.
+ */
+const TONOS: Record<Estado, string> = {
+  aviso: 'aviso',
+  pendiente: 'gris',
+  asignada: 'violeta',
+  en_curso: '',
+  en_espera: 'alerta',
+  terminada: 'bien',
+  cerrada: 'bien',
+  cancelada: 'gris',
+};
+export const tonoEstado = (e: Estado): string => TONOS[e];
+
+/** Fecha y hora del servidor («2027-03-08 10:15:00», en UTC) en hora local, corta. */
+export function fechaCorta(s: string | null): string {
+  if (!s) return '—';
+  const d = new Date(`${s.replace(' ', 'T')}Z`);
+  return Number.isNaN(d.getTime())
+    ? s
+    : d.toLocaleString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+}
+
+/** Permisos de trabajo (Ley 31/1995, art. 16; RD 614/2001 para el riesgo eléctrico; RD 1215/1997). */
+export const PERMISOS_TRABAJO: Record<Orden['permiso'], string> = {
+  '': 'No hace falta',
+  caliente: 'Trabajo en caliente (soldar, cortar, amolar)',
+  altura: 'Trabajo en altura',
+  confinado: 'Espacio confinado',
+  electrico: 'Trabajo eléctrico (sin tensión o en proximidad)',
+};
+
+export const RESULTADOS_INSPECCION: Record<Exclude<Orden['resultado_inspeccion'], ''>, string> = {
+  favorable: 'Favorable',
+  condicionada: 'Condicionada (con defectos a corregir)',
+  desfavorable: 'Desfavorable',
+};
+
+/**
+ * Lo que pregunta el aviso en vez de la prioridad: quien avisa sabe cómo está la máquina, no qué prioridad tiene una
+ * orden. Cada respuesta lleva su prioridad; «parada» además marca la máquina como parada.
+ */
+export const ESTADOS_MAQUINA = [
+  { valor: 'parada', texto: 'Está parada: no puede trabajar', prioridad: 1 },
+  { valor: 'fallos', texto: 'Funciona, pero con fallos', prioridad: 2 },
+  { valor: 'bien', texto: 'Funciona bien, pero hay que mirarlo', prioridad: 3 },
+] as const;
+
+/** Síntomas frecuentes, para escribir el aviso con un toque desde el móvil. */
+export const SINTOMAS = [
+  'Ruido raro',
+  'Vibra mucho',
+  'Pierde aceite',
+  'Fuga de aire',
+  'Se calienta',
+  'Huele a quemado',
+  'No arranca',
+  'Se para sola',
+  'Alarma en el control',
+  'Medidas fuera de tolerancia',
+] as const;
+
+/** Horas (redondeadas al cuarto de hora) desde un sello del servidor hasta ahora. */
+export function horasDesde(s: string, ahora = new Date()): number {
+  const t = new Date(`${s.replace(' ', 'T')}Z`).getTime();
+  return Number.isNaN(t) ? 0 : Math.max(0, Math.round(((ahora.getTime() - t) / 3_600_000) * 4) / 4);
+}
