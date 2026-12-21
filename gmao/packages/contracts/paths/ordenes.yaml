@@ -930,6 +930,49 @@
                 - faltan
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/rechazar-gasto:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdRechazarGasto
+    summary: Rechazar el gasto presupuestado por el proveedor
+    description: >-
+      Permiso económico (compras.aprobar). Pide un motivo, borra las aprobaciones que hubiera y deja la orden sin poder
+      empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga interna. Queda en el historial y en
+      la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                minLength: 3
+                maxLength: 300
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/reservas:
   post:
     tags:

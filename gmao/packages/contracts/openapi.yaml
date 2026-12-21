@@ -251,6 +251,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1externalizacion
   /api/ordenes/{id}/aprobar-gasto:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1aprobar-gasto
+  /api/ordenes/{id}/rechazar-gasto:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1rechazar-gasto
   /api/ordenes/{id}/reservas:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas
   /api/ordenes/{id}/reservas/{repuesto}:

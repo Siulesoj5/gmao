@@ -162,6 +162,58 @@ describe('órdenes externas y mixtas', () => {
     ).toBe(200);
   });
 
+  it('el gasto se puede rechazar con un motivo: no se empieza, sale del panel y cambiar el presupuesto lo quita', async () => {
+    const { s, admin, jefe, tec, prov, nueva } = await conProveedor();
+    const o = await nueva();
+    const id = o.data.id;
+    const params = { id };
+    const poner = (presupuesto_externo: number) =>
+      s.api('PUT', '/api/ordenes/{id}/externalizacion', {
+        as: jefe,
+        params,
+        body: { ejecucion: 'externa', proveedor_id: prov, motivo_externalizacion: 'ESPECIALISTA', presupuesto_externo },
+      });
+    await poner(2340);
+    await s.api('POST', '/api/ordenes/{id}/acciones', {
+      as: jefe,
+      params,
+      body: { accion: 'asignar', asignado_id: tec.id },
+    });
+    const rechazar = (body: Record<string, unknown>, as = admin) =>
+      s.request('POST', `/api/ordenes/${id}/rechazar-gasto`, { as, body });
+
+    expect((await rechazar({ motivo: 'Caro' }, jefe)).status).toBe(403); // planifica, pero no tiene el permiso económico
+    expect((await rechazar({ motivo: '' })).status).toBe(400);
+    expect((await rechazar({ motivo: 'Pedir otro presupuesto: es el doble que el año pasado' })).status).toBe(200);
+    expect((await rechazar({ motivo: 'Otra vez' })).status).toBe(409);
+
+    const det = await s.api('GET', '/api/ordenes/{id}', { as: jefe, params });
+    expect(det.data).toMatchObject({
+      gasto_aprobado: null,
+      gasto_rechazado_por: admin.nombre,
+      gasto_rechazo_motivo: 'Pedir otro presupuesto: es el doble que el año pasado',
+    });
+    const iniciar = await s.request('POST', `/api/ordenes/${id}/acciones`, { as: tec, body: { accion: 'iniciar' } });
+    expect(iniciar.status).toBe(409);
+    expect((await iniciar.json()).error).toMatch(/rechazado/);
+    expect((await s.request('POST', `/api/ordenes/${id}/aprobar-gasto`, { as: admin })).status).toBe(409);
+    const panel = await s.api('GET', '/api/panel', { as: admin });
+    expect(panel.data.gastos_por_aprobar.map((g) => g.orden_id)).not.toContain(id);
+    const audit = await s.db
+      .prepare("SELECT motivo FROM auditoria WHERE accion = 'ordenes.rechazar_gasto'")
+      .first<{ motivo: string }>();
+    expect(audit?.motivo).toBe('Pedir otro presupuesto: es el doble que el año pasado');
+
+    // Un presupuesto nuevo quita el rechazo y vuelve a pedir aprobación.
+    await poner(1800);
+    const otra = await s.api('GET', '/api/ordenes/{id}', { as: jefe, params });
+    expect(otra.data.gasto_rechazado).toBeNull();
+    expect((await s.api('GET', '/api/panel', { as: admin })).data.gastos_por_aprobar.map((g) => g.orden_id)).toContain(
+      id,
+    );
+    expect((await s.api('POST', '/api/ordenes/{id}/aprobar-gasto', { as: admin, params })).status).toBe(200);
+  });
+
   it('con el módulo de servicios externos apagado solo hay órdenes internas', async () => {
     const { s, admin, jefe, prov, nueva } = await conProveedor();
     await s.api('PUT', '/api/organizaciones/{id}/configuracion', {

@@ -36,7 +36,7 @@ panel.get('/', async (c) => {
   const { results: abiertas } = await db
     .prepare(
       `SELECT o.id, o.tipo, o.estado, o.prioridad, o.fecha_programada, o.horas_estimadas, o.ejecucion,
-         o.presupuesto_externo, o.gasto_aprobado, o.titulo, a.codigo AS activo_codigo
+         o.presupuesto_externo, o.gasto_aprobado, o.gasto_rechazado, o.titulo, a.codigo AS activo_codigo
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
        WHERE o.estado IN ('aviso', 'pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}`,
     )
@@ -50,13 +50,15 @@ panel.get('/', async (c) => {
       ejecucion: Ejecucion;
       presupuesto_externo: number | null;
       gasto_aprobado: string | null;
+      gasto_rechazado: string | null;
       titulo: string;
       activo_codigo: string;
     }>();
   const cuenta = <K extends string>(claves: readonly K[], de: (o: (typeof abiertas)[number]) => string) =>
     Object.fromEntries(claves.map((k) => [k, abiertas.filter((o) => de(o) === k).length])) as Record<K, number>;
   const atrasadas = abiertas.filter((o) => o.fecha_programada !== null && o.fecha_programada < hoy);
-  const porAprobar = abiertas.filter((o) => faltaAprobarGasto(o, umbral));
+  // Un gasto rechazado espera a que quien planifica cambie el presupuesto: no sale entre los que hay que aprobar.
+  const porAprobar = abiertas.filter((o) => faltaAprobarGasto(o, umbral) && !o.gasto_rechazado);
 
   const paradas = await db
     .prepare(`SELECT COUNT(*) AS n FROM activos a WHERE a.estado = 'parada' AND ${filtroActivos(u)}`)

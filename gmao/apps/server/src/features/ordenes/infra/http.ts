@@ -239,7 +239,13 @@ ordenes.post('/:id/acciones', async (c) => {
     if (o.permiso && !o.permiso_autorizado) fail(409, 'Falta que el responsable autorice el permiso de trabajo');
     if (o.ejecucion !== 'interna') {
       const umbral = Number((await ajustesDe(db, orgDe(u))).umbral_aprobacion_gasto) || 0;
-      if (faltaAprobarGasto(o as DatosExternos, umbral)) fail(409, 'Falta que aprueben el gasto del proveedor');
+      if (faltaAprobarGasto(o as DatosExternos, umbral))
+        fail(
+          409,
+          o.gasto_rechazado
+            ? 'El gasto del proveedor está rechazado: cambia el presupuesto o el proveedor'
+            : 'Falta que aprueben el gasto del proveedor',
+        );
       if (o.proveedor_id) await comprobarHomologado(db, o.proveedor_id, ahora.slice(0, 10));
     }
     if (await pideSeguridad(db, o.activo_id)) {
@@ -574,6 +580,9 @@ ordenes.put('/:id/externalizacion', async (c) => {
         `UPDATE ordenes SET ejecucion = ?, proveedor_id = ?, motivo_externalizacion = ?, presupuesto_externo = ?,
            gasto_aprobado = CASE WHEN ? THEN gasto_aprobado END,
            gasto_aprobado_por = CASE WHEN ? THEN gasto_aprobado_por END,
+           gasto_rechazado = CASE WHEN ? THEN gasto_rechazado END,
+           gasto_rechazado_por = CASE WHEN ? THEN gasto_rechazado_por END,
+           gasto_rechazo_motivo = CASE WHEN ? THEN gasto_rechazo_motivo END,
            presupuesto_por = CASE WHEN ? THEN presupuesto_por ELSE ? END
          WHERE id = ?`,
       )
@@ -585,10 +594,13 @@ ordenes.put('/:id/externalizacion', async (c) => {
         mismoGasto ? 1 : 0,
         mismoGasto ? 1 : 0,
         mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
+        mismoGasto ? 1 : 0,
         presupuesto === null ? null : u.id,
         o.id,
       ),
-    // Un gasto distinto empieza sin aprobaciones.
+    // Un gasto distinto empieza sin aprobaciones y sin rechazo.
     db.prepare(`DELETE FROM aprobaciones_gasto WHERE orden_id = ? AND ?`).bind(o.id, mismoGasto ? 0 : 1),
     apunteHistorial(
       db,
@@ -615,6 +627,7 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
   if (o.ejecucion === 'interna' || o.presupuesto_externo === null)
     fail(409, 'Esta orden no tiene presupuesto de un proveedor');
   if (o.gasto_aprobado) fail(409, 'El gasto ya está aprobado');
+  if (o.gasto_rechazado) fail(409, 'El gasto está rechazado: hace falta que cambien el presupuesto o el proveedor');
   const importe = o.presupuesto_externo;
   const [fila, previas] = await db.batch([
     db.prepare('SELECT presupuesto_por FROM ordenes WHERE id = ?').bind(o.id),
@@ -655,6 +668,42 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
     }),
   ]);
   return reply<'postOrdenesByIdAprobarGasto'>(c, { ok: true, aprobado: faltan === 0, faltan });
+});
+
+/**
+ * Rechazar el gasto del proveedor (el mismo permiso económico que aprobarlo), con un motivo. Se borran las aprobaciones
+ * que hubiera y la orden no se puede empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga
+ * interna (eso quita el rechazo). Queda en el historial de la orden y en la auditoría.
+ */
+ordenes.post('/:id/rechazar-gasto', async (c) => {
+  requirePermiso(c, 'compras.aprobar');
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (o.ejecucion === 'interna' || o.presupuesto_externo === null)
+    fail(409, 'Esta orden no tiene presupuesto de un proveedor');
+  if (!ABIERTA.includes(o.estado as Estado)) fail(409, 'Solo se rechaza el gasto de una orden sin terminar');
+  if (o.gasto_aprobado) fail(409, 'El gasto ya está aprobado');
+  if (o.gasto_rechazado) fail(409, 'El gasto ya está rechazado');
+  const b = await readOpBody<'postOrdenesByIdRechazarGasto'>(c);
+  const motivo = text(b.motivo, 'el motivo del rechazo', 300);
+  if (motivo.length < 3) fail(400, 'Explica en unas palabras por qué se rechaza');
+  const importe = o.presupuesto_externo;
+  await db.batch([
+    db
+      .prepare('UPDATE ordenes SET gasto_rechazado = ?, gasto_rechazado_por = ?, gasto_rechazo_motivo = ? WHERE id = ?')
+      .bind(nowStamp(), u.id, motivo, o.id),
+    db.prepare('DELETE FROM aprobaciones_gasto WHERE orden_id = ?').bind(o.id),
+    apunteHistorial(db, o.id, u.id, o.estado as Estado, o.estado as Estado, `Gasto rechazado: ${importe} (${motivo})`),
+    auditar(c, {
+      accion: 'ordenes.rechazar_gasto',
+      modulo: 'ordenes',
+      objeto: `orden:${o.id}`,
+      detalle: `${importe}: rechazado`,
+      motivo,
+    }),
+  ]);
+  return reply<'postOrdenesByIdRechazarGasto'>(c, { ok: true });
 });
 
 /**

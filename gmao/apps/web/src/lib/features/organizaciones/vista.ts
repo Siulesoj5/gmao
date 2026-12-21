@@ -278,6 +278,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'organizacion.administradores': 'Cambió los administradores',
   'soporte.solicitud': 'Pidió acceso de soporte',
   'soporte.consulta': 'Consultó con un acceso de soporte',
+  'ordenes.aprobar_gasto': 'Aprobó el gasto de un proveedor',
+  'ordenes.rechazar_gasto': 'Rechazó el gasto de un proveedor',
   'usuario.permisos': 'Cambió los permisos de una persona',
   'usuario.activos': 'Cambió las máquinas de una persona',
   'usuario.sesiones_cerradas': 'Cerró las sesiones de una persona',

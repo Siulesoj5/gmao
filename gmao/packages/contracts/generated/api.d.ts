@@ -1072,6 +1072,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/rechazar-gasto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar el gasto presupuestado por el proveedor
+         * @description Permiso económico (compras.aprobar). Pide un motivo, borra las aprobaciones que hubiera y deja la orden sin poder empezar hasta que quien planifica cambie el presupuesto, el proveedor o la haga interna. Queda en el historial y en la auditoría.
+         */
+        post: operations["postOrdenesByIdRechazarGasto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/reservas": {
         parameters: {
             query?: never;
@@ -2365,6 +2385,10 @@ export interface components {
             gama_id: number | null;
             gasto_aprobado: string | null;
             gasto_aprobado_por: string | null;
+            /** @description Cuándo se rechazó el gasto del proveedor (null si no está rechazado) */
+            gasto_rechazado: string | null;
+            gasto_rechazado_por: string | null;
+            gasto_rechazo_motivo: string | null;
             horas_estimadas: number | null;
             horas_parada: number | null;
             horas_trabajo: number | null;
@@ -5413,6 +5437,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdRechazarGasto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

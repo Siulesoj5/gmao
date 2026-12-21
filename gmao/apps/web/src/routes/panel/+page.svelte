@@ -47,6 +47,21 @@
       avisos.error(mensajeDeError(e));
     }
   }
+  /** El gasto que se está rechazando (se pide el motivo en la misma fila) y ese motivo. */
+  let rechazando = $state<number | null>(null);
+  let motivo = $state('');
+  async function rechazar(e: SubmitEvent, id: number) {
+    e.preventDefault();
+    try {
+      await api('POST', '/api/ordenes/{id}/rechazar-gasto', { params: { id }, body: { motivo } });
+      avisos.ok('Gasto rechazado: queda en el historial de la orden');
+      rechazando = null;
+      motivo = '';
+      version++;
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
+    }
+  }
   const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 </script>
 
@@ -140,9 +155,35 @@
                 <span class="botones">
                   {#if apruebaGastos}
                     <button class="btn primario" type="button" onclick={() => aprobar(g.orden_id)}>Aprobar</button>
+                    <button
+                      class="btn"
+                      type="button"
+                      aria-expanded={rechazando === g.orden_id}
+                      onclick={() => {
+                        rechazando = rechazando === g.orden_id ? null : g.orden_id;
+                        motivo = '';
+                      }}
+                    >
+                      Rechazar
+                    </button>
+                  {:else}
+                    <a class="btn" href={resolve('/ordenes/[id]', { id: String(g.orden_id) })}>Ver</a>
                   {/if}
-                  <a class="btn" href={resolve('/ordenes/[id]', { id: String(g.orden_id) })}>Ver</a>
                 </span>
+                {#if rechazando === g.orden_id}
+                  <form class="rechazo" onsubmit={(e) => rechazar(e, g.orden_id)}>
+                    <input
+                      aria-label="Motivo del rechazo"
+                      placeholder="Por qué se rechaza (queda en el historial de la orden)"
+                      required
+                      minlength="3"
+                      maxlength="300"
+                      bind:value={motivo}
+                    />
+                    <button class="btn peligro" disabled={motivo.trim().length < 3}>Rechazar el gasto</button>
+                    <button class="btn" type="button" onclick={() => (rechazando = null)}>Cancelar</button>
+                  </form>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -370,6 +411,15 @@
   }
   .mas {
     margin: 10px 0 0;
+  }
+  .rechazo {
+    grid-column: 2 / -1;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .rechazo input {
+    flex: 1;
   }
   .derecha {
     display: grid;
