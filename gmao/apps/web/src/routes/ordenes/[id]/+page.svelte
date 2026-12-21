@@ -143,7 +143,7 @@
       {/await}
     {/if}
 
-    {#key version}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
+    {#key o}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
 
     <Seguridad orden={o} {planifica} alCambiar={() => version++} />
 

@@ -137,28 +137,30 @@
     </button>
   </span>
   <div class="herramientas">
-    {#await costes then c}
-      <button
-        class="btn"
-        type="button"
-        onclick={() =>
-          descargarCsv(
-            `costes-${anio}.csv`,
-            ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
-            c.por_mes.map((m, i) => [
-              NOMBRES[i]!,
-              m.mano_obra,
-              m.repuestos,
-              m.otros_materiales,
-              m.externo,
-              m.total,
-              m.presupuesto,
-            ]),
-          )}
-      >
-        <Icono nombre="download" tamano={15} />Exportar
-      </button>
-    {/await}
+    <Cargando promesa={costes} callado>
+      {#snippet children(c)}
+        <button
+          class="btn"
+          type="button"
+          onclick={() =>
+            descargarCsv(
+              `costes-${anio}.csv`,
+              ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
+              c.por_mes.map((m, i) => [
+                NOMBRES[i]!,
+                m.mano_obra,
+                m.repuestos,
+                m.otros_materiales,
+                m.externo,
+                m.total,
+                m.presupuesto,
+              ]),
+            )}
+        >
+          <Icono nombre="download" tamano={15} />Exportar
+        </button>
+      {/snippet}
+    </Cargando>
   </div>
 </div>
 
@@ -200,7 +202,9 @@
           <span class="grande" class:alerta={!!c.presupuesto && c.real > c.presupuesto}>
             {c.presupuesto ? pct(c.real / c.presupuesto) : '—'}
           </span>
-          consumido{#await anterior then a}{a.real ? ` · ${pct(c.real / a.real)} del año pasado` : ''}{/await}
+          consumido<Cargando promesa={anterior} callado>
+            {#snippet children(a)}{a.real ? ` · ${pct(c.real / a.real)} del año pasado` : ''}{/snippet}
+          </Cargando>
         </div>
         {#if prevision !== null}
           <div>

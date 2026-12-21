@@ -92,12 +92,14 @@
   <div>
     <h1>Hola, {yo.nombre.split(' ')[0]}</h1>
     <p class="fecha muted">
-      {fechaLarga()}{#await resumen then [lista, todas]}
-        {@const tareas = porHacer(lista, todas, { planifica, ejecuta })}
-        &nbsp;· {frasePendientes(tareas.length, tareas.filter((x) => x.orden.prioridad === 1).length)
-          .replace(/\.$/, '')
-          .replace(/^T/, 't')}
-      {/await}
+      {fechaLarga()}<Cargando promesa={resumen} callado>
+        {#snippet children([lista, todas])}
+          {@const tareas = porHacer(lista, todas, { planifica, ejecuta })}
+          &nbsp;· {frasePendientes(tareas.length, tareas.filter((x) => x.orden.prioridad === 1).length)
+            .replace(/\.$/, '')
+            .replace(/^T/, 't')}
+        {/snippet}
+      </Cargando>
     </p>
   </div>
   {#if avisa}

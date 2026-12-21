@@ -799,3 +799,10 @@ dl.datos dd {
     padding-block: 10px !important;
   }
 }
+
+/* Al cambiar de pantalla, la nueva sustituye a la anterior de golpe, sin fundido (ver lib/ui/cambio-pantalla.ts). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
+}

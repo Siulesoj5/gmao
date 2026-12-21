@@ -173,12 +173,14 @@
       aria-label="Buscar"
       bind:value={buscar}
     />
-    {#await datos then [analisis, candidatos]}
-      <select aria-label="Máquina" bind:value={maquina}>
-        <option value={0}>Todas las máquinas</option>
-        {#each maquinasDe(analisis, candidatos) as [id, n] (id)}<option value={id}>{n}</option>{/each}
-      </select>
-    {/await}
+    <Cargando promesa={datos} callado>
+      {#snippet children([analisis, candidatos])}
+        <select aria-label="Máquina" bind:value={maquina}>
+          <option value={0}>Todas las máquinas</option>
+          {#each maquinasDe(analisis, candidatos) as [id, n] (id)}<option value={id}>{n}</option>{/each}
+        </select>
+      {/snippet}
+    </Cargando>
     {#if pestana === 'acciones'}
       <label class="mias"><input type="checkbox" bind:checked={soloMias} /> Solo las mías</label>
       {#if planifica}

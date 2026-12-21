@@ -10,6 +10,7 @@
   import Ubicaciones from '#lib/features/maestros/Ubicaciones.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
 
   /**
    * Tablas maestras: los datos de referencia que usan los desplegables del resto del programa. A la izquierda, el
@@ -71,7 +72,9 @@
             <button type="button" aria-current={t.clave === tabla ? 'page' : undefined} onclick={() => elegir(t.clave)}>
               <Icono nombre={t.icono} tamano={16} />
               <span class="nombre">{t.nombre}</span>
-              {#await cuentas then c}<span class="n">{c[t.clave]}</span>{/await}
+              <Cargando promesa={cuentas} callado>
+                {#snippet children(c)}<span class="n">{c[t.clave]}</span>{/snippet}
+              </Cargando>
             </button>
           </li>
         {/each}
