@@ -565,6 +565,95 @@ dl.datos dd {
   background: var(--warn);
 }
 
+/*
+ * Ficha que se lee como un documento: el contenido a la izquierda y las propiedades a la derecha, en una hoja con
+ * borde fino y una fila por propiedad (icono, nombre y valor) separada por una línea.
+ */
+.documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+  align-items: start;
+}
+.migas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.migas a {
+  color: var(--muted);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.doc-titulo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.doc-titulo h1 {
+  font-size: 28px;
+  margin: 0;
+}
+.doc-entradilla {
+  color: var(--muted);
+  margin: 6px 0 20px;
+  max-width: 80ch;
+  white-space: pre-line;
+}
+.doc-seccion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  margin: 22px 0 8px;
+}
+.doc-seccion .n {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 13.5px;
+}
+.propiedades {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--hoja);
+  padding: 4px 18px;
+  margin: 0 0 18px;
+}
+.propiedades > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.propiedades > div:last-child {
+  border-bottom: 0;
+}
+.propiedades dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.propiedades dd {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .documento {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Impresión: papel blanco, tinta negra y fuera los botones y los controles de pantalla. */
 @media print {
   :root,

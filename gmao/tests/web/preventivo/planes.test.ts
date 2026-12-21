@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   diasHasta,
+  frecuenciaTexto,
   grupoDe,
   mesesDelAnio,
   porMaquina,
@@ -100,5 +101,14 @@ describe('plan anual', () => {
     );
     expect(m[1]!.hechas).toBe(1);
     expect(m.reduce((s, x) => s + x.previstas, 0)).toBe(0);
+  });
+});
+
+describe('frecuencia en palabras', () => {
+  it('dice la frecuencia como se habla', () => {
+    expect(frecuenciaTexto({ frecuencia_tipo: 'dias', frecuencia_valor: 7 })).toBe('cada 7 días');
+    expect(frecuenciaTexto({ frecuencia_tipo: 'meses', frecuencia_valor: 1 })).toBe('cada mes');
+    expect(frecuenciaTexto({ frecuencia_tipo: 'meses', frecuencia_valor: 12 })).toBe('cada año');
+    expect(frecuenciaTexto({ frecuencia_tipo: 'horas', frecuencia_valor: 1500 })).toBe('cada 1500 h de uso');
   });
 });

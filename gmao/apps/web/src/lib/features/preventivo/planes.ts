@@ -119,3 +119,12 @@ export function mesesDelAnio(p: PlanFechas, anio: number, hoy: string): MesPlan[
   }
   return meses;
 }
+
+/** «cada 7 días», «cada mes», «cada 3 meses», «cada 500 h de uso». */
+export function frecuenciaTexto(p: Pick<PlanFechas, 'frecuencia_tipo' | 'frecuencia_valor'>): string {
+  const v = p.frecuencia_valor;
+  const n = new Intl.NumberFormat('es-ES').format(v);
+  if (p.frecuencia_tipo === 'dias') return v === 1 ? 'cada día' : `cada ${n} días`;
+  if (p.frecuencia_tipo === 'meses') return v === 1 ? 'cada mes' : v === 12 ? 'cada año' : `cada ${n} meses`;
+  return `cada ${n} h de uso`;
+}

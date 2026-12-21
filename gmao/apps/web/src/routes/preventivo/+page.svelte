@@ -15,6 +15,7 @@
     porVencimiento,
     relativo,
     diasHasta,
+    frecuenciaTexto,
   } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -36,7 +37,6 @@
    * Pestañas: sistemático (lista por vencimiento, plan anual o por máquina), por condición e inspecciones obligatorias.
    * Las gamas están en Procedimientos y las rondas, en su propia página.
    */
-  const FRECUENCIA = { dias: 'días', meses: 'meses', horas: 'h de uso' } as const;
   const sesion = leerSesion();
   const gestiona = sesion.puede('preventivo.gestionar');
   const mide = sesion.puede('preventivo.medir');
@@ -230,8 +230,7 @@
       </span>
     </td>
     <td class="frecuencia">
-      <Icono nombre="repeat" tamano={14} />cada {numero(p.frecuencia_valor)}
-      {p.frecuencia_tipo === 'meses' && p.frecuencia_valor === 1 ? 'mes' : FRECUENCIA[p.frecuencia_tipo]}
+      <Icono nombre="repeat" tamano={14} />{frecuenciaTexto(p)}
     </td>
     <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
     <td class:tarde={p.activo && p.vencido}>
@@ -388,10 +387,7 @@
                   <td class="titulo">
                     {p.titulo}
                     <span class="sub">
-                      {p.activo_codigo} · cada {numero(p.frecuencia_valor)}
-                      {p.frecuencia_tipo === 'meses' && p.frecuencia_valor === 1
-                        ? 'mes'
-                        : FRECUENCIA[p.frecuencia_tipo]}
+                      {p.activo_codigo} · {frecuenciaTexto(p)}
                     </span>
                   </td>
                   {#each mesesDelAnio(p, anio, hoy) as m, i (i)}
