@@ -47,3 +47,7 @@ INSERT INTO unidades (codigo, nombre, simbolo) VALUES
     ('NM', 'Newton metro', 'N·m'),
     ('RPM', 'Revoluciones por minuto', 'rpm'),
     ('PORCIENTO', 'Tanto por ciento', '%');
+
+-- Para contar dónde se usa cada unidad sin recorrer las tablas enteras.
+CREATE INDEX repuestos_unidad ON repuestos (unidad);
+CREATE INDEX gama_tareas_unidad ON gama_tareas (unidad);
