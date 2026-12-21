@@ -2,6 +2,10 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -43,9 +47,13 @@
     instrumento: 'Instrumento de medida',
   };
   const form = new EstadoForm();
-  const familias = api('GET', '/api/maestros/{lista}', { params: { lista: 'familias' } });
-  const proveedores = api('GET', '/api/proveedores').catch(() => []);
-  const UNIDADES = ['ud', 'juego', 'm', 'kg', 'l', 'caja', 'rollo'];
+  let otros = $state.raw<Esquema<'Repuesto'>[]>([]);
+  void api('GET', '/api/almacen/repuestos')
+    .then((l) => (otros = l))
+    .catch(() => undefined);
+  const fabricantes = $derived(
+    [...new Set(otros.map((x) => x.fabricante).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')),
+  );
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -91,41 +99,36 @@
         {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
-    <label class="campo"><span>Código</span><input required maxlength="40" bind:value={codigo} /></label>
+    <CampoCodigo
+      max={40}
+      existentes={otros.map((x) => ({ codigo: x.codigo, nombre: x.descripcion }))}
+      propio={r?.codigo ?? ''}
+      bind:valor={codigo}
+    />
     <label class="campo"><span>Descripción</span><input required maxlength="200" bind:value={descripcion} /></label>
     <label class="campo">
       <span>Familia</span>
-      <select bind:value={familia}>
-        <option value="">Sin familia</option>
-        {#await familias then f}
-          {#each f.filas.filter((x) => x.activo || x.codigo === familia) as x (x.codigo)}
-            <option value={x.codigo}>{x.nombre}</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorMaestro lista="familias" vacio="Sin familia" bind:valor={familia} />
     </label>
     <label class="campo">
       <span>Unidad</span>
-      <select bind:value={unidad}>
-        {#each UNIDADES.includes(unidad) ? UNIDADES : [unidad, ...UNIDADES] as u (u)}<option value={u}>
-            {u}
-          </option>{/each}
-      </select>
+      <SelectorMaestro
+        lista="unidades"
+        guarda="detalle"
+        texto={(u) => `${u.detalle} · ${u.nombre}`}
+        required
+        bind:valor={unidad}
+      />
     </label>
-    <label class="campo"><span>Fabricante</span><input maxlength="120" bind:value={fabricante} /></label>
+    <label class="campo">
+      <span>Fabricante</span><CampoSugerido maxlength={120} opciones={fabricantes} bind:valor={fabricante} />
+    </label>
     <label class="campo">
       <span>Referencia del fabricante</span><input maxlength="80" bind:value={referencia_fabricante} />
     </label>
     <label class="campo">
       <span>Proveedor habitual</span>
-      <select bind:value={proveedor_id}>
-        <option value={0}>Ninguno</option>
-        {#await proveedores then lista}
-          {#each lista.filter((p) => p.activo || p.id === proveedor_id) as p (p.id)}
-            <option value={p.id}>{p.nombre}</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorProveedor vacio="Ninguno" bind:valor={proveedor_id} />
     </label>
     <label class="campo">
       <span>Referencia del proveedor</span><input maxlength="80" bind:value={referencia_proveedor} />

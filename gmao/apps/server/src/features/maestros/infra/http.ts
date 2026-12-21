@@ -3,9 +3,9 @@ import type { AppEnv } from '../../../env.ts';
 import { requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { codigoMaestro, flag, oneOf, optionalText, text } from '../../../shared/http.ts';
+import { codigoMaestro, flag, oneOf, optionalText, simbolo, text } from '../../../shared/http.ts';
 import { consultaUsos, type Lista, LISTAS, NOMBRES_LISTAS } from '../domain/listas.ts';
-import { repetido } from '../domain/normalizar.ts';
+import { normalizar, repetido } from '../domain/normalizar.ts';
 
 type Fila = OpResponse<'getMaestrosByLista'>['filas'][number];
 
@@ -38,7 +38,18 @@ maestros.get('/:lista', async (c) => {
 });
 
 const detalleDe = (l: Lista, b: Record<string, unknown>): string | null =>
-  l.detalle ? text(b.detalle, l.detalle.nombre.toLowerCase(), 60) : null;
+  !l.detalle
+    ? null
+    : l.detalle.opcional
+      ? optionalText(b.detalle, 60)
+      : simbolo(b.detalle, l.detalle.nombre.toLowerCase(), 60);
+
+/** Dos unidades no comparten símbolo (con sus mayúsculas: «m» y «M» no son lo mismo). */
+function simboloLibre(l: Lista, detalle: string | null, otras: readonly Fila[]): void {
+  if (l.tabla !== 'unidades') return;
+  const igual = otras.find((f) => f.detalle === detalle);
+  if (igual) fail(409, `El símbolo «${detalle}» ya es de «${igual.nombre}»`);
+}
 
 maestros.post('/:lista', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
@@ -53,6 +64,7 @@ maestros.post('/:lista', async (c) => {
   const igual = repetido(nombre, actuales);
   if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
   const detalle = detalleDe(l, b);
+  simboloLibre(l, detalle, actuales);
   await c.env.DB.prepare(
     l.detalle
       ? `INSERT INTO ${l.tabla} (codigo, nombre, ${l.detalle.columna}) VALUES (?, ?, ?)`
@@ -70,13 +82,20 @@ maestros.put('/:lista/:codigo', async (c) => {
   const codigo = c.req.param('codigo');
   const b = await readOpBody<'putMaestrosByListaByCodigo'>(c);
   const nombre = text(b.nombre, 'el nombre', 120);
-  const igual = repetido(
-    nombre,
-    (await filas(c.env.DB, l)).filter((f) => f.codigo !== codigo),
-  );
+  const todas = await filas(c.env.DB, l);
+  const otras = todas.filter((f) => f.codigo !== codigo);
+  const igual = repetido(nombre, otras);
   if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
+  const detalle = detalleDe(l, b);
+  simboloLibre(l, detalle, otras);
+  // Los repuestos guardan el símbolo de la unidad y las máquinas el nombre del EPI: si se usan, no se cambian.
+  const actual = todas.find((f) => f.codigo === codigo);
+  if (actual?.usos && l.tabla === 'unidades' && detalle !== actual.detalle)
+    fail(409, `El símbolo «${actual.detalle}» ya se usa y no se puede cambiar: añade otra unidad`);
+  if (actual?.usos && l.tabla === 'epis' && nombre !== actual.nombre)
+    fail(409, `«${actual.nombre}» ya se usa y no se puede cambiar de nombre: añade otro EPI y da este de baja`);
   const sets = ['nombre = ?', 'activo = ?', ...(l.detalle ? [`${l.detalle.columna} = ?`] : [])];
-  const valores = [nombre, flag(b.activo, true), ...(l.detalle ? [detalleDe(l, b)] : [])];
+  const valores = [nombre, flag(b.activo, true), ...(l.detalle ? [detalle] : [])];
   const r = await c.env.DB.prepare(`UPDATE ${l.tabla} SET ${sets.join(', ')} WHERE codigo = ?`)
     .bind(...valores, codigo)
     .run();
@@ -104,4 +123,41 @@ export async function comprobarEspecialidad(db: D1Database, v: unknown): Promise
     fail(400, 'Especialidad no válida');
   }
   return e;
+}
+
+/**
+ * El símbolo de una unidad de la tabla maestra. Admite que llegue escrita de otra forma («UD», «Unidad»), como en las
+ * hojas de cálculo. `actuales` son las que ya tenía el registro: se respetan aunque no estén
+ * en la lista.
+ */
+export async function unidadDeLista(db: D1Database, v: unknown, actuales: readonly string[] = []): Promise<string> {
+  const u = optionalText(v, 20);
+  if (!u || actuales.includes(u)) return u;
+  const { results } = await db
+    .prepare('SELECT codigo, nombre, simbolo FROM unidades WHERE activo = 1')
+    .all<{ codigo: string; nombre: string; simbolo: string }>();
+  const n = u.toLowerCase();
+  const fila =
+    results.find((r) => r.simbolo === u) ??
+    results.find((r) => [r.simbolo, r.codigo, r.nombre].some((x) => x.toLowerCase() === n));
+  return fila?.simbolo ?? fail(400, `La unidad «${u}» no está en la tabla de unidades`);
+}
+
+/** Los EPI de una máquina: nombres de la tabla maestra separados por comas. Los que ya tenía (`actual`) se respetan. */
+export async function episDeLista(db: D1Database, v: unknown, actual: string): Promise<string> {
+  const partes = (t: string) =>
+    t
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+  const pedidos = partes(optionalText(v, 1000));
+  if (!pedidos.length) return '';
+  const { results } = await db.prepare('SELECT nombre FROM epis WHERE activo = 1').all<{ nombre: string }>();
+  const validos = [...results.map((r) => r.nombre), ...partes(actual)];
+  const nombres = pedidos.map(
+    (p) =>
+      validos.find((x) => normalizar(x) === normalizar(p)) ??
+      fail(400, `«${p}» no está en la tabla de equipos de protección`),
+  );
+  return [...new Set(nombres)].join(', ');
 }

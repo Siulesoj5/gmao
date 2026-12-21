@@ -2,6 +2,8 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { TIPOS_PROVEEDOR, type TipoProveedor } from './etiquetas.ts';
@@ -30,6 +32,11 @@
   let homologado_hasta = $state(p?.homologado_hasta ?? '');
   let alcance_homologacion = $state(p?.alcance_homologacion ?? '');
   const form = new EstadoForm();
+  let otros = $state.raw<Esquema<'Proveedor'>[]>([]);
+  void api('GET', '/api/proveedores')
+    .then((l) => (otros = l))
+    .catch(() => undefined);
+  const alcances = $derived([...new Set(otros.map((x) => x.alcance_homologacion).filter(Boolean))]);
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -67,7 +74,7 @@
 <form class="formulario" onsubmit={enviar}>
   <h2>{p ? 'Cambiar el proveedor' : 'Nuevo proveedor'}</h2>
   <div class="rejilla">
-    <label class="campo"><span>Código</span><input required maxlength="20" bind:value={codigo} /></label>
+    <CampoCodigo existentes={otros} propio={p?.codigo ?? ''} bind:valor={codigo} />
     <label class="campo">
       <span>Nombre o razón social</span><input required maxlength="160" bind:value={nombre} />
     </label>
@@ -96,7 +103,11 @@
         <span>Homologado hasta (vacío: sin caducidad)</span><CampoFecha bind:value={homologado_hasta} />
       </label>
       <label class="campo">
-        <span>Para qué trabajos está homologado</span><input maxlength="300" bind:value={alcance_homologacion} />
+        <span>Para qué trabajos está homologado</span><CampoSugerido
+          maxlength={300}
+          opciones={alcances}
+          bind:valor={alcance_homologacion}
+        />
       </label>
     </div>
   {/if}

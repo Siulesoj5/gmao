@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { ROLES, type Rol } from '#lib/features/usuarios/personas.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -85,7 +86,7 @@
     </label>
     <label class="campo">
       <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-      <input type="date" required={tipologia === 'externo'} bind:value={hasta} />
+      <CampoFecha required={tipologia === 'externo'} bind:value={hasta} />
     </label>
     <label class="campo">
       <span>Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -39,8 +40,6 @@
 
   const activos = api('GET', '/api/activos');
   const taxonomia = api('GET', '/api/taxonomia');
-  const magnitudes = api('GET', '/api/maestros/{lista}', { params: { lista: 'magnitudes' } });
-  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } });
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -108,14 +107,7 @@
     {/await}
     <label class="campo">
       <span>Magnitud</span>
-      <select required bind:value={magnitud}>
-        <option value="" disabled>Elige…</option>
-        {#await magnitudes then m}
-          {#each m.filas.filter((x) => x.activo || x.codigo === magnitud) as x (x.codigo)}
-            <option value={x.codigo}>{x.nombre} ({x.detalle})</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorMaestro lista="magnitudes" texto={(m) => `${m.nombre} (${m.detalle})`} required bind:valor={magnitud} />
     </label>
     <label class="campo">
       <span>Empeora cuando</span>
@@ -142,14 +134,7 @@
     </label>
     <label class="campo">
       <span>Especialidad</span>
-      <select bind:value={especialidad}>
-        <option value="">Cualquiera</option>
-        {#await especialidades then m}
-          {#each m.filas.filter((x) => x.activo || x.codigo === especialidad) as x (x.codigo)}
-            <option value={x.codigo}>{x.nombre}</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
     </label>
   </div>
   <label class="campo">

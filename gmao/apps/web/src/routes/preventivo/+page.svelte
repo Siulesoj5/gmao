@@ -21,6 +21,7 @@
     frecuenciaTexto,
   } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
@@ -118,7 +119,6 @@
     }
   }
 
-  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } });
   let especialidad = $state('');
   let nuevoPunto = $state(false);
 
@@ -404,12 +404,7 @@
         </label>
         <label class="campo">
           <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            <option value="">Cualquiera</option>
-            {#await especialidades then m}
-              {#each m.filas.filter((x) => x.activo) as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-            {/await}
-          </select>
+          <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
         </label>
       </div>
       {#await gamas then lista}

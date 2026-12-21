@@ -1,21 +1,25 @@
 <script lang="ts">
-  import { api, mensajeDeError } from '#lib/api/client.ts';
+  import { api, type Esquema, mensajeDeError } from '#lib/api/client.ts';
+  import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Reservar un repuesto del almacén para la orden: deja de estar disponible para otras órdenes. */
   let { ordenId, alCambiar }: { ordenId: number; alCambiar: () => void } = $props();
-  const repuestos = api('GET', '/api/almacen/repuestos').then((l) => l.filter((r) => r.activo));
-  let repuesto = $state('');
+  let repuestos = $state.raw<Esquema<'Repuesto'>[]>([]);
+  void api('GET', '/api/almacen/repuestos')
+    .then((l) => (repuestos = l))
+    .catch(() => undefined);
+  let repuesto = $state(0);
   let cantidad = $state(1);
 
   async function reservar() {
     try {
       await api('POST', '/api/ordenes/{id}/reservas', {
         params: { id: ordenId },
-        body: { repuesto_id: Number(repuesto), cantidad },
+        body: { repuesto_id: repuesto, cantidad },
       });
       avisos.ok('Reservado');
-      repuesto = '';
+      repuesto = 0;
       alCambiar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -24,14 +28,20 @@
 </script>
 
 <div class="fila">
-  <select bind:value={repuesto} aria-label="Repuesto">
-    <option value="">Reservar un repuesto…</option>
-    {#await repuestos then lista}
-      {#each lista as r (r.id)}
-        <option value={String(r.id)}>{r.codigo} · {r.descripcion} (disponibles {r.existencias - r.reservado})</option>
-      {/each}
-    {/await}
-  </select>
-  <input type="number" min="0.001" step="any" aria-label="Cantidad" bind:value={cantidad} />
-  <button class="btn" type="button" disabled={!repuesto || !(cantidad > 0)} onclick={reservar}>Reservar</button>
+  <label class="campo">
+    <span>Repuesto</span>
+    <SelectorRepuesto
+      bind:valor={repuesto}
+      bind:lista={repuestos}
+      vacio="Reservar un repuesto…"
+      texto={(r) => `${r.codigo} · ${r.descripcion} (disponibles ${r.existencias - r.reservado})`}
+    />
+  </label>
+  <label class="campo">
+    <span>Cantidad</span>
+    <input type="number" min="0.001" step="any" bind:value={cantidad} />
+  </label>
+  <button class="btn primario" type="button" disabled={!repuesto || !(cantidad > 0)} onclick={reservar}>
+    Reservar
+  </button>
 </div>

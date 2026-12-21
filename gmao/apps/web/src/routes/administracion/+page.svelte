@@ -13,6 +13,7 @@
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
   import {
     COLUMNAS_ORG,
@@ -24,6 +25,7 @@
   } from '#lib/features/organizaciones/vista.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaHora } from '#lib/ui/formato.ts';
@@ -294,11 +296,7 @@
             <label class="campo"><span>Nombre</span><input required bind:value={datos.nombre} /></label>
             <label class="campo">
               <span>Nivel</span>
-              <select bind:value={datos.nivel}>
-                {#await niveles then n}
-                  {#each n?.filas ?? [] as f (f.codigo)}<option value={f.codigo}>{f.nombre}</option>{/each}
-                {/await}
-              </select>
+              <SelectorMaestro lista="niveles_organizacion" required bind:valor={datos.nivel} />
             </label>
             <label class="campo">
               <span>Dentro de</span>
@@ -482,17 +480,11 @@
 
     {#if alta}
       <form class="formulario alta" onsubmit={crear}>
-        <label class="campo"><span>Código</span><input required maxlength="20" bind:value={nueva.codigo} /></label>
+        <CampoCodigo existentes={orgs} bind:valor={nueva.codigo} />
         <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nueva.nombre} /></label>
         <label class="campo">
           <span>Nivel</span>
-          <select bind:value={nueva.nivel}>
-            {#await niveles then n}
-              {#each n?.filas.filter((f) => f.activo) ?? [] as f (f.codigo)}<option value={f.codigo}>
-                  {f.nombre}
-                </option>{/each}
-            {/await}
-          </select>
+          <SelectorMaestro lista="niveles_organizacion" required bind:valor={nueva.nivel} />
         </label>
         <label class="campo">
           <span>Dentro de</span>
@@ -503,7 +495,7 @@
         {#if formAlta.error}<p class="error" role="alert">{formAlta.error}</p>{/if}
         <div class="botones">
           <button class="btn primario" disabled={formAlta.ocupado}>Crear</button>
-          <button class="btn" type="button" onclick={() => (alta = false)}>Cancelar</button>
+          <button class="btn sutil" type="button" onclick={() => (alta = false)}>Cancelar</button>
           <span class="muted">Empieza «en alta»: solo entra quien la administra hasta que se active.</span>
         </div>
       </form>

@@ -14,7 +14,19 @@ export function codigoActivo(v: unknown): string {
   return codigo;
 }
 
-export const camposActivo = (b: Record<string, unknown>) => ({
+export function camposActivo(b: Record<string, unknown>) {
+  const f = leerActivo(b);
+  if (f.anio !== null && !Number.isInteger(f.anio)) fail(400, 'El año de fabricación no es válido');
+  if (f.anio !== null && f.anio > new Date().getUTCFullYear() + 1)
+    fail(400, 'El año de fabricación no puede ser posterior al año que viene');
+  if (f.anio !== null && f.fecha_puesta_servicio && Number(f.fecha_puesta_servicio.slice(0, 4)) < f.anio)
+    fail(400, 'La puesta en servicio no puede ser anterior al año de fabricación');
+  if (f.garantia_hasta && f.fecha_puesta_servicio && f.garantia_hasta < f.fecha_puesta_servicio)
+    fail(400, 'La garantía no puede acabar antes de la puesta en servicio');
+  return f;
+}
+
+const leerActivo = (b: Record<string, unknown>) => ({
   codigo: codigoActivo(b.codigo),
   nombre: text(b.nombre, 'el nombre', 120),
   clase_id: optionalNumber(b.clase_id, 'Clase', 1, Number.MAX_SAFE_INTEGER),

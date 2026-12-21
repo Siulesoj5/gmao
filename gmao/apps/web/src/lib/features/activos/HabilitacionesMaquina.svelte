@@ -2,6 +2,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import VariosMaestro from '#lib/features/maestros/VariosMaestro.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   type Activo = Respuesta<'/api/activos/{id}'>;
@@ -11,9 +12,6 @@
    * personas habilitadas para ella en concreto, con caducidad. Sus órdenes solo se asignan a quien cumple.
    */
   let { activo, puedeEditar, alGuardar }: { activo: Activo; puedeEditar: boolean; alGuardar: () => void } = $props();
-  const tipos = api('GET', '/api/maestros/{lista}', { params: { lista: 'habilitaciones' } })
-    .then((m) => m.filas.filter((f) => f.activo))
-    .catch(() => []);
   const personas = untrack(() => puedeEditar) ? api('GET', '/api/asignables').catch(() => []) : Promise.resolve([]);
   let nueva = $state('');
   let caduca = $state('');
@@ -38,26 +36,12 @@
 <section>
   <h2>Habilitaciones para trabajar en ella</h2>
   {#if puedeEditar}
-    {#await tipos then ts}
-      <div class="fila">
-        {#each ts as t (t.codigo)}
-          <label class="fila">
-            <input
-              type="checkbox"
-              checked={tiposActuales().includes(t.codigo)}
-              onchange={(e) =>
-                guardar(
-                  e.currentTarget.checked
-                    ? [...tiposActuales(), t.codigo]
-                    : tiposActuales().filter((x) => x !== t.codigo),
-                  personasActuales(),
-                )}
-            />
-            <span title={t.detalle ?? ''}>{t.nombre}</span>
-          </label>
-        {/each}
-      </div>
-    {/await}
+    <VariosMaestro
+      lista="habilitaciones"
+      anadir="Añadir una habilitación…"
+      valores={tiposActuales()}
+      alCambiar={(v) => guardar(v, personasActuales())}
+    />
   {:else if activo.habilitaciones.length}
     <p>{activo.habilitaciones.map((h) => h.nombre).join(' · ')}</p>
   {:else}

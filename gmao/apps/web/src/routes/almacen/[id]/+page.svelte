@@ -19,6 +19,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -47,6 +48,12 @@
   let precio = $state<number | null>(null);
   let hueco = $state('');
   let comentario = $state('');
+  // Los huecos ya usados, para no escribir el mismo de dos maneras.
+  let huecos = $state.raw<string[]>([]);
+  if (gestiona)
+    void api('GET', '/api/almacen/repuestos')
+      .then((l) => (huecos = [...new Set(l.map((x) => x.hueco ?? '').filter(Boolean))].sort()))
+      .catch(() => undefined);
   const formMov = new EstadoForm();
 
   function abrir(t: 'entrada' | 'ajuste') {
@@ -205,7 +212,10 @@
                     <input type="number" min="0" step="0.0001" placeholder={String(r.precio)} bind:value={precio} />
                   </label>
                 {/if}
-                <label class="campo"><span>Hueco (estantería)</span><input maxlength="40" bind:value={hueco} /></label>
+                <label class="campo">
+                  <span>Hueco (estantería)</span>
+                  <CampoSugerido maxlength={40} opciones={huecos} bind:valor={hueco} />
+                </label>
               </div>
               <label class="campo"><span>Comentario</span><input maxlength="200" bind:value={comentario} /></label>
               {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}

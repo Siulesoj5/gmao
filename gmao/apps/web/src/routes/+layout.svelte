@@ -4,6 +4,8 @@
   import '../app.css';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
+  import { altaRapida } from '#lib/features/maestros/alta-rapida.svelte.ts';
+  import AltaRapida from '#lib/features/maestros/AltaRapida.svelte';
   import CodigoFuente from '#lib/features/marco/CodigoFuente.svelte';
   import Marco from '#lib/features/marco/Marco.svelte';
   import CambiarContrasena from '#lib/features/sesion/CambiarContrasena.svelte';
@@ -64,6 +66,11 @@
 {/if}
 <footer><CodigoFuente /></footer>
 <Avisos />
+{#if altaRapida.abierta}
+  {#key altaRapida.abierta}
+    <AltaRapida que={altaRapida.abierta.que} texto={altaRapida.abierta.texto} />
+  {/key}
+{/if}
 <MenuHost />
 <Desplegables />
 <SelectorFecha />

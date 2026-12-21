@@ -2,6 +2,8 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal } from '#lib/ui/formato.ts';
@@ -24,13 +26,7 @@
     void version;
     return api('GET', '/api/planes').then((l) => l.filter((p) => p.tipo_inspeccion));
   });
-  const tipos = api('GET', '/api/maestros/{lista}', { params: { lista: 'inspecciones' } }).then((m) =>
-    m.filas.filter((f) => f.activo),
-  );
   const activos = api('GET', '/api/activos');
-  const proveedores = api('GET', '/api/proveedores')
-    .then((l) => l.filter((p) => p.activo))
-    .catch(() => []);
 
   let nueva = $state(false);
   let activo_id = $state<number | ''>('');
@@ -41,7 +37,7 @@
   let proveedor_id = $state(0);
   const form = new EstadoForm();
 
-  function elegirTipo(nombre: string) {
+  function elegirTipo(nombre = '') {
     if (!titulo.trim()) titulo = nombre;
     meses = MESES_ORIENTATIVOS[tipo] ?? meses;
   }
@@ -92,19 +88,16 @@
           {/await}
         </select>
       </label>
-      {#await tipos then lista}
-        <label class="campo">
-          <span>Tipo de inspección</span>
-          <select
-            required
-            bind:value={tipo}
-            onchange={() => elegirTipo(lista.find((t) => t.codigo === tipo)?.nombre ?? '')}
-          >
-            <option value="" disabled>Elige…</option>
-            {#each lista as t (t.codigo)}<option value={t.codigo}>{t.nombre} ({t.detalle})</option>{/each}
-          </select>
-        </label>
-      {/await}
+      <label class="campo">
+        <span>Tipo de inspección</span>
+        <SelectorMaestro
+          lista="inspecciones"
+          texto={(t) => `${t.nombre} (${t.detalle})`}
+          required
+          bind:valor={tipo}
+          alElegir={(_, t) => elegirTipo(t?.nombre)}
+        />
+      </label>
       <label class="campo"><span>Título</span><input required maxlength="160" bind:value={titulo} /></label>
       <label class="campo">
         <span>Cada (meses)</span><input type="number" min="1" max="240" required bind:value={meses} />
@@ -112,15 +105,10 @@
       <label class="campo">
         <span>Última inspección</span><CampoFecha required max={fechaLocal()} bind:value={ultima} />
       </label>
-      {#await proveedores then lista}
-        <label class="campo">
-          <span>Organismo de control o empresa</span>
-          <select bind:value={proveedor_id}>
-            <option value={0}>Sin indicar</option>
-            {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
-          </select>
-        </label>
-      {/await}
+      <label class="campo">
+        <span>Organismo de control o empresa</span>
+        <SelectorProveedor servicio vacio="Sin indicar" bind:valor={proveedor_id} />
+      </label>
     </div>
     <p class="muted nota">
       La periodicidad que se propone es orientativa. Confírmala con tu organismo de control: depende de cada

@@ -1,10 +1,17 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
+  import { creadorPara } from '#lib/features/maestros/alta-rapida.svelte.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import SelectorUbicacion from '#lib/features/maestros/SelectorUbicacion.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
+  import { conAlta } from '#lib/ui/desplegable.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { normalizar } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { CRITICIDADES, ESTADOS_ACTIVO } from './etiquetas.ts';
 
@@ -40,15 +47,33 @@
   let centro_coste = $state(a?.centro_coste ?? '');
   const form = new EstadoForm();
   const sesion = leerSesion();
-  const taxonomia = api('GET', '/api/taxonomia');
-  const fabricantes = api('GET', '/api/activos').then((l) =>
-    [...new Set(l.map((x) => x.fabricante).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')),
+  let clases = $state.raw<Respuesta<'/api/taxonomia'>['clases']>([]);
+  const leerClases = async () => {
+    clases = (await api('GET', '/api/taxonomia').catch(() => null))?.clases ?? clases;
+  };
+  void leerClases();
+  const altaClase = conAlta(() =>
+    creadorPara(sesion, { tipo: 'clase' }, async (x) => {
+      await leerClases();
+      clase_id = x.id;
+    }),
   );
-  const centros = api('GET', '/api/maestros/{lista}', { params: { lista: 'centros_coste' } })
-    .then((m) => m.filas)
-    .catch(() => []);
-  const otras = api('GET', '/api/activos').then((l) => l.filter((x) => x.id !== a?.id));
-  const proveedores = sesion.puede('proveedores.ver') ? api('GET', '/api/proveedores') : Promise.resolve([]);
+  let maquinas = $state.raw<Respuesta<'/api/activos'>>([]);
+  void api('GET', '/api/activos')
+    .then((l) => (maquinas = l))
+    .catch(() => undefined);
+  const distintos = (l: string[]) => [...new Set(l.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
+  const fabricantes = $derived(distintos(maquinas.map((x) => x.fabricante)));
+  // Con el fabricante puesto, solo se proponen sus modelos.
+  const modelos = $derived(
+    distintos(
+      maquinas
+        .filter((x) => !fabricante.trim() || normalizar(x.fabricante) === normalizar(fabricante))
+        .map((x) => x.modelo),
+    ),
+  );
+  const otras = $derived(maquinas.filter((x) => x.id !== a?.id));
+  const ANIO_MAX = new Date().getFullYear() + 1;
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -89,19 +114,21 @@
 <form class="formulario" onsubmit={enviar}>
   <h2>{a ? 'Cambiar la ficha' : 'Nueva máquina'}</h2>
   <div class="rejilla">
-    <label class="campo">
-      <span>Código (el de la etiqueta)</span><input required maxlength="40" bind:value={codigo} />
-    </label>
+    <CampoCodigo
+      etiqueta="Código (el de la etiqueta)"
+      max={40}
+      existentes={maquinas}
+      propio={a?.codigo ?? ''}
+      bind:valor={codigo}
+    />
     <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
     <label class="campo">
       <span>Clase de equipo</span>
-      <select bind:value={clase_id}>
+      <select bind:value={clase_id} {@attach altaClase}>
         <option value={0}>Sin clase</option>
-        {#await taxonomia then t}
-          {#each t.clases.filter((c) => c.activo || c.id === clase_id) as c (c.id)}
-            <option value={c.id}>{c.nombre}</option>
-          {/each}
-        {/await}
+        {#each clases.filter((c) => c.activo || c.id === clase_id) as c (c.id)}
+          <option value={c.id}>{c.nombre}</option>
+        {/each}
       </select>
     </label>
     <label class="campo">
@@ -123,47 +150,33 @@
       <span>Forma parte de (árbol de activos)</span>
       <select bind:value={padre_id}>
         <option value={0}>Ninguna: está suelta</option>
-        {#await otras then lista}
-          {#each lista as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
-        {/await}
+        {#each otras as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
       </select>
     </label>
     <label class="campo">
       <span>Centro de coste</span>
-      <select bind:value={centro_coste}>
-        <option value="">Ninguno</option>
-        {#await centros then lista}
-          {#each lista.filter((c) => c.activo || c.codigo === centro_coste) as c (c.codigo)}
-            <option value={c.codigo}>{c.nombre}</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorMaestro lista="centros_coste" vacio="Ninguno" bind:valor={centro_coste} />
     </label>
     <label class="campo">
-      <span>Fabricante</span><input list="fabricantes" maxlength="120" bind:value={fabricante} />
+      <span>Fabricante</span><CampoSugerido maxlength={120} opciones={fabricantes} bind:valor={fabricante} />
     </label>
-    <label class="campo"><span>Modelo</span><input maxlength="120" bind:value={modelo} /></label>
     <label class="campo">
-      <span>Año de fabricación</span><input type="number" min="1900" max="2100" bind:value={anio} />
+      <span>Modelo</span><CampoSugerido maxlength={120} opciones={modelos} bind:valor={modelo} />
+    </label>
+    <label class="campo">
+      <span>Año de fabricación</span><input type="number" min="1900" max={ANIO_MAX} step="1" bind:value={anio} />
     </label>
     <label class="campo"><span>N.º de serie</span><input maxlength="80" bind:value={numero_serie} /></label>
     <label class="campo">
       <span>Puesta en servicio</span><CampoFecha bind:value={fecha_puesta_servicio} />
     </label>
     <label class="campo"><span>Garantía hasta</span><CampoFecha bind:value={garantia_hasta} /></label>
-    {#await proveedores then lista}
-      {#if lista.length}
-        <label class="campo">
-          <span>Servicio técnico</span>
-          <select bind:value={proveedor_id}>
-            <option value={0}>Ninguno</option>
-            {#each lista.filter((p) => p.activo || p.id === proveedor_id) as p (p.id)}
-              <option value={p.id}>{p.nombre}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-    {/await}
+    {#if sesion.puede('proveedores.ver')}
+      <label class="campo">
+        <span>Servicio técnico</span>
+        <SelectorProveedor servicio vacio="Ninguno" bind:valor={proveedor_id} />
+      </label>
+    {/if}
     <label class="campo">
       <span>Valor de reposición (€)</span>
       <input type="number" min="0" step="0.01" bind:value={valor_reposicion} />
@@ -175,11 +188,6 @@
   </div>
   <label class="campo"><span>Notas</span><textarea maxlength="2000" bind:value={notas}></textarea></label>
   <p class="muted nota">El número de serie se queda en este programa: nunca se envía a la base de datos global.</p>
-  {#await fabricantes then lista}
-    <datalist id="fabricantes">
-      {#each lista as f (f)}<option value={f}></option>{/each}
-    </datalist>
-  {/await}
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div class="fila">
     <button class="btn primario" disabled={form.ocupado}>{a ? 'Guardar' : 'Dar de alta'}</button>

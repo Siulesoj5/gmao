@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -13,12 +14,14 @@
     type Rol,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
@@ -92,9 +95,6 @@
   let tipologia = $state('interno');
   let vigente_hasta = $state('');
   let responsable_id = $state<number | null>(null);
-  const tipologias = api('GET', '/api/maestros/{lista}', { params: { lista: 'tipologias' } })
-    .then((m) => m.filas.filter((f) => f.activo && f.codigo !== 'tecnica'))
-    .catch(() => []);
   const form = new EstadoForm();
 
   function crear(e: SubmitEvent) {
@@ -170,29 +170,32 @@
       {#if llevaEspecialidad(rol)}
         <label class="campo">
           <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            {#await especialidades then lista}
-              {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-            {/await}
-          </select>
+          <SelectorMaestro lista="especialidades" required bind:valor={especialidad} />
         </label>
       {/if}
-      <label class="campo"><span>Puesto</span><input maxlength="80" bind:value={puesto} /></label>
+      <label class="campo">
+        <span>Puesto</span>
+        {#await personas then l}
+          <CampoSugerido
+            maxlength={80}
+            opciones={[...new Set(l.map((x) => x.puesto ?? '').filter(Boolean))].sort((a, b) =>
+              a.localeCompare(b, 'es'),
+            )}
+            bind:valor={puesto}
+          />
+        {/await}
+      </label>
       <label class="campo"><span>Teléfono</span><input type="tel" maxlength="40" bind:value={telefono} /></label>
       <label class="campo">
         <span>Coste por hora (€)</span><input type="number" min="0" step="0.01" bind:value={coste_hora} />
       </label>
       <label class="campo">
         <span>Tipología</span>
-        <select bind:value={tipologia}>
-          {#await tipologias then lista}
-            {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-          {/await}
-        </select>
+        <SelectorMaestro lista="tipologias" quitar={['tecnica']} required bind:valor={tipologia} />
       </label>
       <label class="campo">
         <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-        <input type="date" required={tipologia === 'externo'} bind:value={vigente_hasta} />
+        <CampoFecha required={tipologia === 'externo'} bind:value={vigente_hasta} />
       </label>
       <label class="campo">
         <span>Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>

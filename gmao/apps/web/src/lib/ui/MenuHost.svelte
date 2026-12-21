@@ -1,6 +1,16 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
-  import { colocar, esTitulo, menu, subopciones, type EntradaLimpia, type OpcionMenu } from './menu.svelte.ts';
+  import {
+    colocar,
+    entradaCrear,
+    esTitulo,
+    filtrar,
+    limpiar,
+    menu,
+    subopciones,
+    type EntradaLimpia,
+    type OpcionMenu,
+  } from './menu.svelte.ts';
   import { avisos } from './toast.svelte.ts';
 
   /**
@@ -17,7 +27,14 @@
   }
   let subs = $state<Nivel[]>([]);
   let abiertoEn = $state<number[]>([]);
-  const niveles = $derived<Nivel[]>(menu.abierto ? [{ ...menu.abierto }, ...subs] : []);
+  const visibles = $derived.by(() => {
+    const a = menu.abierto;
+    if (!a) return [];
+    const lista = a.buscar ? filtrar(a.entradas, menu.texto) : a.entradas;
+    return a.crear ? limpiar([...lista, ...entradaCrear(a.crear, a.entradas, menu.texto)]) : lista;
+  });
+  const niveles = $derived<Nivel[]>(menu.abierto ? [{ ...menu.abierto, entradas: visibles }, ...subs] : []);
+  let casilla = $state<HTMLInputElement>();
   const els: HTMLElement[] = $state([]);
   let espera: ReturnType<typeof setTimeout> | undefined;
 
@@ -50,7 +67,11 @@
   $effect(() => {
     if (!menu.abierto || !els[0]) return;
     const b = els[0].querySelector<HTMLButtonElement>('button[aria-checked="true"]:not(:disabled)');
-    (b ?? els[0].querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
+    if (menu.abierto.buscar) {
+      // Que no baile de sitio al ir filtrando. Con el dedo no se abre el teclado hasta que se toca la casilla.
+      els[0].style.minHeight = `${els[0].getBoundingClientRect().height}px`;
+      if (!matchMedia('(pointer: coarse)').matches) casilla?.focus({ preventScroll: true });
+    } else (b ?? els[0].querySelector<HTMLButtonElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
     b?.scrollIntoView({ block: 'nearest' });
   });
 
@@ -89,10 +110,19 @@
     if (e.key === 'Escape' || e.key === 'Tab') {
       e.preventDefault();
       menu.cerrar();
+    } else if (e.key === 'ArrowUp' && nivel === 0 && en === 0 && casilla) {
+      e.preventDefault();
+      casilla.focus();
+    } else if (e.target === casilla && e.key === 'Enter') {
+      // Intro elige la primera que cumple lo escrito.
+      e.preventDefault();
+      if (menu.texto.trim()) botones[0]?.click();
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const paso = e.key === 'ArrowDown' ? 1 : -1;
       botones[(Math.max(en, paso > 0 ? -1 : 0) + paso + botones.length) % botones.length]?.focus();
+    } else if (e.target === casilla) {
+      return;
     } else if (e.key === 'ArrowRight' && en >= 0) {
       const b = botones[en]!;
       const i = Number(b.dataset.i);
@@ -105,6 +135,9 @@
       e.preventDefault();
       subs = subs.slice(0, nivel - 1);
       els[nivel - 1]?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus();
+    } else if (casilla && nivel === 0 && (e.key === 'Backspace' || (e.key.length === 1 && /\S/.test(e.key)))) {
+      // Escribir sigue la búsqueda aunque se haya bajado a las opciones.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) casilla.focus();
     } else if (e.key.length === 1 && /\S/.test(e.key)) {
       // Una letra salta a la siguiente opción que empieza por ella, como en un desplegable.
       const l = e.key.toLocaleLowerCase('es');
@@ -112,6 +145,11 @@
       resto.find((b) => b.textContent?.trim().toLocaleLowerCase('es').startsWith(l))?.focus();
     }
   }
+
+  // En el móvil, el teclado de la casilla cambia el tamaño de la ventana y la desplaza: no es motivo para cerrar.
+  const moverse = () => {
+    if (menu.abierto && document.activeElement !== casilla) menu.abierto = null;
+  };
 
   function fuera(e: Event) {
     if (!menu.abierto || els.some((el) => el?.contains(e.target as Node))) return;
@@ -123,9 +161,9 @@
 
 <svelte:window
   onpointerdowncapture={fuera}
-  onscroll={() => menu.abierto && (menu.abierto = null)}
+  onscroll={moverse}
   onblur={() => menu.abierto && (menu.abierto = null)}
-  onresize={() => menu.abierto && (menu.abierto = null)}
+  onresize={moverse}
 />
 
 {#each niveles as n, nivel (nivel)}
@@ -140,6 +178,22 @@
     onkeydown={(e) => teclas(e, nivel)}
     oncontextmenu={(e) => e.preventDefault()}
   >
+    {#if nivel === 0 && menu.abierto?.buscar}
+      <input
+        class="buscar"
+        type="text"
+        role="searchbox"
+        placeholder="Escribe para buscar"
+        aria-label="Buscar en la lista"
+        autocomplete="off"
+        maxlength="120"
+        bind:this={casilla}
+        bind:value={menu.texto}
+      />
+      {#if visibles.every((e) => e === 'raya' || esTitulo(e) || e.icono === 'plus' || e.icono === 'info')}
+        <span class="nada">{menu.texto.trim() ? 'No hay ninguna que se llame así' : 'La lista está vacía'}</span>
+      {/if}
+    {/if}
     {#each n.entradas as o, i (i)}
       {#if o === 'raya'}
         <hr />
@@ -154,6 +208,7 @@
           aria-expanded={o.opciones ? estaAbierto(nivel, i) : undefined}
           disabled={o.desactivada}
           class:peligro={o.peligro}
+          class:crear={nivel === 0 && menu.abierto?.crear && i === n.entradas.length - 1 && o.marcada === undefined}
           class:abierto={o.opciones && estaAbierto(nivel, i)}
           data-i={i}
           onclick={(e) => elegir(nivel, i, e.currentTarget)}
@@ -188,6 +243,27 @@
       0 2px 6px rgb(15 23 42 / 0.08);
     font-size: 14px;
     outline: none;
+  }
+  .buscar {
+    position: sticky;
+    top: -5px;
+    z-index: 1;
+    display: block;
+    width: calc(100% + 10px);
+    margin: -5px -5px 5px;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--panel);
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .nada {
+    display: block;
+    padding: 6px 10px;
+    color: var(--muted);
   }
   button {
     display: flex;
@@ -225,6 +301,24 @@
     color: var(--muted);
     cursor: default;
     background: transparent;
+  }
+  /* «Añadir…» se ve siempre, aunque la lista sea larga. */
+  button.crear {
+    position: sticky;
+    bottom: -5px;
+    width: calc(100% + 10px);
+    margin: 0 -5px -5px;
+    padding: 9px 15px;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--panel);
+  }
+  button.crear:hover,
+  button.crear:focus {
+    background: var(--panel-2);
+  }
+  hr:has(+ .crear) {
+    display: none;
   }
   .peligro,
   .peligro :global(svg) {

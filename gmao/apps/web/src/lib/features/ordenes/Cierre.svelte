@@ -1,6 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import { creadorPara } from '#lib/features/maestros/alta-rapida.svelte.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import { conAlta } from '#lib/ui/desplegable.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import { horasDesde, RESULTADOS_INSPECCION } from './etiquetas.ts';
@@ -42,14 +47,17 @@
   let causa = $state('');
   let deteccion = $state('');
   const form = new EstadoForm();
-  const taxonomia = cargarTaxonomia();
-  const proveedores = api('GET', '/api/proveedores')
-    .then((l) =>
-      l.filter(
-        (p) => p.activo && (p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata' || p.tipo === 'fabricante'),
-      ),
-    )
-    .catch(() => []);
+  const sesion = leerSesion();
+  let taxonomia = $state.raw(cargarTaxonomia());
+  // Si el elemento que ha fallado no está en la lista, se añade sin perder el parte.
+  const altaElemento = conAlta(() =>
+    creadorPara(sesion, { tipo: 'elemento', clase_id: orden.clase_id ?? null }, async (x) => {
+      const nueva = cargarTaxonomia();
+      await nueva;
+      taxonomia = nueva;
+      elemento_id = x.id;
+    }),
+  );
   const vigente = <T extends { activo: 0 | 1 }>(l: T[]) => l.filter((x) => x.activo);
 
   /** Los elementos de la clase de la máquina, agrupados por subunidad. */
@@ -107,30 +115,30 @@
       <span>Otros materiales, no del almacén (€)</span>
       <input type="number" min="0" step="0.01" bind:value={coste_materiales} />
     </label>
-    {#await proveedores then lista}
-      {#if lista.length}
+    {#if sesion.puede('proveedores.ver')}
+      <label class="campo">
+        <span>Proveedor que intervino</span>
+        <SelectorProveedor servicio vacio="Ninguno (solo personal propio)" bind:valor={proveedor_id} />
+      </label>
+      {#if proveedor_id}
         <label class="campo">
-          <span>Proveedor que intervino</span>
-          <select bind:value={proveedor_id}>
-            <option value={0}>Ninguno (solo personal propio)</option>
-            {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
-          </select>
+          <span>Importe del proveedor (€)</span>
+          <input type="number" min="0" step="0.01" required bind:value={coste_externo} />
         </label>
-        {#if proveedor_id}
-          <label class="campo">
-            <span>Importe del proveedor (€)</span>
-            <input type="number" min="0" step="0.01" required bind:value={coste_externo} />
-          </label>
-        {/if}
       {/if}
-    {/await}
+    {/if}
   </div>
   {#await taxonomia then t}
     <fieldset>
       <legend>Qué falló y por qué {averia ? '' : '(si se encontró algo)'}</legend>
       <label class="campo">
         <span>Elemento</span>
-        <select required={averia} bind:value={elemento_id} onchange={() => elegirElemento(t, elemento_id)}>
+        <select
+          required={averia}
+          bind:value={elemento_id}
+          onchange={() => elegirElemento(t, elemento_id)}
+          {@attach altaElemento}
+        >
           <option value="">Elige…</option>
           {#each elementosDe(t, orden.clase_id) as s (s.id)}
             <optgroup label={s.nombre}>
@@ -142,35 +150,34 @@
       <div class="rejilla">
         <label class="campo">
           <span>Modo de fallo (cómo se notó)</span>
-          <select required={averia} bind:value={modo}>
-            <option value="">Elige…</option>
-            {#each vigente(t.modos) as m (m.codigo)}<option value={m.codigo}>{m.codigo} · {m.nombre}</option>{/each}
-          </select>
+          <SelectorMaestro
+            lista="modos"
+            texto={(m) => `${m.codigo} · ${m.nombre}`}
+            required={averia}
+            bind:valor={modo}
+          />
         </label>
         <label class="campo">
           <span>Mecanismo (qué le pasó a la pieza)</span>
-          <select required={averia} bind:value={mecanismo}>
-            <option value="">Elige…</option>
-            {#each vigente(t.mecanismos) as m (m.codigo)}<option value={m.codigo}>
-                {m.codigo} · {m.grupo}: {m.nombre}
-              </option>{/each}
-          </select>
+          <SelectorMaestro
+            lista="mecanismos"
+            texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
+            required={averia}
+            bind:valor={mecanismo}
+          />
         </label>
         <label class="campo">
           <span>Causa</span>
-          <select required={averia} bind:value={causa}>
-            <option value="">Elige…</option>
-            {#each vigente(t.causas) as m (m.codigo)}<option value={m.codigo}>
-                {m.codigo} · {m.grupo}: {m.nombre}
-              </option>{/each}
-          </select>
+          <SelectorMaestro
+            lista="causas"
+            texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
+            required={averia}
+            bind:valor={causa}
+          />
         </label>
         <label class="campo">
           <span>Cómo se detectó</span>
-          <select required={averia} bind:value={deteccion}>
-            <option value="">Elige…</option>
-            {#each vigente(t.deteccion) as m (m.codigo)}<option value={m.codigo}>{m.nombre}</option>{/each}
-          </select>
+          <SelectorMaestro lista="deteccion" required={averia} bind:valor={deteccion} />
         </label>
       </div>
     </fieldset>

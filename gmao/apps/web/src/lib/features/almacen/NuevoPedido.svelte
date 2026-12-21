@@ -2,9 +2,11 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import SelectorRepuesto from './SelectorRepuesto.svelte';
 
   interface Linea {
     repuesto_id: number;
@@ -35,8 +37,9 @@
     untrack(() => (lineasIniciales.length ? lineasIniciales : [{ repuesto_id: 0, cantidad: null, precio: null }])),
   );
   const form = new EstadoForm();
-  const proveedores = api('GET', '/api/proveedores');
-  const precioDe = (id: number) => repuestos.find((r) => r.id === id)?.precio ?? 0;
+  // Se copia porque un repuesto que falte se puede añadir desde aquí.
+  let catalogo = $state.raw(untrack(() => repuestos));
+  const precioDe = (id: number) => catalogo.find((r) => r.id === id)?.precio ?? 0;
   const total = $derived(lineas.reduce((s, l) => s + (l.cantidad ?? 0) * (l.precio ?? precioDe(l.repuesto_id)), 0));
 
   function enviar(e: SubmitEvent) {
@@ -68,14 +71,7 @@
   <div class="rejilla">
     <label class="campo">
       <span>Proveedor</span>
-      <select required bind:value={proveedor_id}>
-        <option value={0} disabled>Elige…</option>
-        {#await proveedores then lista}
-          {#each lista.filter((p) => p.activo) as p (p.id)}
-            <option value={p.id}>{p.nombre}{p.homologado ? '' : ' (no homologado)'}</option>
-          {/each}
-        {/await}
-      </select>
+      <SelectorProveedor required bind:valor={proveedor_id} />
     </label>
     <label class="campo"><span>Referencia (n.º de pedido)</span><input maxlength="60" bind:value={referencia} /></label>
     <label class="campo">
@@ -88,12 +84,11 @@
       {#each lineas as l, i (i)}
         <tr>
           <td>
-            <select aria-label="Repuesto" bind:value={l.repuesto_id}>
-              <option value={0}>Elige…</option>
-              {#each repuestos.filter((r) => r.activo) as r (r.id)}
-                <option value={r.id}>{r.codigo} · {r.descripcion}</option>
-              {/each}
-            </select>
+            <SelectorRepuesto
+              bind:valor={l.repuesto_id}
+              bind:lista={catalogo}
+              quitar={lineas.map((x) => x.repuesto_id)}
+            />
           </td>
           <td class="num"><input aria-label="Cantidad" type="number" min="0" step="any" bind:value={l.cantidad} /></td>
           <td class="num">
@@ -137,7 +132,7 @@
   td input {
     width: 110px;
   }
-  td select {
+  td :global(select) {
     width: 100%;
   }
 </style>

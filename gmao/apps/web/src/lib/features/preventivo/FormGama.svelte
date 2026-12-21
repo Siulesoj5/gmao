@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { api } from '#lib/api/client.ts';
+  import { api, type Esquema } from '#lib/api/client.ts';
+  import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -11,10 +14,15 @@
    */
   let { id, alGuardar, alCancelar }: { id: number | 'nueva'; alGuardar: (id: number) => void; alCancelar: () => void } =
     $props();
-  const repuestos = api('GET', '/api/almacen/repuestos').catch(() => []);
-  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } })
-    .then((m) => m.filas.filter((f) => f.activo))
-    .catch(() => []);
+  let repuestos = $state.raw<Esquema<'Repuesto'>[]>([]);
+  void api('GET', '/api/almacen/repuestos')
+    .then((l) => (repuestos = l))
+    .catch(() => undefined);
+  let gamas = $state.raw<{ codigo: string; nombre: string }[]>([]);
+  void api('GET', '/api/gamas')
+    .then((l) => (gamas = l))
+    .catch(() => undefined);
+  let codigoActual = $state('');
 
   type Tarea = {
     texto: string;
@@ -55,6 +63,7 @@
       tareas = g.tareas.map((t) => ({ ...t }));
       lineas = g.repuestos.map((r) => ({ repuesto_id: r.repuesto_id, cantidad: r.cantidad }));
     }
+    codigoActual = codigo;
     listo = true;
   }
   let listo = $state(false);
@@ -97,20 +106,15 @@
   <form class="formulario gama" onsubmit={guardar}>
     <h2>{id === 'nueva' ? 'Nueva gama' : `Cambiar la gama ${codigo}`}</h2>
     <div class="rejilla">
-      <label class="campo"><span>Código</span><input required maxlength="20" bind:value={codigo} /></label>
+      <CampoCodigo existentes={gamas} propio={codigoActual} bind:valor={codigo} />
       <label class="campo"><span>Nombre</span><input required maxlength="160" bind:value={nombre} /></label>
       <label class="campo">
         <span>Horas previstas</span><input type="number" min="0" step="0.25" bind:value={horas} />
       </label>
-      {#await especialidades then lista}
-        <label class="campo">
-          <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            <option value="">Cualquiera</option>
-            {#each lista as e (e.codigo)}<option value={e.codigo}>{e.nombre}</option>{/each}
-          </select>
-        </label>
-      {/await}
+      <label class="campo">
+        <span>Especialidad</span>
+        <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+      </label>
     </div>
     <label class="campo">
       <span>Descripción e instrucciones generales</span><textarea bind:value={descripcion}></textarea>
@@ -126,7 +130,14 @@
             <option value="medida">Medir</option>
           </select>
           {#if t.tipo === 'medida'}
-            <input class="corto" placeholder="Unidad" maxlength="20" bind:value={t.unidad} />
+            <SelectorMaestro
+              lista="unidades"
+              guarda="detalle"
+              etiqueta="Unidad"
+              vacio="Unidad…"
+              texto={(u) => `${u.detalle} · ${u.nombre}`}
+              bind:valor={t.unidad}
+            />
             <input class="corto" type="number" step="any" placeholder="Mín." bind:value={t.minimo} />
             <input class="corto" type="number" step="any" placeholder="Máx." bind:value={t.maximo} />
           {/if}
@@ -143,25 +154,18 @@
     </div>
 
     <h3>Repuestos que lleva</h3>
-    {#await repuestos then lista}
-      {#each lineas as l, i (i)}
-        <div class="fila">
-          <select bind:value={l.repuesto_id} aria-label="Repuesto">
-            <option value={0}>Elige…</option>
-            {#each lista.filter((r) => r.activo) as r (r.id)}<option value={r.id}>
-                {r.codigo} · {r.descripcion}
-              </option>{/each}
-          </select>
-          <input class="corto" type="number" min="0.001" step="any" aria-label="Cantidad" bind:value={l.cantidad} />
-          <button class="btn sutil" type="button" onclick={() => lineas.splice(i, 1)}>Quitar</button>
-        </div>
-      {/each}
-      <div>
-        <button class="btn sutil" type="button" onclick={() => lineas.push({ repuesto_id: 0, cantidad: 1 })}>
-          <Icono nombre="plus" tamano={15} />Añadir repuesto
-        </button>
+    {#each lineas as l, i (i)}
+      <div class="fila">
+        <SelectorRepuesto bind:valor={l.repuesto_id} bind:lista={repuestos} quitar={lineas.map((x) => x.repuesto_id)} />
+        <input class="corto" type="number" min="0.001" step="any" aria-label="Cantidad" bind:value={l.cantidad} />
+        <button class="btn sutil" type="button" onclick={() => lineas.splice(i, 1)}>Quitar</button>
       </div>
-    {/await}
+    {/each}
+    <div>
+      <button class="btn sutil" type="button" onclick={() => lineas.push({ repuesto_id: 0, cantidad: 1 })}>
+        <Icono nombre="plus" tamano={15} />Añadir repuesto
+      </button>
+    </div>
     {#if id !== 'nueva'}
       <label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>
     {/if}

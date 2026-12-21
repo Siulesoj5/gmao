@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -157,7 +158,7 @@
         </label>
         <label class="campo">
           <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-          <input type="date" required={tipologia === 'externo'} bind:value={vigente_hasta} />
+          <CampoFecha required={tipologia === 'externo'} bind:value={vigente_hasta} />
         </label>
         <label class="campo">
           <span>Responsable de la cuenta</span>
@@ -171,7 +172,7 @@
       {:else if !principal}
         <label class="campo">
           <span>Fin de la relación con esta organización (opcional)</span>
-          <input type="date" bind:value={relacion_hasta} />
+          <CampoFecha bind:value={relacion_hasta} />
         </label>
       {/if}
     </div>

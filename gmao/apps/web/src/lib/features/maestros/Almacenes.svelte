@@ -1,5 +1,7 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros } from '#lib/ui/formato.ts';
@@ -23,7 +25,6 @@
   let tipo = $state<'propio' | 'consigna' | 'terceros'>('propio');
   let propietario_id = $state(0);
   const TIPOS = { propio: 'Propio', consigna: 'En consigna (del proveedor)', terceros: 'De terceros' };
-  const proveedores = api('GET', '/api/proveedores').catch(() => []);
   const form = new EstadoForm();
 
   function empezar(a?: {
@@ -98,7 +99,11 @@
       <form class="formulario" onsubmit={guardar}>
         <h2>{editando ? 'Cambiar el almacén' : 'Nuevo almacén'}</h2>
         <div class="rejilla">
-          <label class="campo"><span>Código</span><input required maxlength="20" bind:value={codigo} /></label>
+          <CampoCodigo
+            existentes={lista}
+            propio={lista.find((x) => x.id === editando)?.codigo ?? ''}
+            bind:valor={codigo}
+          />
           <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
           <SelectorUbicacion bind:valor={ubicacion_id} />
           <label class="campo">
@@ -110,12 +115,7 @@
           {#if tipo !== 'propio'}
             <label class="campo">
               <span>Propietario</span>
-              <select bind:value={propietario_id} required>
-                <option value={0}>Elige…</option>
-                {#await proveedores then lista}
-                  {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
-                {/await}
-              </select>
+              <SelectorProveedor required bind:valor={propietario_id} />
             </label>
           {/if}
           <label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>

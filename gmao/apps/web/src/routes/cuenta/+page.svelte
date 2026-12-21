@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
@@ -112,7 +113,7 @@
               {/await}
             </select>
           </label>
-          <label class="campo"><span>Hasta</span><input type="date" required bind:value={hasta} /></label>
+          <label class="campo"><span>Hasta</span><CampoFecha required bind:value={hasta} /></label>
           <label class="campo"><span>Motivo</span><input required maxlength="300" bind:value={motivo} /></label>
         </div>
         <fieldset>

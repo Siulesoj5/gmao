@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -53,13 +54,6 @@
 
   const maquina = $derived(activoFijo ?? (activo_id || null));
   const asignables = $derived(planifica ? api('GET', '/api/asignables') : Promise.resolve([]));
-  const especialidades = $derived(
-    planifica
-      ? api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } }).then((m) =>
-          m.filas.filter((f) => f.activo),
-        )
-      : Promise.resolve([]),
-  );
   const gamas = $derived(
     planifica
       ? api('GET', '/api/gamas')
@@ -228,15 +222,10 @@
           </select>
         </label>
       {/if}
-      {#await especialidades then lista}
-        <label class="campo">
-          <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            <option value="">Cualquiera</option>
-            {#each lista as e (e.codigo)}<option value={e.codigo}>{e.nombre}</option>{/each}
-          </select>
-        </label>
-      {/await}
+      <label class="campo">
+        <span>Especialidad</span>
+        <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+      </label>
       {#await gamas then lista}
         {#if lista.length}
           <label class="campo">

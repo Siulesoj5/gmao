@@ -21,6 +21,7 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
+import { unidadDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import {
   CLASES_ARTICULO,
@@ -254,7 +255,8 @@ almacen.get('/repuestos/:id', async (c) => {
   });
 });
 
-export async function camposRepuesto(db: D1Database, b: Record<string, unknown>) {
+/** `unidadActual`: la que ya tiene el repuesto, que se respeta aunque no esté en la tabla de unidades. */
+export async function camposRepuesto(db: D1Database, b: Record<string, unknown>, unidadActual?: string) {
   const familia = optionalText(b.familia, 20) || null;
   if (familia && !(await db.prepare('SELECT 1 FROM familias_repuesto WHERE codigo = ?').bind(familia).first())) {
     fail(400, 'Esa familia no existe');
@@ -265,18 +267,21 @@ export async function camposRepuesto(db: D1Database, b: Record<string, unknown>)
   const stock_maximo = optionalNumber(b.stock_maximo, 'Stock máximo', 0, 1_000_000);
   if (stock_maximo !== null && stock_maximo < stock_minimo)
     fail(400, 'El stock máximo no puede ser menor que el mínimo');
+  const punto_pedido = optionalNumber(b.punto_pedido, 'Punto de pedido', 0, 1_000_000);
+  if (stock_maximo !== null && punto_pedido !== null && punto_pedido > stock_maximo)
+    fail(400, 'El punto de pedido no puede ser mayor que el stock máximo');
   return {
     codigo: codigoMaestro(b.codigo, 40),
     descripcion: text(b.descripcion, 'la descripción', 200),
     familia,
-    unidad: optionalText(b.unidad, 12) || 'ud',
+    unidad: (await unidadDeLista(db, b.unidad, unidadActual ? [unidadActual] : [])) || 'ud',
     fabricante: optionalText(b.fabricante, 120),
     referencia_fabricante: optionalText(b.referencia_fabricante, 80),
     proveedor_id,
     referencia_proveedor: optionalText(b.referencia_proveedor, 80),
     stock_minimo,
     stock_maximo,
-    punto_pedido: optionalNumber(b.punto_pedido, 'Punto de pedido', 0, 1_000_000),
+    punto_pedido,
     critico: flag(b.critico, false),
     notas: optionalText(b.notas, 2000),
     activo: flag(b.activo, true),
@@ -346,7 +351,10 @@ almacen.put('/repuestos/:id', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
   requireCatalogoComun(c);
   const id = param(c);
-  const f = await camposRepuesto(c.env.DB, await readOpBody<'putAlmacenRepuestosById'>(c));
+  const actual =
+    (await c.env.DB.prepare('SELECT unidad FROM repuestos WHERE id = ?').bind(id).first<{ unidad: string }>()) ??
+    fail(404, 'Ese repuesto no existe');
+  const f = await camposRepuesto(c.env.DB, await readOpBody<'putAlmacenRepuestosById'>(c), actual.unidad);
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }

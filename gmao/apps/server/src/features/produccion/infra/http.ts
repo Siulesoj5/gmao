@@ -3,7 +3,7 @@ import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, optionalNumber, optionalText, param } from '../../../shared/http.ts';
+import { isoDate, oneOf, optionalNumber, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { errorRegistro, oee, oeeConjunto, type RegistroProduccion, sumar } from '../domain/oee.ts';
 
@@ -15,6 +15,7 @@ type Registro = OpResponse<'getProduccion'>[number];
  */
 export const produccion = new Hono<AppEnv>();
 
+const TURNOS = ['mañana', 'tarde', 'noche'] as const;
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function periodo(desde: unknown, hasta: unknown) {
@@ -77,7 +78,7 @@ produccion.post('/produccion', async (c) => {
     .bind(
       activoId,
       fecha,
-      optionalText(b.turno, 20),
+      b.turno ? oneOf(b.turno, TURNOS, 'Turno') : '',
       r.minutos_planificados,
       r.minutos_parada,
       r.piezas,

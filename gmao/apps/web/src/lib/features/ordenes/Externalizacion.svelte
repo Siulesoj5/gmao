@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fechaHora } from '#lib/ui/formato.ts';
@@ -25,14 +27,6 @@
   let proveedor_id = $state(o.proveedor_id ?? 0);
   let motivo = $state(o.motivo_externalizacion ?? '');
   let presupuesto = $state<number | null>(o.presupuesto_externo);
-  const proveedores = puedeCambiar
-    ? api('GET', '/api/proveedores').then((l) => l.filter((p) => p.activo))
-    : Promise.resolve([]);
-  const motivos = puedeCambiar
-    ? api('GET', '/api/maestros/{lista}', { params: { lista: 'motivos_externalizacion' } }).then((m) =>
-        m.filas.filter((f) => f.activo),
-      )
-    : Promise.resolve([]);
   const form = new EstadoForm();
 
   function guardar(e: SubmitEvent) {
@@ -80,51 +74,53 @@
 {#if o.ejecucion !== 'interna' || puedeCambiar}
   <section>
     <h2>Quién la hace</h2>
-    <p>
-      <strong>{EJECUCION[o.ejecucion]}</strong>
-      {#if o.ejecucion !== 'interna'}
-        · {o.proveedor ?? 'sin proveedor'}{o.motivo_externalizacion ? ` · motivo: ${o.motivo_externalizacion}` : ''}
-        {#if o.presupuesto_externo !== null}
-          · presupuesto {euros(o.presupuesto_externo)}
-          {#if o.gasto_aprobado}
-            <span class="chapa bien">Aprobado por {o.gasto_aprobado_por} el {fechaHora(o.gasto_aprobado)}</span>
-          {:else if o.gasto_rechazado}
-            <span class="chapa alerta">Rechazado por {o.gasto_rechazado_por} el {fechaHora(o.gasto_rechazado)}</span>
-          {:else}
-            <span class="chapa alerta">Gasto sin aprobar</span>
+    {#if !editando}
+      <p>
+        <strong>{EJECUCION[o.ejecucion]}</strong>
+        {#if o.ejecucion !== 'interna'}
+          · {o.proveedor ?? 'sin proveedor'}{o.motivo_externalizacion ? ` · motivo: ${o.motivo_externalizacion}` : ''}
+          {#if o.presupuesto_externo !== null}
+            · presupuesto {euros(o.presupuesto_externo)}
+            {#if o.gasto_aprobado}
+              <span class="chapa bien">Aprobado por {o.gasto_aprobado_por} el {fechaHora(o.gasto_aprobado)}</span>
+            {:else if o.gasto_rechazado}
+              <span class="chapa alerta">Rechazado por {o.gasto_rechazado_por} el {fechaHora(o.gasto_rechazado)}</span>
+            {:else}
+              <span class="chapa alerta">Gasto sin aprobar</span>
+            {/if}
           {/if}
         {/if}
-      {/if}
-    </p>
-    {#if o.gasto_rechazado && !o.gasto_aprobado}
-      <p class="muted">
-        Motivo: «{o.gasto_rechazo_motivo}». Para seguir, cambia el presupuesto o el proveedor, o hazla interna.
       </p>
-    {/if}
-    <div class="fila">
-      {#if puedeCambiar && !editando}
-        <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar</button>
+      {#if o.gasto_rechazado && !o.gasto_aprobado}
+        <p class="muted">
+          Motivo: «{o.gasto_rechazo_motivo}». Para seguir, cambia el presupuesto o el proveedor, o hazla interna.
+        </p>
       {/if}
-      {#if o.ejecucion !== 'interna' && o.presupuesto_externo !== null && !o.gasto_aprobado && sesion.puede('compras.aprobar')}
-        {#if !o.gasto_rechazado}
-          <button class="btn primario" type="button" onclick={aprobar}>Aprobar el gasto</button>
-          <button class="btn" type="button" onclick={() => (rechazando = !rechazando)}>Rechazar</button>
+      <div class="fila">
+        {#if puedeCambiar && !editando}
+          <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar</button>
         {/if}
+        {#if o.ejecucion !== 'interna' && o.presupuesto_externo !== null && !o.gasto_aprobado && sesion.puede('compras.aprobar')}
+          {#if !o.gasto_rechazado}
+            <button class="btn primario" type="button" onclick={aprobar}>Aprobar el gasto</button>
+            <button class="btn" type="button" onclick={() => (rechazando = !rechazando)}>Rechazar</button>
+          {/if}
+        {/if}
+      </div>
+      {#if rechazando}
+        <form class="fila" onsubmit={rechazar}>
+          <input
+            aria-label="Motivo del rechazo"
+            placeholder="Por qué se rechaza (queda en el historial)"
+            required
+            minlength="3"
+            maxlength="300"
+            bind:value={motivoRechazo}
+          />
+          <button class="btn peligro" disabled={motivoRechazo.trim().length < 3}>Rechazar el gasto</button>
+          <button class="btn sutil" type="button" onclick={() => (rechazando = false)}>Cancelar</button>
+        </form>
       {/if}
-    </div>
-    {#if rechazando}
-      <form class="fila" onsubmit={rechazar}>
-        <input
-          aria-label="Motivo del rechazo"
-          placeholder="Por qué se rechaza (queda en el historial)"
-          required
-          minlength="3"
-          maxlength="300"
-          bind:value={motivoRechazo}
-        />
-        <button class="btn peligro" disabled={motivoRechazo.trim().length < 3}>Rechazar el gasto</button>
-        <button class="btn sutil" type="button" onclick={() => (rechazando = false)}>Cancelar</button>
-      </form>
     {/if}
     {#if editando}
       <form class="formulario" onsubmit={guardar}>
@@ -139,25 +135,11 @@
           <div class="rejilla">
             <label class="campo">
               <span>Proveedor (homologado)</span>
-              <select bind:value={proveedor_id} required>
-                <option value={0}>Elige…</option>
-                {#await proveedores then lista}
-                  {#each lista as p (p.id)}
-                    <option value={p.id} disabled={!p.homologacion_vigente}>
-                      {p.nombre}{p.homologacion_vigente ? '' : ' (homologación no vigente)'}
-                    </option>
-                  {/each}
-                {/await}
-              </select>
+              <SelectorProveedor homologado required bind:valor={proveedor_id} />
             </label>
             <label class="campo">
               <span>Motivo</span>
-              <select bind:value={motivo} required>
-                <option value="">Elige…</option>
-                {#await motivos then lista}
-                  {#each lista as m (m.codigo)}<option value={m.codigo}>{m.nombre}</option>{/each}
-                {/await}
-              </select>
+              <SelectorMaestro lista="motivos_externalizacion" required bind:valor={motivo} />
             </label>
             <label class="campo">
               <span>Presupuesto del proveedor (€)</span>

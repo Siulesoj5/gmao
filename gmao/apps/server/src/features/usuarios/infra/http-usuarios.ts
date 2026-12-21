@@ -9,9 +9,11 @@ import {
   caducidad,
   nowStamp,
   optionalDate,
+  optionalEmail,
   optionalId,
   oneOf,
   optionalNumber,
+  optionalPhone,
   optionalText,
   param,
   text,
@@ -51,9 +53,9 @@ const parametros = (b: Record<string, unknown>) => ({
 
 /** La ficha profesional en la organización en la que se trabaja: no toca la de sus otras organizaciones. */
 const ficha = (b: Record<string, unknown>) => ({
-  telefono: optionalText(b.telefono, 40),
+  telefono: optionalPhone(b.telefono),
   puesto: optionalText(b.puesto, 120),
-  email_contacto: optionalText(b.email_contacto, 200),
+  email_contacto: optionalEmail(b.email_contacto, 200, 'El email de contacto'),
   funciones: optionalText(b.funciones, 1000),
   notas: optionalText(b.notas, 2000),
 });
