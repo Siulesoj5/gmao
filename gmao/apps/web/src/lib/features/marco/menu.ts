@@ -51,6 +51,8 @@ export interface Seccion {
   nombre: string;
   icono: NombreIcono;
   paginas: readonly Pagina[];
+  /** La sección pinta sus propias pestañas en la cabecera de cada página, así que el marco no pone las suyas. */
+  pestanasPropias?: boolean;
 }
 
 /** Las quince secciones del menú, en bloques que se separan con una línea. */
@@ -143,6 +145,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Gestión de calidad',
       icono: 'calidad',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         {

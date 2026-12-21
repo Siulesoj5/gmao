@@ -103,7 +103,7 @@
         <button class="btn sutil" type="button" onclick={() => sesion.salir()}>Salir</button>
       </span>
     </header>
-    {#if actual && actual.seccion.paginas.length > 1}
+    {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
       <nav class="pestanas-seccion" aria-label={actual.seccion.nombre}>
         {#each actual.seccion.paginas as p (p.ruta)}
           <a href={resolve(p.ruta)} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>{p.nombre}</a>

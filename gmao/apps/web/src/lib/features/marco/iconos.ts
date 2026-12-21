@@ -766,6 +766,31 @@ export const ICONOS = {
     ['path', { d: 'm5 8 3 8a5 5 0 0 1-6 0zV7' }],
     ['path', { d: 'M7 21h10' }],
   ],
+  'search-check': [
+    ['path', { d: 'm8 11 2 2 4-4' }],
+    ['circle', { cx: '11', cy: '11', r: '8' }],
+    ['path', { d: 'm21 21-4.3-4.3' }],
+  ],
+  target: [
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['circle', { cx: '12', cy: '12', r: '6' }],
+    ['circle', { cx: '12', cy: '12', r: '2' }],
+  ],
+  'list-ordered': [
+    ['path', { d: 'M11 5h10' }],
+    ['path', { d: 'M11 12h10' }],
+    ['path', { d: 'M11 19h10' }],
+    ['path', { d: 'M4 4h1v5' }],
+    ['path', { d: 'M4 9h2' }],
+    ['path', { d: 'M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02' }],
+  ],
+  'git-fork': [
+    ['circle', { cx: '12', cy: '18', r: '3' }],
+    ['circle', { cx: '6', cy: '6', r: '3' }],
+    ['circle', { cx: '18', cy: '6', r: '3' }],
+    ['path', { d: 'M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9' }],
+    ['path', { d: 'M12 12v3' }],
+  ],
 } satisfies Record<string, Elemento[]>;
 
 export type NombreIcono = keyof typeof ICONOS;

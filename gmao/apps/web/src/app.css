@@ -392,8 +392,10 @@ th.num {
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
-.pestanas button {
+.pestanas button,
+.pestanas a {
   font: inherit;
+  text-decoration: none;
   font-size: 14px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -406,10 +408,12 @@ th.num {
   align-items: center;
   gap: 7px;
 }
-.pestanas button:hover {
+.pestanas button:hover,
+.pestanas a:hover {
   color: var(--text);
 }
-.pestanas button[aria-pressed='true'] {
+.pestanas button[aria-pressed='true'],
+.pestanas a[aria-current='page'] {
   border-bottom-color: var(--accent);
   color: var(--text);
   font-weight: 600;
