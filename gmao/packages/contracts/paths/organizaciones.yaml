@@ -297,6 +297,47 @@
                           - umbral_doble_aprobacion
                       nombre:
                         type: string
+                      ayuda:
+                        type:
+                          - string
+                          - 'null'
+                        description: Lo que se explica bajo el nombre (por ejemplo, qué significa el 0)
+                      tipo:
+                        type: string
+                        enum:
+                          - moneda
+                          - entero
+                          - importe
+                          - si_no
+                        description: Cómo se comprueba y cómo se pide en la pantalla
+                      min:
+                        type:
+                          - number
+                          - 'null'
+                      max:
+                        type:
+                          - number
+                          - 'null'
+                      unidad:
+                        type:
+                          - string
+                          - 'null'
+                        description: Días, o la moneda de la organización en los importes
+                      opciones:
+                        type:
+                          - array
+                          - 'null'
+                        description: Los valores que se pueden elegir (las monedas de la tabla de monedas)
+                        items:
+                          type: object
+                          properties:
+                            valor:
+                              type: string
+                            nombre:
+                              type: string
+                          required:
+                            - valor
+                            - nombre
                       valor:
                         type: string
                       propio:
@@ -314,6 +355,12 @@
                     required:
                       - clave
                       - nombre
+                      - ayuda
+                      - tipo
+                      - min
+                      - max
+                      - unidad
+                      - opciones
                       - valor
                       - propio
                       - heredado_de

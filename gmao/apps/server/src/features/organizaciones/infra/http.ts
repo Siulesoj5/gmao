@@ -32,8 +32,11 @@ import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
 import { comprobarPaso, comprobarRequisitos, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
 import {
   AJUSTES,
+  type ClaveAjuste,
   CLAVES_AJUSTE,
   comprobarDependencias,
+  type DefinicionAjuste,
+  IMPORTE_MAXIMO,
   comprobarNoImpuesto,
   esClaveAjuste,
   esModulo,
@@ -290,6 +293,23 @@ organizaciones.post('/:id/estado', async (c) => {
 
 type Configuracion = OpResponse<'getOrganizacionesByIdConfiguracion'>;
 
+/**
+ * Cómo se pide un ajuste en la pantalla: su tipo, sus límites y su unidad. Los importes van en la moneda que vale en
+ * la organización, y la moneda se elige de la tabla de monedas.
+ */
+function definicionAjuste(k: ClaveAjuste, moneda: string, opcionesMoneda: { valor: string; nombre: string }[]) {
+  const d: DefinicionAjuste = AJUSTES[k];
+  return {
+    nombre: d.nombre,
+    ayuda: d.ayuda ?? null,
+    tipo: d.tipo,
+    min: d.tipo === 'entero' || d.tipo === 'importe' ? (d.min ?? 0) : null,
+    max: d.tipo === 'importe' ? IMPORTE_MAXIMO : (d.max ?? null),
+    unidad: d.tipo === 'importe' ? moneda : (d.unidad ?? null),
+    opciones: d.tipo === 'moneda' ? opcionesMoneda : null,
+  };
+}
+
 /** Lo puesto en todas las organizaciones (módulos y ajustes) y cómo queda resuelto en la cadena de una. */
 async function configuracionDe(db: D1Database, filas: Fila[], id: number) {
   const ids = cadena(filas, id).map((o) => o.id);
@@ -316,6 +336,12 @@ organizaciones.get('/:id/configuracion', async (c) => {
   const { org, filas } = await administrada(c);
   const { mods, ajs } = await configuracionDe(c.env.DB, filas, org.id);
   const nombreDe = (id: number | null) => (id === null ? null : (filas.find((o) => o.id === id)?.nombre ?? null));
+  const monedas = await c.env.DB.prepare(
+    'SELECT codigo, nombre FROM monedas WHERE activo = 1 OR codigo = ? ORDER BY codigo',
+  )
+    .bind(ajs.moneda.valor)
+    .all<{ codigo: string; nombre: string }>();
+  const opcionesMoneda = monedas.results.map((m) => ({ valor: m.codigo, nombre: `${m.codigo} · ${m.nombre}` }));
   const out: Configuracion = {
     modulos: NOMBRES_MODULOS.map((m) => ({
       modulo: m,
@@ -329,7 +355,7 @@ organizaciones.get('/:id/configuracion', async (c) => {
     })),
     ajustes: CLAVES_AJUSTE.map((k) => ({
       clave: k,
-      nombre: AJUSTES[k].nombre,
+      ...definicionAjuste(k, ajs.moneda.valor, opcionesMoneda),
       valor: ajs[k].valor,
       propio: ajs[k].propio,
       heredado_de: ajs[k].propio ? null : nombreDe(ajs[k].origen_id),

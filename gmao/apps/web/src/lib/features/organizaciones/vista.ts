@@ -262,6 +262,37 @@ export function origenValor(x: { propio: boolean; heredado_de: string | null; im
   return { texto: 'Valor por defecto', icono: 'corner-left-up' };
 }
 
+/** Lo que hace falta de un ajuste para comprobar su valor antes de enviarlo (el servidor lo vuelve a comprobar). */
+export interface LimitesAjuste {
+  nombre: string;
+  tipo: 'moneda' | 'entero' | 'importe' | 'si_no';
+  min: number | null;
+  max: number | null;
+  opciones: readonly { valor: string; nombre: string }[] | null;
+}
+
+/**
+ * Por qué no vale lo escrito en un ajuste, o '' si vale. Las mismas reglas que el servidor: entero dentro de sus
+ * límites; importe sin signo, con dos decimales como mucho (con coma o con punto); moneda de la lista; sí o no.
+ */
+export function errorAjuste(a: LimitesAjuste, texto: string): string {
+  const s = texto.trim();
+  if (!s) return 'Pon un valor';
+  if (a.tipo === 'entero') {
+    const min = a.min ?? 0;
+    if (!/^\d+$/.test(s)) return 'Un número entero, sin decimales';
+    if (Number(s) < min || (a.max !== null && Number(s) > a.max)) return `Entre ${min} y ${a.max ?? '…'}`;
+    return '';
+  }
+  if (a.tipo === 'importe') {
+    if (!/^\d+([.,]\d{1,2})?$/.test(s)) return 'Un importe sin signo, con dos decimales como mucho';
+    if (a.max !== null && Number(s.replace(',', '.')) > a.max) return `Como mucho ${a.max.toLocaleString('es-ES')}`;
+    return '';
+  }
+  if (a.tipo === 'moneda') return a.opciones?.some((o) => o.valor === s) ? '' : 'Elige una moneda de la lista';
+  return s === '0' || s === '1' ? '' : 'Sí o no';
+}
+
 /** Lo que hizo cada acción de la auditoría, dicho como una frase, para cuando el apunte no trae detalle. */
 export const ACCIONES_AUDITORIA: Record<string, string> = {
   'sesion.entrada': 'Entró en el programa',

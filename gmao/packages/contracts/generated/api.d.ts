@@ -6701,13 +6701,29 @@ export interface operations {
                 content: {
                     "application/json": {
                         ajustes: {
+                            /** @description Lo que se explica bajo el nombre (por ejemplo, qué significa el 0) */
+                            ayuda: string | null;
                             /** @enum {string} */
                             clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion";
                             heredado_de: string | null;
                             impuesto_por: string | null;
+                            max: number | null;
+                            min: number | null;
                             nombre: string;
                             obligatorio: boolean;
+                            /** @description Los valores que se pueden elegir (las monedas de la tabla de monedas) */
+                            opciones: {
+                                nombre: string;
+                                valor: string;
+                            }[] | null;
                             propio: boolean;
+                            /**
+                             * @description Cómo se comprueba y cómo se pide en la pantalla
+                             * @enum {string}
+                             */
+                            tipo: "moneda" | "entero" | "importe" | "si_no";
+                            /** @description Días, o la moneda de la organización en los importes */
+                            unidad: string | null;
                             valor: string;
                         }[];
                         modulos: {
