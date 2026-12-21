@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import Avatar from '#lib/ui/Avatar.svelte';
@@ -77,9 +78,9 @@
   </label>
   <label class="filtro">
     <Icono nombre="calendar" tamano={15} />
-    <input type="date" bind:value={filtro.desde} aria-label="Desde" />
+    <CampoFecha bind:value={filtro.desde} aria-label="Desde" />
     <span class="muted">a</span>
-    <input type="date" bind:value={filtro.hasta} aria-label="Hasta" />
+    <CampoFecha bind:value={filtro.hasta} aria-label="Hasta" />
   </label>
   <label class="filtro">
     <Icono nombre="circle-alert" tamano={15} />

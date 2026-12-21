@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal, numero } from '#lib/ui/formato.ts';
@@ -60,7 +61,7 @@
       {#if avance !== null && avance > 0}Se sumarán <strong>{numero(avance)} h</strong>.{/if}
     </p>
   {/if}
-  <label class="campo"><span>Día</span><input type="date" max={fechaLocal()} required bind:value={dia} /></label>
+  <label class="campo"><span>Día</span><CampoFecha max={fechaLocal()} required bind:value={dia} /></label>
   <label class="campo"><span>Trabajo o práctica (opcional)</span><input maxlength="200" bind:value={trabajo} /></label>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div><button class="btn primario" disabled={form.ocupado}>Apuntar</button></div>

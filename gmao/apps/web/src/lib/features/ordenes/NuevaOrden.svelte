@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { api, type Esquema } from '#lib/api/client.ts';
@@ -248,7 +249,7 @@
         {/if}
       {/await}
       <label class="campo">
-        <span>Día programado</span><input type="date" min={fechaLocal()} bind:value={fecha_programada} />
+        <span>Día programado</span><CampoFecha min={fechaLocal()} bind:value={fecha_programada} />
       </label>
       <label class="campo">
         <span>Horas estimadas{gama_id ? ' (vacío: las de la gama)' : ''}</span>

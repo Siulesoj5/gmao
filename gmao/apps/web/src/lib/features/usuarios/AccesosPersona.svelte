@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -93,7 +94,7 @@
             {#each ts as t (t.codigo)}<option value={t.codigo}>{t.nombre}</option>{/each}
           {/await}
         </select>
-        <input type="date" aria-label="Caduca" bind:value={nuevaCaduca} />
+        <CampoFecha aria-label="Caduca" bind:value={nuevaCaduca} />
         <button
           class="btn"
           type="button"
@@ -119,7 +120,7 @@
         tienes tú.
       </p>
       <div class="fila">
-        <label class="campo"><span>Concedido hasta (opcional)</span><input type="date" bind:value={caduca} /></label>
+        <label class="campo"><span>Concedido hasta (opcional)</span><CampoFecha bind:value={caduca} /></label>
         <label class="campo">
           <span>Motivo (si caduca)</span><input maxlength="300" bind:value={motivo} />
         </label>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -166,7 +167,7 @@
             <span>Valor ({p.unidad})</span>
             <input type="number" step="any" required bind:value={valor} />
           </label>
-          <label class="campo"><span>Fecha</span><input type="date" required max={hoy} bind:value={dia} /></label>
+          <label class="campo"><span>Fecha</span><CampoFecha required max={hoy} bind:value={dia} /></label>
           <label class="campo"><span>Comentario</span><input maxlength="300" bind:value={comentario} /></label>
         </div>
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -39,7 +40,7 @@
   <summary>Planificación{orden.fecha_programada ? '' : ' (sin programar)'}</summary>
   <form class="formulario" onsubmit={guardar}>
     <div class="rejilla">
-      <label class="campo"><span>Día programado</span><input type="date" bind:value={fecha_programada} /></label>
+      <label class="campo"><span>Día programado</span><CampoFecha bind:value={fecha_programada} /></label>
       <label class="campo">
         <span>Horas estimadas</span><input type="number" min="0" step="0.25" bind:value={horas_estimadas} />
       </label>

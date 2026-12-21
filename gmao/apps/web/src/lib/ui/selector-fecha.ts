@@ -63,3 +63,26 @@ export function mesDe(valor: string, hoy: string): [number, number] {
   const v = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : hoy;
   return [Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1];
 }
+
+/** Cómo se ve una fecha en su campo: 15/12/2026. Vacío si no hay. */
+export function fechaATexto(f: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+/**
+ * Lo que se escribe a mano en un campo de fecha, como día/mes/año (con /, - o .; el año con dos o cuatro cifras),
+ * pasado a AAAA-MM-DD. `null` si no es una fecha que exista; vacío si no se ha escrito nada.
+ */
+export function textoAFecha(t: string): string | null {
+  const s = t.trim();
+  if (!s) return '';
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(s);
+  if (!m) return null;
+  const d = Number(m[1]);
+  const mes = Number(m[2]);
+  const a = m[3]!.length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const f = new Date(Date.UTC(a, mes - 1, d));
+  if (f.getUTCFullYear() !== a || f.getUTCMonth() !== mes - 1 || f.getUTCDate() !== d) return null;
+  return iso(a, mes - 1, d);
+}

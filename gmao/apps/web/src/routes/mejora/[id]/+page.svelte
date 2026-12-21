@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -490,7 +491,7 @@
                 </select>
               </label>
             {/await}
-            <label class="campo"><span>Antes del</span><input type="date" bind:value={a_fecha} /></label>
+            <label class="campo"><span>Antes del</span><CampoFecha bind:value={a_fecha} /></label>
             <button class="btn primario" disabled={form.ocupado}>Añadir</button>
             <button class="btn sutil" type="button" onclick={() => (anadiendo = false)}>Cancelar</button>
           </form>

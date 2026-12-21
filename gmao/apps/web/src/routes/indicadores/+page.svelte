@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -179,8 +180,8 @@
       {#each Object.entries(PERIODOS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
     </select>
     {#if periodo.valor === 'otro'}
-      <input type="date" aria-label="Desde" bind:value={otroDesde} />
-      <input type="date" aria-label="Hasta" bind:value={otroHasta} />
+      <CampoFecha aria-label="Desde" bind:value={otroDesde} />
+      <CampoFecha aria-label="Hasta" bind:value={otroHasta} />
     {/if}
     <select aria-label="Máquina" bind:value={activo_id}>
       <option value={0}>Todas las máquinas</option>

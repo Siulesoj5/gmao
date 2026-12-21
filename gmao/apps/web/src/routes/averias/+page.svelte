@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -162,8 +163,8 @@
       </select>
     </label>
   {/await}
-  <label class="campo"><span>Desde</span><input type="date" bind:value={desde} /></label>
-  <label class="campo"><span>Hasta</span><input type="date" bind:value={hasta} /></label>
+  <label class="campo"><span>Desde</span><CampoFecha bind:value={desde} /></label>
+  <label class="campo"><span>Hasta</span><CampoFecha bind:value={hasta} /></label>
   <form
     class="campo"
     onsubmit={(e) => {

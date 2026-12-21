@@ -178,7 +178,8 @@ select option {
  * menú propio, ver lib/ui/Desplegables.svelte y SelectorFecha.svelte), con su icono de línea a la derecha.
  */
 select:not([multiple]),
-input[type='date'] {
+input[type='date'],
+input.campo-fecha {
   appearance: none;
   -webkit-appearance: none;
   background-repeat: no-repeat;
@@ -190,9 +191,14 @@ input[type='date'] {
 select:not([multiple]) {
   background-image: var(--icono-desplegable);
 }
-input[type='date'] {
+input[type='date'],
+input.campo-fecha {
   background-image: var(--icono-fecha);
   min-width: 140px;
+}
+input.campo-fecha {
+  cursor: text;
+  font-variant-numeric: tabular-nums;
 }
 input[type='date']::-webkit-calendar-picker-indicator {
   display: none;

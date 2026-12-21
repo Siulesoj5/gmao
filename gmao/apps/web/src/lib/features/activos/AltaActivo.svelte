@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import SelectorUbicacion from '#lib/features/maestros/SelectorUbicacion.svelte';
@@ -147,9 +148,9 @@
     </label>
     <label class="campo"><span>N.º de serie</span><input maxlength="80" bind:value={numero_serie} /></label>
     <label class="campo">
-      <span>Puesta en servicio</span><input type="date" bind:value={fecha_puesta_servicio} />
+      <span>Puesta en servicio</span><CampoFecha bind:value={fecha_puesta_servicio} />
     </label>
-    <label class="campo"><span>Garantía hasta</span><input type="date" bind:value={garantia_hasta} /></label>
+    <label class="campo"><span>Garantía hasta</span><CampoFecha bind:value={garantia_hasta} /></label>
     {#await proveedores then lista}
       {#if lista.length}
         <label class="campo">

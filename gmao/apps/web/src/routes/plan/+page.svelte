@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -230,12 +231,7 @@
                   <option value={0}>Sin asignar</option>
                   {#each p.personas as per (per.id)}<option value={per.id}>{per.nombre}</option>{/each}
                 </select>
-                <input
-                  type="date"
-                  aria-label="Día"
-                  value={e.dia}
-                  onchange={(ev) => (eleccion[o.id] = { ...e, dia: ev.currentTarget.value })}
-                />
+                <CampoFecha aria-label="Día" value={e.dia} cambiar={(v) => (eleccion[o.id] = { ...e, dia: v })} />
                 <button
                   class="btn primario peq"
                   type="button"
@@ -479,9 +475,9 @@
               {/await}
             </select>
           </label>
-          <label class="campo"><span>Desde</span><input type="date" required bind:value={v_desde} /></label>
+          <label class="campo"><span>Desde</span><CampoFecha required bind:value={v_desde} /></label>
           <label class="campo">
-            <span>Hasta</span><input type="date" required min={v_desde} bind:value={v_hasta} />
+            <span>Hasta</span><CampoFecha required min={v_desde} bind:value={v_hasta} />
           </label>
           <label class="campo"><span>Motivo</span><input maxlength="200" bind:value={v_motivo} /></label>
           <button class="btn primario" disabled={form.ocupado}>Añadir</button>

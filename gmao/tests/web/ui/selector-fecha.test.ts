@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cuadricula, mesDe, moverMes } from '#lib/ui/selector-fecha.ts';
+import { cuadricula, fechaATexto, mesDe, moverMes, textoAFecha } from '#lib/ui/selector-fecha.ts';
 
 describe('calendario propio', () => {
   it('diciembre de 2026 empieza en martes: la cuadrícula abre con el lunes 30 de noviembre', () => {
@@ -25,5 +25,22 @@ describe('calendario propio', () => {
     expect(moverMes(2027, 0, -1)).toEqual([2026, 11]);
     expect(mesDe('2027-03-08', '2026-12-21')).toEqual([2027, 2]);
     expect(mesDe('', '2026-12-21')).toEqual([2026, 11]);
+  });
+});
+
+describe('texto de los campos de fecha', () => {
+  it('se ve como día/mes/año', () => {
+    expect(fechaATexto('2026-12-05')).toBe('05/12/2026');
+    expect(fechaATexto('')).toBe('');
+    expect(fechaATexto(null)).toBe('');
+  });
+  it('se puede escribir a mano y se comprueba que el día existe', () => {
+    expect(textoAFecha('5/12/2026')).toBe('2026-12-05');
+    expect(textoAFecha('05-12-26')).toBe('2026-12-05');
+    expect(textoAFecha('29.2.2028')).toBe('2028-02-29');
+    expect(textoAFecha('29/2/2027')).toBeNull();
+    expect(textoAFecha('31/04/2026')).toBeNull();
+    expect(textoAFecha('mañana')).toBeNull();
+    expect(textoAFecha('  ')).toBe('');
   });
 });

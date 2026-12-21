@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -478,7 +479,7 @@
               </select>
             </label>
           {/await}
-          <label class="campo"><span>Antes del</span><input type="date" bind:value={a_fecha} /></label>
+          <label class="campo"><span>Antes del</span><CampoFecha bind:value={a_fecha} /></label>
           <button class="btn primario" disabled={form.ocupado}>Añadir</button>
           <button class="btn sutil" type="button" onclick={() => (nueva = false)}>Cancelar</button>
         </form>

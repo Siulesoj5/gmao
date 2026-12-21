@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -109,7 +110,7 @@
         <span>Cada (meses)</span><input type="number" min="1" max="240" required bind:value={meses} />
       </label>
       <label class="campo">
-        <span>Última inspección</span><input type="date" required max={fechaLocal()} bind:value={ultima} />
+        <span>Última inspección</span><CampoFecha required max={fechaLocal()} bind:value={ultima} />
       </label>
       {#await proveedores then lista}
         <label class="campo">

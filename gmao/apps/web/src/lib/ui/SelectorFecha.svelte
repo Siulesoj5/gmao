@@ -16,10 +16,14 @@
   let valor = $state('');
   let pos = $state({ left: -9999, top: 0 });
   const hoy = $derived(campo ? fechaLocal() : '');
-  const dias = $derived(campo ? cuadricula(anio, mes, valor, hoy, campo.min, campo.max) : []);
+  // Los campos propios (CampoFecha.svelte) llevan el valor y los límites en data-fecha, data-min y data-max.
+  const propio = (c: HTMLInputElement) => c.dataset.fecha !== undefined;
+  const valorDe = (c: HTMLInputElement) => (propio(c) ? (c.dataset.fecha ?? '') : c.value);
+  const limites = (c: HTMLInputElement) => (propio(c) ? [c.dataset.min ?? '', c.dataset.max ?? ''] : [c.min, c.max]);
+  const dias = $derived(campo ? cuadricula(anio, mes, valor, hoy, ...(limites(campo) as [string, string])) : []);
   const tactil = () => matchMedia('(pointer: coarse)').matches;
   const esFecha = (t: EventTarget | null): HTMLInputElement | null => {
-    const el = (t as Element | null)?.closest?.('input[type=date]');
+    const el = (t as Element | null)?.closest?.('input[type=date], input[data-fecha]');
     return el instanceof HTMLInputElement && !el.disabled && !el.readOnly ? el : null;
   };
 
@@ -28,6 +32,10 @@
   }
   function poner(v: string) {
     valor = v;
+    if (campo && propio(campo)) {
+      campo.dispatchEvent(new CustomEvent('fecha', { detail: v }));
+      return;
+    }
     if (!campo || campo.value === v) return;
     campo.value = v;
     campo.dispatchEvent(new Event('input', { bubbles: true }));
@@ -40,8 +48,8 @@
   }
   function abrir(input: HTMLInputElement) {
     campo = input;
-    valor = input.value;
-    [anio, mes] = mesDe(input.value, fechaLocal());
+    valor = valorDe(input);
+    [anio, mes] = mesDe(valor, fechaLocal());
     requestAnimationFrame(colocarCaja);
   }
   const mover = (n: number) => ([anio, mes] = moverMes(anio, mes, n));
@@ -49,7 +57,7 @@
   function onmousedown(e: MouseEvent) {
     if (caja?.contains(e.target as Node)) return e.preventDefault(); // el foco se queda en el campo
     const input = esFecha(e.target);
-    if (input && !tactil() && e.button === 0) {
+    if (input && (!tactil() || propio(input)) && e.button === 0) {
       e.preventDefault(); // sin el calendario del navegador
       if (campo === input) return cerrar();
       input.focus({ preventScroll: true });
@@ -58,7 +66,8 @@
     cerrar();
   }
   function onclick(e: MouseEvent) {
-    if (!tactil() && esFecha(e.target)) e.preventDefault();
+    const input = esFecha(e.target);
+    if (input && (!tactil() || propio(input))) e.preventDefault();
   }
   function onkeydown(e: KeyboardEvent) {
     if (campo && e.key === 'Escape') {
@@ -67,7 +76,13 @@
       return cerrar();
     }
     const input = esFecha(e.target);
-    if (input && !tactil() && (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) {
+    // En los campos propios se puede escribir: el calendario se abre con Alt+↓ o F4.
+    const abre =
+      !!input &&
+      (propio(input)
+        ? (e.altKey && e.key === 'ArrowDown') || e.key === 'F4'
+        : !tactil() && (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')));
+    if (input && abre) {
       e.preventDefault();
       abrir(input);
     } else if (input && e.key === 'Tab') cerrar();
