@@ -2510,19 +2510,27 @@ export interface components {
             /** @enum {integer} */
             critico: 0 | 1;
             descripcion: string;
+            /** @description Lo que falta por llegar de los pedidos enviados o recibidos en parte */
+            en_camino?: number;
             existencias: number;
             /** @description Sin contar las de consigna ni las de terceros */
             existencias_propias: number;
             fabricante: string;
             familia: string | null;
             familia_nombre: string | null;
+            /** @description El hueco del almacén donde hay más existencias */
+            hueco?: string;
             id: number;
+            /** @description Fecha prevista de ese pedido */
+            llega?: string | null;
             /**
              * @description Por debajo del stock crítico, del de seguridad, en el punto de pedido o bien
              * @enum {string}
              */
             nivel: "critico" | "seguridad" | "pedir" | "ok";
             notas: string;
+            /** @description El pedido abierto que llega antes con este repuesto */
+            pedido_en_camino?: number | null;
             /** @description Precio medio ponderado, en euros */
             precio: number;
             proveedor: string | null;
@@ -3333,10 +3341,15 @@ export interface operations {
                         id: number;
                         importe: number;
                         incidencia: string;
+                        /** @description Las líneas que ya han llegado enteras */
+                        lineas_recibidas?: number;
+                        lineas_total?: number;
                         notas: string;
                         proveedor: string;
                         proveedor_id: number;
                         referencia: string;
+                        /** @description Lo que se pide, por las dos primeras líneas */
+                        resumen?: string;
                     }[];
                 };
             };
@@ -3407,10 +3420,15 @@ export interface operations {
                         id: number;
                         importe: number;
                         incidencia: string;
+                        /** @description Las líneas que ya han llegado enteras */
+                        lineas_recibidas?: number;
+                        lineas_total?: number;
                         notas: string;
                         proveedor: string;
                         proveedor_id: number;
                         referencia: string;
+                        /** @description Lo que se pide, por las dos primeras líneas */
+                        resumen?: string;
                     } & {
                         lineas: {
                             cantidad: number;

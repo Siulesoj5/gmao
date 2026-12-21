@@ -93,6 +93,22 @@ properties:
       - pedir
       - ok
     description: Por debajo del stock crítico, del de seguridad, en el punto de pedido o bien
+  en_camino:
+    type: number
+    description: Lo que falta por llegar de los pedidos enviados o recibidos en parte
+  pedido_en_camino:
+    type:
+      - integer
+      - 'null'
+    description: El pedido abierto que llega antes con este repuesto
+  llega:
+    type:
+      - string
+      - 'null'
+    description: Fecha prevista de ese pedido
+  hueco:
+    type: string
+    description: El hueco del almacén donde hay más existencias
 required:
   - id
   - codigo

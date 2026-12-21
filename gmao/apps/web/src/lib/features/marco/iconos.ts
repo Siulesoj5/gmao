@@ -739,6 +739,33 @@ export const ICONOS = {
       },
     ],
   ],
+  'shopping-cart': [
+    ['path', { d: 'm2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18' }],
+    ['path', { d: 'M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25' }],
+    ['circle', { cx: '18', cy: '20', r: '2' }],
+    ['circle', { cx: '8', cy: '20', r: '2' }],
+  ],
+  'arrow-left-right': [
+    ['path', { d: 'M8 3 4 7l4 4' }],
+    ['path', { d: 'M4 7h16' }],
+    ['path', { d: 'm16 21 4-4-4-4' }],
+    ['path', { d: 'M20 17H4' }],
+  ],
+  'arrow-up-right': [
+    ['path', { d: 'M7 7h10v10' }],
+    ['path', { d: 'M7 17 17 7' }],
+  ],
+  'arrow-down-left': [
+    ['path', { d: 'M17 7 7 17' }],
+    ['path', { d: 'M17 17H7V7' }],
+  ],
+  scale: [
+    ['path', { d: 'M12 3v18' }],
+    ['path', { d: 'm19 8 3 8a5 5 0 0 1-6 0zV7' }],
+    ['path', { d: 'M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1' }],
+    ['path', { d: 'm5 8 3 8a5 5 0 0 1-6 0zV7' }],
+    ['path', { d: 'M7 21h10' }],
+  ],
 } satisfies Record<string, Elemento[]>;
 
 export type NombreIcono = keyof typeof ICONOS;
