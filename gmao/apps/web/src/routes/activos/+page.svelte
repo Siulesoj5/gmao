@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
@@ -25,7 +26,8 @@
    */
   const sesion = leerSesion();
   const veIndicadores = sesion.puede('indicadores.ver');
-  let alta = $state(false);
+  // La búsqueda general llega con ?nueva=1 para dar de alta.
+  let alta = $state(page.url.searchParams.get('nueva') === '1' && sesion.puede('activos.editar'));
   let buscar = $state('');
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },

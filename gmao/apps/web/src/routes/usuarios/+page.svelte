@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
@@ -68,9 +69,11 @@
   ] as const;
   const vista = new Recordado<'lista' | 'matriz'>('personal.vista', 'lista', ['lista', 'matriz']);
   const plegados = new Plegados('personal');
-  let buscar = $state('');
+  // La búsqueda general llega con ?buscar=<nombre> (aunque esté de baja) o con ?nueva=1 para dar de alta.
+  const buscado = page.url.searchParams.get('buscar') ?? '';
+  let buscar = $state(buscado);
   let filtroEsp = $state('');
-  let soloActivas = $state(true);
+  let soloActivas = $state(!buscado);
   const hoy = hoyTexto();
   let nombresEsp = $state<Record<string, string>>({});
   void especialidades.then((l) => (nombresEsp = Object.fromEntries(l.map((x) => [x.codigo, x.nombre]))));
@@ -80,7 +83,7 @@
     return i < 0 ? 'gris' : TONOS_ESP[i % TONOS_ESP.length];
   };
 
-  let alta = $state(false);
+  let alta = $state(page.url.searchParams.get('nueva') === '1');
   let nombre = $state('');
   let email = $state('');
   let password = $state('');

@@ -1,10 +1,14 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
+  import BotonBusqueda from '../busqueda/BotonBusqueda.svelte';
+  import Busqueda from '../busqueda/Busqueda.svelte';
+  import { olvidarRecientes } from '../busqueda/recientes.svelte.ts';
   import Campana from '../notificaciones/Campana.svelte';
   import BotonTema from '../tema/BotonTema.svelte';
+  import { aplicarTema, leerTema, siguienteTema } from '../tema/tema.ts';
   import type { Sesion } from '../sesion/sesion.svelte.ts';
   import { mensajeDeError } from '#lib/api/client.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -24,8 +28,7 @@
   const actual = $derived(seccionDe(bloques.flat(), ruta));
   const org = $derived(yo.organizacion);
   // Cambiar de organización cambia todo lo que se ve: se vuelve a cargar la pantalla desde el inicio.
-  async function cambiar(e: Event) {
-    const id = Number((e.currentTarget as HTMLSelectElement).value);
+  async function cambiar(id: number) {
     try {
       await sesion.cambiarOrganizacion(id);
       window.location.assign(resolve('/'));
@@ -36,6 +39,48 @@
   // En el móvil el menú va plegado: se abre con «Menú» y se cierra al ir a otra pantalla.
   let menuAbierto = $state(false);
   afterNavigate(() => (menuAbierto = false));
+
+  async function salir() {
+    await sesion.salir();
+    olvidarRecientes();
+  }
+
+  let buscando = $state(false);
+  // Las pantallas leen los filtros de la dirección al abrirse. Si la búsqueda lleva a la misma pantalla con otros (de
+  // las órdenes a «Avisar de una avería»), se vuelve a montar para que los lea.
+  let saltando = $state(false);
+  async function irDesdeBusqueda(href: string) {
+    saltando = new URL(href, location.origin).pathname === page.url.pathname;
+    await tick();
+    try {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección ya sale de resolve()
+      await goto(href);
+    } finally {
+      saltando = false;
+    }
+  }
+  // Sube al cambiar el tema desde la búsqueda, para que el botón enseñe el icono que toca.
+  let versionTema = $state(0);
+  const ordenes = $derived([
+    {
+      nombre: 'Cambiar entre tema claro y oscuro',
+      icono: 'eye' as const,
+      sinonimos: 'modo noche color aspecto',
+      hacer: () => {
+        aplicarTema(siguienteTema(leerTema()));
+        versionTema += 1;
+      },
+    },
+    ...yo.organizaciones
+      .filter((o) => o.id !== org?.id)
+      .map((o) => ({
+        nombre: `Cambiar a ${o.nombre}${o.entorno === 'prueba' ? ' (prueba)' : ''}`,
+        icono: 'building-2' as const,
+        sinonimos: `organización empresa planta ${o.ruta}`,
+        hacer: () => cambiar(o.id),
+      })),
+    { nombre: 'Salir', icono: 'log-out' as const, sinonimos: 'cerrar sesión desconectar', hacer: salir },
+  ]);
 </script>
 
 {#if yo.viendo_por}
@@ -62,6 +107,7 @@
   <div class="barra-movil">
     <a class="marca" href={resolve('/')}>GMAO</a>
     <span class="fila">
+      <BotonBusqueda soloIcono abrir={() => (buscando = true)} />
       <Campana />
       <button class="btn" type="button" aria-expanded={menuAbierto} onclick={() => (menuAbierto = !menuAbierto)}>
         {menuAbierto ? 'Cerrar' : 'Menú'}
@@ -87,7 +133,7 @@
         {#if yo.organizaciones.length > 1}
           <label class="org">
             <span class="muted">Organización</span>
-            <select value={org?.id} onchange={cambiar}>
+            <select value={org?.id} onchange={(e) => cambiar(Number(e.currentTarget.value))}>
               {#each yo.organizaciones as o (o.id)}
                 <option value={o.id}>{o.ruta}{o.entorno === 'prueba' ? ' (prueba)' : ''}</option>
               {/each}
@@ -98,9 +144,10 @@
         {/if}
       </span>
       <span class="fila">
+        <span class="solo-ancho"><BotonBusqueda abrir={() => (buscando = true)} /></span>
         <span class="solo-ancho"><Campana /></span>
-        <BotonTema />
-        <button class="btn sutil" type="button" onclick={() => sesion.salir()}>Salir</button>
+        {#key versionTema}<BotonTema />{/key}
+        <button class="btn sutil" type="button" onclick={salir}>Salir</button>
       </span>
     </header>
     {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
@@ -110,9 +157,12 @@
         {/each}
       </nav>
     {/if}
-    <main>{@render children()}</main>
+    <main>
+      {#if !saltando}{@render children()}{/if}
+    </main>
   </div>
 </div>
+<Busqueda {yo} {ordenes} bind:abierta={buscando} ir={irDesdeBusqueda} />
 
 <style>
   .marco {
@@ -213,6 +263,11 @@
     justify-content: space-between;
     align-items: center;
     padding: 14px 32px 0;
+  }
+  /* La búsqueda, los avisos, el tema y Salir, siempre en una línea: si falta sitio, baja la organización. */
+  header > .fila:last-child {
+    flex-wrap: nowrap;
+    flex: none;
   }
   main {
     padding: 18px 28px 48px;

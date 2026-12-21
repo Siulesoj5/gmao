@@ -57,6 +57,9 @@
   type Vista = (typeof VISTAS)[number]['valor'];
   const vistaRepuestos = new Recordado<Vista>('almacen.vista', 'lista', ['lista', 'kanban']);
   const vistaPedidos = new Recordado<Vista>('almacen.pedidos.vista', 'kanban', ['lista', 'kanban']);
+  // La búsqueda general llega con ?pestana=<cuál>.
+  const pestanaPedida = PESTANAS.find((p) => p.valor === page.url.searchParams.get('pestana'));
+  if (pestanaPedida) pestana.poner(pestanaPedida.valor);
   const vista = $derived(pestana.valor === 'pedidos' ? vistaPedidos : vistaRepuestos);
   const plegados = new Plegados('almacen', ['baja']);
   const plegadosPedidos = new Plegados('almacen.pedidos', ['recibido', 'cancelado']);
@@ -74,14 +77,17 @@
   const movimientos = $derived(
     pestana.valor === 'movimientos' ? api('GET', '/api/almacen/movimientos') : Promise.resolve([]),
   );
-  let alta = $state(false);
+  const pideAlta = page.url.searchParams.get('nueva') === '1' && gestiona;
+  let alta = $state(pideAlta);
+  if (pideAlta) pestana.poner('repuestos');
   let nuevoPedido = $state<{
     proveedor: number;
     lineas: { repuesto_id: number; cantidad: number; precio: null }[];
   } | null>(null);
-  // Desde el clic derecho de un proveedor se llega con ?pedir=<proveedor>: se abre un pedido nuevo para él.
+  // Desde el clic derecho de un proveedor se llega con ?pedir=<proveedor>: se abre un pedido nuevo para él. Desde la
+  // búsqueda general, con ?pedir=0: el proveedor se elige en el formulario.
   const pedirA = Number(page.url.searchParams.get('pedir')) || 0;
-  if (pedirA) {
+  if (pedirA || (gestiona && page.url.searchParams.get('pedir') === '0')) {
     pestana.poner('repuestos');
     nuevoPedido = { proveedor: pedirA, lineas: [] };
   }

@@ -68,6 +68,8 @@ tags:
     description: Buzón de sugerencias
   - name: panel
     description: Panel de control
+  - name: busqueda
+    description: Búsqueda general (Ctrl+K)
 paths:
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
@@ -121,6 +123,10 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1asignables
   /api/averias:
     $ref: ./paths/correctivo.yaml#/~1api~1averias
+  /api/busqueda:
+    $ref: ./paths/busqueda.yaml#/~1api~1busqueda
+  /api/busqueda/recomendaciones:
+    $ref: ./paths/busqueda.yaml#/~1api~1busqueda~1recomendaciones
   /api/correctivo:
     $ref: ./paths/correctivo.yaml#/~1api~1correctivo
   /api/costes:

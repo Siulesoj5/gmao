@@ -68,7 +68,8 @@
   const anio = Number(hoy.slice(0, 4));
   const mesActual = Number(hoy.slice(5, 7)) - 1;
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  let buscar = $state('');
+  // La búsqueda general llega con ?buscar=<título> o con ?nueva=1 para crear un plan.
+  let buscar = $state(page.url.searchParams.get('buscar') ?? '');
   let maquina = $state(0);
   /** Lo que se busca: el título del plan o del punto, y el código o el nombre de la máquina. */
   function pasa(x: { activo_id: number; activo_codigo: string; activo_nombre: string }, titulo: string) {
@@ -141,7 +142,7 @@
     });
   }
 
-  let nuevo = $state(false);
+  let nuevo = $state(page.url.searchParams.get('nueva') === '1' && gestiona);
   let activo_id = $state(0);
   let titulo = $state('');
   let instrucciones = $state('');
