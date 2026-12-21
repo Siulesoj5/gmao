@@ -12,10 +12,10 @@ describe('roles y permisos', () => {
     expect(permisosDe('administrador')).toEqual([...PERMISOS]);
   });
 
-  it('solo el administrador gestiona personas y ajustes', () => {
+  it('solo el administrador gestiona personas; los ajustes generales, también la plataforma', () => {
     for (const rol of ROLES) {
       expect(puede(rol, 'usuarios.gestionar')).toBe(rol === 'administrador');
-      expect(puede(rol, 'ajustes.gestionar')).toBe(rol === 'administrador');
+      expect(puede(rol, 'ajustes.gestionar')).toBe(rol === 'administrador' || rol === 'plataforma');
     }
   });
 

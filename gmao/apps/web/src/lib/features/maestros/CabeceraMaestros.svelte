@@ -8,7 +8,7 @@
   let { actual, herramientas }: { actual: 'tablas' | 'importar'; herramientas?: Snippet } = $props();
   const sesion = leerSesion();
   const pestanas = [
-    ...(sesion.puede('maestros.gestionar')
+    ...(sesion.puede('maestros.gestionar') || sesion.puede('catalogos.gestionar')
       ? [{ valor: 'tablas', nombre: 'Tablas maestras', icono: 'layout-grid', href: resolve('/maestros') } as const]
       : []),
     ...(sesion.puede('activos.editar') || sesion.puede('almacen.gestionar')

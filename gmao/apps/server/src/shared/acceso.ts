@@ -17,6 +17,18 @@ export function requirePermiso(c: Context<AppEnv>, permiso: Permiso): void {
   if (!tiene(c.get('user'), permiso)) fail(403, 'No tienes permiso para esto');
 }
 
+/** ¿Trabaja la persona en un entorno de prueba (una copia de una organización real)? */
+export const enPrueba = (u: Pick<SessionUser, 'org'>): boolean => u.org?.entorno === 'prueba';
+
+/**
+ * Para lo que cambia un catálogo común a toda la instalación (repuestos y herramientas, gamas): desde un entorno de
+ * prueba no se puede, porque lo cambiaría también para las organizaciones reales.
+ */
+export function requireCatalogoComun(c: Context<AppEnv>): void {
+  if (enPrueba(c.get('user')))
+    fail(403, 'En un entorno de prueba no se cambian los catálogos comunes: cambiaría también los datos reales');
+}
+
 /** Para lo que es de un módulo pero no tiene una ruta propia (por ejemplo, sacar repuestos para una orden). */
 export function requireModulo(c: Context<AppEnv>, modulo: Modulo): void {
   if (!c.get('user').modulos[modulo])

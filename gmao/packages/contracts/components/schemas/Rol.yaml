@@ -6,4 +6,5 @@ enum:
   - operador
   - consulta
   - soporte
+  - plataforma
 description: Ver features/usuarios/domain/roles.ts.

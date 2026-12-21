@@ -80,17 +80,21 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
   ];
 }
 
-/** Una entrada (compra): suma existencias y recalcula el precio medio ponderado del repuesto. */
+/**
+ * Una entrada (compra): suma existencias y recalcula el precio medio ponderado del repuesto. El precio es del
+ * catálogo común a toda la instalación, así que en un entorno de prueba (`entornoPrueba`) no se toca: lo que se
+ * ensaya en una copia no puede cambiar los datos reales.
+ */
 export function sentenciasEntrada(
   db: D1Database,
   r: EstadoRepuesto,
   m: Omit<Movimiento, 'tipo' | 'repuesto_id'>,
+  entornoPrueba = false,
 ): D1PreparedStatement[] {
+  const movimiento = sentenciasMovimiento(db, { ...m, repuesto_id: r.id, tipo: 'entrada' });
+  if (entornoPrueba) return movimiento;
   const nuevo = precioMedio(r.total, r.precio, m.cantidad, m.precio);
-  return [
-    ...sentenciasMovimiento(db, { ...m, repuesto_id: r.id, tipo: 'entrada' }),
-    db.prepare('UPDATE repuestos SET precio = ? WHERE id = ?').bind(nuevo, r.id),
-  ];
+  return [...movimiento, db.prepare('UPDATE repuestos SET precio = ? WHERE id = ?').bind(nuevo, r.id)];
 }
 
 /**

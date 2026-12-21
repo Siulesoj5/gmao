@@ -96,9 +96,10 @@ describe('herencia de la configuración', () => {
         { organizacion_id: 3, clave: 'umbral_aprobacion_gasto', valor: '500' },
       ],
     );
-    expect(r.moneda).toEqual({ valor: 'GBP', origen_id: 2, propio: false });
-    expect(r.umbral_aprobacion_gasto).toEqual({ valor: '500', origen_id: 3, propio: true });
-    expect(r.dias_aviso_caducidad).toEqual({ valor: '30', origen_id: null, propio: false });
+    const libre = { obligatorio: false, impuesto_por: null };
+    expect(r.moneda).toEqual({ valor: 'GBP', origen_id: 2, propio: false, ...libre });
+    expect(r.umbral_aprobacion_gasto).toEqual({ valor: '500', origen_id: 3, propio: true, ...libre });
+    expect(r.dias_aviso_caducidad).toEqual({ valor: '30', origen_id: null, propio: false, ...libre });
   });
 
   it('un módulo apagado arriba se apaga en todo lo que cuelga, salvo que se encienda abajo', () => {

@@ -84,7 +84,7 @@
     />
     {#if pestana.valor === 'proveedores'}
       <Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />
-      {#if sesion.puede('maestros.gestionar')}
+      {#if sesion.puede('catalogos.gestionar')}
         <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
           <Icono nombre="plus" tamano={15} />Nuevo proveedor
         </button>

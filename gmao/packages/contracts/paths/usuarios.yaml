@@ -303,9 +303,21 @@
                         $ref: ../components/schemas/Permiso.yaml
                       concedido:
                         type: boolean
+                      hasta:
+                        type:
+                          - string
+                          - 'null'
+                        description: Hasta cuándo vale (UTC); null si no caduca
+                      motivo:
+                        type: string
+                      vigente:
+                        type: boolean
                     required:
                       - permiso
                       - concedido
+                      - hasta
+                      - motivo
+                      - vigente
                 activos:
                   type: array
                   items:
@@ -376,7 +388,9 @@
       - usuarios
     operationId: putUsuariosByIdPermisos
     summary: Permisos propios de una persona, además de los de su rol o quitados de él
-    description: Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos.
+    description: >-
+      Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos. Un permiso no concedido es una
+      prohibición que prevalece sobre cualquier otra vía. Los temporales caducan solos sin tocar el rol.
     parameters:
       - name: id
         in: path
@@ -399,6 +413,15 @@
                       $ref: ../components/schemas/Permiso.yaml
                     concedido:
                       type: boolean
+                    hasta:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Caducidad del permiso: AAAA-MM-DD (hasta el final del día, UTC) o AAAA-MM-DD HH:MM (UTC).
+                        Pide un motivo.
+                    motivo:
+                      type: string
                   required:
                     - permiso
                     - concedido
@@ -411,6 +434,36 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/cerrar-sesiones:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdCerrarSesiones
+    summary: Cerrar todas las sesiones abiertas de una persona
+    description: Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                cerradas:
+                  type: integer
+              required:
+                - ok
+                - cerradas
       default:
         $ref: ../components/responses/Error.yaml
 /api/usuarios/{id}/activos:

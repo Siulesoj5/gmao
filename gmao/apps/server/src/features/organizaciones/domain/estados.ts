@@ -69,3 +69,45 @@ export const enUso = (estado: EstadoOrganizacion): boolean => estado === 'prueba
 
 export const esEstado = (v: unknown): v is EstadoOrganizacion =>
   typeof v === 'string' && (ESTADOS_ORGANIZACION as readonly string[]).includes(v);
+
+/**
+ * Pasos que no son del día a día (suspender, dar de baja, archivar, eliminar o reactivar): piden un motivo, que queda
+ * en la auditoría.
+ */
+export function pideMotivo(de: EstadoOrganizacion, a: EstadoOrganizacion): boolean {
+  if (a === 'suspendida' || a === 'baja' || a === 'archivada' || a === 'eliminada') return true;
+  return a === 'activa' && (de === 'suspendida' || de === 'baja' || de === 'archivada');
+}
+
+/** Lo que tiene que tener una organización para empezar a usarse (salir de «alta» hacia prueba o activa). */
+export interface DatosParaActivar {
+  /** Tiene una persona responsable y sigue activa. */
+  responsable: boolean;
+  /** Estado de la organización de arriba (null si no tiene). */
+  estadoPadre: EstadoOrganizacion | null;
+}
+
+/**
+ * Lo que falta para poder pasar de `de` a `a` (vacío si nada). Se comprueba al empezar a usarla (desde «alta»); las
+ * reactivaciones piden en cambio un motivo.
+ */
+export function faltaParaActivar(de: EstadoOrganizacion, a: EstadoOrganizacion, d: DatosParaActivar): string[] {
+  if (de !== 'alta' || (a !== 'activa' && a !== 'prueba')) return [];
+  const falta: string[] = [];
+  if (!d.responsable) falta.push('una persona responsable (activa)');
+  if (d.estadoPadre && acceso(d.estadoPadre) !== 'todos')
+    falta.push(`que la organización de arriba esté en uso (está ${NOMBRES_ESTADO[d.estadoPadre].toLowerCase()})`);
+  return falta;
+}
+
+/** Rechaza el paso si falta un motivo que se pide o algo para empezar a usarla. */
+export function comprobarRequisitos(
+  de: EstadoOrganizacion,
+  a: EstadoOrganizacion,
+  motivo: string,
+  d: DatosParaActivar,
+): void {
+  if (pideMotivo(de, a) && !motivo.trim()) fail(400, 'Este cambio de estado necesita un motivo');
+  const falta = faltaParaActivar(de, a, d);
+  if (falta.length) fail(409, `Para pasar a «${NOMBRES_ESTADO[a].toLowerCase()}» falta ${falta.join(' y ')}`);
+}

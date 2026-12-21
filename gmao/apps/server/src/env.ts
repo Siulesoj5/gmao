@@ -19,5 +19,7 @@ export interface AppEnv {
     user: SessionUser;
     /** En la «vista de usuario», el administrador que la está usando. */
     viewer?: SessionUser;
+    /** Identificador de la petición, para unir los apuntes de auditoría de una misma operación. */
+    correlacion?: string;
   };
 }

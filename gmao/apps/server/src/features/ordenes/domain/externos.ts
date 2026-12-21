@@ -32,3 +32,20 @@ export function comprobarEjecucion(e: Ejecucion, proveedor: number | null, motiv
   if (proveedor === null) fail(400, 'Una orden externa o mixta necesita el proveedor');
   if (!motivo) fail(400, 'Di por qué se encarga fuera (motivo de externalización)');
 }
+
+/**
+ * Cuántas aprobaciones de personas distintas pide un gasto: una, o dos si el presupuesto llega al umbral de doble
+ * aprobación de la organización (0: nunca hacen falta dos).
+ */
+export const aprobacionesNecesarias = (presupuesto: number, umbralDoble: number): 1 | 2 =>
+  umbralDoble > 0 && presupuesto >= umbralDoble ? 2 : 1;
+
+/**
+ * Separación de funciones: quien puso el presupuesto no aprueba su propio gasto, y una misma persona no cuenta dos
+ * veces como aprobación independiente.
+ */
+export function comprobarAprobador(quien: number, presupuestoPor: number | null, yaAprobaron: readonly number[]): void {
+  if (presupuestoPor !== null && quien === presupuestoPor)
+    fail(403, 'Quien pone el presupuesto no puede aprobar su propio gasto: lo aprueba otra persona');
+  if (yaAprobaron.includes(quien)) fail(409, 'Ya has aprobado este gasto: la otra aprobación la da otra persona');
+}

@@ -40,6 +40,8 @@ export interface ContextoPersona {
   soporte: boolean;
   /** Las organizaciones que puede administrar (tiene `organizaciones.gestionar` en ellas). */
   administra: number[];
+  /** Las organizaciones cuya auditoría puede consultar (tiene `auditoria.ver` en ellas). */
+  audita: number[];
   /** Las organizaciones en las que puede trabajar, para cambiar de una a otra. */
   organizaciones: {
     id: number;

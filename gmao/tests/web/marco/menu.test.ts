@@ -96,6 +96,10 @@ describe('menú según los permisos', () => {
     ).toEqual(['Mi resumen', 'Personas', 'Tablas maestras', 'Organizaciones', 'Configuración']);
   });
 
+  it('quien cuida las tablas comunes de la instalación también ve Tablas maestras', () => {
+    expect(paginas(['catalogos.gestionar'])).toEqual(['Mi resumen', 'Tablas maestras']);
+  });
+
   it('con un módulo apagado en la organización, sus pantallas no salen, ni la sección si se queda vacía', () => {
     const permisos = ['almacen.ver', 'proveedores.ver', 'preventivo.ver', 'sugerencias.enviar'];
     expect(secciones(permisos, ['proveedores', 'preventivo'])).toEqual([

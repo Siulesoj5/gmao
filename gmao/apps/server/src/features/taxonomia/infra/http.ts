@@ -101,7 +101,7 @@ async function mecanismoValido(db: D1Database, v: unknown): Promise<string | nul
 const SQL_CLASES = 'SELECT id, codigo, nombre FROM tax_clases';
 
 taxonomia.post('/clases', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const b = await readOpBody<'postTaxonomiaClases'>(c);
   const codigo = codigoMaestro(b.codigo, 10);
   const nombre = text(b.nombre, 'el nombre', 120);
@@ -113,7 +113,7 @@ taxonomia.post('/clases', async (c) => {
 });
 
 taxonomia.put('/clases/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const b = await readOpBody<'putTaxonomiaClasesById'>(c);
   const codigo = codigoMaestro(b.codigo, 10);
@@ -127,7 +127,7 @@ taxonomia.put('/clases/:id', async (c) => {
 });
 
 taxonomia.delete('/clases/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const uso = await c.env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM activos WHERE clase_id = ?) + (SELECT COUNT(*) FROM tax_subunidades WHERE clase_id = ?) AS n`,
@@ -144,7 +144,7 @@ taxonomia.delete('/clases/:id', async (c) => {
 const SQL_SUBUNIDADES = 'SELECT id, codigo, nombre FROM tax_subunidades WHERE clase_id = ?';
 
 taxonomia.post('/subunidades', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const b = await readOpBody<'postTaxonomiaSubunidades'>(c);
   const claseId = Number(b.clase_id);
   if (!(await c.env.DB.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
@@ -162,7 +162,7 @@ taxonomia.post('/subunidades', async (c) => {
 });
 
 taxonomia.put('/subunidades/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const actual =
     (await c.env.DB.prepare('SELECT clase_id FROM tax_subunidades WHERE id = ?')
@@ -179,7 +179,7 @@ taxonomia.put('/subunidades/:id', async (c) => {
 });
 
 taxonomia.delete('/subunidades/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const uso = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM tax_elementos WHERE subunidad_id = ?')
     .bind(id)
@@ -194,7 +194,7 @@ taxonomia.delete('/subunidades/:id', async (c) => {
 const SQL_ELEMENTOS = 'SELECT id, codigo, nombre FROM tax_elementos WHERE subunidad_id = ?';
 
 taxonomia.post('/elementos', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const b = await readOpBody<'postTaxonomiaElementos'>(c);
   const subId = Number(b.subunidad_id);
   if (!(await c.env.DB.prepare('SELECT 1 FROM tax_subunidades WHERE id = ?').bind(subId).first())) {
@@ -212,7 +212,7 @@ taxonomia.post('/elementos', async (c) => {
 });
 
 taxonomia.put('/elementos/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const actual =
     (await c.env.DB.prepare('SELECT subunidad_id FROM tax_elementos WHERE id = ?')
@@ -231,7 +231,7 @@ taxonomia.put('/elementos/:id', async (c) => {
 });
 
 taxonomia.delete('/elementos/:id', async (c) => {
-  requirePermiso(c, 'maestros.gestionar');
+  requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const uso = await c.env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM ordenes WHERE elemento_id = ?) + (SELECT COUNT(*) FROM puntos_medida WHERE elemento_id = ?) AS n`,

@@ -45,9 +45,16 @@
   const guardarHabs = (lista: { tipo: string; caduca: string | null }[]) =>
     hacer(() => api('PUT', '/api/usuarios/{id}/habilitaciones', { params: { id }, body: { habilitaciones: lista } }));
 
+  // Un permiso concedido puede ser temporal: caduca solo, sin tocar el rol, y pide un motivo.
+  let caduca = $state('');
+  let motivo = $state('');
   function ponerPermiso(permiso: Permiso, valor: string) {
-    const otros = (acc?.permisos ?? []).filter((p) => p.permiso !== permiso);
-    const lista = valor === '' ? otros : [...otros, { permiso, concedido: valor === 'si' }];
+    // Los caducados ya no valen: no se vuelven a mandar.
+    const otros = (acc?.permisos ?? [])
+      .filter((p) => p.permiso !== permiso && p.vigente)
+      .map((p) => ({ permiso: p.permiso, concedido: p.concedido, hasta: p.hasta, motivo: p.motivo }));
+    const temporal = valor === 'si' && caduca ? { hasta: caduca, motivo } : {};
+    const lista = valor === '' ? otros : [...otros, { permiso, concedido: valor === 'si', ...temporal }];
     void hacer(() => api('PUT', '/api/usuarios/{id}/permisos', { params: { id }, body: { permisos: lista } }));
   }
 
@@ -107,18 +114,29 @@
 
     <section>
       <h3>Permisos propios</h3>
-      <p class="muted">Además de los de su rol, o quitados de él. Solo puedes dar los que tienes tú.</p>
+      <p class="muted">
+        Además de los de su rol, o prohibidos (una prohibición vale aunque otra vía lo conceda). Solo puedes dar los que
+        tienes tú.
+      </p>
+      <div class="fila">
+        <label class="campo"><span>Concedido hasta (opcional)</span><input type="date" bind:value={caduca} /></label>
+        <label class="campo">
+          <span>Motivo (si caduca)</span><input maxlength="300" bind:value={motivo} />
+        </label>
+      </div>
       {#each PERMISOS as [p, n] (p)}
-        {@const propio = acc.permisos.find((x) => x.permiso === p)}
+        {@const propio = acc.permisos.find((x) => x.permiso === p && x.vigente)}
         <label class="fila">
-          <span>{n}</span>
+          <span>
+            {n}{#if propio?.hasta}<span class="muted"> · hasta {propio.hasta}</span>{/if}
+          </span>
           <select
             value={propio ? (propio.concedido ? 'si' : 'no') : ''}
             onchange={(e) => ponerPermiso(p, e.currentTarget.value)}
           >
             <option value="">Según su rol</option>
             <option value="si">Concedido</option>
-            <option value="no">Quitado</option>
+            <option value="no">Prohibido</option>
           </select>
         </label>
       {/each}

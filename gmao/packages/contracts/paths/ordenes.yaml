@@ -899,7 +899,9 @@
       - ordenes
     operationId: postOrdenesByIdAprobarGasto
     summary: Aprobar el gasto presupuestado por el proveedor
-    description: Permiso económico (compras.aprobar), distinto del de planificar.
+    description: >-
+      Permiso económico (compras.aprobar), distinto del de planificar. Quien puso el presupuesto no lo aprueba, y desde
+      el umbral de doble aprobación hacen falta dos personas distintas.
     parameters:
       - name: id
         in: path
@@ -912,7 +914,20 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Ok.yaml
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                aprobado:
+                  type: boolean
+                  description: Si con esta aprobación el gasto queda aprobado
+                faltan:
+                  type: integer
+                  description: Aprobaciones de otras personas que faltan
+              required:
+                - ok
+                - aprobado
+                - faltan
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/reservas:

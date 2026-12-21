@@ -261,6 +261,8 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1habilitaciones
   /api/usuarios/{id}/permisos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1permisos
+  /api/usuarios/{id}/cerrar-sesiones:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1cerrar-sesiones
   /api/usuarios/{id}/activos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1activos
   /api/organizaciones:
@@ -277,6 +279,8 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
   /api/organizaciones/{id}/auditoria:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1auditoria
+  /api/organizaciones/{id}/permisos:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1permisos
   /api/organizacion-activa:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizacion-activa
   /api/soporte/solicitudes:

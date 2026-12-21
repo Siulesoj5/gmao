@@ -28,4 +28,5 @@ enum:
   - organizaciones.gestionar
   - auditoria.ver
   - panel.ver
+  - catalogos.gestionar
 description: Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).

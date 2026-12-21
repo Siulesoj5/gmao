@@ -73,7 +73,7 @@
                   <Icono nombre="briefcase" tamano={15} />Pedir un trabajo
                 </a>
               {/if}
-              {#if sesion.puede('maestros.gestionar')}
+              {#if sesion.puede('catalogos.gestionar')}
                 <button class="btn" type="button" onclick={() => (editando = true)}>
                   <Icono nombre="pencil" tamano={15} />Editar
                 </button>

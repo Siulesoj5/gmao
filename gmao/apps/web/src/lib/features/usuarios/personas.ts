@@ -1,6 +1,6 @@
 /** Nombres de los roles y estado de las habilitaciones, para las pantallas de personal. */
 
-export type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta' | 'soporte';
+export type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta' | 'soporte' | 'plataforma';
 
 /** Las mismas figuras que define el servidor (features/usuarios/domain/roles.ts), en el orden en que se agrupan. */
 export const ROLES: Record<Rol, string> = {
@@ -10,6 +10,7 @@ export const ROLES: Record<Rol, string> = {
   operador: 'Operador de máquina',
   consulta: 'Solo consulta',
   soporte: 'Soporte técnico (solo con acceso autorizado)',
+  plataforma: 'Administración de la plataforma (sin ver datos de mantenimiento)',
 };
 
 /** Plural de cada rol para el nombre de su grupo en la lista. */
@@ -20,6 +21,7 @@ export const ROLES_PLURAL: Record<Rol, string> = {
   operador: 'Operadores de máquina',
   consulta: 'Solo consulta',
   soporte: 'Soporte técnico',
+  plataforma: 'Administración de la plataforma',
 };
 
 export const llevaEspecialidad = (r: Rol) => r === 'tecnico' || r === 'operador';

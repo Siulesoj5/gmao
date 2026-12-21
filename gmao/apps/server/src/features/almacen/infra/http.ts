@@ -1,6 +1,13 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
+import {
+  conPermiso,
+  enPrueba,
+  filtroActivos,
+  orgDe,
+  requireCatalogoComun,
+  requirePermiso,
+} from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
@@ -318,6 +325,7 @@ export const CAMPOS_REPUESTO = [
 
 almacen.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const b = await readOpBody<'postAlmacenRepuestos'>(c);
   const f = await camposRepuesto(c.env.DB, b);
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ?').bind(f.codigo).first()) {
@@ -336,6 +344,7 @@ almacen.post('/repuestos', async (c) => {
 /** El precio medio no se cambia aquí: lo calculan las entradas. */
 almacen.put('/repuestos/:id', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
   const id = param(c);
   const f = await camposRepuesto(c.env.DB, await readOpBody<'putAlmacenRepuestosById'>(c));
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
@@ -443,7 +452,7 @@ almacen.post('/movimientos', async (c) => {
   if (tipo === 'entrada') {
     const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
     const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? r.precio;
-    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio }));
+    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio }, enPrueba(c.get('user'))));
   } else {
     const contado = optionalNumber(b.cantidad, 'Cantidad contada', 0, 1_000_000) ?? fail(400, 'Falta la cantidad');
     const diferencia = Math.round((contado - r.enAlmacen) * 10_000) / 10_000;
@@ -601,14 +610,19 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     const e =
       estados.get(linea.repuesto_id) ?? (await estadoRepuesto(db, linea.repuesto_id, almacenId, orgDe(c.get('user'))));
     stmts.push(
-      ...sentenciasEntrada(db, e, {
-        almacen_id: almacenId,
-        cantidad,
-        precio: linea.precio,
-        pedido_id: p.id,
-        usuario_id: c.get('user').id,
-        comentario: `Pedido ${p.referencia || p.id}`,
-      }),
+      ...sentenciasEntrada(
+        db,
+        e,
+        {
+          almacen_id: almacenId,
+          cantidad,
+          precio: linea.precio,
+          pedido_id: p.id,
+          usuario_id: c.get('user').id,
+          comentario: `Pedido ${p.referencia || p.id}`,
+        },
+        enPrueba(c.get('user')),
+      ),
       db.prepare('UPDATE pedido_lineas SET recibida = round(recibida + ?, 4) WHERE id = ?').bind(cantidad, linea.id),
     );
     estados.set(linea.repuesto_id, {

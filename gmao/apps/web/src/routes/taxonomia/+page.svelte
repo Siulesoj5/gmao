@@ -18,7 +18,7 @@
    * meses) o en árbol.
    */
   const sesion = leerSesion();
-  const edita = sesion.puede('maestros.gestionar');
+  const edita = sesion.puede('catalogos.gestionar');
   let version = $state(0);
   const taxonomia = $derived.by(() => {
     void version;
