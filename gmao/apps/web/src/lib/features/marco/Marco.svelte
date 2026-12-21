@@ -286,10 +286,42 @@
     .pestanas-seccion {
       margin: 8px 16px 0;
     }
+    /* Arriba, quién eres a la izquierda y el tema y Salir a la derecha; debajo, la organización a lo ancho. */
     header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
       padding: 8px 16px 0;
-      flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px 8px;
+    }
+    header > .fila:first-child {
+      display: contents;
+    }
+    header > .fila:first-child > :first-child {
+      grid-row: 1;
+      grid-column: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    header > .fila:last-child {
+      grid-row: 1;
+      grid-column: 2;
+      gap: 2px;
+    }
+    header > .fila:first-child > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .org {
+      display: flex;
+      min-width: 0;
+    }
+    .org select {
+      flex: 1;
+      min-width: 0;
+      max-width: none;
     }
     main {
       padding: 12px 16px 32px;

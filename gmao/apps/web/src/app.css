@@ -739,4 +739,63 @@ dl.datos dd {
     display: block;
     overflow-x: auto;
   }
+  select,
+  input,
+  textarea {
+    max-width: 100%;
+  }
+  /* Las listas se apilan: cada fila es un bloque, lo primero arriba y el resto debajo con el nombre de su columna. */
+  .tabla-ancha > table.fija {
+    display: block;
+    overflow: visible;
+    table-layout: auto;
+  }
+  .tabla-ancha > table.fija > colgroup,
+  .tabla-ancha > table.fija > thead {
+    display: none;
+  }
+  .tabla-ancha > table.fija > tbody {
+    display: block;
+  }
+  .tabla-ancha > table.fija > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabla-ancha > table.fija > tbody > tr:last-child {
+    border-bottom: 0;
+  }
+  .tabla-ancha > table.fija > tbody > tr > td {
+    display: block;
+    width: auto !important;
+    max-width: 100%;
+    padding: 0 !important;
+    border: 0;
+    white-space: normal;
+    overflow: visible;
+  }
+  .tabla-ancha > table.fija > tbody > tr > td:first-child,
+  .tabla-ancha > table.fija > tbody > tr > td[colspan] {
+    flex: 1 1 100%;
+  }
+  .tabla-ancha > table.fija > tbody > tr > td:not(:first-child)[data-col]:not([data-col=''])::before {
+    content: attr(data-col) ' ';
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+}
+
+/* Con el dedo, mantener pulsada una fila con menú propio abre ese menú (ClicDerecho.svelte), no el del móvil. */
+@media (pointer: coarse) {
+  [data-menu] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .menu-propio button {
+    padding-block: 10px !important;
+  }
 }

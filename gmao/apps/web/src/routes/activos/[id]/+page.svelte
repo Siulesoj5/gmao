@@ -376,6 +376,6 @@
   }
   .qr {
     margin: 12px 0 16px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 </style>

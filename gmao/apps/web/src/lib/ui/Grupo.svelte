@@ -60,6 +60,7 @@
     background: transparent;
     color: var(--text);
     padding: 2px 4px 2px 0;
+    text-align: left;
     cursor: pointer;
   }
   .cabeza:disabled {
@@ -80,6 +81,17 @@
   .n {
     color: var(--muted);
     font-size: 13.5px;
+  }
+  @media (max-width: 720px) {
+    .barra {
+      flex-wrap: wrap;
+    }
+    .derecha {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 100%;
+    }
   }
   .derecha {
     margin-left: auto;

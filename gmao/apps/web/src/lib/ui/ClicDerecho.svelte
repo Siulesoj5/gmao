@@ -51,8 +51,55 @@
     },
   };
 
+  const tactil = () => matchMedia('(pointer: coarse)').matches;
+
+  /*
+   * Con el dedo, una pulsación larga sobre algo con menú propio (una orden, una máquina…) abre ese menú; en lo demás se
+   * deja el del móvil, que sirve para seleccionar y copiar texto. Android lanza `contextmenu` al mantener pulsado; el
+   * iPhone no, así que se cuenta el tiempo a mano.
+   */
+  let espera = 0;
+  let inicio = { x: 0, y: 0 };
+  let recienAbierto = false;
+  function abrirPropio(t: Element, x: number, y: number): boolean {
+    const propias = opcionesPropias(t);
+    if (!propias.length) return false;
+    menu.abrir(x, y, propias);
+    // Hasta que se levante el dedo (y un momento después), el toque no cuenta como pulsar lo de debajo.
+    recienAbierto = true;
+    return true;
+  }
+  function onpointerdown(e: PointerEvent) {
+    clearTimeout(espera);
+    if (e.pointerType !== 'touch' || !(e.target instanceof Element) || !e.target.closest('[data-menu]')) return;
+    const t = e.target;
+    inicio = { x: e.clientX, y: e.clientY };
+    espera = window.setTimeout(() => abrirPropio(t, inicio.x, inicio.y) && navigator.vibrate?.(10), 500);
+  }
+  function onpointermove(e: PointerEvent) {
+    if (espera && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 10) clearTimeout(espera);
+  }
+  function soltar() {
+    clearTimeout(espera);
+    if (recienAbierto) setTimeout(() => (recienAbierto = false), 400);
+  }
+  // Al levantar el dedo tras abrir el menú, no se pulsa lo que quede debajo (ni la opción del menú que cae ahí).
+  function onclick(e: MouseEvent) {
+    if (recienAbierto) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
   function oncontextmenu(e: MouseEvent) {
-    if (matchMedia('(pointer: coarse)').matches) return;
+    if (tactil()) {
+      const t = e.target instanceof Element ? e.target : null;
+      if (recienAbierto || (t?.closest('[data-menu]') && abrirPropio(t, e.clientX, e.clientY))) {
+        clearTimeout(espera);
+        e.preventDefault();
+      }
+      return;
+    }
     e.preventDefault();
     const t = e.target instanceof Element ? e.target : null;
     if (!t || t.closest('.menu-propio, .calendario-propio')) return;
@@ -63,4 +110,11 @@
   }
 </script>
 
-<svelte:document {oncontextmenu} />
+<svelte:document
+  {oncontextmenu}
+  {onpointerdown}
+  {onpointermove}
+  onpointerup={soltar}
+  onpointercancel={soltar}
+  onclickcapture={onclick}
+/>
