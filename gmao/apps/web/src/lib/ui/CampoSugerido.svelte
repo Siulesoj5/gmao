@@ -106,8 +106,11 @@
 </span>
 
 <style>
+  /* Dentro de un .campo, el primer nivel de <span> es la etiqueta, pequeña y en gris: aquí no. */
   .sugerido {
     display: block;
+    font-size: 1rem;
+    color: var(--text);
     min-width: 0;
   }
   input {

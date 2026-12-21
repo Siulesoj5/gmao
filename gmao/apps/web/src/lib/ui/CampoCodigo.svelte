@@ -52,7 +52,7 @@
   $effect(() => campo?.setCustomValidity(error));
 </script>
 
-<div class="campo codigo">
+<div class="campo con-codigo">
   <label for={id}>{etiqueta}</label>
   <input
     {id}
@@ -100,7 +100,7 @@
     align-content: start;
   }
   /* Con el aviso a la vista, los campos de al lado no bajan con él. */
-  :global(.rejilla:has(> .codigo > small > *) > .campo) {
+  :global(.rejilla:has(> .con-codigo > small > *) > .campo) {
     align-content: start;
   }
   label {
