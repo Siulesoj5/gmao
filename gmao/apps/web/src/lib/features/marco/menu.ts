@@ -61,6 +61,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Panel de control',
       icono: 'panel',
+      pestanasPropias: true,
       paginas: [
         { ruta: '/', nombre: 'Mi resumen', permiso: null },
         { ruta: '/panel', nombre: 'Taller', permiso: 'panel.ver' },

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import type { NombreIcono } from '#lib/features/marco/iconos.ts';
 
   /**
    * Un número grande de la tira de arriba del inicio, que se puede pulsar para ir a la lista de lo que cuenta (con su
@@ -13,6 +15,7 @@
     filtro = '',
     alerta = false,
     pie = '',
+    icono,
   }: {
     valor: number;
     nombre: string;
@@ -20,11 +23,14 @@
     filtro?: string;
     alerta?: boolean;
     pie?: string;
+    icono?: NombreIcono;
   } = $props();
 </script>
 
 <a class="cifra" class:alerta={alerta && valor > 0} class:cero={valor === 0} href="{resolve(ruta)}{filtro}">
-  <span class="nombre">{nombre}</span>
+  <span class="nombre">
+    {#if icono}<Icono nombre={icono} tamano={15} />{/if}{nombre}
+  </span>
   <span class="valor">{valor}</span>
   {#if pie}<span class="pie">{pie}</span>{/if}
 </a>
@@ -47,6 +53,9 @@
     text-decoration: underline;
   }
   .nombre {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--muted);
     font-size: 13.5px;
   }
