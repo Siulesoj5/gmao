@@ -15,7 +15,9 @@ function aBase64(datos: ArrayBuffer): string {
 
 /** Reduce una foto a JPEG de como mucho 1600 px de lado. Las fotos del móvil pasan de 4 MB a unos cientos de kB. */
 async function reducir(archivo: File): Promise<Blob> {
-  const img = await createImageBitmap(archivo);
+  const img = await createImageBitmap(archivo).catch(() => {
+    throw new ApiError(400, 'El navegador no puede leer esta foto: prueba con JPG o PNG');
+  });
   const escala = Math.min(1, LADO_MAXIMO / Math.max(img.width, img.height));
   const lienzo = document.createElement('canvas');
   lienzo.width = Math.round(img.width * escala);

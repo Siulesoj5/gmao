@@ -1,9 +1,11 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import { MAX_FOTOS, separar } from '#lib/features/adjuntos/elegidos.ts';
   import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
+  import ZonaSoltar from '#lib/features/adjuntos/ZonaSoltar.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -48,7 +50,7 @@
   let fecha_programada = $state('');
   let horas_estimadas = $state<number | null>(null);
   let permiso = $state<keyof typeof PERMISOS_TRABAJO>('');
-  let fotos = $state<File[]>([]);
+  let fotos = $state<{ archivo: File; url: string }[]>([]);
   const form = new EstadoForm();
 
   const maquina = $derived(activoFijo ?? (activo_id || null));
@@ -80,9 +82,27 @@
 
   function elegirFotos(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
-    fotos = [...fotos, ...(input.files ?? [])].slice(0, 6);
+    anadirFotos([...(input.files ?? [])]);
     input.value = '';
   }
+
+  /** Vienen del botón o arrastradas: se ven en pequeño y se suben al enviar. */
+  function anadirFotos(archivos: File[]) {
+    const { validos, rechazados } = separar(archivos, false);
+    const caben = validos.slice(0, MAX_FOTOS - fotos.length);
+    fotos = [...fotos, ...caben.map((archivo) => ({ archivo, url: URL.createObjectURL(archivo) }))];
+    if (rechazados.length) avisos.error('Aquí solo se pueden añadir fotos');
+    if (caben.length < validos.length) avisos.error(`Como mucho ${MAX_FOTOS} fotos: el resto, desde la orden`);
+  }
+  function quitarFoto(url: string) {
+    URL.revokeObjectURL(url);
+    fotos = fotos.filter((f) => f.url !== url);
+  }
+  function vaciarFotos() {
+    for (const f of fotos) URL.revokeObjectURL(f.url);
+    fotos = [];
+  }
+  onDestroy(vaciarFotos);
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -114,12 +134,12 @@
         },
       });
       let fallidas = 0;
-      for (const f of fotos) await subirArchivo('orden', id, f).catch(() => fallidas++);
+      for (const f of fotos) await subirArchivo('orden', id, f.archivo).catch(() => fallidas++);
       avisos.ok(planifica ? 'Orden creada' : 'Aviso enviado: mantenimiento lo revisará');
       if (fallidas) avisos.error(`${fallidas} foto(s) no se han podido subir: añádelas desde la orden`);
       titulo = '';
       descripcion = '';
-      fotos = [];
+      vaciarFotos();
       alCrear(id);
     });
   }
@@ -196,16 +216,33 @@
   </label>
   <div class="campo">
     <span>Fotos (opcional)</span>
-    <span class="fila">
-      <label class="btn">
-        Hacer o elegir foto
-        <input type="file" accept="image/*" multiple hidden onchange={elegirFotos} />
-      </label>
+    <ZonaSoltar activa={!form.ocupado} alSoltar={anadirFotos}>
+      <div class="fila">
+        <label class="btn">
+          Hacer o elegir foto
+          <input type="file" accept="image/*" multiple hidden onchange={elegirFotos} disabled={form.ocupado} />
+        </label>
+        <span class="muted solo-raton">o arrástralas aquí</span>
+      </div>
       {#if fotos.length}
-        <span class="muted">{fotos.length} foto(s)</span>
-        <button type="button" class="btn sutil" onclick={() => (fotos = [])}>Quitar</button>
+        <ul class="fotos">
+          {#each fotos as f (f.url)}
+            <li>
+              <img src={f.url} alt={f.archivo.name} />
+              <button
+                type="button"
+                class="btn sutil"
+                aria-label={`Quitar ${f.archivo.name}`}
+                disabled={form.ocupado}
+                onclick={() => quitarFoto(f.url)}
+              >
+                Quitar
+              </button>
+            </li>
+          {/each}
+        </ul>
       {/if}
-    </span>
+    </ZonaSoltar>
   </div>
 
   {#if planifica}
@@ -326,6 +363,26 @@
   .sintomas .btn {
     font-size: 13px;
     padding: 4px 10px;
+  }
+  .fotos {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .fotos li {
+    display: grid;
+    gap: 4px;
+  }
+  .fotos img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--panel-2);
+    font-size: 12px;
   }
   .ya-avisado {
     background: var(--accent-soft);
