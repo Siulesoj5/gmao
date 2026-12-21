@@ -14,7 +14,14 @@
 </script>
 
 {#if nombre}
-  <span class="avatar" style:background={color} style:width="{tamano}px" style:height="{tamano}px" aria-hidden="true">
+  <span
+    class="avatar"
+    style:background={color}
+    style:width="{tamano}px"
+    style:height="{tamano}px"
+    style:font-size="{Math.round(tamano * 0.42)}px"
+    aria-hidden="true"
+  >
     {iniciales}
   </span>
 {/if}
