@@ -24,7 +24,7 @@
     role="switch"
     bind:checked={marcado}
     {disabled}
-    aria-label={texto ? undefined : etiqueta}
+    aria-label={etiqueta}
     onchange={(e) => cambiar?.(e.currentTarget.checked)}
   />
   <span class="palanca" aria-hidden="true"></span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -74,16 +75,22 @@
   const movimientos = $derived(
     pestana.valor === 'movimientos' ? api('GET', '/api/almacen/movimientos') : Promise.resolve([]),
   );
-  let alta = $state(false);
-  let nuevoPedido = $state<{
+  const alta = new PaginaAlta('repuesto');
+  interface Borrador {
     proveedor: number;
     lineas: { repuesto_id: number; cantidad: number; precio: null }[];
-  } | null>(null);
+  }
+  let borrador = $state<Borrador>({ proveedor: 0, lineas: [] });
   // Desde el clic derecho de un proveedor se llega con ?pedir=<proveedor>: se abre un pedido nuevo para él.
   const pedirA = Number(page.url.searchParams.get('pedir')) || 0;
   if (pedirA) {
     pestana.poner('repuestos');
-    nuevoPedido = { proveedor: pedirA, lineas: [] };
+    borrador = { proveedor: pedirA, lineas: [] };
+  }
+  const pedido = new PaginaAlta('pedido', pedirA > 0);
+  function pedir(b: Borrador) {
+    borrador = b;
+    pedido.abrir();
   }
   let buscar = $state('');
   let familia = $state('');
@@ -98,7 +105,7 @@
     instrumento: 'Instrumento',
   };
   const pedirUno = (r: { id: number; proveedor_id: number | null; cantidad_sugerida: number }) =>
-    (nuevoPedido = {
+    pedir({
       proveedor: r.proveedor_id ?? 0,
       lineas: [{ repuesto_id: r.id, cantidad: r.cantidad_sugerida, precio: null }],
     });
@@ -125,10 +132,10 @@
         icono: 'shopping-cart',
         hacer: () => {
           pestana.poner('repuestos');
-          nuevoPedido = {
+          pedir({
             proveedor: r.proveedor_id ?? 0,
             lineas: [{ repuesto_id: r.id, cantidad: r.cantidad_sugerida || 1, precio: null }],
-          };
+          });
         },
       },
     r.pedido_en_camino && {
@@ -157,452 +164,459 @@
   ];
 </script>
 
-<div class="cabecera">
-  <h1>Repuestos</h1>
-  <div class="herramientas">
-    {#if pestana.valor !== 'movimientos'}
-      <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-    {/if}
-    <input
-      type="search"
-      placeholder={pestana.valor === 'repuestos'
-        ? 'Código o descripción'
-        : pestana.valor === 'pedidos'
-          ? 'Pedido o proveedor'
-          : 'Repuesto u orden'}
-      aria-label="Buscar"
-      bind:value={buscar}
-    />
-    {#if gestiona && pestana.valor === 'repuestos'}
-      <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
-        <Icono nombre="plus" tamano={15} />Nuevo repuesto
-      </button>
-    {:else if gestiona && pestana.valor === 'pedidos'}
-      <button class="btn primario" type="button" onclick={() => (nuevoPedido = { proveedor: 0, lineas: [] })}>
-        <Icono nombre="plus" tamano={15} />Nuevo pedido
-      </button>
-    {/if}
-  </div>
-</div>
-
-<div class="pestanas" role="group" aria-label="Apartado">
-  {#each PESTANAS as p (p.valor)}
-    <button type="button" aria-pressed={pestana.valor === p.valor} onclick={() => pestana.poner(p.valor)}>
-      <Icono nombre={p.icono} tamano={15} />{p.nombre}
-    </button>
-  {/each}
-</div>
-
-{#if alta}
+{#if alta.abierta}
   <FormRepuesto
-    alGuardar={(id) => goto(resolve('/almacen/[id]', { id: String(id) }))}
-    alCancelar={() => (alta = false)}
+    alGuardar={(id) => goto(resolve('/almacen/[id]', { id: String(id) }), { replace: true })}
+    alCancelar={() => alta.cerrar()}
   />
-{/if}
-
-{#snippet existencias(r: {
-  existencias: number;
-  punto_efectivo: number;
-  stock_maximo: number | null;
-  unidad: string;
-  a_pedir: boolean;
-  reservado: number;
-})}
-  {@const b = barraExistencias(r)}
-  <span class="existencias">
-    <span><b class:falta={r.a_pedir}>{numero(r.existencias)} {r.unidad}</b> · pedir a {numero(r.punto_efectivo)}</span>
-    {#if r.reservado > 0}<span class="reservado">{numero(r.reservado)} reservado</span>{/if}
-  </span>
-  <span class="barra" class:falta={r.a_pedir} style:--lleno={b.lleno} style:--marca={b.marca}></span>
-{/snippet}
-
-<Cargando promesa={repuestos}>
-  {#snippet children(lista)}
-    {#if nuevoPedido}
+{:else if pedido.abierta}
+  <Cargando promesa={repuestos}>
+    {#snippet children(lista)}
       <NuevoPedido
         repuestos={lista}
-        proveedorInicial={nuevoPedido.proveedor}
-        lineasIniciales={nuevoPedido.lineas}
-        alCrear={(id) => goto(resolve('/almacen/pedidos/[id]', { id: String(id) }))}
-        alCancelar={() => (nuevoPedido = null)}
+        proveedorInicial={borrador.proveedor}
+        lineasIniciales={borrador.lineas}
+        alCrear={(id) => goto(resolve('/almacen/pedidos/[id]', { id: String(id) }), { replace: true })}
+        alCancelar={() => pedido.cerrar()}
       />
-    {/if}
-    {#if pestana.valor === 'repuestos'}
-      {@const familias = [...new Set(lista.map((r) => r.familia_nombre).filter((f): f is string => !!f))].sort()}
-      {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
-        (r) =>
-          (!familia || r.familia_nombre === familia) &&
-          (!clase || r.clase === clase) &&
-          `${r.codigo} ${r.descripcion} ${r.referencia_fabricante} ${r.fabricante}`.toLowerCase().includes(q),
-      )}
-      {@const grupos = porExistencias(visibles)}
-      {@const activos = lista.filter((r) => r.activo)}
-      {@const enCamino = new Set(activos.map((r) => r.pedido_en_camino).filter((p) => p)).size}
-      {@const aPedir = activos.filter((r) => r.a_pedir && !r.en_camino).length}
-      {@const bajoCritico = activos.filter((r) => r.nivel === 'critico').length}
-
-      <div class="herramientas segunda">
-        <select aria-label="Familia" bind:value={familia}>
-          <option value="">Todas las familias</option>
-          {#each familias as f (f)}<option value={f}>{f}</option>{/each}
-        </select>
-        <select aria-label="Clase" bind:value={clase}>
-          <option value="">Todas las clases</option>
-          {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-        </select>
-      </div>
-      <p class="resumen">
-        <span><b>{activos.length}</b> repuestos</span>
-        <span><b>{euros(lista.reduce((s, r) => s + r.valor, 0))}</b> en almacén</span>
-        <span class:alerta={aPedir > 0}><b>{aPedir}</b> hay que pedir</span>
-        <span><b>{enCamino}</b> {enCamino === 1 ? 'pedido' : 'pedidos'} en camino</span>
-        {#if bajoCritico}<span class="alerta"><b>{bajoCritico}</b> bajo el stock crítico</span>{/if}
-      </p>
-
-      {#if vistaRepuestos.valor === 'kanban'}
-        <Kanban
-          columnas={grupos
-            .filter((g) => g.clave !== 'baja')
-            .map((g) => ({ nombre: g.nombre, tono: g.tono, elementos: g.elementos }))}
-          clave={(r) => r.id}
-          menu={menuRepuesto}
-        >
-          {#snippet tarjeta(r)}
-            <div class="tarjeta-cabeza">
-              <span class="codigo">{r.codigo}</span>
-              {#if r.familia_nombre}<span class="etiqueta" title={r.familia_nombre}>{r.familia_nombre}</span>{/if}
-            </div>
-            <a class="tarjeta-titulo" href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
-            {@render existencias(r)}
-            <div class="pie">
-              {#if r.en_camino && r.llega}
-                <span class="muted con-icono"><Icono nombre="truck" tamano={14} />llega {diaMes(r.llega)}</span>
-              {:else if r.a_pedir && gestiona}
-                <button class="btn peq" type="button" onclick={() => pedirUno(r)}>
-                  <Icono nombre="shopping-cart" tamano={14} />Pedir {numero(r.cantidad_sugerida)}
-                </button>
-              {:else if r.hueco}
-                <span class="muted con-icono"><Icono nombre="map-pin" tamano={14} />{r.hueco}</span>
-              {/if}
-              <span class="espacio"></span>
-              <span class="muted">{euros(r.precio)}</span>
-            </div>
-          {/snippet}
-        </Kanban>
-      {:else}
-        {#each grupos as g (g.clave)}
-          {#if g.elementos.length}
-            {@const proveedores = [...new Set(g.elementos.map((r) => r.proveedor_id))]}
-            <Grupo
-              nombre={g.nombre}
-              n={g.elementos.length}
-              plegado={plegados.plegado(g.clave)}
-              alternar={() => plegados.alternar(g.clave)}
-            >
-              {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
-              {#snippet derecha()}
-                {#if g.clave === 'pedir' && gestiona && g.elementos.length > 1}
-                  <span class="muted pedir-todo">Pedir todo a</span>
-                  {#each proveedores as pid (pid)}
-                    {@const deEste = g.elementos.filter((r) => r.proveedor_id === pid)}
-                    <button
-                      class="btn peq"
-                      type="button"
-                      onclick={() =>
-                        (nuevoPedido = {
-                          proveedor: pid ?? 0,
-                          lineas: deEste.map((r) => ({
-                            repuesto_id: r.id,
-                            cantidad: r.cantidad_sugerida,
-                            precio: null,
-                          })),
-                        })}
-                    >
-                      {deEste[0]?.proveedor ?? 'Sin proveedor'} ({deEste.length})
-                    </button>
-                  {/each}
-                {/if}
-              {/snippet}
-              <div class="tabla-ancha">
-                <table class="fija">
-                  <colgroup>
-                    <col /><col style:width="130px" /><col style:width="210px" /><col style:width="90px" /><col
-                      style:width="100px"
-                    /><col style:width="100px" /><col style:width="190px" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>Repuesto</th><th>Familia</th><th>Existencias</th><th>Hueco</th>
-                      <th class="num">Precio medio</th><th class="num">Valor</th><th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each g.elementos as r (r.id)}
-                      <tr class:inactiva={!r.activo} use:menuContextual={() => menuRepuesto(r)}>
-                        <td class="nombre">
-                          <a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
-                          <span class="codigo">{r.codigo}</span>
-                          {#if r.critico}<span class="chapa alerta sin-punto">Crítico</span>{/if}
-                          {#if r.clase !== 'repuesto'}<span class="muted"> · {CLASES[r.clase].toLowerCase()}</span>{/if}
-                        </td>
-                        <td>
-                          {#if r.familia_nombre}<span class="etiqueta" title={r.familia_nombre}>
-                              {r.familia_nombre}
-                            </span>{/if}
-                        </td>
-                        <td>{@render existencias(r)}</td>
-                        <td class="muted">{r.hueco || '—'}</td>
-                        <td class="num">{euros(r.precio)}</td>
-                        <td class="num">{euros(r.valor)}</td>
-                        <td class="accion">
-                          {#if r.en_camino && r.pedido_en_camino}
-                            <a
-                              class="muted"
-                              href={resolve('/almacen/pedidos/[id]', { id: String(r.pedido_en_camino) })}
-                            >
-                              Pedido {r.pedido_en_camino}{r.llega ? ` · llega ${diaMes(r.llega)}` : ''}
-                            </a>
-                          {:else if r.a_pedir && gestiona}
-                            <button class="btn peq" type="button" onclick={() => pedirUno(r)}>
-                              <Icono nombre="shopping-cart" tamano={14} />Pedir {numero(r.cantidad_sugerida)}
-                            </button>
-                          {/if}
-                        </td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            </Grupo>
-          {/if}
-        {/each}
-        {#if !visibles.length}
-          <p class="muted vacio">No hay repuestos{buscar || familia || clase ? ' que coincidan' : ' todavía'}.</p>
-        {/if}
+    {/snippet}
+  </Cargando>
+{:else}
+  <div class="cabecera">
+    <h1>Repuestos</h1>
+    <div class="herramientas">
+      {#if pestana.valor !== 'movimientos'}
+        <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
       {/if}
-      <p class="muted nota">
-        Se pide al llegar al punto de pedido (o al stock mínimo si no lo tiene), hasta el stock máximo, contando lo
-        reservado para órdenes abiertas. El precio medio es el ponderado de las entradas.
-      </p>
-    {/if}
+      <input
+        type="search"
+        placeholder={pestana.valor === 'repuestos'
+          ? 'Código o descripción'
+          : pestana.valor === 'pedidos'
+            ? 'Pedido o proveedor'
+            : 'Repuesto u orden'}
+        aria-label="Buscar"
+        bind:value={buscar}
+      />
+      {#if gestiona && pestana.valor === 'repuestos'}
+        <button class="btn primario" type="button" onclick={() => alta.abrir()}>
+          <Icono nombre="plus" tamano={15} />Nuevo repuesto
+        </button>
+      {:else if gestiona && pestana.valor === 'pedidos'}
+        <button class="btn primario" type="button" onclick={() => pedir({ proveedor: 0, lineas: [] })}>
+          <Icono nombre="plus" tamano={15} />Nuevo pedido
+        </button>
+      {/if}
+    </div>
+  </div>
+
+  <div class="pestanas" role="group" aria-label="Apartado">
+    {#each PESTANAS as p (p.valor)}
+      <button type="button" aria-pressed={pestana.valor === p.valor} onclick={() => pestana.poner(p.valor)}>
+        <Icono nombre={p.icono} tamano={15} />{p.nombre}
+      </button>
+    {/each}
+  </div>
+
+  {#snippet existencias(r: {
+    existencias: number;
+    punto_efectivo: number;
+    stock_maximo: number | null;
+    unidad: string;
+    a_pedir: boolean;
+    reservado: number;
+  })}
+    {@const b = barraExistencias(r)}
+    <span class="existencias">
+      <span>
+        <b class:falta={r.a_pedir}>{numero(r.existencias)} {r.unidad}</b> · pedir a {numero(r.punto_efectivo)}
+      </span>
+      {#if r.reservado > 0}<span class="reservado">{numero(r.reservado)} reservado</span>{/if}
+    </span>
+    <span class="barra" class:falta={r.a_pedir} style:--lleno={b.lleno} style:--marca={b.marca}></span>
   {/snippet}
-</Cargando>
 
-{#if pestana.valor === 'pedidos'}
-  <Cargando promesa={pedidos}>
+  <Cargando promesa={repuestos}>
     {#snippet children(lista)}
-      {@const proveedores = [...new Set(lista.map((p) => p.proveedor))].sort()}
-      {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
-        (p) =>
-          (!proveedor || p.proveedor === proveedor) &&
-          `${p.id} ${p.proveedor} ${p.referencia} ${p.resumen ?? ''}`.toLowerCase().includes(q),
-      )}
-      {@const abiertos = lista.filter((p) => p.estado === 'pedido' || p.estado === 'parcial')}
-      {@const tarde = abiertos.filter((p) => conRetraso(p, hoy)).length}
-      {@const estados = vistaPedidos.valor === 'kanban' ? ESTADOS_KANBAN_PEDIDO : Object.keys(ESTADOS_PEDIDO)}
-      {@const columnas = (estados as (keyof typeof ESTADOS_PEDIDO)[]).map((e) => ({
-        clave: e,
-        nombre: ESTADOS_PEDIDO[e],
-        tono: tonoPedido(e),
-        elementos: visibles.filter((p) => p.estado === e),
-      }))}
+      {#if pestana.valor === 'repuestos'}
+        {@const familias = [...new Set(lista.map((r) => r.familia_nombre).filter((f): f is string => !!f))].sort()}
+        {@const q = buscar.trim().toLowerCase()}
+        {@const visibles = lista.filter(
+          (r) =>
+            (!familia || r.familia_nombre === familia) &&
+            (!clase || r.clase === clase) &&
+            `${r.codigo} ${r.descripcion} ${r.referencia_fabricante} ${r.fabricante}`.toLowerCase().includes(q),
+        )}
+        {@const grupos = porExistencias(visibles)}
+        {@const activos = lista.filter((r) => r.activo)}
+        {@const enCamino = new Set(activos.map((r) => r.pedido_en_camino).filter((p) => p)).size}
+        {@const aPedir = activos.filter((r) => r.a_pedir && !r.en_camino).length}
+        {@const bajoCritico = activos.filter((r) => r.nivel === 'critico').length}
 
-      <div class="herramientas segunda">
-        <select aria-label="Proveedor" bind:value={proveedor}>
-          <option value="">Todos los proveedores</option>
-          {#each proveedores as p (p)}<option value={p}>{p}</option>{/each}
-        </select>
-      </div>
-      <p class="resumen">
-        <span><b>{abiertos.length}</b> {abiertos.length === 1 ? 'pedido abierto' : 'pedidos abiertos'}</span>
-        <span><b>{euros(abiertos.reduce((s, p) => s + p.importe, 0))}</b> pendientes de recibir</span>
-        <span class:alerta={tarde > 0}><b>{tarde}</b> con retraso</span>
-        <span><b>{lista.filter((p) => p.estado === 'borrador').length}</b> sin enviar</span>
-      </p>
+        <div class="herramientas segunda">
+          <select aria-label="Familia" bind:value={familia}>
+            <option value="">Todas las familias</option>
+            {#each familias as f (f)}<option value={f}>{f}</option>{/each}
+          </select>
+          <select aria-label="Clase" bind:value={clase}>
+            <option value="">Todas las clases</option>
+            {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+          </select>
+        </div>
+        <p class="resumen">
+          <span><b>{activos.length}</b> repuestos</span>
+          <span><b>{euros(lista.reduce((s, r) => s + r.valor, 0))}</b> en almacén</span>
+          <span class:alerta={aPedir > 0}><b>{aPedir}</b> hay que pedir</span>
+          <span><b>{enCamino}</b> {enCamino === 1 ? 'pedido' : 'pedidos'} en camino</span>
+          {#if bajoCritico}<span class="alerta"><b>{bajoCritico}</b> bajo el stock crítico</span>{/if}
+        </p>
 
-      {#snippet cuando(p: (typeof lista)[number])}
-        {#if p.estado === 'borrador'}sin enviar
-        {:else if p.estado === 'parcial'}falta {(p.lineas_total ?? 0) - (p.lineas_recibidas ?? 0)}
-          {(p.lineas_total ?? 0) - (p.lineas_recibidas ?? 0) === 1 ? 'línea' : 'líneas'}
-        {:else if p.estado === 'recibido' && p.fecha_recepcion}{diaMes(p.fecha_recepcion)}
-        {:else if p.fecha_prevista}{conRetraso(p, hoy) ? 'llegaba' : 'llega'} {diaMes(p.fecha_prevista)}
-        {:else}—{/if}
-      {/snippet}
-      {#snippet lineas(p: (typeof lista)[number])}
-        {#if p.estado === 'parcial'}{p.lineas_recibidas} de {p.lineas_total} líneas
-        {:else}{p.lineas_total} {p.lineas_total === 1 ? 'línea' : 'líneas'}{/if}
-      {/snippet}
-
-      {#if vistaPedidos.valor === 'kanban'}
-        <Kanban {columnas} clave={(p) => p.id} menu={menuPedido}>
-          {#snippet tarjeta(p)}
-            <div class="tarjeta-cabeza">
-              <span class="codigo">Pedido {p.id}</span>
-              <b>{euros(p.importe)}</b>
-            </div>
-            <a class="tarjeta-titulo" href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>{p.proveedor}</a>
-            <span class="sub">
-              {p.resumen ? `${p.resumen} · ` : ''}{@render lineas(p)}
-            </span>
-            <span class="sub con-icono" class:tarde={conRetraso(p, hoy)}>
-              <Icono nombre="calendar" tamano={14} />{@render cuando(p)}
-            </span>
-          {/snippet}
-        </Kanban>
-      {:else}
-        {#each columnas as g (g.clave)}
-          {#if g.elementos.length}
-            <Grupo
-              nombre={g.nombre}
-              n={g.elementos.length}
-              plegado={plegadosPedidos.plegado(g.clave)}
-              alternar={() => plegadosPedidos.alternar(g.clave)}
-            >
-              {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
-              <div class="tabla-ancha">
-                <table class="fija">
-                  <colgroup>
-                    <col style:width="110px" /><col /><col /><col style:width="160px" /><col style:width="120px" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>Pedido</th><th>Proveedor</th><th>Qué se pide</th><th>Cuándo</th><th class="num">Importe</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each g.elementos as p (p.id)}
-                      <tr use:menuContextual={() => menuPedido(p)}>
-                        <td><a href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>Pedido {p.id}</a></td>
-                        <td class="nombre">
-                          {p.proveedor}{#if p.referencia}<span class="codigo">{p.referencia}</span>{/if}
-                        </td>
-                        <td class="muted nombre">
-                          {p.resumen ? `${p.resumen} · ` : ''}{@render lineas(p)}
-                        </td>
-                        <td class:tarde={conRetraso(p, hoy)}>{@render cuando(p)}</td>
-                        <td class="num">{euros(p.importe)}</td>
-                      </tr>
-                    {:else}
-                      <tr><td colspan="5" class="muted">Ninguno.</td></tr>
-                    {/each}
-                  </tbody>
-                </table>
+        {#if vistaRepuestos.valor === 'kanban'}
+          <Kanban
+            columnas={grupos
+              .filter((g) => g.clave !== 'baja')
+              .map((g) => ({ nombre: g.nombre, tono: g.tono, elementos: g.elementos }))}
+            clave={(r) => r.id}
+            menu={menuRepuesto}
+          >
+            {#snippet tarjeta(r)}
+              <div class="tarjeta-cabeza">
+                <span class="codigo">{r.codigo}</span>
+                {#if r.familia_nombre}<span class="etiqueta" title={r.familia_nombre}>{r.familia_nombre}</span>{/if}
               </div>
-            </Grupo>
+              <a class="tarjeta-titulo" href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
+              {@render existencias(r)}
+              <div class="pie">
+                {#if r.en_camino && r.llega}
+                  <span class="muted con-icono"><Icono nombre="truck" tamano={14} />llega {diaMes(r.llega)}</span>
+                {:else if r.a_pedir && gestiona}
+                  <button class="btn peq" type="button" onclick={() => pedirUno(r)}>
+                    <Icono nombre="shopping-cart" tamano={14} />Pedir {numero(r.cantidad_sugerida)}
+                  </button>
+                {:else if r.hueco}
+                  <span class="muted con-icono"><Icono nombre="map-pin" tamano={14} />{r.hueco}</span>
+                {/if}
+                <span class="espacio"></span>
+                <span class="muted">{euros(r.precio)}</span>
+              </div>
+            {/snippet}
+          </Kanban>
+        {:else}
+          {#each grupos as g (g.clave)}
+            {#if g.elementos.length}
+              {@const proveedores = [...new Set(g.elementos.map((r) => r.proveedor_id))]}
+              <Grupo
+                nombre={g.nombre}
+                n={g.elementos.length}
+                plegado={plegados.plegado(g.clave)}
+                alternar={() => plegados.alternar(g.clave)}
+              >
+                {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
+                {#snippet derecha()}
+                  {#if g.clave === 'pedir' && gestiona && g.elementos.length > 1}
+                    <span class="muted pedir-todo">Pedir todo a</span>
+                    {#each proveedores as pid (pid)}
+                      {@const deEste = g.elementos.filter((r) => r.proveedor_id === pid)}
+                      <button
+                        class="btn peq"
+                        type="button"
+                        onclick={() =>
+                          pedir({
+                            proveedor: pid ?? 0,
+                            lineas: deEste.map((r) => ({
+                              repuesto_id: r.id,
+                              cantidad: r.cantidad_sugerida,
+                              precio: null,
+                            })),
+                          })}
+                      >
+                        {deEste[0]?.proveedor ?? 'Sin proveedor'} ({deEste.length})
+                      </button>
+                    {/each}
+                  {/if}
+                {/snippet}
+                <div class="tabla-ancha">
+                  <table class="fija">
+                    <colgroup>
+                      <col /><col style:width="130px" /><col style:width="210px" /><col style:width="90px" /><col
+                        style:width="100px"
+                      /><col style:width="100px" /><col style:width="190px" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>Repuesto</th><th>Familia</th><th>Existencias</th><th>Hueco</th>
+                        <th class="num">Precio medio</th><th class="num">Valor</th><th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {#each g.elementos as r (r.id)}
+                        <tr class:inactiva={!r.activo} use:menuContextual={() => menuRepuesto(r)}>
+                          <td class="nombre">
+                            <a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.descripcion}</a>
+                            <span class="codigo">{r.codigo}</span>
+                            {#if r.critico}<span class="chapa alerta sin-punto">Crítico</span>{/if}
+                            {#if r.clase !== 'repuesto'}<span class="muted">
+                                · {CLASES[r.clase].toLowerCase()}
+                              </span>{/if}
+                          </td>
+                          <td>
+                            {#if r.familia_nombre}<span class="etiqueta" title={r.familia_nombre}>
+                                {r.familia_nombre}
+                              </span>{/if}
+                          </td>
+                          <td>{@render existencias(r)}</td>
+                          <td class="muted">{r.hueco || '—'}</td>
+                          <td class="num">{euros(r.precio)}</td>
+                          <td class="num">{euros(r.valor)}</td>
+                          <td class="accion">
+                            {#if r.en_camino && r.pedido_en_camino}
+                              <a
+                                class="muted"
+                                href={resolve('/almacen/pedidos/[id]', { id: String(r.pedido_en_camino) })}
+                              >
+                                Pedido {r.pedido_en_camino}{r.llega ? ` · llega ${diaMes(r.llega)}` : ''}
+                              </a>
+                            {:else if r.a_pedir && gestiona}
+                              <button class="btn peq" type="button" onclick={() => pedirUno(r)}>
+                                <Icono nombre="shopping-cart" tamano={14} />Pedir {numero(r.cantidad_sugerida)}
+                              </button>
+                            {/if}
+                          </td>
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              </Grupo>
+            {/if}
+          {/each}
+          {#if !visibles.length}
+            <p class="muted vacio">No hay repuestos{buscar || familia || clase ? ' que coincidan' : ' todavía'}.</p>
           {/if}
-        {/each}
+        {/if}
+        <p class="muted nota">
+          Se pide al llegar al punto de pedido (o al stock mínimo si no lo tiene), hasta el stock máximo, contando lo
+          reservado para órdenes abiertas. El precio medio es el ponderado de las entradas.
+        </p>
       {/if}
     {/snippet}
   </Cargando>
-{:else if pestana.valor === 'movimientos'}
-  <Cargando promesa={movimientos}>
-    {#snippet children(lista)}
-      {@const desde = periodo === 'todo' ? '' : sumarDias(hoy, -Number(periodo) + 1)}
-      {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
-        (m) =>
-          (!tipoMov || m.tipo === tipoMov) &&
-          (!desde || m.creado.slice(0, 10) >= sumarDias(desde, -1)) &&
-          `${m.repuesto_codigo} ${m.repuesto} ${m.orden_id ? `ot ${m.orden_id}` : ''} ${m.usuario ?? ''}`
-            .toLowerCase()
-            .includes(q),
-      )}
-      {@const dias = porDia(visibles, hoy).filter((d) => !desde || d.dia >= desde)}
-      {@const importe = (tipo: string) =>
-        dias
-          .flatMap((d) => d.elementos)
-          .filter((m) => m.tipo === tipo)
-          .reduce((s, m) => s + m.cantidad * m.precio, 0)}
-      {@const n = dias.reduce((s, d) => s + d.elementos.length, 0)}
 
-      <div class="herramientas segunda">
-        <select aria-label="Tipo de movimiento" bind:value={tipoMov}>
-          <option value="">Entradas, salidas y ajustes</option>
-          {#each Object.entries(TIPOS_MOV) as [v, t] (v)}<option value={v}>{t.nombre}</option>{/each}
-        </select>
-        <select aria-label="Periodo" bind:value={periodo}>
-          <option value="7">Últimos 7 días</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="todo">Todos</option>
-        </select>
-      </div>
-      <p class="resumen">
-        <span><b>{n}</b> {n === 1 ? 'movimiento' : 'movimientos'}</span>
-        <span><b>{euros(importe('entrada'))}</b> en entradas</span>
-        <span><b>{euros(-importe('salida') || 0)}</b> en salidas a órdenes</span>
-        <span><b>{euros(importe('ajuste'))}</b> en ajustes de inventario</span>
-      </p>
+  {#if pestana.valor === 'pedidos'}
+    <Cargando promesa={pedidos}>
+      {#snippet children(lista)}
+        {@const proveedores = [...new Set(lista.map((p) => p.proveedor))].sort()}
+        {@const q = buscar.trim().toLowerCase()}
+        {@const visibles = lista.filter(
+          (p) =>
+            (!proveedor || p.proveedor === proveedor) &&
+            `${p.id} ${p.proveedor} ${p.referencia} ${p.resumen ?? ''}`.toLowerCase().includes(q),
+        )}
+        {@const abiertos = lista.filter((p) => p.estado === 'pedido' || p.estado === 'parcial')}
+        {@const tarde = abiertos.filter((p) => conRetraso(p, hoy)).length}
+        {@const estados = vistaPedidos.valor === 'kanban' ? ESTADOS_KANBAN_PEDIDO : Object.keys(ESTADOS_PEDIDO)}
+        {@const columnas = (estados as (keyof typeof ESTADOS_PEDIDO)[]).map((e) => ({
+          clave: e,
+          nombre: ESTADOS_PEDIDO[e],
+          tono: tonoPedido(e),
+          elementos: visibles.filter((p) => p.estado === e),
+        }))}
 
-      {#each dias as d (d.dia)}
-        <Grupo
-          nombre={d.nombre}
-          n={d.elementos.length}
-          plegado={plegadosMov.plegado(d.dia)}
-          alternar={() => plegadosMov.alternar(d.dia)}
-        >
-          <div class="tabla-ancha">
-            <table class="fija">
-              <colgroup>
-                <col style:width="70px" /><col style:width="40px" /><col /><col style:width="220px" /><col
-                  style:width="110px"
-                /><col style:width="100px" /><col style:width="170px" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Hora</th><th><span class="oculto">Tipo</span></th><th>Repuesto</th><th>Origen</th>
-                  <th class="num">Cantidad</th><th class="num">Precio</th><th>Quién</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each d.elementos as m (m.id)}
-                  {@const t = TIPOS_MOV[m.tipo]}
+        <div class="herramientas segunda">
+          <select aria-label="Proveedor" bind:value={proveedor}>
+            <option value="">Todos los proveedores</option>
+            {#each proveedores as p (p)}<option value={p}>{p}</option>{/each}
+          </select>
+        </div>
+        <p class="resumen">
+          <span><b>{abiertos.length}</b> {abiertos.length === 1 ? 'pedido abierto' : 'pedidos abiertos'}</span>
+          <span><b>{euros(abiertos.reduce((s, p) => s + p.importe, 0))}</b> pendientes de recibir</span>
+          <span class:alerta={tarde > 0}><b>{tarde}</b> con retraso</span>
+          <span><b>{lista.filter((p) => p.estado === 'borrador').length}</b> sin enviar</span>
+        </p>
+
+        {#snippet cuando(p: (typeof lista)[number])}
+          {#if p.estado === 'borrador'}sin enviar
+          {:else if p.estado === 'parcial'}falta {(p.lineas_total ?? 0) - (p.lineas_recibidas ?? 0)}
+            {(p.lineas_total ?? 0) - (p.lineas_recibidas ?? 0) === 1 ? 'línea' : 'líneas'}
+          {:else if p.estado === 'recibido' && p.fecha_recepcion}{diaMes(p.fecha_recepcion)}
+          {:else if p.fecha_prevista}{conRetraso(p, hoy) ? 'llegaba' : 'llega'} {diaMes(p.fecha_prevista)}
+          {:else}—{/if}
+        {/snippet}
+        {#snippet lineas(p: (typeof lista)[number])}
+          {#if p.estado === 'parcial'}{p.lineas_recibidas} de {p.lineas_total} líneas
+          {:else}{p.lineas_total} {p.lineas_total === 1 ? 'línea' : 'líneas'}{/if}
+        {/snippet}
+
+        {#if vistaPedidos.valor === 'kanban'}
+          <Kanban {columnas} clave={(p) => p.id} menu={menuPedido}>
+            {#snippet tarjeta(p)}
+              <div class="tarjeta-cabeza">
+                <span class="codigo">Pedido {p.id}</span>
+                <b>{euros(p.importe)}</b>
+              </div>
+              <a class="tarjeta-titulo" href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>{p.proveedor}</a>
+              <span class="sub">
+                {p.resumen ? `${p.resumen} · ` : ''}{@render lineas(p)}
+              </span>
+              <span class="sub con-icono" class:tarde={conRetraso(p, hoy)}>
+                <Icono nombre="calendar" tamano={14} />{@render cuando(p)}
+              </span>
+            {/snippet}
+          </Kanban>
+        {:else}
+          {#each columnas as g (g.clave)}
+            {#if g.elementos.length}
+              <Grupo
+                nombre={g.nombre}
+                n={g.elementos.length}
+                plegado={plegadosPedidos.plegado(g.clave)}
+                alternar={() => plegadosPedidos.alternar(g.clave)}
+              >
+                {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
+                <div class="tabla-ancha">
+                  <table class="fija">
+                    <colgroup>
+                      <col style:width="110px" /><col /><col /><col style:width="160px" /><col style:width="120px" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>Pedido</th><th>Proveedor</th><th>Qué se pide</th><th>Cuándo</th><th class="num">Importe</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {#each g.elementos as p (p.id)}
+                        <tr use:menuContextual={() => menuPedido(p)}>
+                          <td><a href={resolve('/almacen/pedidos/[id]', { id: String(p.id) })}>Pedido {p.id}</a></td>
+                          <td class="nombre">
+                            {p.proveedor}{#if p.referencia}<span class="codigo">{p.referencia}</span>{/if}
+                          </td>
+                          <td class="muted nombre">
+                            {p.resumen ? `${p.resumen} · ` : ''}{@render lineas(p)}
+                          </td>
+                          <td class:tarde={conRetraso(p, hoy)}>{@render cuando(p)}</td>
+                          <td class="num">{euros(p.importe)}</td>
+                        </tr>
+                      {:else}
+                        <tr><td colspan="5" class="muted">Ninguno.</td></tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              </Grupo>
+            {/if}
+          {/each}
+        {/if}
+      {/snippet}
+    </Cargando>
+  {:else if pestana.valor === 'movimientos'}
+    <Cargando promesa={movimientos}>
+      {#snippet children(lista)}
+        {@const desde = periodo === 'todo' ? '' : sumarDias(hoy, -Number(periodo) + 1)}
+        {@const q = buscar.trim().toLowerCase()}
+        {@const visibles = lista.filter(
+          (m) =>
+            (!tipoMov || m.tipo === tipoMov) &&
+            (!desde || m.creado.slice(0, 10) >= sumarDias(desde, -1)) &&
+            `${m.repuesto_codigo} ${m.repuesto} ${m.orden_id ? `ot ${m.orden_id}` : ''} ${m.usuario ?? ''}`
+              .toLowerCase()
+              .includes(q),
+        )}
+        {@const dias = porDia(visibles, hoy).filter((d) => !desde || d.dia >= desde)}
+        {@const importe = (tipo: string) =>
+          dias
+            .flatMap((d) => d.elementos)
+            .filter((m) => m.tipo === tipo)
+            .reduce((s, m) => s + m.cantidad * m.precio, 0)}
+        {@const n = dias.reduce((s, d) => s + d.elementos.length, 0)}
+
+        <div class="herramientas segunda">
+          <select aria-label="Tipo de movimiento" bind:value={tipoMov}>
+            <option value="">Entradas, salidas y ajustes</option>
+            {#each Object.entries(TIPOS_MOV) as [v, t] (v)}<option value={v}>{t.nombre}</option>{/each}
+          </select>
+          <select aria-label="Periodo" bind:value={periodo}>
+            <option value="7">Últimos 7 días</option>
+            <option value="30">Últimos 30 días</option>
+            <option value="todo">Todos</option>
+          </select>
+        </div>
+        <p class="resumen">
+          <span><b>{n}</b> {n === 1 ? 'movimiento' : 'movimientos'}</span>
+          <span><b>{euros(importe('entrada'))}</b> en entradas</span>
+          <span><b>{euros(-importe('salida') || 0)}</b> en salidas a órdenes</span>
+          <span><b>{euros(importe('ajuste'))}</b> en ajustes de inventario</span>
+        </p>
+
+        {#each dias as d (d.dia)}
+          <Grupo
+            nombre={d.nombre}
+            n={d.elementos.length}
+            plegado={plegadosMov.plegado(d.dia)}
+            alternar={() => plegadosMov.alternar(d.dia)}
+          >
+            <div class="tabla-ancha">
+              <table class="fija">
+                <colgroup>
+                  <col style:width="70px" /><col style:width="40px" /><col /><col style:width="220px" /><col
+                    style:width="110px"
+                  /><col style:width="100px" /><col style:width="170px" />
+                </colgroup>
+                <thead>
                   <tr>
-                    <td class="muted">{m.hora}</td>
-                    <td class="tipo {t.tono}" title={t.nombre}><Icono nombre={t.icono} tamano={16} /></td>
-                    <td class="nombre">
-                      <a href={resolve('/almacen/[id]', { id: String(m.repuesto_id) })}>{m.repuesto}</a>
-                      <span class="codigo">{m.repuesto_codigo}</span>
-                    </td>
-                    <td class="muted origen">
-                      {#if m.orden_id}<a class="muted" href={resolve('/ordenes/[id]', { id: String(m.orden_id) })}>
-                          Orden {m.orden_id}
-                        </a>
-                      {:else if m.pedido_id}<a
-                          class="muted"
-                          href={resolve('/almacen/pedidos/[id]', { id: String(m.pedido_id) })}
-                        >
-                          Pedido {m.pedido_id}
-                        </a>
-                      {:else if m.tipo === 'ajuste'}Recuento de inventario
-                      {:else if m.tipo === 'entrada'}Entrada sin pedido
-                      {:else}{t.nombre}{/if}
-                      <span class="almacen">· {m.almacen}</span>
-                    </td>
-                    <td class="num cantidad {t.tono}">{conSigno(m.cantidad)} {m.unidad}</td>
-                    <td class="num muted">{euros(m.precio)}</td>
-                    <td>
-                      {#if m.usuario}<span class="persona" title={m.usuario}>
-                          <Avatar nombre={m.usuario} />{corto(m.usuario)}
-                        </span>
-                      {:else}<span class="muted">—</span>{/if}
-                    </td>
+                    <th>Hora</th><th><span class="oculto">Tipo</span></th><th>Repuesto</th><th>Origen</th>
+                    <th class="num">Cantidad</th><th class="num">Precio</th><th>Quién</th>
                   </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        </Grupo>
-      {:else}
-        <p class="muted vacio">Ningún movimiento{periodo === 'todo' ? '' : ' en estos días'}.</p>
-      {/each}
-      <p class="muted nota">
-        Se ven los 300 últimos movimientos. Las entradas sin pedido y los recuentos se apuntan en la ficha de cada
-        repuesto.
-      </p>
-    {/snippet}
-  </Cargando>
+                </thead>
+                <tbody>
+                  {#each d.elementos as m (m.id)}
+                    {@const t = TIPOS_MOV[m.tipo]}
+                    <tr>
+                      <td class="muted">{m.hora}</td>
+                      <td class="tipo {t.tono}" title={t.nombre}><Icono nombre={t.icono} tamano={16} /></td>
+                      <td class="nombre">
+                        <a href={resolve('/almacen/[id]', { id: String(m.repuesto_id) })}>{m.repuesto}</a>
+                        <span class="codigo">{m.repuesto_codigo}</span>
+                      </td>
+                      <td class="muted origen">
+                        {#if m.orden_id}<a class="muted" href={resolve('/ordenes/[id]', { id: String(m.orden_id) })}>
+                            Orden {m.orden_id}
+                          </a>
+                        {:else if m.pedido_id}<a
+                            class="muted"
+                            href={resolve('/almacen/pedidos/[id]', { id: String(m.pedido_id) })}
+                          >
+                            Pedido {m.pedido_id}
+                          </a>
+                        {:else if m.tipo === 'ajuste'}Recuento de inventario
+                        {:else if m.tipo === 'entrada'}Entrada sin pedido
+                        {:else}{t.nombre}{/if}
+                        <span class="almacen">· {m.almacen}</span>
+                      </td>
+                      <td class="num cantidad {t.tono}">{conSigno(m.cantidad)} {m.unidad}</td>
+                      <td class="num muted">{euros(m.precio)}</td>
+                      <td>
+                        {#if m.usuario}<span class="persona" title={m.usuario}>
+                            <Avatar nombre={m.usuario} />{corto(m.usuario)}
+                          </span>
+                        {:else}<span class="muted">—</span>{/if}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          </Grupo>
+        {:else}
+          <p class="muted vacio">Ningún movimiento{periodo === 'todo' ? '' : ' en estos días'}.</p>
+        {/each}
+        <p class="muted nota">
+          Se ven los 300 últimos movimientos. Las entradas sin pedido y los recuentos se apuntan en la ficha de cada
+          repuesto.
+        </p>
+      {/snippet}
+    </Cargando>
+  {/if}
 {/if}
 
 <style>

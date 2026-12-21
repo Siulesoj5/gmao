@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -145,7 +146,7 @@
         <form class="formulario" onsubmit={recibir}>
           <div class="rejilla">
             <label class="campo">
-              <span>Almacén donde entra</span>
+              <span><Icono nombre="warehouse" tamano={16} />Almacén donde entra</span>
               <select required bind:value={almacen_id}>
                 <option value={0} disabled>Elige un almacén</option>
                 {#await almacenes then lista}
@@ -155,8 +156,10 @@
             </label>
           </div>
           <label class="campo">
-            <span>Incidencia (material dañado, equivocado, falta albarán…)</span>
-            <input maxlength="300" bind:value={incidencia} />
+            <span><Icono nombre="circle-alert" tamano={16} />Incidencia</span>
+            <input placeholder="Añadir" maxlength="300" bind:value={incidencia} /><small class="muted">
+              Material dañado, equivocado, falta albarán…
+            </small>
           </label>
           {#if formRecepcion.error}<p class="error" role="alert">{formRecepcion.error}</p>{/if}
           <div class="fila">

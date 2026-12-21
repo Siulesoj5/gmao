@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import { TIPOS_PROVEEDOR } from '#lib/features/proveedores/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -174,11 +175,17 @@
     bind:this={caja}
     onkeydown={teclas}
   >
-    <form onsubmit={guardar}>
+    <form class="formulario" onsubmit={guardar}>
       <h2 id="titulo-alta-rapida">Añadir {nombreDe(q)}</h2>
       <label class="campo">
-        <span>{q.tipo === 'repuesto' ? 'Descripción' : 'Nombre'}</span>
-        <input required maxlength={q.tipo === 'ubicacion' ? 80 : 120} autocomplete="off" bind:value={nombre} />
+        <span><Icono nombre="tag" tamano={16} />{q.tipo === 'repuesto' ? 'Descripción' : 'Nombre'}</span>
+        <input
+          placeholder="Obligatorio"
+          required
+          maxlength={q.tipo === 'ubicacion' ? 80 : 120}
+          autocomplete="off"
+          bind:value={nombre}
+        />
       </label>
       {#if yaEstan.length}
         <div class="parecidos" role="status">
@@ -201,8 +208,14 @@
       {/if}
       {#if datos.detalle}
         <label class="campo">
-          <span>{datos.detalle}{detalleOpcional ? ' (opcional)' : ''}</span>
-          <CampoSugerido required={!detalleOpcional} maxlength={60} opciones={detalles} bind:valor={detalle} />
+          <span><Icono nombre="info" tamano={16} />{datos.detalle}{detalleOpcional ? ' (opcional)' : ''}</span>
+          <CampoSugerido
+            placeholder="Añadir"
+            required={!detalleOpcional}
+            maxlength={60}
+            opciones={detalles}
+            bind:valor={detalle}
+          />
         </label>
       {/if}
       {#if q.tipo === 'ubicacion'}
@@ -214,7 +227,7 @@
         />
       {:else if q.tipo === 'elemento'}
         <label class="campo">
-          <span>Parte de la máquina</span>
+          <span><Icono nombre="list-tree" tamano={16} />Parte de la máquina</span>
           <select required bind:value={subunidad_id}>
             <option value={0} disabled>Elige…</option>
             {#each datos.subunidades as s (s.id)}
@@ -224,12 +237,17 @@
         </label>
       {:else if q.tipo === 'repuesto'}
         <label class="campo">
-          <span>Unidad</span><SelectorMaestro lista="unidades" guarda="detalle" fijo bind:valor={unidad} />
+          <span><Icono nombre="ruler" tamano={16} />Unidad</span><SelectorMaestro
+            lista="unidades"
+            guarda="detalle"
+            fijo
+            bind:valor={unidad}
+          />
         </label>
         <p class="muted">El precio, el proveedor y los mínimos se ponen luego en su ficha del almacén.</p>
       {:else if q.tipo === 'proveedor'}
         <label class="campo">
-          <span>Tipo</span>
+          <span><Icono nombre="shapes" tamano={16} />Tipo</span>
           <select bind:value={tipoProveedor}>
             {#each Object.entries(TIPOS_PROVEEDOR) as [v, n] (v)}<option value={v}>{n}</option>{/each}
           </select>
@@ -275,12 +293,10 @@
     outline: none;
   }
   form {
-    display: grid;
-    gap: 14px;
-  }
-  h2,
-  p {
     margin: 0;
+  }
+  .ventana :global(.formulario .campo) {
+    grid-template-columns: 145px minmax(0, 1fr);
   }
   .tabla {
     margin-left: auto;
@@ -290,6 +306,7 @@
     font-size: 13px;
   }
   .parecidos {
+    margin-top: 10px;
     display: grid;
     gap: 6px;
     justify-items: start;

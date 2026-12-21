@@ -144,6 +144,16 @@
         }}
         alCancelar={() => (editando = false)}
       />
+    {:else if pidiendo}
+      {#await todosRepuestos then lista}
+        <NuevoPedido
+          repuestos={lista}
+          proveedorInicial={r.proveedor_id ?? 0}
+          lineasIniciales={[{ repuesto_id: r.id, cantidad: r.cantidad_sugerida || 1, precio: null }]}
+          alCrear={(pid) => goto(resolve('/almacen/pedidos/[id]', { id: String(pid) }))}
+          alCancelar={() => (pidiendo = false)}
+        />
+      {/await}
     {:else}
       <div class="documento">
         <article>
@@ -188,7 +198,7 @@
               <h3>{tipo === 'entrada' ? 'Entrada sin pedido' : 'Recuento de inventario'}</h3>
               <div class="rejilla">
                 <label class="campo">
-                  <span>Almacén</span>
+                  <span><Icono nombre="warehouse" tamano={16} />Almacén</span>
                   <select required bind:value={almacen_id}>
                     <option value={0} disabled>Elige un almacén</option>
                     {#await almacenes then lista}
@@ -197,8 +207,11 @@
                   </select>
                 </label>
                 <label class="campo">
-                  <span>{tipo === 'entrada' ? 'Cantidad que entra' : 'Cantidad contada'}</span>
+                  <span>
+                    <Icono nombre="boxes" tamano={16} />{tipo === 'entrada' ? 'Cantidad que entra' : 'Cantidad contada'}
+                  </span>
                   <input
+                    placeholder="Obligatorio"
                     type="number"
                     required
                     min={tipo === 'entrada' ? 0.0001 : 0}
@@ -208,34 +221,32 @@
                 </label>
                 {#if tipo === 'entrada'}
                   <label class="campo">
-                    <span>Precio unitario (€)</span>
+                    <span><Icono nombre="euro" tamano={16} />Precio unitario (€)</span>
                     <input type="number" min="0" step="0.0001" placeholder={String(r.precio)} bind:value={precio} />
                   </label>
                 {/if}
                 <label class="campo">
-                  <span>Hueco (estantería)</span>
-                  <CampoSugerido maxlength={40} opciones={huecos} bind:valor={hueco} />
+                  <span><Icono nombre="map-pin" tamano={16} />Hueco</span>
+                  <CampoSugerido placeholder="Añadir" maxlength={40} opciones={huecos} bind:valor={hueco} /><small
+                    class="muted"
+                  >
+                    La estantería.
+                  </small>
                 </label>
               </div>
-              <label class="campo"><span>Comentario</span><input maxlength="200" bind:value={comentario} /></label>
+              <label class="campo">
+                <span><Icono nombre="message-square" tamano={16} />Comentario</span><input
+                  placeholder="Añadir"
+                  maxlength="200"
+                  bind:value={comentario}
+                />
+              </label>
               {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
               <div class="fila">
                 <button class="btn primario" disabled={formMov.ocupado || !almacen_id}>Guardar</button>
                 <button class="btn sutil" type="button" onclick={() => (tipo = null)}>Cancelar</button>
               </div>
             </form>
-          {/if}
-
-          {#if pidiendo}
-            {#await todosRepuestos then lista}
-              <NuevoPedido
-                repuestos={lista}
-                proveedorInicial={r.proveedor_id ?? 0}
-                lineasIniciales={[{ repuesto_id: r.id, cantidad: r.cantidad_sugerida || 1, precio: null }]}
-                alCrear={(pid) => goto(resolve('/almacen/pedidos/[id]', { id: String(pid) }))}
-                alCancelar={() => (pidiendo = false)}
-              />
-            {/await}
           {/if}
 
           <div class="cifras">

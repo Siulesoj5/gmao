@@ -102,16 +102,16 @@
           </div>
 
           {#if editando}
-            <div class="rejilla roles">
+            <div class="formulario roles">
               <label class="campo">
-                <span>Rol en esta organización</span>
+                <span><Icono nombre="shield" tamano={16} />Rol en esta organización</span>
                 <select value={p.rol} onchange={(e) => cambiar({ rol: e.currentTarget.value as Rol })}>
                   {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
                 </select>
               </label>
               {#if llevaEspecialidad(p.rol)}
                 <label class="campo">
-                  <span>Especialidad</span>
+                  <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
                   <select
                     value={p.especialidad}
                     disabled={!p.principal}
@@ -301,7 +301,7 @@
     margin-top: 18px;
   }
   .roles {
-    margin: 16px 0 4px;
+    margin: 16px 0 0;
   }
   .lineas {
     border: 0;

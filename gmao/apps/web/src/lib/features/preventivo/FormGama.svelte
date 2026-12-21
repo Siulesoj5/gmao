@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
@@ -103,24 +105,28 @@
 </script>
 
 {#if listo}
-  <form class="formulario gama" onsubmit={guardar}>
-    <h2>{id === 'nueva' ? 'Nueva gama' : `Cambiar la gama ${codigo}`}</h2>
-    <div class="rejilla">
+  <PaginaFormulario
+    icono="list-checks"
+    seccion={id !== 'nueva' ? undefined : 'Gamas de trabajo'}
+    titulo={id === 'nueva' ? 'Nueva gama' : `Cambiar la gama ${codigo}`}
+    accion="Guardar gama"
+    ocupado={form.ocupado}
+    error={form.error}
+    onsubmit={guardar}
+    {alCancelar}
+  >
+    {#snippet cabeza()}
+      <input
+        class="nombre-ficha"
+        required
+        maxlength="160"
+        placeholder="Nombre de la gama"
+        aria-label="Nombre de la gama"
+        bind:value={nombre}
+      />
       <CampoCodigo existentes={gamas} propio={codigoActual} bind:valor={codigo} />
-      <label class="campo"><span>Nombre</span><input required maxlength="160" bind:value={nombre} /></label>
-      <label class="campo">
-        <span>Horas previstas</span><input type="number" min="0" step="0.25" bind:value={horas} />
-      </label>
-      <label class="campo">
-        <span>Especialidad</span>
-        <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
-      </label>
-    </div>
-    <label class="campo">
-      <span>Descripción e instrucciones generales</span><textarea bind:value={descripcion}></textarea>
-    </label>
-
-    <h3>Pasos</h3>
+    {/snippet}
+    <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Pasos</h2>
     <ol class="tareas">
       {#each tareas as t, i (i)}
         <li class="fila">
@@ -152,8 +158,7 @@
         <Icono nombre="plus" tamano={15} />Añadir paso
       </button>
     </div>
-
-    <h3>Repuestos que lleva</h3>
+    <h2 class="doc-seccion"><Icono nombre="package" tamano={17} />Repuestos que lleva</h2>
     {#each lineas as l, i (i)}
       <div class="fila">
         <SelectorRepuesto bind:valor={l.repuesto_id} bind:lista={repuestos} quitar={lineas.map((x) => x.repuesto_id)} />
@@ -166,27 +171,43 @@
         <Icono nombre="plus" tamano={15} />Añadir repuesto
       </button>
     </div>
-    {#if id !== 'nueva'}
-      <label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>
-    {/if}
-    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    <div class="fila">
-      <button class="btn primario" disabled={form.ocupado}>Guardar gama</button>
-      <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
-    </div>
-  </form>
+    {#snippet lado()}
+      <h2 class="doc-seccion"><Icono nombre="sliders-horizontal" tamano={17} />Datos</h2>
+      <div class="hoja-campos">
+        <label class="campo">
+          <span><Icono nombre="timer" tamano={16} />Horas previstas</span><input
+            placeholder="Añadir"
+            type="number"
+            min="0"
+            step="0.25"
+            bind:value={horas}
+          />
+        </label>
+        <label class="campo">
+          <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
+          <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+        </label>
+        {#if id !== 'nueva'}
+          <div class="campo">
+            <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
+              bind:marcado={activo}
+              texto={activo ? 'Sí' : 'No'}
+              etiqueta="En uso"
+            />
+          </div>
+        {/if}
+      </div>
+      <h2 class="doc-seccion"><Icono nombre="file-text" tamano={17} />Instrucciones generales</h2>
+      <textarea
+        aria-label="Instrucciones generales"
+        placeholder="Lo que hay que saber antes de empezar"
+        rows="5"
+        bind:value={descripcion}></textarea>
+    {/snippet}
+  </PaginaFormulario>
 {/if}
 
 <style>
-  .gama {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-  h2,
-  h3 {
-    margin: 8px 0 0;
-  }
   .tareas {
     display: grid;
     gap: 6px;

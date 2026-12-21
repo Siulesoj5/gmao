@@ -1,4 +1,7 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
@@ -71,55 +74,132 @@
   }
 </script>
 
-<form class="formulario" onsubmit={enviar}>
-  <h2>{p ? 'Cambiar el proveedor' : 'Nuevo proveedor'}</h2>
-  <div class="rejilla">
+<PaginaFormulario
+  icono="externos"
+  seccion={p ? undefined : 'Servicios externos'}
+  titulo={p ? 'Cambiar el proveedor' : 'Nuevo proveedor'}
+  accion={p ? 'Guardar' : 'Dar de alta'}
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
+  {#snippet cabeza()}
+    <input
+      class="nombre-ficha"
+      required
+      maxlength="160"
+      placeholder="Nombre o razón social"
+      aria-label="Nombre o razón social"
+      bind:value={nombre}
+    />
     <CampoCodigo existentes={otros} propio={p?.codigo ?? ''} bind:valor={codigo} />
-    <label class="campo">
-      <span>Nombre o razón social</span><input required maxlength="160" bind:value={nombre} />
-    </label>
-    <label class="campo">
-      <span>NIF</span>
-      <input maxlength="20" bind:value={nif} placeholder="B12345674" autocomplete="off" />
-      <small class="muted">Se comprueba la letra de control (DNI, NIE o empresa).</small>
-    </label>
-    <label class="campo">
-      <span>Tipo</span>
-      <select bind:value={tipo}>
-        {#each Object.entries(TIPOS_PROVEEDOR) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
-    <label class="campo"><span>Persona de contacto</span><input maxlength="120" bind:value={contacto} /></label>
-    <label class="campo"><span>Teléfono</span><input type="tel" maxlength="40" bind:value={telefono} /></label>
-    <label class="campo"><span>Email</span><input type="email" maxlength="120" bind:value={email} /></label>
-    <label class="campo"><span>Web</span><input type="url" maxlength="200" bind:value={web} /></label>
-    <label class="campo">
-      <span>Plazo de entrega pactado (días)</span><input type="number" min="0" max="365" bind:value={plazo} />
-    </label>
-  </div>
-  {#if homologado}
-    <div class="rejilla">
+  {/snippet}
+  <h2 class="doc-seccion"><Icono nombre="user" tamano={17} />Contacto</h2>
+  <label class="campo">
+    <span><Icono nombre="user" tamano={16} />Persona de contacto</span><input
+      placeholder="Añadir"
+      maxlength="120"
+      bind:value={contacto}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="phone" tamano={16} />Teléfono</span><input
+      placeholder="Añadir"
+      type="tel"
+      maxlength="40"
+      bind:value={telefono}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="mail" tamano={16} />Email</span><input
+      placeholder="Añadir"
+      type="email"
+      maxlength="120"
+      bind:value={email}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="globe" tamano={16} />Web</span><input
+      placeholder="Añadir"
+      type="url"
+      maxlength="200"
+      bind:value={web}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="map-pin" tamano={16} />Dirección</span><input
+      placeholder="Añadir"
+      maxlength="300"
+      bind:value={direccion}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="hash" tamano={16} />NIF</span>
+    <input maxlength="20" bind:value={nif} placeholder="B12345674" autocomplete="off" />
+    <small class="muted">Se comprueba la letra de control (DNI, NIE o empresa).</small>
+  </label>
+  <label class="campo">
+    <span><Icono nombre="file-text" tamano={16} />Notas</span><textarea placeholder="Añadir" bind:value={notas}
+    ></textarea><small class="muted">Condiciones, forma de pago…</small>
+  </label>
+  {#snippet lado()}
+    <h2 class="doc-seccion"><Icono nombre="truck" tamano={17} />Qué nos da</h2>
+    <div class="hoja-campos">
       <label class="campo">
-        <span>Homologado hasta (vacío: sin caducidad)</span><CampoFecha bind:value={homologado_hasta} />
+        <span><Icono nombre="shapes" tamano={16} />Tipo</span>
+        <select bind:value={tipo}>
+          {#each Object.entries(TIPOS_PROVEEDOR) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        </select>
       </label>
       <label class="campo">
-        <span>Para qué trabajos está homologado</span><CampoSugerido
-          maxlength={300}
-          opciones={alcances}
-          bind:valor={alcance_homologacion}
+        <span><Icono nombre="timer" tamano={16} />Plazo de entrega (días)</span><input
+          placeholder="Añadir"
+          type="number"
+          min="0"
+          max="365"
+          bind:value={plazo}
+        /><small class="muted">El pactado.</small>
+      </label>
+      <div class="campo">
+        <span><Icono nombre="circle-play" tamano={16} />Activo</span><Interruptor
+          bind:marcado={activo}
+          texto={activo ? 'Sí' : 'No'}
+          etiqueta="Activo"
         />
-      </label>
+      </div>
     </div>
-  {/if}
-  <label class="campo"><span>Dirección</span><input maxlength="300" bind:value={direccion} /></label>
-  <label class="campo"><span>Notas (condiciones, forma de pago…)</span><textarea bind:value={notas}></textarea></label>
-  <div class="fila">
-    <label class="fila"><input type="checkbox" bind:checked={homologado} /> Homologado (se le puede comprar)</label>
-    <label class="fila"><input type="checkbox" bind:checked={activo} /> Activo</label>
-  </div>
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div class="fila">
-    <button class="btn primario" disabled={form.ocupado}>{p ? 'Guardar' : 'Dar de alta'}</button>
-    <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
-  </div>
-</form>
+    <h2 class="doc-seccion"><Icono nombre="shield-check" tamano={17} />Homologación</h2>
+    <div class="hoja-campos">
+      <div class="campo">
+        <span><Icono nombre="shield-check" tamano={16} />Homologado</span><Interruptor
+          bind:marcado={homologado}
+          texto={homologado ? 'Sí' : 'No'}
+          etiqueta="Homologado"
+        />
+      </div>
+      {#if homologado}
+        <label class="campo">
+          <span><Icono nombre="shield-check" tamano={16} />Homologado hasta</span><CampoFecha
+            bind:value={homologado_hasta}
+          /><small class="muted">Vacío: sin caducidad.</small>
+        </label>
+        <label class="campo">
+          <span><Icono nombre="badge-check" tamano={16} />Para qué trabajos</span><CampoSugerido
+            placeholder="Añadir"
+            maxlength={300}
+            opciones={alcances}
+            bind:valor={alcance_homologacion}
+          />
+        </label>
+      {:else}<p class="muted nota">Sin homologar no se le puede comprar ni encargar trabajos.</p>{/if}
+    </div>
+  {/snippet}
+</PaginaFormulario>
+
+<style>
+  .nota {
+    font-size: 13px;
+    margin: 8px 0;
+  }
+</style>

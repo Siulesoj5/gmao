@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { conAlta } from '#lib/ui/desplegable.ts';
@@ -39,7 +40,7 @@
 </script>
 
 <label class="campo">
-  <span>{etiqueta}</span>
+  <span><Icono nombre="map-pin" tamano={16} />{etiqueta}</span>
   <select bind:value={valor} {@attach alta}>
     <option value={0}>{vacio}</option>
     {#each lista.filter((u) => u.activo || u.id === valor) as u (u.id)}<option value={u.id}>{u.ruta}</option>{/each}

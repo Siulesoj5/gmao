@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
@@ -66,18 +68,17 @@
   }
 </script>
 
-<form class="formulario" onsubmit={enviar}>
-  <h2>Nuevo pedido</h2>
-  <div class="rejilla">
-    <label class="campo">
-      <span>Proveedor</span>
-      <SelectorProveedor required bind:valor={proveedor_id} />
-    </label>
-    <label class="campo"><span>Referencia (n.º de pedido)</span><input maxlength="60" bind:value={referencia} /></label>
-    <label class="campo">
-      <span>Fecha prevista (si no, la del plazo pactado)</span><CampoFecha bind:value={fecha_prevista} />
-    </label>
-  </div>
+<PaginaFormulario
+  icono="shopping-cart"
+  seccion="Repuestos"
+  titulo="Nuevo pedido"
+  accion="Crear el pedido"
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
+  <h2 class="doc-seccion"><Icono nombre="package" tamano={17} />Qué se pide</h2>
   <table>
     <thead><tr><th>Repuesto</th><th class="num">Cantidad</th><th class="num">Precio (€)</th><th></th></tr></thead>
     <tbody>
@@ -90,7 +91,16 @@
               quitar={lineas.map((x) => x.repuesto_id)}
             />
           </td>
-          <td class="num"><input aria-label="Cantidad" type="number" min="0" step="any" bind:value={l.cantidad} /></td>
+          <td class="num">
+            <input
+              aria-label="Cantidad"
+              placeholder="Cantidad"
+              type="number"
+              min="0"
+              step="any"
+              bind:value={l.cantidad}
+            />
+          </td>
           <td class="num">
             <input
               aria-label="Precio"
@@ -110,7 +120,7 @@
       {/each}
     </tbody>
   </table>
-  <div class="fila">
+  <div class="fila pie">
     <button
       class="btn"
       type="button"
@@ -120,19 +130,72 @@
     </button>
     <span class="muted">Total: {euros(total)}</span>
   </div>
-  <label class="campo"><span>Notas</span><textarea bind:value={notas}></textarea></label>
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div class="fila">
-    <button class="btn primario" disabled={form.ocupado}>Crear el pedido</button>
-    <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
-  </div>
-</form>
+  {#snippet lado()}
+    <h2 class="doc-seccion"><Icono nombre="truck" tamano={17} />A quién</h2>
+    <div class="hoja-campos">
+      <label class="campo">
+        <span><Icono nombre="truck" tamano={16} />Proveedor</span>
+        <SelectorProveedor required bind:valor={proveedor_id} />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="hash" tamano={16} />Referencia</span><input
+          placeholder="Añadir"
+          maxlength="60"
+          bind:value={referencia}
+        /><small class="muted">El número de pedido.</small>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="calendar" tamano={16} />Fecha prevista</span><CampoFecha
+          bind:value={fecha_prevista}
+        /><small class="muted"> Vacía: la del plazo pactado con el proveedor. </small>
+      </label>
+    </div>
+    <h2 class="doc-seccion"><Icono nombre="file-text" tamano={17} />Notas</h2>
+    <textarea aria-label="Notas" placeholder="Condiciones, dónde entregar…" rows="3" bind:value={notas}></textarea>
+  {/snippet}
+</PaginaFormulario>
 
 <style>
   td input {
     width: 110px;
   }
+  .pie {
+    margin-top: 12px;
+  }
+  td:first-child {
+    width: 55%;
+  }
   td :global(select) {
     width: 100%;
+  }
+  /* En el móvil, cada línea en dos filas: el repuesto arriba y las cifras debajo. */
+  @media (max-width: 720px) {
+    thead {
+      display: none;
+    }
+    table,
+    tbody {
+      display: block;
+    }
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      padding: 10px;
+    }
+    tr + tr {
+      border-top: 1px solid var(--border);
+    }
+    td {
+      padding: 0;
+      border: 0;
+    }
+    td:first-child {
+      grid-column: 1 / -1;
+      width: auto;
+    }
+    td input {
+      width: 100%;
+    }
   }
 </style>

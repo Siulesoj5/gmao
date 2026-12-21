@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
@@ -134,16 +135,16 @@
         {#if ejecucion !== 'interna'}
           <div class="rejilla">
             <label class="campo">
-              <span>Proveedor (homologado)</span>
+              <span><Icono nombre="shield-check" tamano={16} />Proveedor (homologado)</span>
               <SelectorProveedor homologado required bind:valor={proveedor_id} />
             </label>
             <label class="campo">
-              <span>Motivo</span>
+              <span><Icono nombre="message-square" tamano={16} />Motivo</span>
               <SelectorMaestro lista="motivos_externalizacion" required bind:valor={motivo} />
             </label>
             <label class="campo">
-              <span>Presupuesto del proveedor (€)</span>
-              <input type="number" min="0" step="0.01" bind:value={presupuesto} />
+              <span><Icono nombre="euro" tamano={16} />Presupuesto del proveedor (€)</span>
+              <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={presupuesto} />
             </label>
           </div>
           <p class="muted">Cambiar el presupuesto anula la aprobación del gasto.</p>

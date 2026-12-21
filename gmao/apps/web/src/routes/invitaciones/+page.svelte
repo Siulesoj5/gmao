@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { ROLES, type Rol } from '#lib/features/usuarios/personas.ts';
@@ -67,17 +68,24 @@
   propio rol y su propia ficha; lo que tenga en las demás no cambia.
 </p>
 
-<form class="panel" onsubmit={invitar}>
+<form class="formulario" onsubmit={invitar}>
   <div class="rejilla">
-    <label class="campo"><span>Email</span><input type="email" required bind:value={email} /></label>
     <label class="campo">
-      <span>Rol aquí</span>
+      <span><Icono nombre="mail" tamano={16} />Email</span><input
+        placeholder="Obligatorio"
+        type="email"
+        required
+        bind:value={email}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="shield" tamano={16} />Rol aquí</span>
       <select bind:value={rol}>
         {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
     <label class="campo">
-      <span>Tipología</span>
+      <span><Icono nombre="shapes" tamano={16} />Tipología</span>
       <select bind:value={tipologia}>
         {#await tipologias then lista}
           {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
@@ -85,11 +93,11 @@
       </select>
     </label>
     <label class="campo">
-      <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+      <span><Icono nombre="calendar" tamano={16} />Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
       <CampoFecha required={tipologia === 'externo'} bind:value={hasta} />
     </label>
     <label class="campo">
-      <span>Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+      <span><Icono nombre="user" tamano={16} />Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
       <select bind:value={responsable_id} required={tipologia === 'externo'}>
         <option value={null}>—</option>
         {#await personas then l}
@@ -98,8 +106,8 @@
       </select>
     </label>
     <label class="campo">
-      <span>La invitación vale (días)</span>
-      <input type="number" min="1" max="30" required bind:value={dias} />
+      <span><Icono nombre="timer" tamano={16} />La invitación vale (días)</span>
+      <input placeholder="Obligatorio" type="number" min="1" max="30" required bind:value={dias} />
     </label>
   </div>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -146,12 +154,8 @@
 </Cargando>
 
 <style>
-  .panel {
-    display: grid;
-    gap: 12px;
-    margin: 12px 0 20px;
-  }
   .enlace {
+    margin-top: 14px;
     display: grid;
     gap: 8px;
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, numero } from '#lib/ui/formato.ts';
@@ -106,7 +107,7 @@
         <form class="formulario" onsubmit={enviar}>
           <div class="rejilla">
             <label class="campo">
-              <span>Repuesto</span>
+              <span><Icono nombre="package" tamano={16} />Repuesto</span>
               <select required bind:value={repuesto_id}>
                 <option value={0} disabled>Elige…</option>
                 {#if deLaMaquina.length}
@@ -124,15 +125,15 @@
               </select>
             </label>
             <label class="campo">
-              <span>Almacén</span>
+              <span><Icono nombre="warehouse" tamano={16} />Almacén</span>
               <select required bind:value={almacen_id}>
                 <option value={0} disabled>Elige…</option>
                 {#each almacenes.filter((a) => a.activo) as a (a.id)}<option value={a.id}>{a.nombre}</option>{/each}
               </select>
             </label>
             <label class="campo">
-              <span>Cantidad{elegido ? ` (${elegido.unidad})` : ''}</span>
-              <input type="number" min="0.0001" step="any" required bind:value={cantidad} />
+              <span><Icono nombre="boxes" tamano={16} />Cantidad{elegido ? ` (${elegido.unidad})` : ''}</span>
+              <input placeholder="Obligatorio" type="number" min="0.0001" step="any" required bind:value={cantidad} />
             </label>
           </div>
           {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -148,7 +149,7 @@
     <form class="formulario" onsubmit={enviar}>
       <div class="rejilla">
         <label class="campo">
-          <span>Repuesto</span>
+          <span><Icono nombre="package" tamano={16} />Repuesto</span>
           <select
             required
             value={`${repuesto_id}-${almacen_id}`}
@@ -165,8 +166,16 @@
           </select>
         </label>
         <label class="campo">
-          <span>Cantidad que vuelve</span>
-          <input type="number" min="0.0001" max={elegido?.cantidad} step="any" required bind:value={cantidad} />
+          <span><Icono nombre="boxes" tamano={16} />Cantidad que vuelve</span>
+          <input
+            placeholder="Obligatorio"
+            type="number"
+            min="0.0001"
+            max={elegido?.cantidad}
+            step="any"
+            required
+            bind:value={cantidad}
+          />
         </label>
       </div>
       {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}

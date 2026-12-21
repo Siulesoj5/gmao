@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
   import { creadorPara } from '#lib/features/maestros/alta-rapida.svelte.ts';
@@ -99,39 +100,53 @@
   }
 </script>
 
-<form class="panel cierre" onsubmit={enviar}>
+<form class="formulario cierre" onsubmit={enviar}>
   <h2>Parte de cierre</h2>
   <label class="campo">
-    <span>Trabajo realizado</span><textarea required bind:value={trabajo_realizado}></textarea>
+    <span><Icono nombre="wrench" tamano={16} />Trabajo realizado</span><textarea
+      placeholder="Obligatorio"
+      required
+      bind:value={trabajo_realizado}></textarea>
   </label>
   <div class="rejilla">
     {#if horasPartes !== null}
       <div class="campo">
-        <span>Horas de trabajo</span>
+        <span><Icono nombre="timer" tamano={16} />Horas de trabajo</span>
         <span>{numero(horasPartes)} h <span class="muted">(suma de los partes)</span></span>
       </div>
     {:else}
       <label class="campo">
-        <span>Horas de trabajo</span><input type="number" min="0" step="0.25" required bind:value={horas_trabajo} />
+        <span><Icono nombre="timer" tamano={16} />Horas de trabajo</span><input
+          placeholder="Obligatorio"
+          type="number"
+          min="0"
+          step="0.25"
+          required
+          bind:value={horas_trabajo}
+        />
       </label>
     {/if}
     <label class="campo">
-      <span>Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
-      <input type="number" min="0" step="0.25" required={averia} bind:value={horas_parada} />
+      <span><Icono nombre="circle-pause" tamano={16} />Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
+      <input placeholder="Añadir" type="number" min="0" step="0.25" required={averia} bind:value={horas_parada} />
     </label>
     <label class="campo">
-      <span>Otros materiales, no del almacén (€)</span>
-      <input type="number" min="0" step="0.01" bind:value={coste_materiales} />
+      <span><Icono nombre="euro" tamano={16} />Otros materiales (€)</span>
+      <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={coste_materiales} /><small
+        class="muted"
+      >
+        Los que no salieron del almacén.
+      </small>
     </label>
     {#if sesion.puede('proveedores.ver')}
       <label class="campo">
-        <span>Proveedor que intervino</span>
+        <span><Icono nombre="truck" tamano={16} />Proveedor que intervino</span>
         <SelectorProveedor servicio vacio="Ninguno (solo personal propio)" bind:valor={proveedor_id} />
       </label>
       {#if proveedor_id}
         <label class="campo">
-          <span>Importe del proveedor (€)</span>
-          <input type="number" min="0" step="0.01" required bind:value={coste_externo} />
+          <span><Icono nombre="euro" tamano={16} />Importe del proveedor (€)</span>
+          <input placeholder="Obligatorio" type="number" min="0" step="0.01" required bind:value={coste_externo} />
         </label>
       {/if}
     {/if}
@@ -140,7 +155,7 @@
     <fieldset>
       <legend>Qué falló y por qué {averia ? '' : '(si se encontró algo)'}</legend>
       <label class="campo">
-        <span>Elemento</span>
+        <span><Icono nombre="list-tree" tamano={16} />Elemento</span>
         <select
           required={averia}
           bind:value={elemento_id}
@@ -157,25 +172,25 @@
       </label>
       <div class="rejilla">
         <label class="campo">
-          <span>Modo de fallo (cómo se notó)</span>
+          <span><Icono nombre="activity" tamano={16} />Modo de fallo</span>
           <SelectorMaestro
             lista="modos"
             texto={(m) => `${m.codigo} · ${m.nombre}`}
             required={averia}
             bind:valor={modo}
-          />
+          /><small class="muted">Cómo se notó.</small>
         </label>
         <label class="campo">
-          <span>Mecanismo (qué le pasó a la pieza)</span>
+          <span><Icono nombre="settings-2" tamano={16} />Mecanismo</span>
           <SelectorMaestro
             lista="mecanismos"
             texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
             required={averia}
             bind:valor={mecanismo}
-          />
+          /><small class="muted">Qué le pasó a la pieza.</small>
         </label>
         <label class="campo">
-          <span>Causa</span>
+          <span><Icono nombre="search-check" tamano={16} />Causa</span>
           <SelectorMaestro
             lista="causas"
             texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
@@ -184,7 +199,7 @@
           />
         </label>
         <label class="campo">
-          <span>Cómo se detectó</span>
+          <span><Icono nombre="eye" tamano={16} />Cómo se detectó</span>
           <SelectorMaestro lista="deteccion" required={averia} bind:valor={deteccion} />
         </label>
       </div>
@@ -192,7 +207,7 @@
   {/await}
   {#if orden.tipo_inspeccion}
     <label class="campo">
-      <span>Resultado de la inspección</span>
+      <span><Icono nombre="clipboard-check" tamano={16} />Resultado de la inspección</span>
       <select required bind:value={resultado_inspeccion}>
         <option value="">Elige…</option>
         {#each Object.entries(RESULTADOS_INSPECCION) as [v, n] (v)}<option value={v}>{n}</option>{/each}
@@ -205,16 +220,9 @@
 
 <style>
   .cierre {
-    display: grid;
-    gap: 12px;
     margin-top: 28px;
   }
-  h2 {
-    margin: 0;
-  }
   fieldset {
-    display: grid;
-    gap: 12px;
-    margin-top: 8px;
+    margin-top: 20px;
   }
 </style>

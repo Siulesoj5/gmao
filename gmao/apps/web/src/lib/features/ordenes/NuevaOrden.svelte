@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
@@ -26,6 +28,8 @@
     activoFijo = null,
     activoInicial = null,
     alCrear,
+    alCancelar,
+    seccion = 'Órdenes de trabajo',
   }: {
     planifica: boolean;
     activos: Esquema<'Activo'>[];
@@ -33,6 +37,9 @@
     /** La máquina que sale elegida al abrir (desde el clic derecho de una máquina). */
     activoInicial?: number | null;
     alCrear: (id: number) => void;
+    alCancelar?: () => void;
+    /** De dónde se viene, para las migas. */
+    seccion?: string;
   } = $props();
 
   let activo_id = $state<number | ''>(untrack(() => activoInicial) ?? '');
@@ -119,45 +126,117 @@
   }
 </script>
 
-<form class="nueva formulario" onsubmit={enviar}>
-  <h2>{planifica ? 'Nueva orden de trabajo' : 'Avisar de una avería'}</h2>
+{#snippet opciones()}
+  <h2 class="doc-seccion"><Icono nombre="calendar" tamano={17} />Cuándo y quién</h2>
+  <div class="hoja-campos">
+    <label class="campo">
+      <span><Icono nombre="gauge" tamano={16} />Prioridad</span>
+      <select bind:value={prioridad}>
+        {#each Object.entries(PRIORIDADES) as [valor, nombre] (valor)}<option value={Number(valor)}>
+            {nombre}
+          </option>{/each}
+      </select>
+    </label>
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Día programado</span><CampoFecha
+        min={fechaLocal()}
+        bind:value={fecha_programada}
+      />
+    </label>
+    {#await asignables then personas}
+      <label class="campo">
+        <span><Icono nombre="user" tamano={16} />Asignar a</span>
+        <select bind:value={asignado_id}>
+          <option value={0}>Sin asignar todavía</option>
+          {#each personas as p (p.id)}
+            <option value={p.id}>
+              {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
+              {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
+                ? `, ${numero(p.horas_pendientes)} h`
+                : ''}
+            </option>
+          {/each}
+        </select>
+      </label>
+    {/await}
+    <label class="campo">
+      <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
+      <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="timer" tamano={16} />Horas estimadas{gama_id ? ' (vacío: las de la gama)' : ''}</span>
+      <input placeholder="Añadir" type="number" min="0" step="0.25" bind:value={horas_estimadas} />
+    </label>
+  </div>
+  <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Cómo</h2>
+  <div class="hoja-campos">
+    {#await gamas then lista}
+      {#if lista.length}
+        <label class="campo">
+          <span><Icono nombre="list-checks" tamano={16} />Gama</span>
+          <select bind:value={gama_id}>
+            <option value={0}>Sin gama</option>
+            {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
+          </select><small class="muted">Pone la lista de pasos y los repuestos.</small>
+        </label>
+      {/if}
+    {/await}
+    {#if tipo === 'correctiva'}
+      <label class="campo">
+        <span><Icono nombre="shapes" tamano={16} />Modalidad</span>
+        <select bind:value={modalidad}>
+          <option value="">Según la prioridad (urgente y alta: inmediato)</option>
+          <option value="inmediato">Correctivo inmediato</option>
+          <option value="diferido">Correctivo diferido</option>
+        </select>
+      </label>
+    {/if}
+    <label class="campo">
+      <span><Icono nombre="shield" tamano={16} />Permiso de trabajo</span>
+      <select bind:value={permiso}>
+        {#each Object.entries(PERMISOS_TRABAJO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+      </select>
+    </label>
+  </div>
+{/snippet}
+
+<PaginaFormulario
+  icono="ordenes"
+  seccion={activoFijo === null ? seccion : undefined}
+  dentro={activoFijo !== null}
+  lado={planifica ? opciones : undefined}
+  titulo={planifica ? 'Nueva orden de trabajo' : 'Avisar de una avería'}
+  accion={planifica ? 'Crear orden' : 'Enviar aviso'}
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
   {#if activoFijo === null}
     <label class="campo">
-      <span>Máquina</span>
+      <span><Icono nombre="activos" tamano={16} />Máquina</span>
       <select required bind:value={activo_id}>
         <option value="" disabled>Elige…</option>
         {#each activos as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
       </select>
     </label>
   {/if}
-
   {#if planifica}
     <label class="campo">
-      <span>Tipo</span>
+      <span><Icono nombre="shapes" tamano={16} />Tipo</span>
       <select bind:value={tipo}>
         {#each Object.entries(TIPOS) as [valor, nombre] (valor)}<option value={valor}>{nombre}</option>{/each}
       </select>
     </label>
   {/if}
-
-  {#if tipo === 'correctiva'}
-    <fieldset class="estado-maquina">
-      <legend>¿Cómo está la máquina?</legend>
-      {#each ESTADOS_MAQUINA as e (e.valor)}
-        <label class="opcion" class:parada={e.valor === 'parada'}>
-          <input
-            type="radio"
-            name="estado-maquina"
-            value={e.valor}
-            bind:group={estadoMaquina}
-            onchange={() => planifica && (prioridad = e.prioridad)}
-          />
-          {e.texto}
-        </label>
-      {/each}
-    </fieldset>
-  {/if}
-
+  <label class="campo">
+    <span><Icono nombre="circle-alert" tamano={16} />Qué pasa</span><input
+      placeholder="Obligatorio"
+      required
+      maxlength="160"
+      bind:value={titulo}
+    />
+  </label>
   {#await abiertas then lista}
     {#if lista.length}
       <div class="ya-avisado" role="status">
@@ -176,8 +255,6 @@
       </div>
     {/if}
   {/await}
-
-  <label class="campo"><span>Qué pasa</span><input required maxlength="160" bind:value={titulo} /></label>
   {#if tipo === 'correctiva'}
     <div class="sintomas" aria-label="Síntomas frecuentes">
       {#each SINTOMAS as s (s)}
@@ -185,11 +262,29 @@
       {/each}
     </div>
   {/if}
+  {#if tipo === 'correctiva'}
+    <fieldset class="estado-maquina">
+      <legend>¿Cómo está la máquina?</legend>
+      {#each ESTADOS_MAQUINA as e (e.valor)}
+        <label class="opcion" class:parada={e.valor === 'parada'}>
+          <input
+            type="radio"
+            name="estado-maquina"
+            value={e.valor}
+            bind:group={estadoMaquina}
+            onchange={() => planifica && (prioridad = e.prioridad)}
+          />
+          {e.texto}
+        </label>
+      {/each}
+    </fieldset>
+  {/if}
   <label class="campo">
-    <span>Detalles (cuándo empezó, ruidos, qué estabas haciendo…)</span><textarea bind:value={descripcion}></textarea>
+    <span><Icono nombre="file-text" tamano={16} />Detalles</span><textarea placeholder="Añadir" bind:value={descripcion}
+    ></textarea><small class="muted">Cuándo empezó, ruidos, qué estabas haciendo…</small>
   </label>
   <div class="campo">
-    <span>Fotos (opcional)</span>
+    <span><Icono nombre="camera" tamano={16} />Fotos</span>
     <span class="fila">
       <label class="btn">
         Hacer o elegir foto
@@ -201,92 +296,15 @@
       {/if}
     </span>
   </div>
-
-  {#if planifica}
-    <div class="rejilla">
-      <label class="campo">
-        <span>Prioridad</span>
-        <select bind:value={prioridad}>
-          {#each Object.entries(PRIORIDADES) as [valor, nombre] (valor)}<option value={Number(valor)}>
-              {nombre}
-            </option>{/each}
-        </select>
-      </label>
-      {#if tipo === 'correctiva'}
-        <label class="campo">
-          <span>Modalidad</span>
-          <select bind:value={modalidad}>
-            <option value="">Según la prioridad (urgente y alta: inmediato)</option>
-            <option value="inmediato">Correctivo inmediato</option>
-            <option value="diferido">Correctivo diferido</option>
-          </select>
-        </label>
-      {/if}
-      <label class="campo">
-        <span>Especialidad</span>
-        <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
-      </label>
-      {#await gamas then lista}
-        {#if lista.length}
-          <label class="campo">
-            <span>Gama (checklist y repuestos)</span>
-            <select bind:value={gama_id}>
-              <option value={0}>Sin gama</option>
-              {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
-            </select>
-          </label>
-        {/if}
-      {/await}
-      <label class="campo">
-        <span>Día programado</span><CampoFecha min={fechaLocal()} bind:value={fecha_programada} />
-      </label>
-      <label class="campo">
-        <span>Horas estimadas{gama_id ? ' (vacío: las de la gama)' : ''}</span>
-        <input type="number" min="0" step="0.25" bind:value={horas_estimadas} />
-      </label>
-      <label class="campo">
-        <span>Permiso de trabajo</span>
-        <select bind:value={permiso}>
-          {#each Object.entries(PERMISOS_TRABAJO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-        </select>
-      </label>
-      {#await asignables then personas}
-        <label class="campo">
-          <span>Asignar a</span>
-          <select bind:value={asignado_id}>
-            <option value={0}>Sin asignar todavía</option>
-            {#each personas as p (p.id)}
-              <option value={p.id}>
-                {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
-                {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
-                  ? `, ${numero(p.horas_pendientes)} h`
-                  : ''}
-              </option>
-            {/each}
-          </select>
-        </label>
-      {/await}
-    </div>
-  {/if}
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div><button class="btn primario" disabled={form.ocupado}>{planifica ? 'Crear orden' : 'Enviar aviso'}</button></div>
-</form>
+</PaginaFormulario>
 
 <style>
-  .nueva {
-    display: grid;
-    gap: 12px;
-    max-width: 640px;
-  }
-  h2 {
-    margin: 0;
-  }
   .estado-maquina {
     display: grid;
     gap: 6px;
     border: 0;
     padding: 0;
-    margin: 0;
+    margin: 18px 0;
   }
   .estado-maquina legend {
     font-weight: 600;
@@ -308,6 +326,8 @@
     outline-color: var(--danger);
   }
   .sintomas {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -317,6 +337,7 @@
     padding: 4px 10px;
   }
   .ya-avisado {
+    margin: 10px 0;
     background: var(--accent-soft);
     padding: 10px 14px;
     border-radius: var(--radius);

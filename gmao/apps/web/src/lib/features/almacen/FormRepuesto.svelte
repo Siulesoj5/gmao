@@ -1,4 +1,7 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
@@ -90,83 +93,157 @@
   }
 </script>
 
-<form class="formulario" onsubmit={enviar}>
-  <h2>{r ? 'Cambiar el repuesto' : 'Nuevo repuesto'}</h2>
-  <div class="rejilla">
-    <label class="campo">
-      <span>Clase</span>
-      <select bind:value={clase}>
-        {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
+<PaginaFormulario
+  icono="package"
+  seccion={r ? undefined : 'Repuestos'}
+  titulo={r ? 'Cambiar el repuesto' : 'Nuevo repuesto'}
+  accion={r ? 'Guardar' : 'Dar de alta'}
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
+  {#snippet cabeza()}
+    <input
+      class="nombre-ficha"
+      required
+      maxlength="200"
+      placeholder="Descripción del repuesto"
+      aria-label="Descripción del repuesto"
+      bind:value={descripcion}
+    />
     <CampoCodigo
       max={40}
       existentes={otros.map((x) => ({ codigo: x.codigo, nombre: x.descripcion }))}
       propio={r?.codigo ?? ''}
       bind:valor={codigo}
     />
-    <label class="campo"><span>Descripción</span><input required maxlength="200" bind:value={descripcion} /></label>
+  {/snippet}
+  <h2 class="doc-seccion"><Icono nombre="tag" tamano={17} />Qué es</h2>
+  <label class="campo">
+    <span><Icono nombre="shapes" tamano={16} />Clase</span>
+    <select bind:value={clase}>
+      {#each Object.entries(CLASES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+    </select>
+  </label>
+  <label class="campo">
+    <span><Icono nombre="shapes" tamano={16} />Familia</span>
+    <SelectorMaestro lista="familias" vacio="Sin familia" bind:valor={familia} />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="ruler" tamano={16} />Unidad</span>
+    <SelectorMaestro
+      lista="unidades"
+      guarda="detalle"
+      texto={(u) => `${u.detalle} · ${u.nombre}`}
+      required
+      bind:valor={unidad}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
+      placeholder="Añadir"
+      maxlength={120}
+      opciones={fabricantes}
+      bind:valor={fabricante}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="hash" tamano={16} />Referencia del fabricante</span><input
+      placeholder="Añadir"
+      maxlength="80"
+      bind:value={referencia_fabricante}
+    />
+  </label>
+  {#if clase === 'instrumento'}
     <label class="campo">
-      <span>Familia</span>
-      <SelectorMaestro lista="familias" vacio="Sin familia" bind:valor={familia} />
-    </label>
-    <label class="campo">
-      <span>Unidad</span>
-      <SelectorMaestro
-        lista="unidades"
-        guarda="detalle"
-        texto={(u) => `${u.detalle} · ${u.nombre}`}
-        required
-        bind:valor={unidad}
+      <span><Icono nombre="calendar" tamano={16} />Próxima calibración</span><CampoFecha
+        bind:value={proxima_calibracion}
       />
     </label>
+  {/if}
+  <h2 class="doc-seccion"><Icono nombre="shopping-cart" tamano={17} />Compra</h2>
+  <label class="campo">
+    <span><Icono nombre="truck" tamano={16} />Proveedor habitual</span>
+    <SelectorProveedor vacio="Ninguno" bind:valor={proveedor_id} />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="hash" tamano={16} />Referencia del proveedor</span><input
+      placeholder="Añadir"
+      maxlength="80"
+      bind:value={referencia_proveedor}
+    />
+  </label>
+  {#if !r}
     <label class="campo">
-      <span>Fabricante</span><CampoSugerido maxlength={120} opciones={fabricantes} bind:valor={fabricante} />
+      <span><Icono nombre="euro" tamano={16} />Precio de compra (€)</span><input
+        placeholder="Añadir"
+        type="number"
+        min="0"
+        step="0.0001"
+        bind:value={precio}
+      />
     </label>
-    <label class="campo">
-      <span>Referencia del fabricante</span><input maxlength="80" bind:value={referencia_fabricante} />
-    </label>
-    <label class="campo">
-      <span>Proveedor habitual</span>
-      <SelectorProveedor vacio="Ninguno" bind:valor={proveedor_id} />
-    </label>
-    <label class="campo">
-      <span>Referencia del proveedor</span><input maxlength="80" bind:value={referencia_proveedor} />
-    </label>
-    {#if !r}
+  {/if}
+  <label class="campo">
+    <span><Icono nombre="file-text" tamano={16} />Notas</span><textarea placeholder="Añadir" bind:value={notas}
+    ></textarea>
+  </label>
+  {#snippet lado()}
+    <h2 class="doc-seccion"><Icono nombre="boxes" tamano={17} />Existencias</h2>
+    <div class="hoja-campos">
       <label class="campo">
-        <span>Precio de compra (€)</span><input type="number" min="0" step="0.0001" bind:value={precio} />
+        <span><Icono nombre="arrow-down" tamano={16} />Stock mínimo</span><input
+          placeholder="Añadir"
+          type="number"
+          min="0"
+          step="any"
+          bind:value={stock_minimo}
+        /><small class="muted">El de seguridad.</small>
       </label>
-    {/if}
-    <label class="campo">
-      <span>Stock crítico (alarma por debajo)</span>
-      <input type="number" min="0" step="any" bind:value={stock_critico} />
-    </label>
-    {#if clase === 'instrumento'}
       <label class="campo">
-        <span>Próxima calibración</span><CampoFecha bind:value={proxima_calibracion} />
+        <span><Icono nombre="shopping-cart" tamano={16} />Punto de pedido</span><input
+          placeholder="Añadir"
+          type="number"
+          min="0"
+          step="any"
+          bind:value={punto_pedido}
+        />
       </label>
-    {/if}
-    <label class="campo">
-      <span>Stock mínimo (de seguridad)</span><input type="number" min="0" step="any" bind:value={stock_minimo} />
-    </label>
-    <label class="campo">
-      <span>Punto de pedido</span><input type="number" min="0" step="any" bind:value={punto_pedido} />
-    </label>
-    <label class="campo">
-      <span>Stock máximo</span><input type="number" min="0" step="any" bind:value={stock_maximo} />
-    </label>
-  </div>
-  <label class="campo"><span>Notas</span><textarea bind:value={notas}></textarea></label>
-  <div class="fila">
-    <label class="fila">
-      <input type="checkbox" bind:checked={critico} /> Crítico (su falta para una máquina crítica)
-    </label>
-    {#if r}<label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>{/if}
-  </div>
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div class="fila">
-    <button class="btn primario" disabled={form.ocupado}>{r ? 'Guardar' : 'Dar de alta'}</button>
-    <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
-  </div>
-</form>
+      <label class="campo">
+        <span><Icono nombre="arrow-up" tamano={16} />Stock máximo</span><input
+          placeholder="Añadir"
+          type="number"
+          min="0"
+          step="any"
+          bind:value={stock_maximo}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="averias" tamano={16} />Stock crítico</span>
+        <input placeholder="Añadir" type="number" min="0" step="any" bind:value={stock_critico} /><small class="muted">
+          Por debajo salta la alarma.
+        </small>
+      </label>
+    </div>
+    <h2 class="doc-seccion"><Icono nombre="gauge" tamano={17} />Importancia</h2>
+    <div class="hoja-campos">
+      <div class="campo">
+        <span><Icono nombre="averias" tamano={16} />Crítico</span><Interruptor
+          bind:marcado={critico}
+          texto={critico ? 'Sí' : 'No'}
+          etiqueta="Crítico"
+        /><small class="muted">Su falta para una máquina crítica.</small>
+      </div>
+      {#if r}
+        <div class="campo">
+          <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
+            bind:marcado={activo}
+            texto={activo ? 'Sí' : 'No'}
+            etiqueta="En uso"
+          />
+        </div>
+      {/if}
+    </div>
+  {/snippet}
+</PaginaFormulario>

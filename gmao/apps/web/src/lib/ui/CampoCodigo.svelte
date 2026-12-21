@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { CODIGO_VALIDO, siguienteCodigo } from './codigos.ts';
 
   /**
@@ -53,10 +54,11 @@
 </script>
 
 <div class="campo con-codigo">
-  <label for={id}>{etiqueta}</label>
+  <label for={id}><Icono nombre="hash" tamano={16} />{etiqueta}</label>
   <input
     {id}
     required
+    placeholder="Obligatorio"
     maxlength={max}
     autocomplete="off"
     spellcheck="false"
@@ -98,14 +100,6 @@
 <style>
   .campo {
     align-content: start;
-  }
-  /* Con el aviso a la vista, los campos de al lado no bajan con él. */
-  :global(.rejilla:has(> .con-codigo > small > *) > .campo) {
-    align-content: start;
-  }
-  label {
-    font-size: 13px;
-    color: var(--muted);
   }
   button {
     padding: 0;

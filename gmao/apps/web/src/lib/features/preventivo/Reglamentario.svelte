@@ -1,4 +1,7 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
@@ -28,7 +31,7 @@
   });
   const activos = api('GET', '/api/activos');
 
-  let nueva = $state(false);
+  const nueva = new PaginaAlta('inspeccion');
   let activo_id = $state<number | ''>('');
   let tipo = $state('');
   let titulo = $state('');
@@ -57,7 +60,7 @@
         },
       });
       avisos.ok('Inspección añadida');
-      nueva = false;
+      nueva.cerrar();
       titulo = '';
       alCambiar();
     });
@@ -71,107 +74,125 @@
   };
 </script>
 
-{#if gestiona}
-  <p>
-    <button class="btn primario" type="button" onclick={() => (nueva = !nueva)}>Nueva inspección obligatoria</button>
-  </p>
-{/if}
-{#if nueva}
-  <form class="formulario nueva" onsubmit={crear}>
-    <div class="rejilla">
-      <label class="campo">
-        <span>Instalación o máquina</span>
-        <select required bind:value={activo_id}>
-          <option value="" disabled>Elige…</option>
-          {#await activos then lista}
-            {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-          {/await}
-        </select>
-      </label>
-      <label class="campo">
-        <span>Tipo de inspección</span>
-        <SelectorMaestro
-          lista="inspecciones"
-          texto={(t) => `${t.nombre} (${t.detalle})`}
-          required
-          bind:valor={tipo}
-          alElegir={(_, t) => elegirTipo(t?.nombre)}
-        />
-      </label>
-      <label class="campo"><span>Título</span><input required maxlength="160" bind:value={titulo} /></label>
-      <label class="campo">
-        <span>Cada (meses)</span><input type="number" min="1" max="240" required bind:value={meses} />
-      </label>
-      <label class="campo">
-        <span>Última inspección</span><CampoFecha required max={fechaLocal()} bind:value={ultima} />
-      </label>
-      <label class="campo">
-        <span>Organismo de control o empresa</span>
-        <SelectorProveedor servicio vacio="Sin indicar" bind:valor={proveedor_id} />
-      </label>
-    </div>
+{#if nueva.abierta}
+  <PaginaFormulario
+    icono="shield-check"
+    dentro
+    titulo="Nueva inspección obligatoria"
+    accion="Añadir"
+    ocupado={form.ocupado}
+    error={form.error}
+    onsubmit={crear}
+    alCancelar={() => nueva.cerrar()}
+  >
+    <label class="campo">
+      <span><Icono nombre="activos" tamano={16} />Instalación o máquina</span>
+      <select required bind:value={activo_id}>
+        <option value="" disabled>Elige…</option>
+        {#await activos then lista}
+          {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+        {/await}
+      </select>
+    </label>
+    <label class="campo">
+      <span><Icono nombre="shapes" tamano={16} />Tipo de inspección</span>
+      <SelectorMaestro
+        lista="inspecciones"
+        texto={(t) => `${t.nombre} (${t.detalle})`}
+        required
+        bind:valor={tipo}
+        alElegir={(_, t) => elegirTipo(t?.nombre)}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="tag" tamano={16} />Título</span><input
+        placeholder="Obligatorio"
+        required
+        maxlength="160"
+        bind:value={titulo}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="timer" tamano={16} />Cada (meses)</span><input
+        placeholder="Obligatorio"
+        type="number"
+        min="1"
+        max="240"
+        required
+        bind:value={meses}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Última inspección</span><CampoFecha
+        required
+        max={fechaLocal()}
+        bind:value={ultima}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="truck" tamano={16} />Organismo o empresa</span>
+      <SelectorProveedor servicio vacio="Sin indicar" bind:valor={proveedor_id} />
+    </label>
     <p class="muted nota">
       La periodicidad que se propone es orientativa. Confírmala con tu organismo de control: depende de cada
       instalación.
     </p>
-    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    <div><button class="btn primario" disabled={form.ocupado}>Añadir</button></div>
-  </form>
+  </PaginaFormulario>
+{:else}
+  {#if gestiona}
+    <p>
+      <button class="btn primario" type="button" onclick={() => nueva.abrir()}>Nueva inspección obligatoria</button>
+    </p>
+  {/if}
+  <Cargando promesa={planes}>
+    {#snippet children(lista)}
+      <div class="tabla-ancha">
+        <table>
+          <thead>
+            <tr>
+              <th>Inspección</th><th>Norma</th><th>Instalación</th><th>Última</th><th>Caduca</th><th>Resultado</th><th>
+                Quién
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each lista as p (p.id)}
+              {@const d = dias(p.proxima_fecha)}
+              <tr>
+                <td>
+                  {p.tipo_inspeccion_nombre ?? p.titulo}
+                  {#if p.orden_abierta}
+                    · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>OT {p.orden_abierta}</a>
+                  {/if}
+                </td>
+                <td class="muted">{p.normativa}</td>
+                <td>{p.activo_codigo}</td>
+                <td>{fecha(p.ultima_fecha)}</td>
+                <td>
+                  {fecha(p.proxima_fecha)}
+                  {#if d !== null && d < 0}<span class="chapa alerta">Caducada</span>
+                  {:else if d !== null && d <= 30}<span class="chapa aviso">En {d} días</span>{/if}
+                </td>
+                <td>
+                  {#if p.ultimo_resultado}
+                    <span class="chapa {p.ultimo_resultado === 'favorable' ? 'bien' : 'alerta'}">
+                      {RESULTADO[p.ultimo_resultado] ?? p.ultimo_resultado}
+                    </span>
+                  {:else}<span class="muted">—</span>{/if}
+                </td>
+                <td>{p.proveedor ?? '—'}</td>
+              </tr>
+            {:else}
+              <tr><td colspan="7" class="muted">No hay inspecciones obligatorias apuntadas.</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/snippet}
+  </Cargando>
 {/if}
 
-<Cargando promesa={planes}>
-  {#snippet children(lista)}
-    <div class="tabla-ancha">
-      <table>
-        <thead>
-          <tr>
-            <th>Inspección</th><th>Norma</th><th>Instalación</th><th>Última</th><th>Caduca</th><th>Resultado</th><th>
-              Quién
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each lista as p (p.id)}
-            {@const d = dias(p.proxima_fecha)}
-            <tr>
-              <td>
-                {p.tipo_inspeccion_nombre ?? p.titulo}
-                {#if p.orden_abierta}
-                  · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>OT {p.orden_abierta}</a>
-                {/if}
-              </td>
-              <td class="muted">{p.normativa}</td>
-              <td>{p.activo_codigo}</td>
-              <td>{fecha(p.ultima_fecha)}</td>
-              <td>
-                {fecha(p.proxima_fecha)}
-                {#if d !== null && d < 0}<span class="chapa alerta">Caducada</span>
-                {:else if d !== null && d <= 30}<span class="chapa aviso">En {d} días</span>{/if}
-              </td>
-              <td>
-                {#if p.ultimo_resultado}
-                  <span class="chapa {p.ultimo_resultado === 'favorable' ? 'bien' : 'alerta'}">
-                    {RESULTADO[p.ultimo_resultado] ?? p.ultimo_resultado}
-                  </span>
-                {:else}<span class="muted">—</span>{/if}
-              </td>
-              <td>{p.proveedor ?? '—'}</td>
-            </tr>
-          {:else}
-            <tr><td colspan="7" class="muted">No hay inspecciones obligatorias apuntadas.</td></tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  {/snippet}
-</Cargando>
-
 <style>
-  .nueva {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
   .nota {
     font-size: 13px;
   }

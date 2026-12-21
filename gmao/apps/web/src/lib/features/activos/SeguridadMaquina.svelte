@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import VariosMaestro from '#lib/features/maestros/VariosMaestro.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -58,8 +59,12 @@
         <VariosMaestro lista="riesgos" anadir="Añadir un riesgo…" bind:valores={riesgos} />
       </fieldset>
       <label class="campo">
-        <span>Cómo se consigna (pasos para dejarla sin energía, bloqueada y señalizada)</span>
-        <textarea rows="5" maxlength="4000" bind:value={consignacion} placeholder={EJEMPLO}></textarea>
+        <span><Icono nombre="lock" tamano={16} />Cómo se consigna</span>
+        <textarea rows="5" maxlength="4000" bind:value={consignacion} placeholder={EJEMPLO}></textarea><small
+          class="muted"
+        >
+          Los pasos para dejarla sin energía, bloqueada y señalizada.
+        </small>
       </label>
       <fieldset>
         <legend>EPI obligatorios</legend>

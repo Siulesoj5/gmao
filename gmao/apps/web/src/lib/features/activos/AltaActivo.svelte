@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
@@ -116,89 +118,139 @@
   }
 </script>
 
-<form class="formulario" onsubmit={enviar}>
-  <h2>{a ? 'Cambiar la ficha' : 'Nueva máquina'}</h2>
-  <div class="rejilla">
-    <CampoCodigo
-      etiqueta="Código (el de la etiqueta)"
-      max={40}
-      existentes={maquinas}
-      propio={a?.codigo ?? ''}
-      bind:valor={codigo}
+<PaginaFormulario
+  icono="activos"
+  seccion={a ? undefined : 'Máquinas'}
+  titulo={a ? 'Cambiar la ficha' : 'Nueva máquina'}
+  accion={a ? 'Guardar' : 'Dar de alta'}
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
+  {#snippet cabeza()}
+    <input
+      class="nombre-ficha"
+      required
+      maxlength="120"
+      placeholder="Nombre de la máquina"
+      aria-label="Nombre de la máquina"
+      bind:value={nombre}
     />
-    <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
+    <CampoCodigo max={40} existentes={maquinas} propio={a?.codigo ?? ''} bind:valor={codigo} />
+  {/snippet}
+  <h2 class="doc-seccion">
+    <Icono nombre="tag" tamano={17} />Identificación <span class="n">los datos de la placa</span>
+  </h2>
+  <label class="campo">
+    <span><Icono nombre="shapes" tamano={16} />Clase de equipo</span>
+    <select bind:value={clase_id} {@attach altaClase}>
+      <option value={0}>Sin clase</option>
+      {#each clases.filter((c) => c.activo || c.id === clase_id) as c (c.id)}
+        <option value={c.id}>{c.nombre}</option>
+      {/each}
+    </select>
+  </label>
+  <label class="campo">
+    <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
+      placeholder="Añadir"
+      maxlength={120}
+      opciones={fabricantes}
+      bind:valor={fabricante}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="package" tamano={16} />Modelo</span><CampoSugerido
+      placeholder="Añadir"
+      maxlength={120}
+      opciones={modelos}
+      bind:valor={modelo}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="calendar" tamano={16} />Año de fabricación</span><input
+      placeholder="Añadir"
+      type="number"
+      min="1900"
+      max={ANIO_MAX}
+      step="1"
+      bind:value={anio}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="hash" tamano={16} />N.º de serie</span><input
+      placeholder="Añadir"
+      maxlength="80"
+      bind:value={numero_serie}
+    />
+  </label>
+  <h2 class="doc-seccion">
+    <Icono nombre="receipt-euro" tamano={17} />Compra y uso <span class="n">se puede rellenar más tarde</span>
+  </h2>
+  <label class="campo">
+    <span><Icono nombre="circle-play" tamano={16} />Puesta en servicio</span><CampoFecha
+      bind:value={fecha_puesta_servicio}
+    />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="shield-check" tamano={16} />Garantía hasta</span><CampoFecha bind:value={garantia_hasta} />
+  </label>
+  {#if sesion.puede('proveedores.ver')}
     <label class="campo">
-      <span>Clase de equipo</span>
-      <select bind:value={clase_id} {@attach altaClase}>
-        <option value={0}>Sin clase</option>
-        {#each clases.filter((c) => c.activo || c.id === clase_id) as c (c.id)}
-          <option value={c.id}>{c.nombre}</option>
-        {/each}
-      </select>
+      <span><Icono nombre="truck" tamano={16} />Servicio técnico</span>
+      <SelectorProveedor servicio vacio="Ninguno" bind:valor={proveedor_id} />
     </label>
-    <label class="campo">
-      <span>Criticidad</span>
-      <select bind:value={criticidad}>
-        {#each Object.entries(CRITICIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
-    {#if a}
+  {/if}
+  <label class="campo">
+    <span><Icono nombre="euro" tamano={16} />Valor de reposición (€)</span>
+    <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={valor_reposicion} />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="timer" tamano={16} />Ciclo ideal por pieza (s)</span>
+    <input placeholder="Añadir" type="number" min="0.1" step="0.1" bind:value={ciclo_ideal_s} /><small class="muted">
+      Con él se calcula el OEE.
+    </small>
+  </label>
+  {#snippet lado()}
+    <h2 class="doc-seccion"><Icono nombre="map-pin" tamano={17} />Situación</h2>
+    <div class="hoja-campos">
+      <SelectorUbicacion bind:valor={ubicacion_id} />
       <label class="campo">
-        <span>Estado</span>
-        <select bind:value={estado}>
-          {#each Object.entries(ESTADOS_ACTIVO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        <span><Icono nombre="list-tree" tamano={16} />Forma parte de</span>
+        <select bind:value={padre_id}>
+          <option value={0}>Ninguna: está suelta</option>
+          {#each otras as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
         </select>
       </label>
-    {/if}
-    <SelectorUbicacion bind:valor={ubicacion_id} />
-    <label class="campo">
-      <span>Forma parte de (árbol de activos)</span>
-      <select bind:value={padre_id}>
-        <option value={0}>Ninguna: está suelta</option>
-        {#each otras as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
-      </select>
-    </label>
-    <label class="campo">
-      <span>Centro de coste</span>
-      <SelectorMaestro lista="centros_coste" vacio="Ninguno" bind:valor={centro_coste} />
-    </label>
-    <label class="campo">
-      <span>Fabricante</span><CampoSugerido maxlength={120} opciones={fabricantes} bind:valor={fabricante} />
-    </label>
-    <label class="campo">
-      <span>Modelo</span><CampoSugerido maxlength={120} opciones={modelos} bind:valor={modelo} />
-    </label>
-    <label class="campo">
-      <span>Año de fabricación</span><input type="number" min="1900" max={ANIO_MAX} step="1" bind:value={anio} />
-    </label>
-    <label class="campo"><span>N.º de serie</span><input maxlength="80" bind:value={numero_serie} /></label>
-    <label class="campo">
-      <span>Puesta en servicio</span><CampoFecha bind:value={fecha_puesta_servicio} />
-    </label>
-    <label class="campo"><span>Garantía hasta</span><CampoFecha bind:value={garantia_hasta} /></label>
-    {#if sesion.puede('proveedores.ver')}
       <label class="campo">
-        <span>Servicio técnico</span>
-        <SelectorProveedor servicio vacio="Ninguno" bind:valor={proveedor_id} />
+        <span><Icono nombre="wallet" tamano={16} />Centro de coste</span>
+        <SelectorMaestro lista="centros_coste" vacio="Ninguno" bind:valor={centro_coste} />
       </label>
-    {/if}
-    <label class="campo">
-      <span>Valor de reposición (€)</span>
-      <input type="number" min="0" step="0.01" bind:value={valor_reposicion} />
-    </label>
-    <label class="campo">
-      <span>Ciclo ideal por pieza (s), para el OEE</span>
-      <input type="number" min="0.1" step="0.1" bind:value={ciclo_ideal_s} />
-    </label>
-  </div>
-  <label class="campo"><span>Notas</span><textarea maxlength="2000" bind:value={notas}></textarea></label>
-  <p class="muted nota">El número de serie se queda en este programa: nunca se envía a la base de datos global.</p>
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div class="fila">
-    <button class="btn primario" disabled={form.ocupado}>{a ? 'Guardar' : 'Dar de alta'}</button>
-    {#if alCancelar}<button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>{/if}
-  </div>
-</form>
+      <label class="campo">
+        <span><Icono nombre="gauge" tamano={16} />Criticidad</span>
+        <select bind:value={criticidad}>
+          {#each Object.entries(CRITICIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        </select>
+      </label>
+      {#if a}
+        <label class="campo">
+          <span><Icono nombre="activity" tamano={16} />Estado</span>
+          <select bind:value={estado}>
+            {#each Object.entries(ESTADOS_ACTIVO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+          </select>
+        </label>
+      {/if}
+    </div>
+    <h2 class="doc-seccion"><Icono nombre="file-text" tamano={17} />Notas</h2>
+    <textarea
+      aria-label="Notas"
+      placeholder="Lo que convenga saber de esta máquina"
+      maxlength="2000"
+      rows="4"
+      bind:value={notas}></textarea>
+    <p class="muted nota">El número de serie se queda en este programa: nunca se envía a la base de datos global.</p>
+  {/snippet}
+</PaginaFormulario>
 
 <style>
   .nota {

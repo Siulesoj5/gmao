@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -27,10 +28,10 @@
     void version;
     return api('GET', '/api/correctivo');
   });
-  let aviso = $state(false);
+  const aviso = new PaginaAlta('aviso');
   let buscar = $state('');
   let activo = $state('');
-  const activos = $derived(aviso ? api('GET', '/api/activos') : Promise.resolve([]));
+  const activos = $derived(aviso.abierta ? api('GET', '/api/activos') : Promise.resolve([]));
   const plegados = new Plegados('averias', ['repetitivas']);
   const PRIORIDAD: Record<number, string> = { 1: 'Urgente', 2: 'Alta', 3: 'Normal', 4: 'Baja' };
   const dias = (n: number) => (n < 1 ? 'hoy' : `${numero(n, 0)} d`);
@@ -46,156 +47,161 @@
   }
 </script>
 
-<div class="cabecera">
-  <h1>Avisos de avería</h1>
-  <div class="herramientas">
-    <input type="search" placeholder="Buscar" aria-label="Buscar avería" bind:value={buscar} />
-    {#if sesion.puede('ordenes.avisar')}
-      <button class="btn primario" type="button" onclick={() => (aviso = !aviso)}>
-        <Icono nombre="plus" tamano={15} />Avisar de una avería
-      </button>
-    {/if}
-  </div>
-</div>
-
-{#if aviso}
+{#if aviso.abierta}
   {#await activos then lista}
     <NuevaOrden
       {planifica}
+      seccion="Avisos de avería"
       activos={lista}
+      alCancelar={() => aviso.cerrar()}
       alCrear={() => {
-        aviso = false;
+        aviso.cerrar();
         version++;
       }}
     />
   {/await}
-{/if}
-
-<Cargando promesa={panel}>
-  {#snippet children(p)}
-    {@const maquinas = [...new Set(p.abiertas.map((o) => o.activo_codigo))].sort()}
-    {@const texto = buscar.trim().toLowerCase()}
-    {@const abiertas = p.abiertas
-      .filter((o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)))
-      .map((o) => ({ ...o, estado: o.estado as Estado, fecha_programada: null }))}
-    {@const inmediatas = p.abiertas.filter((o) => o.modalidad === 'inmediato').length}
-    {@const paradas = new Set(p.abiertas.filter((o) => o.activo_estado === 'parada').map((o) => o.activo_id)).size}
-
-    <div class="herramientas segunda">
-      <select bind:value={activo} aria-label="Máquina">
-        <option value="">Todas las máquinas</option>
-        {#each maquinas as m (m)}<option value={m}>{m}</option>{/each}
-      </select>
+{:else}
+  <div class="cabecera">
+    <h1>Avisos de avería</h1>
+    <div class="herramientas">
+      <input type="search" placeholder="Buscar" aria-label="Buscar avería" bind:value={buscar} />
+      {#if sesion.puede('ordenes.avisar')}
+        <button class="btn primario" type="button" onclick={() => aviso.abrir()}>
+          <Icono nombre="plus" tamano={15} />Avisar de una avería
+        </button>
+      {/if}
     </div>
-    <p class="resumen">
-      <span class:alerta={p.abiertas.length > 0}><b>{p.abiertas.length}</b> abiertas</span>
-      <span class:alerta={inmediatas > 0}><b>{inmediatas}</b> de correctivo inmediato</span>
-      <span><b>{p.por_estado['aviso'] ?? 0}</b> avisos sin aprobar</span>
-      <span class:alerta={paradas > 0}><b>{paradas}</b> {paradas === 1 ? 'máquina parada' : 'máquinas paradas'}</span>
-    </p>
+  </div>
 
-    {#each porEstado(abiertas, 'urgencia') as g (g.estado)}
-      {@const nombre = g.estado === 'aviso' ? 'Aviso sin aprobar' : ESTADOS[g.estado]}
-      <Grupo
-        {nombre}
-        n={g.ordenes.length}
-        plegado={plegados.plegado(g.estado)}
-        alternar={() => plegados.alternar(g.estado)}
-      >
-        {#snippet cabeza()}<span class="chapa {g.estado === 'aviso' ? 'alerta' : tonoEstado(g.estado)}">
-            {nombre}
-          </span>{/snippet}
-        <div class="tabla-ancha">
-          <table class="fija">
-            <colgroup>
-              <col /><col style:width="110px" /><col style:width="110px" /><col style:width="80px" /><col
-                style:width={g.estado === 'aviso' && planifica ? '220px' : '200px'}
-              />
-            </colgroup>
-            <thead>
-              <tr><th>Avería</th><th>Prioridad</th><th>Modalidad</th><th>Abierta</th><th>Asignada a</th></tr>
-            </thead>
-            <tbody>
-              {#each g.ordenes as o (o.id)}
-                <tr>
-                  <td class="averia">
-                    <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
-                      <span class="numero">{o.id}</span>
-                      {o.titulo}
-                    </a>
-                    {#if o.activo_estado === 'parada'}<span class="chapa alerta sin-punto parada">
-                        <Icono nombre="octagon-x" tamano={13} />Máquina parada
-                      </span>{/if}
-                    <span class="sub">
-                      <a class="maquina" href={resolve('/activos/[id]', { id: String(o.activo_id) })}>
-                        {o.activo_codigo}
-                      </a>
-                      · {o.activo_nombre}{o.criticidad === 'A' ? ' · crítica' : ''}
-                    </span>
-                  </td>
-                  <td class="prioridad p{o.prioridad}">
-                    {#if o.prioridad <= 2}<Icono nombre={o.prioridad === 1 ? 'averias' : 'arrow-up'} tamano={15} />{/if}
-                    {PRIORIDAD[o.prioridad] ?? o.prioridad}
-                  </td>
-                  <td class="muted">{MODALIDADES[o.modalidad] ?? o.modalidad}</td>
-                  <td class:tarde={o.dias_abierta >= 7}>{dias(o.dias_abierta)}</td>
-                  <td>
-                    {#if g.estado === 'aviso' && planifica}
-                      <span class="fila botones">
-                        <button class="btn primario peq" type="button" onclick={() => decidir(o.id, 'aprobar')}>
-                          <Icono nombre="check" tamano={14} />Aprobar
-                        </button>
-                        <button class="btn peq" type="button" onclick={() => decidir(o.id, 'rechazar')}>
-                          Rechazar
-                        </button>
-                      </span>
-                    {:else if o.asignado}
-                      <span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
-                    {:else}<span class="muted">Sin asignar</span>{/if}
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      </Grupo>
-    {:else}
-      <p class="muted vacio">No hay averías abiertas{buscar || activo ? ' que coincidan' : ''}.</p>
-    {/each}
+  <Cargando promesa={panel}>
+    {#snippet children(p)}
+      {@const maquinas = [...new Set(p.abiertas.map((o) => o.activo_codigo))].sort()}
+      {@const texto = buscar.trim().toLowerCase()}
+      {@const abiertas = p.abiertas
+        .filter((o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)))
+        .map((o) => ({ ...o, estado: o.estado as Estado, fecha_programada: null }))}
+      {@const inmediatas = p.abiertas.filter((o) => o.modalidad === 'inmediato').length}
+      {@const paradas = new Set(p.abiertas.filter((o) => o.activo_estado === 'parada').map((o) => o.activo_id)).size}
 
-    <Grupo
-      nombre="Averías que se repiten"
-      n={p.repetitivas.length}
-      plegado={plegados.plegado('repetitivas')}
-      alternar={() => plegados.alternar('repetitivas')}
-    >
-      {#snippet cabeza()}<Icono nombre="refresh-cw" tamano={16} /><span class="grupo-nombre">
-          Averías que se repiten
-        </span>{/snippet}
-      <p class="muted nota">
-        Dos o más averías del mismo elemento en la misma máquina con menos de 90 días entre ellas.
+      <div class="herramientas segunda">
+        <select bind:value={activo} aria-label="Máquina">
+          <option value="">Todas las máquinas</option>
+          {#each maquinas as m (m)}<option value={m}>{m}</option>{/each}
+        </select>
+      </div>
+      <p class="resumen">
+        <span class:alerta={p.abiertas.length > 0}><b>{p.abiertas.length}</b> abiertas</span>
+        <span class:alerta={inmediatas > 0}><b>{inmediatas}</b> de correctivo inmediato</span>
+        <span><b>{p.por_estado['aviso'] ?? 0}</b> avisos sin aprobar</span>
+        <span class:alerta={paradas > 0}><b>{paradas}</b> {paradas === 1 ? 'máquina parada' : 'máquinas paradas'}</span>
       </p>
-      <table>
-        <thead><tr><th>Máquina</th><th>Elemento</th><th class="num">Averías</th><th>Última</th><th></th></tr></thead>
-        <tbody>
-          {#each p.repetitivas as r (`${r.activo_id}-${r.elemento_id}`)}
-            <tr>
-              <td><a href={resolve('/activos/[id]', { id: String(r.activo_id) })}>{r.activo_codigo}</a></td>
-              <td>{r.elemento}</td>
-              <td class="num">{r.averias}</td>
-              <td>{fecha(r.ultima)}</td>
-              <td>
-                <a href="{resolve('/averias')}?activo_id={r.activo_id}&elemento_id={r.elemento_id}">Ver historial</a>
-              </td>
-            </tr>
-          {:else}
-            <tr><td colspan="5" class="muted">Ninguna avería se repite.</td></tr>
-          {/each}
-        </tbody>
-      </table>
-    </Grupo>
-  {/snippet}
-</Cargando>
+
+      {#each porEstado(abiertas, 'urgencia') as g (g.estado)}
+        {@const nombre = g.estado === 'aviso' ? 'Aviso sin aprobar' : ESTADOS[g.estado]}
+        <Grupo
+          {nombre}
+          n={g.ordenes.length}
+          plegado={plegados.plegado(g.estado)}
+          alternar={() => plegados.alternar(g.estado)}
+        >
+          {#snippet cabeza()}<span class="chapa {g.estado === 'aviso' ? 'alerta' : tonoEstado(g.estado)}">
+              {nombre}
+            </span>{/snippet}
+          <div class="tabla-ancha">
+            <table class="fija">
+              <colgroup>
+                <col /><col style:width="110px" /><col style:width="110px" /><col style:width="80px" /><col
+                  style:width={g.estado === 'aviso' && planifica ? '220px' : '200px'}
+                />
+              </colgroup>
+              <thead>
+                <tr><th>Avería</th><th>Prioridad</th><th>Modalidad</th><th>Abierta</th><th>Asignada a</th></tr>
+              </thead>
+              <tbody>
+                {#each g.ordenes as o (o.id)}
+                  <tr>
+                    <td class="averia">
+                      <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
+                        <span class="numero">{o.id}</span>
+                        {o.titulo}
+                      </a>
+                      {#if o.activo_estado === 'parada'}<span class="chapa alerta sin-punto parada">
+                          <Icono nombre="octagon-x" tamano={13} />Máquina parada
+                        </span>{/if}
+                      <span class="sub">
+                        <a class="maquina" href={resolve('/activos/[id]', { id: String(o.activo_id) })}>
+                          {o.activo_codigo}
+                        </a>
+                        · {o.activo_nombre}{o.criticidad === 'A' ? ' · crítica' : ''}
+                      </span>
+                    </td>
+                    <td class="prioridad p{o.prioridad}">
+                      {#if o.prioridad <= 2}<Icono
+                          nombre={o.prioridad === 1 ? 'averias' : 'arrow-up'}
+                          tamano={15}
+                        />{/if}
+                      {PRIORIDAD[o.prioridad] ?? o.prioridad}
+                    </td>
+                    <td class="muted">{MODALIDADES[o.modalidad] ?? o.modalidad}</td>
+                    <td class:tarde={o.dias_abierta >= 7}>{dias(o.dias_abierta)}</td>
+                    <td>
+                      {#if g.estado === 'aviso' && planifica}
+                        <span class="fila botones">
+                          <button class="btn primario peq" type="button" onclick={() => decidir(o.id, 'aprobar')}>
+                            <Icono nombre="check" tamano={14} />Aprobar
+                          </button>
+                          <button class="btn peq" type="button" onclick={() => decidir(o.id, 'rechazar')}>
+                            Rechazar
+                          </button>
+                        </span>
+                      {:else if o.asignado}
+                        <span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
+                      {:else}<span class="muted">Sin asignar</span>{/if}
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        </Grupo>
+      {:else}
+        <p class="muted vacio">No hay averías abiertas{buscar || activo ? ' que coincidan' : ''}.</p>
+      {/each}
+
+      <Grupo
+        nombre="Averías que se repiten"
+        n={p.repetitivas.length}
+        plegado={plegados.plegado('repetitivas')}
+        alternar={() => plegados.alternar('repetitivas')}
+      >
+        {#snippet cabeza()}<Icono nombre="refresh-cw" tamano={16} /><span class="grupo-nombre">
+            Averías que se repiten
+          </span>{/snippet}
+        <p class="muted nota">
+          Dos o más averías del mismo elemento en la misma máquina con menos de 90 días entre ellas.
+        </p>
+        <table>
+          <thead><tr><th>Máquina</th><th>Elemento</th><th class="num">Averías</th><th>Última</th><th></th></tr></thead>
+          <tbody>
+            {#each p.repetitivas as r (`${r.activo_id}-${r.elemento_id}`)}
+              <tr>
+                <td><a href={resolve('/activos/[id]', { id: String(r.activo_id) })}>{r.activo_codigo}</a></td>
+                <td>{r.elemento}</td>
+                <td class="num">{r.averias}</td>
+                <td>{fecha(r.ultima)}</td>
+                <td>
+                  <a href="{resolve('/averias')}?activo_id={r.activo_id}&elemento_id={r.elemento_id}">Ver historial</a>
+                </td>
+              </tr>
+            {:else}
+              <tr><td colspan="5" class="muted">Ninguna avería se repite.</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </Grupo>
+    {/snippet}
+  </Cargando>
+{/if}
 
 <style>
   .segunda {

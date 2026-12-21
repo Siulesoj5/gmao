@@ -1,4 +1,7 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
@@ -67,65 +70,81 @@
 
 <Cargando promesa={almacenes}>
   {#snippet children(lista)}
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th><th>Nombre</th><th>Ubicación</th><th>Existencias</th><th class="num">Artículos</th><th
-            class="num"
-          >
-            Valor
-          </th><th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each lista as a (a.id)}
-          <tr class:inactiva={!a.activo}>
-            <td><strong>{a.codigo}</strong></td>
-            <td>
-              {a.nombre}{#if !a.activo}<span class="muted"> · de baja</span>{/if}
-            </td>
-            <td>{a.ubicacion ?? '—'}</td>
-            <td>{TIPOS[a.tipo]}{a.propietario ? ` · ${a.propietario}` : ''}</td>
-            <td class="num">{a.articulos}</td>
-            <td class="num">{euros(a.valor)}</td>
-            <td><button class="btn" type="button" onclick={() => empezar(a)}>Cambiar</button></td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    {#if editando === null}
-      <p><button class="btn" type="button" onclick={() => empezar()}>Añadir un almacén</button></p>
-    {:else}
-      <form class="formulario" onsubmit={guardar}>
-        <h2>{editando ? 'Cambiar el almacén' : 'Nuevo almacén'}</h2>
-        <div class="rejilla">
+    {#if editando !== null}
+      <PaginaFormulario
+        icono="warehouse"
+        dentro
+        titulo={editando ? 'Cambiar el almacén' : 'Nuevo almacén'}
+        accion="Guardar"
+        ocupado={form.ocupado}
+        error={form.error}
+        onsubmit={guardar}
+        alCancelar={() => (editando = null)}
+      >
+        {#snippet cabeza()}
+          <input
+            class="nombre-ficha"
+            required
+            maxlength="120"
+            placeholder="Nombre del almacén"
+            aria-label="Nombre del almacén"
+            bind:value={nombre}
+          />
           <CampoCodigo
             existentes={lista}
             propio={lista.find((x) => x.id === editando)?.codigo ?? ''}
             bind:valor={codigo}
           />
-          <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
-          <SelectorUbicacion bind:valor={ubicacion_id} />
+        {/snippet}
+        <SelectorUbicacion bind:valor={ubicacion_id} />
+        <label class="campo">
+          <span><Icono nombre="activity" tamano={16} />Existencias</span>
+          <select bind:value={tipo}>
+            {#each Object.entries(TIPOS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+          </select>
+        </label>
+        {#if tipo !== 'propio'}
           <label class="campo">
-            <span>Existencias</span>
-            <select bind:value={tipo}>
-              {#each Object.entries(TIPOS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-            </select>
+            <span><Icono nombre="truck" tamano={16} />Propietario</span>
+            <SelectorProveedor required bind:valor={propietario_id} />
           </label>
-          {#if tipo !== 'propio'}
-            <label class="campo">
-              <span>Propietario</span>
-              <SelectorProveedor required bind:valor={propietario_id} />
-            </label>
-          {/if}
-          <label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>
+        {/if}
+        <div class="campo">
+          <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
+            bind:marcado={activo}
+            texto={activo ? 'Sí' : 'No'}
+            etiqueta="En uso"
+          />
         </div>
-        {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-        <div class="fila">
-          <button class="btn primario" disabled={form.ocupado}>Guardar</button>
-          <button class="btn sutil" type="button" onclick={() => (editando = null)}>Cancelar</button>
-        </div>
-      </form>
+      </PaginaFormulario>
+    {:else}
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th><th>Nombre</th><th>Ubicación</th><th>Existencias</th><th class="num">Artículos</th><th
+              class="num"
+            >
+              Valor
+            </th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each lista as a (a.id)}
+            <tr class:inactiva={!a.activo}>
+              <td><strong>{a.codigo}</strong></td>
+              <td>
+                {a.nombre}{#if !a.activo}<span class="muted"> · de baja</span>{/if}
+              </td>
+              <td>{a.ubicacion ?? '—'}</td>
+              <td>{TIPOS[a.tipo]}{a.propietario ? ` · ${a.propietario}` : ''}</td>
+              <td class="num">{a.articulos}</td>
+              <td class="num">{euros(a.valor)}</td>
+              <td><button class="btn" type="button" onclick={() => empezar(a)}>Cambiar</button></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      <p><button class="btn" type="button" onclick={() => empezar()}>Añadir un almacén</button></p>
     {/if}
   {/snippet}
 </Cargando>
