@@ -206,6 +206,7 @@
     margin-bottom: 12px;
     color: var(--text);
     background: none;
+    text-decoration: none;
   }
   header {
     display: flex;
