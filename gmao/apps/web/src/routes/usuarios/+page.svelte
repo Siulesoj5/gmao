@@ -21,6 +21,9 @@
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import { accionesPersona } from '#lib/features/usuarios/acciones-persona.ts';
+  import { menuPersona } from '#lib/features/usuarios/menu-persona.ts';
 
   /**
    * Personas que entran en la aplicación: rol (fija qué puede hacer cada una, ver docs/ingenieria/roles.md),
@@ -29,6 +32,8 @@
    * por tipo, con la caducidad). Al pulsar una persona se abre su ficha.
    */
   const sesion = leerSesion();
+  const accPersona = accionesPersona((id) => sesion.verComo(id));
+  const quien = $derived({ yo: sesion.yo?.id, administrador: sesion.yo?.rol === 'administrador' });
   const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } }).then((m) =>
     m.filas.filter((f) => f.activo),
   );
@@ -216,7 +221,11 @@
                 <tbody>
                   {#each delRol as p (p.id)}
                     {@const c = cargas[p.id]}
-                    <tr class="abrible" class:baja={!p.activo}>
+                    <tr
+                      class="abrible"
+                      class:baja={!p.activo}
+                      use:menuContextual={() => menuPersona(p, quien, accPersona)}
+                    >
                       <td>
                         <span class="quien">
                           <Avatar nombre={p.nombre} />
@@ -291,7 +300,7 @@
           </thead>
           <tbody>
             {#each lista as p (p.id)}
-              <tr>
+              <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
                 <td>
                   <span class="quien">
                     <Avatar nombre={p.nombre} />

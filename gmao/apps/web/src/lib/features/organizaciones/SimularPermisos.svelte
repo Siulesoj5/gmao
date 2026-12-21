@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados } from '#lib/ui/recordar.svelte.ts';
@@ -35,6 +38,17 @@
     void simular();
   });
   const plegados = new Plegados('administracion.permisos');
+  // La vista de usuario (ver el programa como esa persona, sin poder cambiar nada) es solo para administradores.
+  const sesion = leerSesion();
+  const puedeVerComo = sesion.yo?.rol === 'administrador';
+  async function verComo() {
+    try {
+      await sesion.verComo(Number(usuario));
+      await goto(resolve('/'));
+    } catch (e) {
+      error = mensajeDeError(e);
+    }
+  }
   const filas = $derived.by((): FilaPermiso[] =>
     resultado
       ? [
@@ -66,6 +80,11 @@
       {/await}
     </select>
   </label>
+  {#if usuario && puedeVerComo && Number(usuario) !== sesion.yo?.id}
+    <button class="btn" type="button" onclick={verComo}>
+      <Icono nombre="eye" tamano={15} />Ver el programa como esta persona
+    </button>
+  {/if}
   <span class="muted pequeno">
     Qué podría hacer si trabajara en esta organización. Se calcula igual que al entrar en el programa.
   </span>

@@ -4,6 +4,10 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import Avatar from '#lib/ui/Avatar.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { menuContextual } from '#lib/ui/clic-derecho.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import { accionesPersona } from '#lib/features/usuarios/acciones-persona.ts';
+  import { menuPersona } from '#lib/features/usuarios/menu-persona.ts';
   import { PERMISOS_ADMINISTRACION } from './etiquetas.ts';
 
   /**
@@ -11,6 +15,9 @@
    * permisos concretos. Solo se dan permisos que tiene quien los da.
    */
   let { id }: { id: number } = $props();
+  const sesion = leerSesion();
+  const accPersona = accionesPersona((u) => sesion.verComo(u));
+  const quien = $derived({ yo: sesion.yo?.id, administrador: sesion.yo?.rol === 'administrador' });
   type Admin = Respuesta<'/api/organizaciones/{id}/administradores'>[number];
   let admins = $state<Admin[]>([]);
   const personas = api('GET', '/api/usuarios').catch(() => []);
@@ -56,7 +63,10 @@
     <thead><tr><th>Persona</th><th>Qué puede hacer aquí</th></tr></thead>
     <tbody>
       {#each admins as a (a.usuario_id)}
-        <tr>
+        <tr
+          use:menuContextual={() =>
+            menuPersona({ id: a.usuario_id, nombre: a.nombre, email: a.email }, quien, accPersona)}
+        >
           <td>
             <span class="persona">
               <Avatar nombre={a.nombre} tamano={28} />

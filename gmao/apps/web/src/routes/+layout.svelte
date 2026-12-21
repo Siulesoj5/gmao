@@ -13,6 +13,10 @@
   import { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
   import { aplicarTema, leerTema } from '#lib/features/tema/tema.ts';
   import Avisos from '#lib/ui/Avisos.svelte';
+  import ClicDerecho from '#lib/ui/ClicDerecho.svelte';
+  import Desplegables from '#lib/ui/Desplegables.svelte';
+  import MenuHost from '#lib/ui/MenuHost.svelte';
+  import SelectorFecha from '#lib/ui/SelectorFecha.svelte';
 
   let { children }: { children: Snippet } = $props();
 
@@ -43,6 +47,10 @@
 {/if}
 <footer><CodigoFuente /></footer>
 <Avisos />
+<MenuHost />
+<Desplegables />
+<SelectorFecha />
+<ClicDerecho />
 
 <style>
   .centro {
