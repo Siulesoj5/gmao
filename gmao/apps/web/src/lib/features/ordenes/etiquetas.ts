@@ -59,9 +59,21 @@ export const PRIORIDADES: Record<number, string> = {
   4: 'Baja',
 };
 
-/** Clase de la chapa según el estado: lo que espera a alguien resalta; lo cerrado, en verde. */
-export const tonoEstado = (e: Estado): string =>
-  e === 'aviso' || e === 'en_espera' ? 'alerta' : e === 'cerrada' ? 'bien' : '';
+/**
+ * Tono de la pastilla de cada estado: el aviso, en ámbar (espera que alguien lo mire); lo parado, en rojo; lo que
+ * avanza, en violeta y azul; lo acabado, en verde, y lo que no pasará, en gris.
+ */
+const TONOS: Record<Estado, string> = {
+  aviso: 'aviso',
+  pendiente: 'gris',
+  asignada: 'violeta',
+  en_curso: '',
+  en_espera: 'alerta',
+  terminada: 'bien',
+  cerrada: 'bien',
+  cancelada: 'gris',
+};
+export const tonoEstado = (e: Estado): string => TONOS[e];
 
 /** Fecha y hora del servidor («2027-03-08 10:15:00», en UTC) en hora local, corta. */
 export function fechaCorta(s: string | null): string {

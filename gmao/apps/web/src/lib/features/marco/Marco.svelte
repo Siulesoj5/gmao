@@ -132,7 +132,7 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    width: 284px;
+    width: 256px;
     padding: 18px 12px;
     position: sticky;
     top: 0;
@@ -150,7 +150,7 @@
     color: var(--muted);
     text-decoration: none;
     font-size: 14.5px;
-    white-space: nowrap;
+    line-height: 1.3;
   }
   .menu a :global(svg) {
     flex: none;
@@ -179,9 +179,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin: 12px 32px 0;
+    margin: 12px 28px 0;
     border-bottom: 1px solid var(--border);
-    max-width: 1136px;
+    max-width: 1504px;
   }
   .pestanas-seccion a {
     padding: 8px 14px;
@@ -214,8 +214,8 @@
     padding: 14px 32px 0;
   }
   main {
-    padding: 20px 32px 48px;
-    max-width: 1200px;
+    padding: 18px 28px 48px;
+    max-width: 1560px;
   }
   .aviso-org {
     background: var(--accent-soft);

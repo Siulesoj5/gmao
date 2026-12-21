@@ -1,6 +1,6 @@
 /* Estilos comunes de la pantalla. Colores como variables: el tema claro y el oscuro solo cambian estas.
-   Diseño abierto: nada va en recuadros. Las partes se separan con espacio y títulos, los campos son una línea
-   y los botones secundarios son texto; solo la acción principal lleva fondo. */
+   Las partes se separan con líneas finas, no con recuadros; las listas son hojas blancas con borde fino, agrupadas y
+   plegables; los estados, pastillas; los botones secundarios llevan un borde y solo la acción principal, fondo. */
 :root,
 :root[data-theme='light'] {
   color-scheme: light;
@@ -26,6 +26,12 @@
   --radius: 8px;
   /* Gráficas: serie 1 (barras) y serie 2 (acumulado), validadas para daltonismo sobre --panel. */
   --serie-1: #257de0;
+  --hoja: #ffffff;
+  --ok-soft: #dcfce7;
+  --warn-soft: #fef3c7;
+  --danger-soft: #fee2e2;
+  --violeta: #7c3aed;
+  --violeta-soft: #ede9fe;
   --serie-2: #f47230;
 }
 :root[data-theme='dark'] {
@@ -50,6 +56,12 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
   --serie-1: #4a9af0;
+  --hoja: #131d33;
+  --ok-soft: #173a2a;
+  --warn-soft: #3a2f12;
+  --danger-soft: #3b1d24;
+  --violeta: #c4b5fd;
+  --violeta-soft: #2e2650;
   --serie-2: #f08040;
 }
 /* En oscuro la letra fina se lee peor: un poco más de peso. */
@@ -90,7 +102,7 @@ dd a:hover {
   text-decoration: underline;
 }
 h1 {
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 650;
   line-height: 1.15;
   margin: 0 0 20px;
@@ -174,37 +186,53 @@ legend {
   font-weight: 600;
 }
 
-/* Botones: la acción principal con fondo; el resto, texto del color de los enlaces. */
+/* Botones: la acción principal con fondo de color; el resto, con un borde fino; «sutil», solo texto. */
 .btn {
   font: inherit;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  border: 0;
-  background: transparent;
-  color: var(--link);
-  border-radius: 999px;
-  padding: 7px 4px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 6px 12px;
   text-decoration: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 1.35;
 }
 .btn:hover {
-  text-decoration: underline;
+  background: var(--hover);
 }
 .btn.primario {
   background: var(--accent);
+  border-color: var(--accent);
   color: var(--accent-text);
-  padding: 8px 20px;
 }
 .btn.primario:hover {
-  text-decoration: none;
-  filter: brightness(1.12);
+  filter: brightness(1.08);
 }
 .btn.sutil {
+  border-color: transparent;
+  background: transparent;
   color: var(--muted);
   font-weight: 400;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .btn.sutil:hover {
   color: var(--text);
+  background: var(--hover);
+}
+.btn.peligro {
+  color: var(--danger);
+}
+.btn.peq {
+  font-size: 13px;
+  padding: 3px 9px;
 }
 .btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -213,7 +241,6 @@ legend {
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
-  text-decoration: none;
 }
 
 /* Bloques de contenido: sin fondo ni borde, solo separados del resto. */
@@ -232,29 +259,32 @@ legend {
   flex-wrap: wrap;
 }
 
-/* Tablas: sin marco; una línea bajo la cabecera y filas separadas por una línea muy suave. */
+/* Tablas: una hoja con borde fino y esquinas redondeadas; filas separadas por líneas suaves. */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--hoja);
+  border: 1px solid var(--border);
+  border-radius: 9px;
 }
 th,
 td {
   text-align: left;
-  padding: 10px 12px 10px 0;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--border);
 }
 th {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-bottom-color: var(--linea);
   white-space: nowrap;
   vertical-align: bottom;
+  padding-top: 7px;
+  padding-bottom: 7px;
 }
 td {
-  vertical-align: top;
+  vertical-align: middle;
 }
 /* La primera columna suele ser un código o un número: no se parte. */
 td:first-child {
@@ -266,60 +296,188 @@ tbody tr:last-child td {
 tbody tr:hover {
   background: var(--hover);
 }
+tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 9px;
+}
+tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 9px;
+}
 td.num,
 th.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Debajo del título de una fila: la máquina, el tipo, el detalle. */
+.sub {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* Un código (de máquina, de repuesto): letra algo menor y espaciada. */
+.codigo {
+  font-size: 12.5px;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
 
-/* Estado: un punto de color y el texto, sin pastilla. */
+/* Estado: una pastilla con un punto de color. Tonos: azul (por defecto), alerta, bien, aviso, gris y violeta. */
 .chapa {
+  --tono: var(--link);
+  --fondo: var(--accent-soft);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.5;
+  padding: 1px 10px;
+  border-radius: 999px;
+  color: var(--tono);
+  background: var(--fondo);
+  border: 1px solid color-mix(in srgb, var(--tono) 25%, transparent);
+  white-space: nowrap;
 }
 .chapa::before {
   content: '';
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: currentColor;
   flex: none;
 }
-.chapa.alerta::before {
-  background: var(--danger);
+.chapa.alerta {
+  --tono: var(--danger);
+  --fondo: var(--danger-soft);
 }
-.chapa.bien::before {
-  background: var(--ok);
+.chapa.bien {
+  --tono: var(--ok);
+  --fondo: var(--ok-soft);
+}
+.chapa.aviso {
+  --tono: var(--warn);
+  --fondo: var(--warn-soft);
+}
+.chapa.gris {
+  --tono: var(--muted);
+  --fondo: var(--panel-2);
+}
+.chapa.violeta {
+  --tono: var(--violeta);
+  --fondo: var(--violeta-soft);
+}
+.chapa.sin-punto::before {
+  display: none;
+}
+/* Etiqueta discreta (una habilitación, un módulo). */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--panel-2);
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
-/* Pestañas y filtros: texto que se rellena suavemente cuando está elegido. */
+/* Pestañas: texto con una raya azul debajo de la elegida, sobre una línea fina. */
 .pestanas {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
 .pestanas button {
   font: inherit;
   font-size: 14px;
   border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   background: transparent;
   color: var(--muted);
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 7px 12px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 .pestanas button:hover {
   color: var(--text);
 }
 .pestanas button[aria-pressed='true'] {
-  background: var(--accent-soft);
+  border-bottom-color: var(--accent);
   color: var(--text);
   font-weight: 600;
+}
+.pestanas .n {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 9px;
+  padding: 0 6px;
+  font-weight: 450;
+}
+
+/* Barra de herramientas de una lista: buscar, desplegables con borde, interruptores y la acción principal. */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.herramientas input[type='search'],
+.herramientas select {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--hoja);
+  padding: 6px 10px;
+  font-size: 14px;
+  min-width: 0;
+}
+.herramientas select {
+  max-width: 230px;
+}
+.herramientas input[type='search'] {
+  width: 200px;
+}
+.herramientas input[type='search']:focus,
+.herramientas select:focus {
+  border: 1px solid var(--accent);
+  padding: 6px 10px;
+}
+/* Cabecera de una pantalla: el título a la izquierda y las herramientas a la derecha. */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 8px;
+}
+.cabecera h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.cabecera .herramientas {
+  margin-left: auto;
+}
+/* Línea de resumen bajo la cabecera: cifras pequeñas en negrita, sin recuadros. */
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 0 0 14px;
+}
+.resumen b {
+  color: var(--text);
+  font-weight: 650;
+}
+.resumen .alerta,
+.resumen .alerta b {
+  color: var(--danger);
 }
 
 /* Cifras grandes de un resumen, sin recuadros: una tira entre dos líneas, cada cifra separada por una línea fina. */

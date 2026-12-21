@@ -11,7 +11,7 @@ describe('etiquetas de las órdenes', () => {
 
   it('resalta lo que espera a alguien y pone en verde lo cerrado', () => {
     expect([tonoEstado('aviso'), tonoEstado('en_espera'), tonoEstado('cerrada'), tonoEstado('en_curso')]).toEqual([
-      'alerta',
+      'aviso',
       'alerta',
       'bien',
       '',
