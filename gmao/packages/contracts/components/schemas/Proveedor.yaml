@@ -31,6 +31,11 @@ properties:
       - integer
       - 'null'
     description: Plazo de entrega pactado
+  pedido_minimo:
+    type:
+      - number
+      - 'null'
+    description: Importe mínimo por pedido, en euros sin IVA
   homologado:
     type: integer
     enum:
@@ -69,6 +74,7 @@ required:
   - web
   - direccion
   - plazo_entrega_dias
+  - pedido_minimo
   - homologado
   - notas
   - activo

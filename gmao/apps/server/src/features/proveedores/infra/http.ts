@@ -30,7 +30,7 @@ export const proveedores = new Hono<AppEnv>();
 proveedores.use('*', conPermiso('proveedores.ver'));
 
 const columnas = (org: number) => `p.id, p.codigo, p.nombre, p.nif, p.tipo, p.contacto, p.telefono, p.email, p.web,
-  p.direccion, p.plazo_entrega_dias, p.homologado, p.homologado_hasta, p.alcance_homologacion, p.notas, p.activo,
+  p.direccion, p.plazo_entrega_dias, p.pedido_minimo, p.homologado, p.homologado_hasta, p.alcance_homologacion, p.notas, p.activo,
   (SELECT COUNT(*) FROM pedidos x WHERE x.proveedor_id = p.id AND x.organizacion_id = ${org}
      AND x.estado NOT IN ('borrador', 'cancelado')) AS pedidos,
   (SELECT COUNT(*) FROM repuestos r WHERE r.proveedor_id = p.id) AS repuestos,
@@ -147,6 +147,16 @@ async function comprobarUnico(db: D1Database, f: { codigo: string; nombre: strin
   if (igual) fail(409, `Ya existe el proveedor «${igual.nombre}» (${igual.codigo})`);
 }
 
+/**
+ * El pedido mínimo solo se cambia si viene en la petición: así un formulario que aún no lo tiene no lo borra al
+ * guardar lo demás.
+ */
+async function guardarPedidoMinimo(db: D1Database, id: number, b: { pedido_minimo?: number | null }) {
+  if (!('pedido_minimo' in b)) return;
+  const minimo = optionalNumber(b.pedido_minimo, 'Pedido mínimo', 0, 1_000_000);
+  await db.prepare('UPDATE proveedores SET pedido_minimo = ? WHERE id = ?').bind(minimo, id).run();
+}
+
 const VALORES = (f: ReturnType<typeof campos>) => [
   f.codigo,
   f.nombre,
@@ -167,7 +177,8 @@ const VALORES = (f: ReturnType<typeof campos>) => [
 
 proveedores.post('/', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
-  const f = campos(await readOpBody<'postProveedores'>(c));
+  const b = await readOpBody<'postProveedores'>(c);
+  const f = campos(b);
   await comprobarUnico(c.env.DB, f);
   const fila = await c.env.DB.prepare(
     `INSERT INTO proveedores (codigo, nombre, nif, tipo, contacto, telefono, email, web, direccion, plazo_entrega_dias,
@@ -176,13 +187,15 @@ proveedores.post('/', async (c) => {
   )
     .bind(...VALORES(f))
     .first<{ id: number }>();
+  await guardarPedidoMinimo(c.env.DB, fila!.id, b);
   return reply<'postProveedores'>(c, { id: fila!.id }, 201);
 });
 
 proveedores.put('/:id', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
-  const f = campos(await readOpBody<'putProveedoresById'>(c));
+  const b = await readOpBody<'putProveedoresById'>(c);
+  const f = campos(b);
   await comprobarUnico(c.env.DB, f, id);
   const r = await c.env.DB.prepare(
     `UPDATE proveedores SET codigo = ?, nombre = ?, nif = ?, tipo = ?, contacto = ?, telefono = ?, email = ?, web = ?,
@@ -192,6 +205,7 @@ proveedores.put('/:id', async (c) => {
     .bind(...VALORES(f), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese proveedor no existe');
+  await guardarPedidoMinimo(c.env.DB, id, b);
   return reply<'putProveedoresById'>(c, { ok: true });
 });
 

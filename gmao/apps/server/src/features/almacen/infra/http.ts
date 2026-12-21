@@ -21,7 +21,9 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
+import { estadisticasPedidos, type PedidoParaEstadistica } from '../../proveedores/domain/estadisticas.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
+import { diasDeCobertura, redondearALote } from '../domain/compra.ts';
 import {
   CLASES_ARTICULO,
   desviacionDiaria,
@@ -286,6 +288,35 @@ export async function camposRepuesto(db: D1Database, b: Record<string, unknown>)
   };
 }
 
+/**
+ * El proveedor que se pone en la ficha del repuesto es su habitual en la lista de proveedores del repuesto: si ya
+ * estaba, pasa a ser el habitual; si no, se añade con la marca y las referencias de la ficha.
+ */
+async function sincronizarHabitual(
+  db: D1Database,
+  id: number,
+  f: { proveedor_id: number | null; fabricante: string; referencia_fabricante: string; referencia_proveedor: string },
+): Promise<void> {
+  if (f.proveedor_id === null) return;
+  const ya = await db
+    .prepare(
+      'SELECT id FROM repuesto_proveedores WHERE repuesto_id = ? AND proveedor_id = ? ORDER BY habitual DESC LIMIT 1',
+    )
+    .bind(id, f.proveedor_id)
+    .first<{ id: number }>();
+  const marcar = ya
+    ? db
+        .prepare('UPDATE repuesto_proveedores SET habitual = 1, referencia_proveedor = ? WHERE id = ?')
+        .bind(f.referencia_proveedor, ya.id)
+    : db
+        .prepare(
+          `INSERT INTO repuesto_proveedores (repuesto_id, proveedor_id, marca, referencia_fabricante,
+             referencia_proveedor, habitual) VALUES (?, ?, ?, ?, ?, 1)`,
+        )
+        .bind(id, f.proveedor_id, f.fabricante, f.referencia_fabricante, f.referencia_proveedor);
+  await db.batch([db.prepare('UPDATE repuesto_proveedores SET habitual = 0 WHERE repuesto_id = ?').bind(id), marcar]);
+}
+
 /** La misma pieza no se da de alta dos veces: la referencia del fabricante no se repite (sin mayúsculas). */
 async function referenciaLibre(
   db: D1Database,
@@ -338,6 +369,7 @@ almacen.post('/repuestos', async (c) => {
   )
     .bind(...CAMPOS_REPUESTO.map((k) => f[k]), precio)
     .first<{ id: number }>();
+  await sincronizarHabitual(c.env.DB, fila!.id, f);
   return reply<'postAlmacenRepuestos'>(c, { id: fila!.id }, 201);
 });
 
@@ -357,6 +389,7 @@ almacen.put('/repuestos/:id', async (c) => {
     .bind(...CAMPOS_REPUESTO.map((k) => f[k]), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese repuesto no existe');
+  await sincronizarHabitual(c.env.DB, id, f);
   return reply<'putAlmacenRepuestosById'>(c, { ok: true });
 });
 
@@ -477,7 +510,7 @@ type Pedido = OpResponse<'getAlmacenPedidosById'>;
 
 const COLUMNAS_PEDIDO = `x.id, x.proveedor_id, p.nombre AS proveedor, x.estado, x.referencia, x.fecha_pedido,
   x.fecha_prevista, x.fecha_recepcion, x.incidencia, x.notas, x.creado, u.nombre AS creado_por,
-  COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe,
+  COALESCE((SELECT ROUND(SUM(l.cantidad * l.precio), 2) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe,
   (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id) AS lineas_total,
   (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id AND l.recibida >= l.cantidad) AS lineas_recibidas,
   COALESCE((SELECT group_concat(d, ', ') FROM (SELECT r.descripcion AS d FROM pedido_lineas l
@@ -645,4 +678,348 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
   );
   await db.batch(stmts);
   return reply<'postAlmacenPedidosByIdRecepcion'>(c, { ok: true, estado: completo ? 'recibido' : 'parcial' });
+});
+
+// ─── Proveedores del repuesto, equivalentes y lista de compra ───
+
+type Opcion = OpResponse<'getAlmacenRepuestosByIdProveedores'>[number];
+type Equivalente = OpResponse<'getAlmacenRepuestosByIdEquivalentes'>[number];
+
+/**
+ * Las opciones de compra de unos repuestos: cada proveedor con su marca, sus referencias, su precio, su plazo (el
+ * propio o el pactado con el proveedor), su lote, si llega a tiempo y lo último que se le pagó por ese repuesto en esta
+ * organización.
+ */
+async function opcionesDe(db: D1Database, org: number, repuestos: readonly number[]): Promise<Map<number, Opcion[]>> {
+  const porRepuesto = new Map<number, Opcion[]>();
+  if (!repuestos.length) return porRepuesto;
+  const { results } = await db
+    .prepare(
+      `SELECT rp.id, rp.repuesto_id, rp.proveedor_id, p.nombre AS proveedor, rp.marca, rp.referencia_fabricante,
+         rp.referencia_proveedor, rp.precio, COALESCE(rp.plazo_dias, p.plazo_entrega_dias) AS plazo_dias,
+         rp.plazo_dias AS plazo_propio, rp.lote, rp.habitual,
+         (SELECT l.precio FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
+           WHERE l.repuesto_id = rp.repuesto_id AND x.proveedor_id = rp.proveedor_id AND x.organizacion_id = ?
+             AND x.estado IN ('pedido', 'parcial', 'recibido') ORDER BY x.fecha_pedido DESC, x.id DESC LIMIT 1)
+           AS ultimo_precio,
+         (SELECT x.fecha_pedido FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
+           WHERE l.repuesto_id = rp.repuesto_id AND x.proveedor_id = rp.proveedor_id AND x.organizacion_id = ?
+             AND x.estado IN ('pedido', 'parcial', 'recibido') ORDER BY x.fecha_pedido DESC, x.id DESC LIMIT 1)
+           AS ultima_compra
+       FROM repuesto_proveedores rp JOIN proveedores p ON p.id = rp.proveedor_id
+       WHERE rp.repuesto_id IN (${repuestos.map(() => '?').join(', ')}) AND p.activo = 1
+       ORDER BY rp.habitual DESC, rp.precio IS NULL, rp.precio, rp.id`,
+    )
+    .bind(org, org, ...repuestos)
+    .all<Omit<Opcion, 'habitual' | 'a_tiempo_pct'> & { repuesto_id: number; habitual: number }>();
+  const aTiempo = await aTiempoPorProveedor(db, org, [...new Set(results.map((r) => r.proveedor_id))]);
+  for (const { repuesto_id, habitual, ...o } of results) {
+    const lista = porRepuesto.get(repuesto_id) ?? [];
+    lista.push({ ...o, habitual: habitual === 1, a_tiempo_pct: aTiempo.get(o.proveedor_id) ?? null });
+    porRepuesto.set(repuesto_id, lista);
+  }
+  return porRepuesto;
+}
+
+/** Porcentaje de pedidos que llegaron en fecha, por proveedor (con las mismas cuentas que su ficha). */
+async function aTiempoPorProveedor(db: D1Database, org: number, ids: readonly number[]) {
+  const fuera = new Map<number, number | null>();
+  if (!ids.length) return fuera;
+  const { results } = await db
+    .prepare(
+      `SELECT proveedor_id, estado, fecha_pedido, fecha_prevista, fecha_recepcion, 0 AS importe, incidencia
+       FROM pedidos WHERE organizacion_id = ? AND proveedor_id IN (${ids.map(() => '?').join(', ')})`,
+    )
+    .bind(org, ...ids)
+    .all<PedidoParaEstadistica & { proveedor_id: number }>();
+  for (const id of ids) {
+    fuera.set(id, estadisticasPedidos(results.filter((p) => p.proveedor_id === id)).a_tiempo_pct);
+  }
+  return fuera;
+}
+
+/** Los equivalentes de unos repuestos, con lo disponible (existencias menos lo reservado) en la organización. */
+async function equivalentesDe(
+  db: D1Database,
+  org: number,
+  repuestos: readonly number[],
+): Promise<Map<number, Equivalente[]>> {
+  const fuera = new Map<number, Equivalente[]>();
+  if (!repuestos.length) return fuera;
+  const marcas = repuestos.map(() => '?').join(', ');
+  const { results } = await db
+    .prepare(
+      `SELECT q.de, ${columnasRepuesto(org)} ${DESDE_REPUESTO}
+       JOIN (SELECT repuesto_a AS de, repuesto_b AS otro FROM repuesto_equivalentes WHERE repuesto_a IN (${marcas})
+             UNION SELECT repuesto_b, repuesto_a FROM repuesto_equivalentes WHERE repuesto_b IN (${marcas})) q
+         ON q.otro = r.id
+       ORDER BY r.codigo`,
+    )
+    .bind(...repuestos, ...repuestos)
+    .all<FilaBase & { de: number }>();
+  for (const { de, ...r } of results) {
+    const lista = fuera.get(de) ?? [];
+    lista.push({
+      id: r.id,
+      codigo: r.codigo,
+      descripcion: r.descripcion,
+      fabricante: r.fabricante,
+      referencia_fabricante: r.referencia_fabricante,
+      unidad: r.unidad ?? 'ud',
+      disponible: Math.round((r.existencias - r.reservado) * 1000) / 1000,
+      hueco: r.hueco ?? '',
+    });
+    fuera.set(de, lista);
+  }
+  return fuera;
+}
+
+async function existeRepuesto(db: D1Database, id: number) {
+  if (!(await db.prepare('SELECT 1 FROM repuestos WHERE id = ?').bind(id).first())) fail(404, 'Ese repuesto no existe');
+}
+
+almacen.get('/repuestos/:id/proveedores', async (c) => {
+  const id = param(c);
+  await existeRepuesto(c.env.DB, id);
+  const mapa = await opcionesDe(c.env.DB, orgDe(c.get('user')), [id]);
+  return reply<'getAlmacenRepuestosByIdProveedores'>(c, mapa.get(id) ?? []);
+});
+
+/**
+ * La lista de proveedores del repuesto, entera (sustituye a la anterior). Si no se marca ninguno como habitual, lo es
+ * el primero. El habitual se copia en el repuesto (proveedor y su referencia), que es lo que usa el resto del almacén.
+ */
+almacen.put('/repuestos/:id/proveedores', async (c) => {
+  requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
+  const id = param(c);
+  const db = c.env.DB;
+  await existeRepuesto(db, id);
+  const b = await readOpBody<'putAlmacenRepuestosByIdProveedores'>(c);
+  if (!Array.isArray(b.proveedores)) fail(400, 'Falta la lista de proveedores');
+  const filas = b.proveedores.map((p) => ({
+    proveedor_id: optionalId(p?.proveedor_id, 'Proveedor') ?? fail(400, 'Falta el proveedor'),
+    marca: optionalText(p?.marca, 120),
+    referencia_fabricante: optionalText(p?.referencia_fabricante, 80),
+    referencia_proveedor: optionalText(p?.referencia_proveedor, 80),
+    precio: optionalNumber(p?.precio, 'Precio', 0, 1_000_000),
+    plazo_dias: optionalNumber(p?.plazo_dias, 'Plazo', 0, 3650),
+    lote: optionalNumber(p?.lote, 'Lote', 0.001, 1_000_000) ?? 1,
+    habitual: p?.habitual === true,
+  }));
+  const claves = new Set<string>();
+  for (const f of filas) {
+    await comprobarProveedor(db, f.proveedor_id);
+    const clave = `${f.proveedor_id}|${f.marca.toLowerCase()}|${f.referencia_fabricante.toLowerCase()}`;
+    if (claves.has(clave)) fail(400, 'Hay dos líneas con el mismo proveedor, la misma marca y la misma referencia');
+    claves.add(clave);
+  }
+  if (filas.filter((f) => f.habitual).length > 1) fail(400, 'Solo puede haber un proveedor habitual');
+  if (filas.length && !filas.some((f) => f.habitual)) filas[0]!.habitual = true;
+  const habitual = filas.find((f) => f.habitual) ?? null;
+  await db.batch([
+    db.prepare('DELETE FROM repuesto_proveedores WHERE repuesto_id = ?').bind(id),
+    ...filas.map((f) =>
+      db
+        .prepare(
+          `INSERT INTO repuesto_proveedores (repuesto_id, proveedor_id, marca, referencia_fabricante,
+             referencia_proveedor, precio, plazo_dias, lote, habitual) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          f.proveedor_id,
+          f.marca,
+          f.referencia_fabricante,
+          f.referencia_proveedor,
+          f.precio,
+          f.plazo_dias === null ? null : Math.round(f.plazo_dias),
+          f.lote,
+          f.habitual ? 1 : 0,
+        ),
+    ),
+    db
+      .prepare('UPDATE repuestos SET proveedor_id = ?, referencia_proveedor = ? WHERE id = ?')
+      .bind(habitual?.proveedor_id ?? null, habitual?.referencia_proveedor ?? '', id),
+  ]);
+  return reply<'putAlmacenRepuestosByIdProveedores'>(c, { ok: true });
+});
+
+almacen.get('/repuestos/:id/equivalentes', async (c) => {
+  const id = param(c);
+  await existeRepuesto(c.env.DB, id);
+  const mapa = await equivalentesDe(c.env.DB, orgDe(c.get('user')), [id]);
+  return reply<'getAlmacenRepuestosByIdEquivalentes'>(c, mapa.get(id) ?? []);
+});
+
+/** Los equivalentes del repuesto, enteros (sustituye a los anteriores). La relación vale en los dos sentidos. */
+almacen.put('/repuestos/:id/equivalentes', async (c) => {
+  requirePermiso(c, 'almacen.gestionar');
+  requireCatalogoComun(c);
+  const id = param(c);
+  const db = c.env.DB;
+  await existeRepuesto(db, id);
+  const b = await readOpBody<'putAlmacenRepuestosByIdEquivalentes'>(c);
+  if (!Array.isArray(b.repuestos)) fail(400, 'Falta la lista de repuestos');
+  const otros = [...new Set(b.repuestos.map((r) => optionalId(r, 'Repuesto') ?? fail(400, 'Falta el repuesto')))];
+  if (otros.includes(id)) fail(400, 'Un repuesto no es equivalente de sí mismo');
+  for (const o of otros) await existeRepuesto(db, o);
+  await db.batch([
+    db.prepare('DELETE FROM repuesto_equivalentes WHERE repuesto_a = ? OR repuesto_b = ?').bind(id, id),
+    ...otros.map((o) =>
+      db
+        .prepare('INSERT INTO repuesto_equivalentes (repuesto_a, repuesto_b) VALUES (?, ?)')
+        .bind(Math.min(id, o), Math.max(id, o)),
+    ),
+  ]);
+  return reply<'putAlmacenRepuestosByIdEquivalentes'>(c, { ok: true });
+});
+
+/**
+ * La lista de compra: lo que hay que pedir y no está ya en camino. Para cada repuesto, a quién se le puede comprar,
+ * cuántos días dura lo que queda (al consumo de los últimos doce meses) y los equivalentes que tienen algo disponible.
+ */
+almacen.get('/compra', async (c) => {
+  const db = c.env.DB;
+  const org = orgDe(c.get('user'));
+  const { results } = await db
+    .prepare(`SELECT ${columnasRepuesto(org)} ${DESDE_REPUESTO} WHERE r.activo = 1 ORDER BY r.codigo`)
+    .all<FilaBase>();
+  const aPedir = results.map(completar).filter((r) => r.a_pedir && !r.en_camino);
+  const ids = aPedir.map((r) => r.id);
+  const [opciones, equivalentes, salidas] = await Promise.all([
+    opcionesDe(db, org, ids),
+    equivalentesDe(db, org, ids),
+    ids.length
+      ? db
+          .prepare(
+            `SELECT m.repuesto_id, SUM(-m.cantidad) AS salidas FROM movimientos m
+             JOIN almacenes al ON al.id = m.almacen_id
+             WHERE al.organizacion_id = ? AND m.tipo IN ('salida', 'devolucion')
+               AND m.creado >= datetime('now', '-365 days') AND m.repuesto_id IN (${ids.map(() => '?').join(', ')})
+             GROUP BY m.repuesto_id`,
+          )
+          .bind(org, ...ids)
+          .all<{ repuesto_id: number; salidas: number }>()
+      : Promise.resolve({ results: [] as { repuesto_id: number; salidas: number }[] }),
+  ]);
+  const consumo = new Map(salidas.results.map((s) => [s.repuesto_id, consumoDiario(s.salidas)]));
+  const lineas = aPedir.map((r) => {
+    const disponible = Math.round((r.existencias - r.reservado) * 1000) / 1000;
+    return {
+      repuesto_id: r.id,
+      codigo: r.codigo,
+      descripcion: r.descripcion,
+      unidad: r.unidad,
+      familia_nombre: r.familia_nombre,
+      critico: r.critico,
+      nivel: r.nivel,
+      existencias: r.existencias,
+      disponible,
+      punto_efectivo: r.punto_efectivo,
+      cantidad_sugerida: r.cantidad_sugerida,
+      precio_medio: r.precio,
+      dias_cobertura: diasDeCobertura(disponible, consumo.get(r.id) ?? 0),
+      opciones: opciones.get(r.id) ?? [],
+      equivalentes: (equivalentes.get(r.id) ?? []).filter((e) => e.disponible > 0),
+    };
+  });
+  const provIds = [...new Set(lineas.flatMap((l) => l.opciones.map((o) => o.proveedor_id)))];
+  const proveedores = provIds.length
+    ? (
+        await db
+          .prepare(
+            `SELECT p.id, p.nombre, p.plazo_entrega_dias, p.pedido_minimo,
+               (SELECT x.id FROM pedidos x WHERE x.proveedor_id = p.id AND x.organizacion_id = ?
+                  AND x.estado = 'borrador' ORDER BY x.id DESC LIMIT 1) AS borrador_id
+             FROM proveedores p WHERE p.id IN (${provIds.map(() => '?').join(', ')}) ORDER BY p.nombre`,
+          )
+          .bind(org, ...provIds)
+          .all<Omit<OpResponse<'getAlmacenCompra'>['proveedores'][number], 'a_tiempo_pct'>>()
+      ).results
+    : [];
+  const aTiempo = await aTiempoPorProveedor(db, org, provIds);
+  return reply<'getAlmacenCompra'>(c, {
+    lineas,
+    proveedores: proveedores.map((p) => ({ ...p, a_tiempo_pct: aTiempo.get(p.id) ?? null })),
+  });
+});
+
+/**
+ * Prepara los pedidos de lo marcado en la lista de compra: uno por proveedor, en borrador, para revisarlo antes de
+ * enviarlo. Si ya hay un borrador con ese proveedor, se añade a él (sumando la cantidad si el repuesto ya estaba). La
+ * cantidad se redondea al lote de esa opción. Sin precio, el pactado de la opción o, si no, el precio medio.
+ */
+almacen.post('/compra', async (c) => {
+  requirePermiso(c, 'almacen.gestionar');
+  const db = c.env.DB;
+  const u = c.get('user');
+  const org = orgDe(u);
+  const b = await readOpBody<'postAlmacenCompra'>(c);
+  if (!Array.isArray(b.lineas) || !b.lineas.length) fail(400, 'No has marcado nada que pedir');
+  const lineas = b.lineas.map((l) => ({
+    repuesto_id: optionalId(l?.repuesto_id, 'Repuesto') ?? fail(400, 'Falta el repuesto de una línea'),
+    proveedor_id: optionalId(l?.proveedor_id, 'Proveedor') ?? fail(400, 'Falta el proveedor de una línea'),
+    cantidad: optionalNumber(l?.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad de una línea'),
+    precio: optionalNumber(l?.precio, 'Precio', 0, 1_000_000),
+  }));
+  const porProveedor = new Map<number, typeof lineas>();
+  for (const l of lineas) porProveedor.set(l.proveedor_id, [...(porProveedor.get(l.proveedor_id) ?? []), l]);
+  const fuera: OpResponse<'postAlmacenCompra'>['pedidos'] = [];
+  for (const [proveedorId, deEste] of porProveedor) {
+    await comprobarProveedor(db, proveedorId);
+    const proveedor = (await db
+      .prepare('SELECT nombre FROM proveedores WHERE id = ?')
+      .bind(proveedorId)
+      .first<{ nombre: string }>())!;
+    const stmts: D1PreparedStatement[] = [];
+    let pedidoId = (
+      await db
+        .prepare(
+          `SELECT id FROM pedidos WHERE proveedor_id = ? AND organizacion_id = ? AND estado = 'borrador'
+           ORDER BY id DESC LIMIT 1`,
+        )
+        .bind(proveedorId, org)
+        .first<{ id: number }>()
+    )?.id;
+    const nuevo = pedidoId === undefined;
+    if (nuevo) {
+      pedidoId = (await db
+        .prepare(
+          `INSERT INTO pedidos (proveedor_id, notas, creado_por, organizacion_id)
+           VALUES (?, 'Preparado desde la lista de compra', ?, ?) RETURNING id`,
+        )
+        .bind(proveedorId, u.id, org)
+        .first<{ id: number }>())!.id;
+    }
+    for (const l of deEste) {
+      const r =
+        (await db
+          .prepare(
+            `SELECT r.precio, rp.precio AS pactado, rp.lote FROM repuestos r
+             LEFT JOIN repuesto_proveedores rp ON rp.repuesto_id = r.id AND rp.proveedor_id = ?
+             WHERE r.id = ? ORDER BY rp.habitual DESC LIMIT 1`,
+          )
+          .bind(proveedorId, l.repuesto_id)
+          .first<{ precio: number; pactado: number | null; lote: number | null }>()) ??
+        fail(400, 'Ese repuesto no existe');
+      const cantidad = redondearALote(l.cantidad, r.lote ?? 1);
+      const precio = l.precio ?? r.pactado ?? r.precio;
+      const yaEsta = await db
+        .prepare('SELECT id FROM pedido_lineas WHERE pedido_id = ? AND repuesto_id = ? LIMIT 1')
+        .bind(pedidoId, l.repuesto_id)
+        .first<{ id: number }>();
+      stmts.push(
+        yaEsta
+          ? db
+              .prepare('UPDATE pedido_lineas SET cantidad = round(cantidad + ?, 4), precio = ? WHERE id = ?')
+              .bind(cantidad, precio, yaEsta.id)
+          : db
+              .prepare('INSERT INTO pedido_lineas (pedido_id, repuesto_id, cantidad, precio) VALUES (?, ?, ?, ?)')
+              .bind(pedidoId, l.repuesto_id, cantidad, precio),
+      );
+    }
+    await db.batch(stmts);
+    fuera.push({ id: pedidoId!, proveedor_id: proveedorId, proveedor: proveedor.nombre, nuevo, lineas: deEste.length });
+  }
+  return reply<'postAlmacenCompra'>(c, { pedidos: fuera }, 201);
 });

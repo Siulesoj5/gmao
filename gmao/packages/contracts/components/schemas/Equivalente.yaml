@@ -1,0 +1,28 @@
+type: object
+description: Un repuesto que sirve igual que otro, con lo que hay disponible en la organización.
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  descripcion:
+    type: string
+  fabricante:
+    type: string
+  referencia_fabricante:
+    type: string
+  unidad:
+    type: string
+  disponible:
+    type: number
+  hueco:
+    type: string
+required:
+  - id
+  - codigo
+  - descripcion
+  - fabricante
+  - referencia_fabricante
+  - unidad
+  - disponible
+  - hueco

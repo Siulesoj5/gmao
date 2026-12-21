@@ -7,6 +7,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
+  import ListaCompra from '#lib/features/almacen/ListaCompra.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
   import {
     barraExistencias,
@@ -291,9 +292,12 @@
           {/snippet}
         </Kanban>
       {:else}
+        {#if gestiona}
+          <!-- Lo que hay que pedir sale como lista de compra: marcar, elegir proveedor y preparar los pedidos. -->
+          <ListaCompra alPreparar={() => version++} />
+        {/if}
         {#each grupos as g (g.clave)}
-          {#if g.elementos.length}
-            {@const proveedores = [...new Set(g.elementos.map((r) => r.proveedor_id))]}
+          {#if g.elementos.length && !(gestiona && g.clave === 'pedir')}
             <Grupo
               nombre={g.nombre}
               n={g.elementos.length}
@@ -301,29 +305,6 @@
               alternar={() => plegados.alternar(g.clave)}
             >
               {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
-              {#snippet derecha()}
-                {#if g.clave === 'pedir' && gestiona && g.elementos.length > 1}
-                  <span class="muted pedir-todo">Pedir todo a</span>
-                  {#each proveedores as pid (pid)}
-                    {@const deEste = g.elementos.filter((r) => r.proveedor_id === pid)}
-                    <button
-                      class="btn peq"
-                      type="button"
-                      onclick={() =>
-                        (nuevoPedido = {
-                          proveedor: pid ?? 0,
-                          lineas: deEste.map((r) => ({
-                            repuesto_id: r.id,
-                            cantidad: r.cantidad_sugerida,
-                            precio: null,
-                          })),
-                        })}
-                    >
-                      {deEste[0]?.proveedor ?? 'Sin proveedor'} ({deEste.length})
-                    </button>
-                  {/each}
-                {/if}
-              {/snippet}
               <div class="tabla-ancha">
                 <table class="fija">
                   <colgroup>
@@ -701,10 +682,6 @@
   }
   .accion a {
     font-size: 13px;
-  }
-  .pedir-todo {
-    font-size: 13px;
-    margin-left: 8px;
   }
   .tarjeta-cabeza {
     display: flex;

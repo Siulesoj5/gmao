@@ -3,6 +3,8 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { goto } from '$app/navigation';
+  import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
+  import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
   import GraficoExistencias from '#lib/features/almacen/GraficoExistencias.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
@@ -251,6 +253,9 @@
             Se rehacen hacia atrás desde las de hoy, deshaciendo cada movimiento (las salidas restan y los recuentos
             apuntan la diferencia con lo que había).
           </p>
+
+          <DondeSeCompra repuestoId={r.id} unidad={r.unidad} puedeCambiar={gestiona} />
+          <Equivalentes repuestoId={r.id} puedeCambiar={gestiona} />
 
           <h2 class="doc-seccion">
             <Icono nombre="arrow-left-right" tamano={17} />Últimos movimientos

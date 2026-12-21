@@ -7,7 +7,7 @@ export function nombrarCeldas(raiz: ParentNode): void {
   for (const t of raiz.querySelectorAll<HTMLTableElement>('.tabla-ancha table.fija')) {
     const nombres = [...(t.tHead?.rows[0]?.cells ?? [])].map((c) => c.textContent?.trim() ?? '');
     if (!nombres.length) continue;
-    for (const fila of t.tBodies[0]?.rows ?? []) {
+    for (const fila of [...t.tBodies].flatMap((cuerpo) => [...cuerpo.rows])) {
       let col = 0;
       for (const celda of fila.cells) {
         const nombre = celda.colSpan > 1 ? '' : (nombres[col] ?? '');
