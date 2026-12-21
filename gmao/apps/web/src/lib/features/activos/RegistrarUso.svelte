@@ -42,9 +42,9 @@
 
 <form class="panel uso" onsubmit={enviar}>
   <h2>Registrar uso</h2>
-  <div class="fila modos" role="radiogroup" aria-label="Cómo apuntar">
-    <label class="fila"><input type="radio" bind:group={modo} value="sesion" /> Horas de esta sesión</label>
-    <label class="fila"><input type="radio" bind:group={modo} value="contador" /> Lo que marca el cuentahoras</label>
+  <div role="radiogroup" aria-label="Cómo apuntar">
+    <label><input type="radio" bind:group={modo} value="sesion" /> Horas de esta sesión</label>
+    <label><input type="radio" bind:group={modo} value="contador" /> Lo que marca el cuentahoras</label>
   </div>
   {#if modo === 'sesion'}
     <label class="campo">
@@ -74,10 +74,6 @@
   }
   h2 {
     margin: 0;
-  }
-  .modos {
-    flex-wrap: wrap;
-    gap: 8px 20px;
   }
   p {
     margin: 0;

@@ -38,7 +38,7 @@ export const ACCIONES: Record<Accion, string> = {
   terminar: 'Terminar y cerrar el parte',
   cerrar: 'Validar y cerrar',
   reabrir: 'Devolver al técnico',
-  cancelar: 'Cancelar',
+  cancelar: 'Cancelar la orden',
 };
 
 /** La acción que hace avanzar la orden: es el botón que se destaca. */

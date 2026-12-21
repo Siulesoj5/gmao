@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { milesCorto } from '#lib/features/costes/resumen.ts';
-  import { euros } from '#lib/ui/formato.ts';
+  import { milesCorto, pasoRedondo } from '#lib/features/costes/resumen.ts';
+  import { eurosRedondos as euros } from '#lib/ui/formato.ts';
 
   /**
    * Gasto de cada mes en columnas apiladas (mano de obra, repuestos y otros materiales, servicios externos), con el
@@ -16,42 +16,49 @@
     total: number;
     presupuesto: number;
   };
-  let { meses, mesActual = 12 }: { meses: Mes[]; mesActual?: number } = $props();
+  let {
+    meses,
+    mesActual = 12,
+    titulo = 'Gasto por mes',
+    alto: ALTO = 200,
+  }: { meses: Mes[]; mesActual?: number; titulo?: string; alto?: number } = $props();
   const NOMBRES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const ANCHO = 900;
-  const ALTO = 260;
+  // Se dibuja al ancho real de su sitio: así la letra de los ejes no crece con la pantalla.
+  let ANCHO = $state(0);
   const ABAJO = 26;
   const ARRIBA = 14;
   const IZQUIERDA = 48;
   const presupuesto = $derived(meses[0]?.presupuesto ?? 0);
   // La escala sube a un número redondo por encima del mes más alto y del presupuesto.
-  const paso = $derived.by(() => {
-    const max = Math.max(1, presupuesto, ...meses.map((m) => m.total));
-    const bruto = max / 3;
-    const potencia = 10 ** Math.floor(Math.log10(bruto));
-    return [1, 2, 2.5, 5, 10].map((k) => k * potencia).find((p) => p >= bruto) ?? bruto;
-  });
+  const paso = $derived(pasoRedondo(Math.max(presupuesto, ...meses.map((m) => m.total)), 3));
   const tope = $derived(paso * 3);
-  const franja = (ANCHO - IZQUIERDA) / 12;
-  const barra = franja * 0.62;
+  const franja = $derived((ANCHO - IZQUIERDA) / 12);
+  const barra = $derived(Math.min(36, franja * 0.55));
   const y = (v: number) => ALTO - ABAJO - ((ALTO - ABAJO - ARRIBA) * v) / tope;
   const alto = (v: number) => ((ALTO - ABAJO - ARRIBA) * v) / tope;
   const vacio = $derived(!presupuesto && meses.every((m) => m.total <= 0));
+  // Lo de cada tipo en el año, para la leyenda: un tipo sin nada sale apagado, para que se entienda que no hay barra.
+  const suma = (f: (m: Mes) => number) => meses.reduce((s, m) => s + f(m), 0);
+  const series = $derived([
+    { clase: 's1', nombre: 'Mano de obra', total: suma((m) => m.mano_obra) },
+    { clase: 's3', nombre: 'Repuestos y materiales', total: suma((m) => m.repuestos + m.otros_materiales) },
+    { clase: 's2', nombre: 'Servicios externos', total: suma((m) => m.externo) },
+  ]);
 </script>
 
-<figure>
+<figure bind:clientWidth={ANCHO}>
   <figcaption class="cabeza">
-    <span class="titulo">Gasto por mes</span>
+    <span class="titulo">{titulo}</span>
     <span class="leyenda">
-      <span><i class="s1"></i>Mano de obra</span>
-      <span><i class="s3"></i>Repuestos y materiales</span>
-      <span><i class="s2"></i>Servicios externos</span>
+      {#each series as s (s.clase)}
+        <span class:cero={s.total <= 0}><i class={s.clase}></i>{s.nombre} · {euros(s.total)}</span>
+      {/each}
     </span>
   </figcaption>
   {#if vacio}
     <p class="muted vacio">Sin gastos apuntados ni presupuesto en este año.</p>
-  {:else}
-    <svg viewBox="0 0 {ANCHO} {ALTO}" role="img" aria-label="Gasto de mantenimiento por mes">
+  {:else if ANCHO > 0}
+    <svg width={ANCHO} height={ALTO} role="img" aria-label="Gasto de mantenimiento por mes">
       {#each [0, 1, 2, 3] as k (k)}
         <line class="rejilla" x1={IZQUIERDA} x2={ANCHO} y1={y(k * paso)} y2={y(k * paso)} />
         <text class="eje" x={IZQUIERDA - 8} y={y(k * paso) + 4} text-anchor="end">{milesCorto(k * paso)}</text>
@@ -69,12 +76,14 @@
           <rect class="s1" {x} y={y(m.mano_obra)} width={barra} height={alto(m.mano_obra)} />
           <rect class="s3" {x} y={y(m.mano_obra + materiales)} width={barra} height={alto(materiales)} />
           <rect class="s2" {x} y={y(m.total)} width={barra} height={alto(m.externo)} />
-          <text class="eje" x={x + barra / 2} y={ALTO - 6} text-anchor="middle">{NOMBRES[i]}</text>
+          {#if ANCHO >= 600 || i % 3 === 0}
+            <text class="eje" x={x + barra / 2} y={ALTO - 6} text-anchor="middle">{NOMBRES[i]}</text>
+          {/if}
         </g>
       {/each}
       {#if presupuesto}
         <line class="referencia" x1={IZQUIERDA} x2={ANCHO} y1={y(presupuesto)} y2={y(presupuesto)} />
-        <text class="ref-texto" x={ANCHO - 2} y={y(presupuesto) - 6} text-anchor="end">
+        <text class="ref-texto" x={IZQUIERDA + 4} y={y(presupuesto) - 6}>
           presupuesto mensual {milesCorto(presupuesto)}
         </text>
       {/if}
@@ -133,9 +142,10 @@
     opacity: 0.55;
   }
   svg {
-    width: 100%;
-    height: auto;
     display: block;
+  }
+  .leyenda .cero {
+    opacity: 0.55;
   }
   .vacio {
     margin: 0;
@@ -161,7 +171,7 @@
     font-size: 12.5px;
   }
   .eje {
-    font-size: 12.5px;
+    font-size: 12px;
     fill: var(--muted);
     font-variant-numeric: tabular-nums;
   }

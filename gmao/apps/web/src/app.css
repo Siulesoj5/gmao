@@ -164,11 +164,143 @@ textarea:focus {
   border-bottom: 2px solid var(--accent);
   padding-bottom: 4px;
 }
-input[type='checkbox'],
-input[type='radio'] {
-  border: 0;
+/*
+ * Casillas de la aplicación: un cuadro de línea que, al marcarlo, se rellena de azul con la marca de línea. Los
+ * interruptores (role="switch", ver Interruptor.svelte) llevan su propio dibujo.
+ */
+input[type='checkbox']:not([role='switch']) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   padding: 0;
-  accent-color: var(--accent);
+  border: 1.5px solid var(--linea);
+  border-radius: 4px;
+  background: var(--hoja) no-repeat center / 12px;
+  cursor: pointer;
+  vertical-align: -3px;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+/* Casilla con su texto al lado: el mismo hueco en todas. */
+label:has(> input[type='checkbox']:not([role='switch'])) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+input[type='checkbox']:not([role='switch']):hover {
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):checked {
+  background-color: var(--accent);
+  background-image: var(--icono-marca);
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):indeterminate {
+  background-color: var(--accent);
+  background-image: var(--icono-raya);
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):focus,
+input[type='checkbox']:not([role='switch']):focus-visible {
+  outline: none;
+  padding: 0;
+  border-bottom-width: 1.5px;
+}
+input[type='checkbox']:not([role='switch']):focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[type='checkbox']:not([role='switch']):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/*
+ * Elegir una opción: botones unidos en una tira con borde fino y la elegida resaltada. El círculo del navegador se
+ * esconde (sigue ahí para el teclado y el lector de pantalla); la etiqueta que lo lleva es el botón.
+ */
+input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+/* La tira que agrupa las opciones; sin peso, para que un grupo con estilo propio (una lista de tarjetas) lo mande. */
+:where(:is(div, span, p):has(> label > input[type='radio'])) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hoja);
+  justify-self: start;
+}
+label:has(> input[type='radio']) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+label:has(> input[type='radio']):hover {
+  color: var(--text);
+}
+label:has(> input[type='radio']:checked) {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+label:has(> input[type='radio']:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * Números: el campo con un botón − a la izquierda y otro + a la derecha, sin las flechas del navegador. Los botones
+ * se dibujan como fondo y las pulsaciones las atiende lib/ui/campos-numero.ts; en medio se escribe a mano.
+ */
+/* Ancho de una cifra suelta; dentro de un campo con etiqueta (.campo) ocupa la columna, como los demás. */
+:where(input[type='number']) {
+  width: 132px;
+}
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  min-width: 112px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  padding: 5px 32px;
+  background:
+    var(--icono-menos) left 8px center / 14px no-repeat,
+    var(--icono-mas) right 8px center / 14px no-repeat,
+    linear-gradient(var(--border), var(--border)) left 30px top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--border), var(--border)) right 30px top 0 / 1px 100% no-repeat,
+    var(--hoja);
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number']:focus {
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  padding-bottom: 5px;
+}
+input[type='number']:disabled {
+  opacity: 0.6;
 }
 select option {
   background: var(--bg);
@@ -206,10 +338,18 @@ input[type='date']::-webkit-calendar-picker-indicator {
 :root {
   --icono-desplegable: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --icono-fecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  --icono-menos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  --icono-mas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  --icono-marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --icono-raya: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
 }
 :root[data-theme='dark'] {
   --icono-desplegable: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --icono-fecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  --icono-menos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  --icono-mas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  --icono-marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --icono-raya: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
 }
 textarea {
   min-height: 72px;
@@ -576,6 +716,58 @@ td[colspan].muted {
   letter-spacing: 0;
   color: var(--muted);
   padding: 10px 0 7px;
+}
+
+/*
+ * Campos en una fila (una alta rápida: qué y cuánto, y el botón): cada campo con su etiqueta encima y el botón
+ * alineado con la línea de escribir. Los textos se estiran, las cantidades no.
+ */
+.fila-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.fila-campos > .campo {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+.fila-campos > .campo.corto {
+  flex: 0 0 120px;
+}
+
+/* Elegir una opción entre pocas, dentro de un formulario: botones unidos y la elegida resaltada. */
+.segmentos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hoja);
+  justify-self: start;
+}
+.segmentos button {
+  font: inherit;
+  font-size: 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.segmentos button:hover {
+  color: var(--text);
+}
+.segmentos button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.segmentos button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Formularios desplegados en una página: separados del resto con espacio. */

@@ -248,25 +248,27 @@
     {#if o.acciones.length}
       <h2>Qué puedes hacer</h2>
       <div class="panel acciones">
-        {#if o.acciones.includes('asignar')}
-          {#await asignables then personas}
-            <label class="campo">
-              <span>Asignar a</span>
-              <select bind:value={asignado_id}>
-                <option value={0}>Elige…</option>
-                {#each personas as p (p.id)}
-                  <option value={p.id}>
-                    {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
-                    {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
-                      ? `, ${numero(p.horas_pendientes)} h`
-                      : ''}
-                  </option>
-                {/each}
-              </select>
-            </label>
-          {/await}
-        {/if}
-        <label class="campo"><span>Comentario (opcional)</span><input bind:value={comentario} /></label>
+        <div class="rejilla">
+          {#if o.acciones.includes('asignar')}
+            {#await asignables then personas}
+              <label class="campo">
+                <span>Asignar a</span>
+                <select bind:value={asignado_id}>
+                  <option value={0}>Elige…</option>
+                  {#each personas as p (p.id)}
+                    <option value={p.id}>
+                      {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
+                      {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
+                        ? `, ${numero(p.horas_pendientes)} h`
+                        : ''}
+                    </option>
+                  {/each}
+                </select>
+              </label>
+            {/await}
+          {/if}
+          <label class="campo"><span>Comentario (opcional)</span><input bind:value={comentario} /></label>
+        </div>
         <div class="fila">
           {#each o.acciones as a (a)}
             <button
@@ -345,8 +347,8 @@
   }
   .acciones {
     display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 16px;
+    margin-bottom: 24px;
   }
   .historial {
     display: grid;
