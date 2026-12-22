@@ -69,9 +69,7 @@
               </span>
             {/if}
           </div>
-          <p class="doc-entradilla">
-            {'Las máquinas nuevas de este modelo empiezan con estos repuestos y planes. Las que ya había los reciben desde su ficha.'}
-          </p>
+          <p class="doc-entradilla">Las máquinas nuevas de este modelo empiezan con estos repuestos y planes.</p>
           {#if !m.activo}<p><span class="chapa gris">De baja</span></p>{/if}
 
           {#if m.planes}

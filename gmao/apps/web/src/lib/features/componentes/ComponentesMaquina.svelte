@@ -299,7 +299,7 @@
       {/if}
 
       {#if verQuitadas && quitadas.length}
-        <div class="tabla-ancha">
+        <div class="tabla-ancha quitadas">
           <table>
             <thead>
               <tr><th>Pieza</th><th>Montada</th><th>Quitada</th><th>Por qué</th><th class="num">Duró</th></tr>
@@ -330,6 +330,9 @@
 </Cargando>
 
 <style>
+  .quitadas {
+    margin-bottom: 32px;
+  }
   .sub {
     font-weight: 400;
     font-size: 15px;
