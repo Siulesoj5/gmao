@@ -58,6 +58,7 @@
         {/each}
       </div>
     {/await}
+    <p class="solo-impreso">{activo.habilitaciones.map((h) => h.nombre).join(' · ') || 'No pide ninguna.'}</p>
   {:else if activo.habilitaciones.length}
     <p>{activo.habilitaciones.map((h) => h.nombre).join(' · ')}</p>
   {:else}

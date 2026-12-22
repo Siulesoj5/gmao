@@ -31,7 +31,13 @@
 
 <section class="grupo" aria-label={nombre}>
   <div class="barra" use:menuContextual={() => (alternar ? menuGrupo(barra, plegado, alternar) : [])} bind:this={barra}>
-    <button type="button" class="cabeza" aria-expanded={!plegado} onclick={() => alternar?.()} disabled={!alternar}>
+    <button
+      type="button"
+      class="cabeza si-imprimir"
+      aria-expanded={!plegado}
+      onclick={() => alternar?.()}
+      disabled={!alternar}
+    >
       <span class="flecha" class:plegado><Icono nombre="chevron-down" tamano={16} /></span>
       {#if cabeza}{@render cabeza()}{:else}<span class="nombre">{nombre}</span>{/if}
       {#if n !== undefined}<span class="n">{n}</span>{/if}
@@ -91,6 +97,15 @@
       flex-wrap: wrap;
       gap: 6px;
       max-width: 100%;
+    }
+  }
+  @media print {
+    .barra {
+      break-after: avoid;
+    }
+    .flecha,
+    .derecha {
+      display: none;
     }
   }
   .derecha {
