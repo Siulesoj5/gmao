@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -213,16 +214,23 @@
                   <input
                     placeholder="Obligatorio"
                     type="number"
+                    {...cantidadDe(r.unidad, tipo !== 'entrada')}
+                    max="1000000"
                     required
-                    min={tipo === 'entrada' ? 0.0001 : 0}
-                    step="any"
                     bind:value={cantidad}
                   />
                 </label>
                 {#if tipo === 'entrada'}
                   <label class="campo">
                     <span><Icono nombre="euro" tamano={16} />Precio unitario (€)</span>
-                    <input type="number" min="0" step="0.0001" placeholder={String(r.precio)} bind:value={precio} />
+                    <input
+                      type="number"
+                      max="1000000"
+                      min="0"
+                      step="0.0001"
+                      placeholder={String(r.precio)}
+                      bind:value={precio}
+                    />
                   </label>
                 {/if}
                 <label class="campo">
@@ -428,8 +436,8 @@
                       <td class="num">
                         <input
                           type="number"
-                          min="0"
-                          step="any"
+                          {...cantidadDe(r.unidad, true)}
+                          max="100000"
                           aria-label="Cantidad"
                           bind:value={maquinas[i]!.cantidad}
                         />

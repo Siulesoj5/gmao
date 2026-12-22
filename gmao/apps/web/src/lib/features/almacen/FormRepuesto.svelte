@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -179,6 +180,7 @@
       <span><Icono nombre="euro" tamano={16} />Precio de compra (€)</span><input
         placeholder="Añadir"
         type="number"
+        max="1000000"
         min="0"
         step="0.0001"
         bind:value={precio}
@@ -196,8 +198,8 @@
         <span><Icono nombre="arrow-down" tamano={16} />Stock mínimo</span><input
           placeholder="Añadir"
           type="number"
-          min="0"
-          step="any"
+          {...cantidadDe(unidad, true)}
+          max="1000000"
           bind:value={stock_minimo}
         /><small class="muted">El de seguridad.</small>
       </label>
@@ -205,8 +207,8 @@
         <span><Icono nombre="shopping-cart" tamano={16} />Punto de pedido</span><input
           placeholder="Añadir"
           type="number"
-          min="0"
-          step="any"
+          {...cantidadDe(unidad, true)}
+          max="1000000"
           bind:value={punto_pedido}
         />
       </label>
@@ -214,16 +216,20 @@
         <span><Icono nombre="arrow-up" tamano={16} />Stock máximo</span><input
           placeholder="Añadir"
           type="number"
-          min="0"
-          step="any"
+          {...cantidadDe(unidad, true)}
+          max="1000000"
           bind:value={stock_maximo}
         />
       </label>
       <label class="campo">
         <span><Icono nombre="averias" tamano={16} />Stock crítico</span>
-        <input placeholder="Añadir" type="number" min="0" step="any" bind:value={stock_critico} /><small class="muted">
-          Por debajo salta la alarma.
-        </small>
+        <input
+          placeholder="Añadir"
+          type="number"
+          {...cantidadDe(unidad, true)}
+          max="1000000"
+          bind:value={stock_critico}
+        /><small class="muted"> Por debajo salta la alarma. </small>
       </label>
     </div>
     <h2 class="doc-seccion"><Icono nombre="gauge" tamano={17} />Importancia</h2>

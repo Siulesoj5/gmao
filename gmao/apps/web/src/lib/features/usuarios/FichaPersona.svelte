@@ -128,6 +128,7 @@
     <div class="rejilla">
       <label class="campo">
         <span><Icono nombre="tag" tamano={16} />Nombre</span><input
+          data-solo={p.tecnica ? undefined : 'nombre'}
           placeholder="Obligatorio"
           required
           maxlength="120"
@@ -170,7 +171,15 @@
       </label>
       <label class="campo">
         <span><Icono nombre="euro" tamano={16} />Coste por hora (€)</span>
-        <input placeholder="Añadir" type="number" min="0" step="0.01" disabled={!principal} bind:value={coste_hora} />
+        <input
+          placeholder="Añadir"
+          type="number"
+          max="1000"
+          min="0"
+          step="0.01"
+          disabled={!principal}
+          bind:value={coste_hora}
+        />
       </label>
       <label class="campo">
         <span><Icono nombre="timer" tamano={16} />Horas a la semana</span>

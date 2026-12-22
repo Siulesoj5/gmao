@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
@@ -162,7 +163,14 @@
     {#each lineas as l, i (i)}
       <div class="fila">
         <SelectorRepuesto bind:valor={l.repuesto_id} bind:lista={repuestos} quitar={lineas.map((x) => x.repuesto_id)} />
-        <input class="corto" type="number" min="0.001" step="any" aria-label="Cantidad" bind:value={l.cantidad} />
+        <input
+          class="corto"
+          type="number"
+          {...cantidadDe(repuestos.find((r) => r.id === l.repuesto_id)?.unidad)}
+          max="100000"
+          aria-label="Cantidad"
+          bind:value={l.cantidad}
+        />
         <button class="btn sutil" type="button" onclick={() => lineas.splice(i, 1)}>Quitar</button>
       </div>
     {/each}
@@ -178,6 +186,7 @@
           <span><Icono nombre="timer" tamano={16} />Horas previstas</span><input
             placeholder="Añadir"
             type="number"
+            max="1000"
             min="0"
             step="0.25"
             bind:value={horas}

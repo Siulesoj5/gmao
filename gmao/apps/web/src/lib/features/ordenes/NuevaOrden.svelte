@@ -165,7 +165,7 @@
     </label>
     <label class="campo">
       <span><Icono nombre="timer" tamano={16} />Horas estimadas{gama_id ? ' (vacío: las de la gama)' : ''}</span>
-      <input placeholder="Añadir" type="number" min="0" step="0.25" bind:value={horas_estimadas} />
+      <input placeholder="Añadir" type="number" max="1000" min="0" step="0.25" bind:value={horas_estimadas} />
     </label>
   </div>
   <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Cómo</h2>

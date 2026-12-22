@@ -57,6 +57,7 @@
   <label for={id}><Icono nombre="hash" tamano={16} />{etiqueta}</label>
   <input
     {id}
+    data-solo="codigo"
     required
     placeholder="Obligatorio"
     maxlength={max}

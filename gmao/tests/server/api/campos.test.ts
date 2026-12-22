@@ -33,6 +33,21 @@ describe('campos con sentido', () => {
     ).toBe(201);
   });
 
+  it('las piezas y los días no llevan decimales, y el nombre de una persona no lleva números', async () => {
+    const { probar } = await preparar();
+    const p = { codigo: 'P1', nombre: 'Rodamientos', tipo: 'repuestos' };
+    expect(await probar('POST', '/api/proveedores', { ...p, plazo_entrega_dias: 2.5 })).toBe(400);
+    expect(await probar('POST', '/api/proveedores', { ...p, plazo_entrega_dias: 2 })).toBe(201);
+    expect(await probar('POST', '/api/activos', { codigo: 'TOR-01', nombre: 'Torno' })).toBe(201);
+    const turno = { activo_id: 1, fecha: '2026-01-15', turno: 'mañana', minutos_planificados: 480 };
+    expect(await probar('POST', '/api/produccion', { ...turno, piezas: 'f' })).toBe(400);
+    expect(await probar('POST', '/api/produccion', { ...turno, piezas: 10.5 })).toBe(400);
+    expect(await probar('POST', '/api/produccion', { ...turno, piezas: 10 })).toBeLessThan(300);
+    const persona = { email: 'ana@ejemplo.org', password: 'Clave-segura-123', rol: 'tecnico' };
+    expect(await probar('POST', '/api/usuarios', { ...persona, nombre: 'Ana 3' })).toBe(400);
+    expect(await probar('POST', '/api/usuarios', { ...persona, nombre: "Mª José O'Brien-Núñez" })).toBe(201);
+  });
+
   it('las fechas de una máquina siguen un orden', async () => {
     const { probar } = await preparar();
     const m = { codigo: 'TOR-01', nombre: 'Torno' };

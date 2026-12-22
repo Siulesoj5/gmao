@@ -1,5 +1,13 @@
 import { fail } from '../../../shared/errors.ts';
-import { oneOf, optionalDate, optionalId, optionalNumber, optionalText, text } from '../../../shared/http.ts';
+import {
+  oneOf,
+  optionalDate,
+  optionalId,
+  optionalInteger,
+  optionalNumber,
+  optionalText,
+  text,
+} from '../../../shared/http.ts';
 
 /** Reglas de los activos (máquinas e instalaciones), sin base de datos. */
 
@@ -32,7 +40,7 @@ const leerActivo = (b: Record<string, unknown>) => ({
   clase_id: optionalNumber(b.clase_id, 'Clase', 1, Number.MAX_SAFE_INTEGER),
   fabricante: optionalText(b.fabricante, 120),
   modelo: optionalText(b.modelo, 120),
-  anio: optionalNumber(b.anio, 'Año', 1900, 2100),
+  anio: optionalInteger(b.anio, 'Año', 1900, 2100),
   ubicacion_id: optionalId(b.ubicacion_id, 'Ubicación'),
   criticidad: oneOf(b.criticidad ?? 'B', CRITICIDADES, 'Criticidad'),
   estado: oneOf(b.estado ?? 'servicio', ESTADOS_ACTIVO, 'Estado'),

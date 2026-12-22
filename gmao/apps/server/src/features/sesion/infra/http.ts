@@ -5,7 +5,7 @@ import { sentenciaAuditoria } from '../../../shared/auditoria.ts';
 import { reply } from '../../../shared/contract.ts';
 import { sha256, verifyPassword } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
-import { nowStamp, readBody, text } from '../../../shared/http.ts';
+import { nowStamp, nombrePersona, readBody } from '../../../shared/http.ts';
 import { cargarDemo } from '../../demo/infra/cargar.ts';
 import { checkEmail, checkPassword } from '../../usuarios/domain/credenciales.ts';
 import { contarPersonas, crearPersona, relacionadaCon } from '../../usuarios/infra/d1-repo.ts';
@@ -36,7 +36,7 @@ sesion.post('/primera-cuenta', async (c) => {
   if ((await contarPersonas(c.env.DB)) > 0) fail(403, 'El programa ya está configurado');
   const b = await readBody<{ nombre: string; email: string; password: string; demo: boolean }>(c);
   const id = await crearPersona(c.env.DB, {
-    nombre: text(b.nombre, 'el nombre', 100),
+    nombre: nombrePersona(b.nombre),
     email: checkEmail(b.email),
     password: checkPassword(b.password),
     rol: 'administrador',

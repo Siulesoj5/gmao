@@ -119,6 +119,7 @@
         <span><Icono nombre="timer" tamano={16} />Horas de trabajo</span><input
           placeholder="Obligatorio"
           type="number"
+          max="1000"
           min="0"
           step="0.25"
           required
@@ -128,15 +129,26 @@
     {/if}
     <label class="campo">
       <span><Icono nombre="circle-pause" tamano={16} />Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
-      <input placeholder="Añadir" type="number" min="0" step="0.25" required={averia} bind:value={horas_parada} />
+      <input
+        placeholder="Añadir"
+        type="number"
+        max="10000"
+        min="0"
+        step="0.25"
+        required={averia}
+        bind:value={horas_parada}
+      />
     </label>
     <label class="campo">
       <span><Icono nombre="euro" tamano={16} />Otros materiales (€)</span>
-      <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={coste_materiales} /><small
-        class="muted"
-      >
-        Los que no salieron del almacén.
-      </small>
+      <input
+        placeholder="Añadir"
+        type="number"
+        max="10000000"
+        min="0"
+        step="0.01"
+        bind:value={coste_materiales}
+      /><small class="muted"> Los que no salieron del almacén. </small>
     </label>
     {#if sesion.puede('proveedores.ver')}
       <label class="campo">
@@ -146,7 +158,15 @@
       {#if proveedor_id}
         <label class="campo">
           <span><Icono nombre="euro" tamano={16} />Importe del proveedor (€)</span>
-          <input placeholder="Obligatorio" type="number" min="0" step="0.01" required bind:value={coste_externo} />
+          <input
+            placeholder="Obligatorio"
+            type="number"
+            max="10000000"
+            min="0"
+            step="0.01"
+            required
+            bind:value={coste_externo}
+          />
         </label>
       {/if}
     {/if}

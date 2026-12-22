@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
@@ -41,6 +42,7 @@
   const form = new EstadoForm();
   // Se copia porque un repuesto que falte se puede añadir desde aquí.
   let catalogo = $state.raw(untrack(() => repuestos));
+  const unidadDe = (id: number) => catalogo.find((r) => r.id === id)?.unidad;
   const precioDe = (id: number) => catalogo.find((r) => r.id === id)?.precio ?? 0;
   const total = $derived(lineas.reduce((s, l) => s + (l.cantidad ?? 0) * (l.precio ?? precioDe(l.repuesto_id)), 0));
 
@@ -96,8 +98,8 @@
               aria-label="Cantidad"
               placeholder="Cantidad"
               type="number"
-              min="0"
-              step="any"
+              {...cantidadDe(unidadDe(l.repuesto_id))}
+              max="1000000"
               bind:value={l.cantidad}
             />
           </td>
@@ -105,6 +107,7 @@
             <input
               aria-label="Precio"
               type="number"
+              max="1000000"
               min="0"
               step="0.0001"
               placeholder={String(precioDe(l.repuesto_id))}

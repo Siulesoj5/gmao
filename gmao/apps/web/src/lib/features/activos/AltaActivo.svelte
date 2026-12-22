@@ -203,11 +203,13 @@
   {/if}
   <label class="campo">
     <span><Icono nombre="euro" tamano={16} />Valor de reposición (€)</span>
-    <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={valor_reposicion} />
+    <input placeholder="Añadir" type="number" max="100000000" min="0" step="0.01" bind:value={valor_reposicion} />
   </label>
   <label class="campo">
     <span><Icono nombre="timer" tamano={16} />Ciclo ideal por pieza (s)</span>
-    <input placeholder="Añadir" type="number" min="0.1" step="0.1" bind:value={ciclo_ideal_s} /><small class="muted">
+    <input placeholder="Añadir" type="number" max="1000000" min="0.1" step="0.1" bind:value={ciclo_ideal_s} /><small
+      class="muted"
+    >
       Con él se calcula el OEE.
     </small>
   </label>

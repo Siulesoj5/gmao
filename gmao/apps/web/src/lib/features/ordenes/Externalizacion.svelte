@@ -144,7 +144,7 @@
             </label>
             <label class="campo">
               <span><Icono nombre="euro" tamano={16} />Presupuesto del proveedor (€)</span>
-              <input placeholder="Añadir" type="number" min="0" step="0.01" bind:value={presupuesto} />
+              <input placeholder="Añadir" type="number" max="10000000" min="0" step="0.01" bind:value={presupuesto} />
             </label>
           </div>
           <p class="muted">Cambiar el presupuesto anula la aprobación del gasto.</p>

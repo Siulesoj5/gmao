@@ -18,6 +18,7 @@
   import Avisos from '#lib/ui/Avisos.svelte';
   import ClicDerecho from '#lib/ui/ClicDerecho.svelte';
   import { vigilarTablas } from '#lib/ui/tablas-movil.ts';
+  import { vigilarValores } from '#lib/ui/valores-campo.ts';
   import Desplegables from '#lib/ui/Desplegables.svelte';
   import MenuHost from '#lib/ui/MenuHost.svelte';
   import SelectorFecha from '#lib/ui/SelectorFecha.svelte';
@@ -42,6 +43,8 @@
   const rapida = $derived(page.route.id === '/m/[codigo]');
   // En el móvil las tablas de las listas se apilan, con el nombre de cada columna delante del dato.
   $effect(() => vigilarTablas());
+  // Cada campo solo deja escribir lo que le toca, también en Firefox.
+  $effect(() => vigilarValores());
 </script>
 
 {#if sesion.estado === 'cargando'}

@@ -4,7 +4,17 @@ import { conPermiso, requirePermiso, filtroActivos } from '../../../shared/acces
 import type { SessionUser } from '../../../shared/user.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { flag, isoDate, oneOf, optionalId, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
+import {
+  flag,
+  isoDate,
+  oneOf,
+  optionalId,
+  optionalInteger,
+  optionalNumber,
+  optionalText,
+  param,
+  text,
+} from '../../../shared/http.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
@@ -96,8 +106,8 @@ async function campos(db: D1Database, b: Record<string, unknown>) {
     sentido,
     valor_alerta,
     valor_alarma,
-    frecuencia_dias: optionalNumber(b.frecuencia_dias, 'Frecuencia', 1, 3650) ?? 30,
-    antelacion_dias: optionalNumber(b.antelacion_dias, 'Antelación', 0, 3650) ?? 14,
+    frecuencia_dias: optionalInteger(b.frecuencia_dias, 'Frecuencia', 1, 3650) ?? 30,
+    antelacion_dias: optionalInteger(b.antelacion_dias, 'Antelación', 0, 3650) ?? 14,
     especialidad: await comprobarEspecialidad(db, b.especialidad),
     instrucciones: optionalText(b.instrucciones, 4000),
     activo: flag(b.activo, true),

@@ -98,6 +98,7 @@
   <h2 class="doc-seccion"><Icono nombre="user" tamano={17} />Contacto</h2>
   <label class="campo">
     <span><Icono nombre="user" tamano={16} />Persona de contacto</span><input
+      data-solo="nombre"
       placeholder="Añadir"
       maxlength="120"
       bind:value={contacto}
@@ -136,7 +137,7 @@
   </label>
   <label class="campo">
     <span><Icono nombre="hash" tamano={16} />NIF</span>
-    <input maxlength="20" bind:value={nif} placeholder="B12345674" autocomplete="off" />
+    <input data-solo="nif" maxlength="20" bind:value={nif} placeholder="B12345674" autocomplete="off" />
     <small class="muted">Se comprueba la letra de control (DNI, NIE o empresa).</small>
   </label>
   <label class="campo">

@@ -372,6 +372,7 @@
             <label class="importe grande-input">
               <input
                 type="number"
+                max="10000000000"
                 min="0"
                 step="100"
                 aria-label="Presupuesto total del año"
@@ -477,6 +478,7 @@
                       <label class="importe">
                         <input
                           type="number"
+                          max="10000000000"
                           min="0"
                           step="100"
                           aria-label="Presupuesto de {a.codigo}"

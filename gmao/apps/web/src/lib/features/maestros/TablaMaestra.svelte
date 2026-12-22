@@ -272,6 +272,7 @@
             <tr>
               <td>
                 <input
+                  data-solo="codigo"
                   class="en-fila"
                   form="nuevo-{lista}"
                   placeholder="Código"

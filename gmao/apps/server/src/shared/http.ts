@@ -64,6 +64,20 @@ export function optionalNumber(value: unknown, field: string, min: number, max: 
   return n;
 }
 
+/** Como `optionalNumber`, para lo que se cuenta de uno en uno (piezas, días, años): con decimales, 400. */
+export function optionalInteger(value: unknown, field: string, min: number, max: number): number | null {
+  const n = optionalNumber(value, field, min, max);
+  if (n !== null && !Number.isInteger(n)) fail(400, `${field}: tiene que ser un número entero, sin decimales`);
+  return n;
+}
+
+/** El nombre de una persona: letras, espacios, guiones, puntos y apóstrofos. Con números u otros signos, 400. */
+export function nombrePersona(value: unknown, field = 'el nombre', max = 100): string {
+  const n = text(value, field, max);
+  if (!/^[\p{L}\p{M}\s.,'’·ªº-]+$/u.test(n)) fail(400, `Revisa ${field}: no lleva números ni signos`);
+  return n;
+}
+
 /** Un valor de una lista cerrada. Si no está, 400 con `field` en el mensaje. */
 export function oneOf<T extends string>(value: unknown, options: readonly T[], field: string): T {
   if (typeof value !== 'string' || !(options as readonly string[]).includes(value)) fail(400, `${field} no válido`);

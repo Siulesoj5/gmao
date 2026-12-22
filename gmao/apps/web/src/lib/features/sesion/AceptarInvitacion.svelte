@@ -37,7 +37,9 @@
     {#if d.tiene_cuenta}
       <p class="muted">Ya tienes cuenta: entra con tu contraseña de siempre y se te añadirá esta organización.</p>
     {:else}
-      <label class="campo"><span>Tu nombre</span><input required maxlength="100" bind:value={nombre} /></label>
+      <label class="campo">
+        <span>Tu nombre</span><input data-solo="nombre" required maxlength="100" bind:value={nombre} />
+      </label>
     {/if}
     <label class="campo">
       <span>{d.tiene_cuenta ? 'Tu contraseña' : 'Elige una contraseña (10 caracteres o más)'}</span>

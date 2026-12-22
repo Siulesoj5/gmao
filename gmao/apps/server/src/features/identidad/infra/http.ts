@@ -6,7 +6,7 @@ import { auditar, sentenciaAuditoria } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { hashPassword, randomHex, sha256, verifyPassword } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
-import { caducidad, nowStamp, oneOf, optionalId, param, text } from '../../../shared/http.ts';
+import { caducidad, nowStamp, oneOf, optionalId, param, text, nombrePersona } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { simularPermisos } from '../../organizaciones/infra/contexto.ts';
 import { demasiadosFallos } from '../../sesion/domain/limites.ts';
@@ -285,7 +285,7 @@ identidad.post('/invitaciones/aceptar', async (c) => {
     ]);
     if (!marcada?.meta.changes) fail(400, 'Esta invitación ya se ha usado');
   } else {
-    const nombre = text(b.nombre, 'tu nombre', 100);
+    const nombre = nombrePersona(b.nombre, 'tu nombre');
     const password = checkPassword(b.password);
     // Primero se reserva la invitación, así no se crean dos cuentas con el mismo código.
     const reservada = await db
