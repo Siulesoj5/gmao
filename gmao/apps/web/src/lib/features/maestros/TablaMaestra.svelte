@@ -43,13 +43,22 @@
     alCambiar?.();
   };
 
-  async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle) {
+  /** Deja una fila como estaba. */
+  const reponer = (l: Lista, f: Fila) =>
+    api('PUT', '/api/maestros/{lista}/{codigo}', {
+      params: { lista: l, codigo: f.codigo },
+      body: { nombre: f.nombre, ...(f.detalle ? { detalle: f.detalle } : {}), activo: Boolean(f.activo) },
+    });
+
+  async function guardar(f: Fila, activo: boolean, n = nombre, d = detalle) {
+    const l = lista;
+    const codigo = f.codigo;
     try {
       await api('PUT', '/api/maestros/{lista}/{codigo}', {
         params: { lista, codigo },
         body: { nombre: n.trim(), ...(d ? { detalle: d.trim() } : {}), activo },
       });
-      avisos.ok(activo ? 'Guardado' : 'Dado de baja');
+      avisos.hecho(activo ? 'Guardado' : 'Dado de baja', () => reponer(l, f), cambiado);
       editando = null;
       cambiado();
     } catch (e) {
@@ -73,18 +82,29 @@
     editable && {
       texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
       icono: f.activo ? 'eye-off' : 'eye',
-      hacer: () => guardar(f.codigo, !f.activo, f.nombre, f.detalle ?? ''),
+      hacer: () => guardar(f, !f.activo, f.nombre, f.detalle ?? ''),
     },
-    editable && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f.codigo) },
+    editable && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f) },
     'raya',
     { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(f.codigo, 'Código copiado') },
     { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(f.nombre, 'Nombre copiado') },
   ];
 
-  async function borrar(codigo: string) {
+  async function borrar(f: Fila) {
+    const l = lista;
     try {
-      await api('DELETE', '/api/maestros/{lista}/{codigo}', { params: { lista, codigo } });
-      avisos.ok('Borrado');
+      await api('DELETE', '/api/maestros/{lista}/{codigo}', { params: { lista: l, codigo: f.codigo } });
+      avisos.hecho(
+        'Borrado',
+        async () => {
+          await api('POST', '/api/maestros/{lista}', {
+            params: { lista: l },
+            body: { codigo: f.codigo, nombre: f.nombre, ...(f.detalle ? { detalle: f.detalle } : {}) },
+          });
+          if (!f.activo) await reponer(l, f);
+        },
+        cambiado,
+      );
       cambiado();
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido borrar');
@@ -187,13 +207,13 @@
                   marcado={Boolean(f.activo)}
                   etiqueta="{f.nombre} en uso"
                   disabled={!editable}
-                  cambiar={(v) => guardar(f.codigo, v, f.nombre, f.detalle ?? '')}
+                  cambiar={(v) => guardar(f, v, f.nombre, f.detalle ?? '')}
                 />
               </td>
               {#if editable}
                 <td class="acciones">
                   {#if editando === f.codigo}
-                    <button class="btn primario peq" type="button" onclick={() => guardar(f.codigo, Boolean(f.activo))}>
+                    <button class="btn primario peq" type="button" onclick={() => guardar(f, Boolean(f.activo))}>
                       Guardar
                     </button>
                     <button class="btn peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
@@ -211,12 +231,7 @@
                       <Icono nombre="pencil" tamano={15} />
                     </button>
                     {#if f.usos === 0}
-                      <button
-                        class="icono"
-                        type="button"
-                        aria-label="Borrar {f.nombre}"
-                        onclick={() => borrar(f.codigo)}
-                      >
+                      <button class="icono" type="button" aria-label="Borrar {f.nombre}" onclick={() => borrar(f)}>
                         <Icono nombre="x" tamano={15} />
                       </button>
                     {/if}

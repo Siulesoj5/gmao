@@ -83,14 +83,22 @@
   let maquinas = $state<{ activo_id: number; cantidad: number }[]>([]);
   let nuevaMaquina = $state(0);
   const formMaq = new EstadoForm();
+  /** Las que había al empezar a cambiarlas, para poder deshacer. */
+  let maquinasAntes: { activo_id: number; cantidad: number }[] = [];
 
   function guardarMaquinas() {
     void formMaq.run(async () => {
+      const params = { id };
+      const antes = maquinasAntes;
       await api('PUT', '/api/almacen/repuestos/{id}/maquinas', {
-        params: { id },
+        params,
         body: { maquinas: maquinas.filter((m) => m.cantidad > 0) },
       });
-      avisos.ok('Máquinas guardadas');
+      avisos.hecho(
+        'Máquinas guardadas',
+        () => api('PUT', '/api/almacen/repuestos/{id}/maquinas', { params, body: { maquinas: antes } }),
+        () => version++,
+      );
       editandoMaquinas = false;
       version++;
     });
@@ -388,6 +396,7 @@
                 type="button"
                 onclick={() => {
                   maquinas = r.maquinas.map((m) => ({ activo_id: m.activo_id, cantidad: m.cantidad }));
+                  maquinasAntes = r.maquinas.map((m) => ({ activo_id: m.activo_id, cantidad: m.cantidad }));
                   editandoMaquinas = true;
                 }}
               >

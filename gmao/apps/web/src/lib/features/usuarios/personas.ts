@@ -62,3 +62,18 @@ export function conexionCorta(s: string | null, ahora = new Date()): string {
   const texto = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
   return d.getFullYear() === ahora.getFullYear() ? texto : `${texto} ${d.getFullYear()}`;
 }
+
+/**
+ * Lo que hay que mandar para deshacer un cambio en la lista de personas. Al cambiar el rol, el servidor cambia también
+ * la especialidad, así que se devuelven los dos.
+ */
+export const comoEstaba = (
+  antes: { rol: Rol; especialidad: string; activo: 0 | 1 },
+  cambios: { rol?: Rol; especialidad?: string; activo?: boolean },
+): { rol?: Rol; especialidad?: string; activo?: boolean } => ({
+  ...(cambios.rol === undefined ? {} : { rol: antes.rol }),
+  ...((cambios.rol ?? cambios.especialidad) === undefined || !antes.especialidad
+    ? {}
+    : { especialidad: antes.especialidad }),
+  ...(cambios.activo === undefined ? {} : { activo: Boolean(antes.activo) }),
+});

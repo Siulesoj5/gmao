@@ -30,10 +30,10 @@
     ['panel.ver', 'Ver el panel de control'],
   ];
 
-  async function hacer(accion: () => Promise<unknown>) {
+  async function hacer(accion: () => Promise<unknown>, revertir: () => Promise<unknown>) {
     try {
       await accion();
-      avisos.ok('Guardado');
+      avisos.hecho('Guardado', revertir, cargar);
       await cargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -43,26 +43,45 @@
   let nuevaTipo = $state('');
   let nuevaCaduca = $state('');
   const habs = () => acc?.habilitaciones.map((h) => ({ tipo: h.tipo, caduca: h.caduca })) ?? [];
-  const guardarHabs = (lista: { tipo: string; caduca: string | null }[]) =>
-    hacer(() => api('PUT', '/api/usuarios/{id}/habilitaciones', { params: { id }, body: { habilitaciones: lista } }));
+  type Habs = { tipo: string; caduca: string | null }[];
+  function guardarHabs(lista: Habs) {
+    const params = { id };
+    const antes = habs();
+    const poner = (habilitaciones: Habs) =>
+      api('PUT', '/api/usuarios/{id}/habilitaciones', { params, body: { habilitaciones } });
+    return hacer(
+      () => poner(lista),
+      () => poner(antes),
+    );
+  }
 
   // Un permiso concedido puede ser temporal: caduca solo, sin tocar el rol, y pide un motivo.
   let caduca = $state('');
   let motivo = $state('');
   function ponerPermiso(permiso: Permiso, valor: string) {
     // Los caducados ya no valen: no se vuelven a mandar.
-    const otros = (acc?.permisos ?? [])
-      .filter((p) => p.permiso !== permiso && p.vigente)
+    const antes = (acc?.permisos ?? [])
+      .filter((p) => p.vigente)
       .map((p) => ({ permiso: p.permiso, concedido: p.concedido, hasta: p.hasta, motivo: p.motivo }));
+    const otros = antes.filter((p) => p.permiso !== permiso);
     const temporal = valor === 'si' && caduca ? { hasta: caduca, motivo } : {};
     const lista = valor === '' ? otros : [...otros, { permiso, concedido: valor === 'si', ...temporal }];
-    void hacer(() => api('PUT', '/api/usuarios/{id}/permisos', { params: { id }, body: { permisos: lista } }));
+    const params = { id };
+    void hacer(
+      () => api('PUT', '/api/usuarios/{id}/permisos', { params, body: { permisos: lista } }),
+      () => api('PUT', '/api/usuarios/{id}/permisos', { params, body: { permisos: antes } }),
+    );
   }
 
   function ponerMaquina(activo: number, si: boolean) {
-    const ids = (acc?.activos ?? []).map((a) => a.id).filter((x) => x !== activo);
+    const antes = (acc?.activos ?? []).map((a) => a.id);
+    const ids = antes.filter((x) => x !== activo);
     if (si) ids.push(activo);
-    void hacer(() => api('PUT', '/api/usuarios/{id}/activos', { params: { id }, body: { activos: ids } }));
+    const params = { id };
+    void hacer(
+      () => api('PUT', '/api/usuarios/{id}/activos', { params, body: { activos: ids } }),
+      () => api('PUT', '/api/usuarios/{id}/activos', { params, body: { activos: antes } }),
+    );
   }
 </script>
 

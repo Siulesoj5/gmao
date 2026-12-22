@@ -26,14 +26,43 @@
     void cargar();
   });
 
-  async function guardar(body: {
+  interface Cambios {
     modulos?: Record<string, boolean | null>;
     ajustes?: Record<string, string | null>;
     obligatorios?: Record<string, boolean>;
-  }) {
+  }
+  /** Lo contrario de unos cambios: lo que tenía puesto cada uno aquí, o heredado (`null`) si no tenía nada propio. */
+  function comoEstaba(c: Conf, cambios: Cambios): Cambios {
+    const antes = { modulos: {}, ajustes: {}, obligatorios: {} } as Required<Cambios>;
+    const tocado = (k: string, grupo?: object) => k in (grupo ?? {});
+    for (const m of c.modulos) {
+      if (tocado(m.modulo, cambios.modulos)) antes.modulos[m.modulo] = m.propio ? Boolean(m.activo) : null;
+      if (m.propio && (tocado(m.modulo, cambios.modulos) || tocado(m.modulo, cambios.obligatorios)))
+        antes.obligatorios[m.modulo] = Boolean(m.obligatorio);
+    }
+    for (const a of c.ajustes) {
+      if (tocado(a.clave, cambios.ajustes)) antes.ajustes[a.clave] = a.propio ? a.valor : null;
+      if (a.propio && (tocado(a.clave, cambios.ajustes) || tocado(a.clave, cambios.obligatorios)))
+        antes.obligatorios[a.clave] = Boolean(a.obligatorio);
+    }
+    return antes;
+  }
+
+  async function guardar(body: Cambios) {
+    const params = { id };
+    const antes = conf && comoEstaba(conf, body);
     try {
-      await api('PUT', '/api/organizaciones/{id}/configuracion', { params: { id }, body });
-      avisos.ok('Guardado');
+      await api('PUT', '/api/organizaciones/{id}/configuracion', { params, body });
+      if (antes)
+        avisos.hecho(
+          'Guardado',
+          () => api('PUT', '/api/organizaciones/{id}/configuracion', { params, body: antes }),
+          () => {
+            // Lo que se había escrito en la casilla ya no vale: se enseña el valor de antes.
+            for (const k of Object.keys(body.ajustes ?? {})) delete valores[k];
+            return cargar();
+          },
+        );
       await cargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));

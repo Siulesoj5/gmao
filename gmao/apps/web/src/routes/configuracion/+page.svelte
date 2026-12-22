@@ -10,18 +10,33 @@
   let nombre_taller = $state('');
   let codigo_fuente = $state('');
   const form = new EstadoForm();
-  void ajustes.then((a) => {
+  const rellenar = (a: { nombre_taller: string; codigo_fuente: string }) => {
     nombre_taller = a.nombre_taller;
     codigo_fuente = a.codigo_fuente;
+  };
+  /** Lo último guardado, para poder deshacer. */
+  let antes: { nombre_taller: string; codigo_fuente: string } | null = null;
+  void ajustes.then((a) => {
+    rellenar(a);
+    antes = { nombre_taller: a.nombre_taller, codigo_fuente: a.codigo_fuente };
   });
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      await api('PUT', '/api/ajustes', {
-        body: { nombre_taller: nombre_taller.trim(), codigo_fuente: codigo_fuente.trim() },
-      });
-      avisos.ok('Guardado');
+      const body = { nombre_taller: nombre_taller.trim(), codigo_fuente: codigo_fuente.trim() };
+      const previo = antes;
+      await api('PUT', '/api/ajustes', { body });
+      antes = body;
+      if (previo)
+        avisos.hecho(
+          'Guardado',
+          () => api('PUT', '/api/ajustes', { body: previo }),
+          () => {
+            rellenar(previo);
+            antes = previo;
+          },
+        );
     });
   }
 </script>

@@ -50,32 +50,41 @@
   const otras = api('GET', '/api/activos').then((l) => l.filter((x) => x.id !== a?.id));
   const proveedores = sesion.puede('proveedores.ver') ? api('GET', '/api/proveedores') : Promise.resolve([]);
 
+  const cuerpo = () => ({
+    codigo: codigo.trim(),
+    nombre: nombre.trim(),
+    clase_id: clase_id || null,
+    fabricante: fabricante.trim(),
+    modelo: modelo.trim(),
+    anio: anio || null,
+    ubicacion_id: ubicacion_id || null,
+    criticidad,
+    estado,
+    numero_serie: numero_serie.trim(),
+    fecha_puesta_servicio: fecha_puesta_servicio || null,
+    garantia_hasta: garantia_hasta || null,
+    proveedor_id: proveedor_id || null,
+    valor_reposicion: valor_reposicion ?? null,
+    ciclo_ideal_s: ciclo_ideal_s ?? null,
+    notas,
+    padre_id: padre_id || null,
+    centro_coste: centro_coste || null,
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
   function enviar(e: SubmitEvent) {
     e.preventDefault();
+    const recargar = alGuardar;
     void form.run(async () => {
-      const body = {
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        clase_id: clase_id || null,
-        fabricante: fabricante.trim(),
-        modelo: modelo.trim(),
-        anio: anio || null,
-        ubicacion_id: ubicacion_id || null,
-        criticidad,
-        estado,
-        numero_serie: numero_serie.trim(),
-        fecha_puesta_servicio: fecha_puesta_servicio || null,
-        garantia_hasta: garantia_hasta || null,
-        proveedor_id: proveedor_id || null,
-        valor_reposicion: valor_reposicion ?? null,
-        ciclo_ideal_s: ciclo_ideal_s ?? null,
-        notas,
-        padre_id: padre_id || null,
-        centro_coste: centro_coste || null,
-      };
+      const body = cuerpo();
       if (a) {
         await api('PUT', '/api/activos/{id}', { params: { id: a.id }, body });
-        avisos.ok('Máquina guardada');
+        avisos.hecho(
+          'Máquina guardada',
+          () => api('PUT', '/api/activos/{id}', { params: { id: a.id }, body: antes }),
+          () => recargar(a.id),
+        );
         alGuardar(a.id);
       } else {
         const { id } = await api('POST', '/api/activos', { body });

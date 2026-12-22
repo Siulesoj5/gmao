@@ -66,25 +66,69 @@
     mecanismo = m;
   }
 
+  interface Datos {
+    codigo: string;
+    nombre: string;
+    mecanismo_esperado: string | null;
+    activo: boolean;
+  }
+  /** Cómo está ahora una clase, una subunidad o un elemento, y de cuál cuelga: para poder deshacer. */
+  async function comoEsta(nivel: Nivel, id: number): Promise<{ padre: number; datos: Datos } | null> {
+    const { clases } = await taxonomia;
+    const subs = clases.flatMap((c) => c.subunidades.map((s) => ({ ...s, padre: c.id })));
+    const x =
+      nivel === 'clases'
+        ? clases.map((c) => ({ ...c, padre: 0, mecanismo_esperado: null })).find((c) => c.id === id)
+        : nivel === 'subunidades'
+          ? subs.map((s) => ({ ...s, mecanismo_esperado: null })).find((s) => s.id === id)
+          : subs.flatMap((s) => s.elementos.map((e) => ({ ...e, padre: s.id }))).find((e) => e.id === id);
+    if (!x) return null;
+    const { codigo, nombre, mecanismo_esperado, activo } = x;
+    return { padre: x.padre, datos: { codigo, nombre, mecanismo_esperado, activo: Boolean(activo) } };
+  }
+
+  async function cambiar(nivel: Nivel, id: number, { codigo, nombre, activo, mecanismo_esperado }: Datos) {
+    const body = { codigo, nombre, activo };
+    const params = { id };
+    if (nivel === 'clases') await api('PUT', '/api/taxonomia/clases/{id}', { params, body });
+    if (nivel === 'subunidades') await api('PUT', '/api/taxonomia/subunidades/{id}', { params, body });
+    if (nivel === 'elementos')
+      await api('PUT', '/api/taxonomia/elementos/{id}', { params, body: { ...body, mecanismo_esperado } });
+  }
+
+  async function crear(nivel: Nivel, padre: number, { codigo, nombre, mecanismo_esperado }: Datos): Promise<number> {
+    const body = { codigo, nombre };
+    if (nivel === 'clases') return (await api('POST', '/api/taxonomia/clases', { body })).id;
+    if (nivel === 'subunidades')
+      return (await api('POST', '/api/taxonomia/subunidades', { body: { ...body, clase_id: padre } })).id;
+    return (
+      await api('POST', '/api/taxonomia/elementos', { body: { ...body, mecanismo_esperado, subunidad_id: padre } })
+    ).id;
+  }
+
+  async function quitar(nivel: Nivel, id: number) {
+    const params = { id };
+    if (nivel === 'clases') await api('DELETE', '/api/taxonomia/clases/{id}', { params });
+    if (nivel === 'subunidades') await api('DELETE', '/api/taxonomia/subunidades/{id}', { params });
+    if (nivel === 'elementos') await api('DELETE', '/api/taxonomia/elementos/{id}', { params });
+  }
+  const recargar = () => version++;
+
   async function guardar(activo = true) {
     if (!edicion) return;
     const { nivel, id, padre } = edicion;
-    const base = { codigo: codigo.trim(), nombre: nombre.trim() };
-    const extra = nivel === 'elementos' ? { mecanismo_esperado: mecanismo || null } : {};
+    const datos = { codigo: codigo.trim(), nombre: nombre.trim(), mecanismo_esperado: mecanismo || null, activo };
     try {
       if (id) {
-        const body = { ...base, ...extra, activo };
-        if (nivel === 'clases') await api('PUT', '/api/taxonomia/clases/{id}', { params: { id }, body });
-        if (nivel === 'subunidades') await api('PUT', '/api/taxonomia/subunidades/{id}', { params: { id }, body });
-        if (nivel === 'elementos') await api('PUT', '/api/taxonomia/elementos/{id}', { params: { id }, body });
+        const antes = await comoEsta(nivel, id);
+        await cambiar(nivel, id, datos);
+        const texto = activo ? 'Guardado' : 'Dado de baja';
+        if (antes) avisos.hecho(texto, () => cambiar(nivel, id, antes.datos), recargar);
+        else avisos.ok(texto);
       } else {
-        if (nivel === 'clases') await api('POST', '/api/taxonomia/clases', { body: base });
-        if (nivel === 'subunidades')
-          await api('POST', '/api/taxonomia/subunidades', { body: { ...base, clase_id: padre } });
-        if (nivel === 'elementos')
-          await api('POST', '/api/taxonomia/elementos', { body: { ...base, ...extra, subunidad_id: padre } });
+        const nuevo = await crear(nivel, padre, datos);
+        avisos.hecho('Añadido', () => quitar(nivel, nuevo), recargar);
       }
-      avisos.ok('Guardado');
       edicion = null;
       version++;
     } catch (e) {
@@ -99,10 +143,18 @@
 
   async function borrar(nivel: Nivel, id: number) {
     try {
-      if (nivel === 'clases') await api('DELETE', '/api/taxonomia/clases/{id}', { params: { id } });
-      if (nivel === 'subunidades') await api('DELETE', '/api/taxonomia/subunidades/{id}', { params: { id } });
-      if (nivel === 'elementos') await api('DELETE', '/api/taxonomia/elementos/{id}', { params: { id } });
-      avisos.ok('Borrado');
+      const antes = await comoEsta(nivel, id);
+      await quitar(nivel, id);
+      if (antes)
+        avisos.hecho(
+          'Borrado',
+          async () => {
+            const nuevo = await crear(nivel, antes.padre, antes.datos);
+            if (!antes.datos.activo) await cambiar(nivel, nuevo, antes.datos);
+          },
+          recargar,
+        );
+      else avisos.ok('Borrado');
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido borrar');

@@ -99,6 +99,16 @@ export async function historial(db: D1Database, id: number) {
   return results;
 }
 
+/** El último apunte del historial de la orden y los segundos que hace. */
+export const ultimoCambio = (db: D1Database, ordenId: number) =>
+  db
+    .prepare(
+      `SELECT de, a, usuario_id, creado, unixepoch('now') - unixepoch(creado) AS hace FROM ordenes_historial
+       WHERE orden_id = ? ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(ordenId)
+    .first<{ de: Estado | null; a: Estado; usuario_id: number | null; creado: string; hace: number }>();
+
 export const apunteHistorial = (
   db: D1Database,
   ordenId: number,

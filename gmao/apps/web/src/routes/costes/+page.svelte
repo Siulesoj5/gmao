@@ -98,7 +98,8 @@
     cambios = { ...cambios, [clave(activo)]: { importe, notas } };
   }
 
-  function guardar(pres: readonly { id: number; activo_id: number | null }[]) {
+  function guardar(pres: readonly { id: number; activo_id: number | null; importe: number; notas: string }[]) {
+    const deAnio = anio;
     void form.run(async () => {
       for (const [k, v] of Object.entries(cambios)) {
         const activo_id = k === 'planta' ? null : Number(k);
@@ -111,7 +112,22 @@
           });
         }
       }
-      avisos.ok('Presupuesto guardado');
+      const tocados = Object.keys(cambios).map((k) => (k === 'planta' ? null : Number(k)));
+      avisos.hecho(
+        'Presupuesto guardado',
+        async () => {
+          const ahora = await api('GET', '/api/costes/presupuestos', { query: { anio: deAnio } });
+          for (const activo_id of tocados) {
+            const antes = pres.find((p) => p.activo_id === activo_id);
+            const nuevo = ahora.find((p) => p.activo_id === activo_id);
+            if (antes) {
+              const { importe, notas } = antes;
+              await api('PUT', '/api/costes/presupuestos', { body: { anio: deAnio, activo_id, importe, notas } });
+            } else if (nuevo) await api('DELETE', '/api/costes/presupuestos/{id}', { params: { id: nuevo.id } });
+          }
+        },
+        () => version++,
+      );
       cambios = {};
       cambiandoTotal = false;
       version++;

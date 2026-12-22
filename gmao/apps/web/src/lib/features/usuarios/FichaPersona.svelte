@@ -25,22 +25,31 @@
   const form = new EstadoForm();
   const formClave = new EstadoForm();
 
+  const cuerpo = () => ({
+    nombre: nombre.trim(),
+    email: email.trim(),
+    telefono,
+    puesto,
+    coste_hora,
+    horas_semana: horas_semana ?? 40,
+    notas,
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
   function guardar(e: SubmitEvent) {
     e.preventDefault();
+    const recargar = alGuardar;
     void form.run(async () => {
       await api('PATCH', '/api/usuarios/{id}', {
         params: { id: p.id },
-        body: {
-          nombre: nombre.trim(),
-          email: email.trim(),
-          telefono,
-          puesto,
-          coste_hora,
-          horas_semana: horas_semana ?? 40,
-          notas,
-        },
+        body: cuerpo(),
       });
-      avisos.ok('Datos guardados');
+      avisos.hecho(
+        'Datos guardados',
+        () => api('PATCH', '/api/usuarios/{id}', { params: { id: p.id }, body: antes }),
+        recargar,
+      );
       alGuardar();
     });
   }

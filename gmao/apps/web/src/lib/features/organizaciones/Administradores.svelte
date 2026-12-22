@@ -31,12 +31,15 @@
   });
 
   async function guardar(lista: { usuario_id: number; permisos: Permiso[] }[]) {
+    const params = { id };
+    const antes = actual();
     try {
-      await api('PUT', '/api/organizaciones/{id}/administradores', {
-        params: { id },
-        body: { administradores: lista },
-      });
-      avisos.ok('Guardado');
+      await api('PUT', '/api/organizaciones/{id}/administradores', { params, body: { administradores: lista } });
+      avisos.hecho(
+        'Guardado',
+        () => api('PUT', '/api/organizaciones/{id}/administradores', { params, body: { administradores: antes } }),
+        cargar,
+      );
       await cargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));

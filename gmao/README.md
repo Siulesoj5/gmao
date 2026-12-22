@@ -68,6 +68,7 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Producción por turno y OEE (ISO 22400-2:2014). Informe mensual para imprimir o guardar en PDF.
 - Avisos dentro del programa (campana) y en el navegador; fotos y PDF en órdenes y máquinas.
 - Carga de máquinas y repuestos desde Excel (.xlsx o CSV), validando todo antes de crear nada.
+- Aviso con «Deshacer» durante unos segundos al cambiar algo.
 - Tema claro y oscuro, menú plegable en el móvil, y enlace «Código fuente» (AGPL).
 
 ## Previsto

@@ -7,7 +7,7 @@ import { PRIORIDADES, type Accion, type Orden } from './etiquetas.ts';
  *
  * Los cambios de estado salen solo si la persona los puede hacer desde el estado en que está la orden (las mismas
  * reglas que el servidor, ver apps/server/src/features/ordenes/domain/estados.ts). Los que piden algo más (el cierre
- * técnico al terminar, la seguridad al empezar) o no tienen vuelta atrás (cancelar, rechazar, validar el cierre) abren
+ * técnico al terminar, la seguridad al empezar) o son más delicados (cancelar, rechazar, validar el cierre) abren
  * la orden para hacerlos allí, con su confirmación; el resto se hace desde el menú.
  */
 
@@ -63,8 +63,8 @@ export interface AccionesOrden {
   abrir: (id: number) => void;
   abrirAparte: (id: number) => void;
   copiar: (texto: string, hecho: string) => void;
-  accion: (id: number, accion: Accion, extra?: { asignado_id?: number }) => void;
-  prioridad: (id: number, prioridad: number) => void;
+  accion: (o: OrdenMenu, accion: Accion, extra?: { asignado_id?: number }) => void;
+  prioridad: (o: OrdenMenu, prioridad: number) => void;
   duplicar: (o: OrdenMenu) => void;
 }
 
@@ -79,7 +79,7 @@ export function menuOrden(
   const planificable = ['pendiente', 'asignada', 'en_curso', 'en_espera'].includes(o.estado);
   const planifica = q.puede('ordenes.planificar');
   const estado: EntradaMenu[] = [
-    ...posibles.filter((x) => DIRECTAS[x]).map((x) => ({ texto: DIRECTAS[x]!, hacer: () => a.accion(o.id, x) })),
+    ...posibles.filter((x) => DIRECTAS[x]).map((x) => ({ texto: DIRECTAS[x]!, hacer: () => a.accion(o, x) })),
     ...posibles
       .filter((x) => EN_LA_ORDEN[x])
       .map((x) => ({
@@ -101,7 +101,7 @@ export function menuOrden(
         opciones: personas.map((p) => ({
           texto: p.nombre,
           marcada: p.id === o.asignado_id,
-          hacer: () => a.accion(o.id, 'asignar', { asignado_id: p.id }),
+          hacer: () => a.accion(o, 'asignar', { asignado_id: p.id }),
         })),
       },
     planifica &&
@@ -111,7 +111,7 @@ export function menuOrden(
         opciones: Object.entries(PRIORIDADES).map(([n, texto]) => ({
           texto,
           marcada: Number(n) === o.prioridad,
-          hacer: () => a.prioridad(o.id, Number(n)),
+          hacer: () => a.prioridad(o, Number(n)),
         })),
       },
     'raya',

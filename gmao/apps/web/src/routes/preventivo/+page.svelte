@@ -95,23 +95,29 @@
   const activos = api('GET', '/api/activos');
   type Plan = Awaited<typeof planes>[number];
 
+  /** El plan tal como está, como lo pide el servidor. */
+  const cuerpoDe = (p: Plan) => ({
+    titulo: p.titulo,
+    instrucciones: p.instrucciones,
+    especialidad: p.especialidad,
+    frecuencia_tipo: p.frecuencia_tipo,
+    frecuencia_valor: p.frecuencia_valor,
+    activo: Boolean(p.activo),
+    ...(p.gama_id ? { gama_id: p.gama_id } : {}),
+    ...(p.proveedor_id ? { proveedor_id: p.proveedor_id } : {}),
+  });
+
   /** Poner un plan en uso o dejarlo parado, sin tocar lo demás. */
   async function enUso(p: Plan, activo: boolean) {
+    const params = { id: p.id };
+    const antes = cuerpoDe(p);
     try {
-      await api('PUT', '/api/planes/{id}', {
-        params: { id: p.id },
-        body: {
-          titulo: p.titulo,
-          instrucciones: p.instrucciones,
-          especialidad: p.especialidad,
-          frecuencia_tipo: p.frecuencia_tipo,
-          frecuencia_valor: p.frecuencia_valor,
-          activo,
-          ...(p.gama_id ? { gama_id: p.gama_id } : {}),
-          ...(p.proveedor_id ? { proveedor_id: p.proveedor_id } : {}),
-        },
-      });
-      avisos.ok(activo ? 'Plan en uso' : 'Plan parado');
+      await api('PUT', '/api/planes/{id}', { params, body: { ...antes, activo } });
+      avisos.hecho(
+        activo ? 'Plan en uso' : 'Plan parado',
+        () => api('PUT', '/api/planes/{id}', { params, body: antes }),
+        () => version++,
+      );
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido');
@@ -204,11 +210,22 @@
   async function saltar(p: Plan) {
     try {
       const r = await api('POST', '/api/planes/{id}/saltar', { params: { id: p.id } });
-      avisos.ok(
-        r.proxima_fecha
-          ? `La próxima pasa al ${diaCorto(r.proxima_fecha)}`
-          : `La próxima pasa a las ${numero(r.proximas_horas)} h`,
-      );
+      const texto = r.proxima_fecha
+        ? `La próxima pasa al ${diaCorto(r.proxima_fecha)}`
+        : `La próxima pasa a las ${numero(r.proximas_horas)} h`;
+      // El servidor no deja un plan sin última vez: si aún no tenía ninguna, no se puede volver a ese punto.
+      const { ultima_fecha, ultimas_horas } = p;
+      const vuelta =
+        p.frecuencia_tipo === 'horas'
+          ? ultimas_horas !== null && { ultimas_horas }
+          : ultima_fecha !== null && { ultima_fecha };
+      if (vuelta)
+        avisos.hecho(
+          texto,
+          () => api('PUT', '/api/planes/{id}', { params: { id: p.id }, body: { ...cuerpoDe(p), ...vuelta } }),
+          () => version++,
+        );
+      else avisos.ok(texto);
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido');

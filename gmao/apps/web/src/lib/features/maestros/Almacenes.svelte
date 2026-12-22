@@ -25,6 +25,16 @@
   const TIPOS = { propio: 'Propio', consigna: 'En consigna (del proveedor)', terceros: 'De terceros' };
   const proveedores = api('GET', '/api/proveedores').catch(() => []);
   const form = new EstadoForm();
+  const cuerpo = () => ({
+    codigo: codigo.trim(),
+    nombre: nombre.trim(),
+    ubicacion_id: ubicacion_id || null,
+    activo,
+    tipo,
+    propietario_id: tipo === 'propio' ? null : propietario_id || null,
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  let antes = cuerpo();
 
   function empezar(a?: {
     id: number;
@@ -42,22 +52,26 @@
     nombre = a?.nombre ?? '';
     ubicacion_id = a?.ubicacion_id ?? 0;
     activo = a ? Boolean(a.activo) : true;
+    antes = cuerpo();
   }
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      const body = {
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        ubicacion_id: ubicacion_id || null,
-        activo,
-        tipo,
-        propietario_id: tipo === 'propio' ? null : propietario_id || null,
-      };
-      if (editando) await api('PUT', '/api/almacen/almacenes/{id}', { params: { id: editando }, body });
-      else await api('POST', '/api/almacen/almacenes', { body });
-      avisos.ok('Guardado');
+      const body = cuerpo();
+      if (editando) {
+        const params = { id: editando };
+        const previo = antes;
+        await api('PUT', '/api/almacen/almacenes/{id}', { params, body });
+        avisos.hecho(
+          'Guardado',
+          () => api('PUT', '/api/almacen/almacenes/{id}', { params, body: previo }),
+          () => version++,
+        );
+      } else {
+        await api('POST', '/api/almacen/almacenes', { body });
+        avisos.ok('Guardado');
+      }
       editando = null;
       version++;
     });

@@ -46,6 +46,7 @@
 
   async function guardar(u: Ubicacion, cambios: Partial<{ activo: boolean }> = {}) {
     const esta = editando === u.id;
+    const antes = { nombre: u.nombre, padre_id: u.padre_id, descripcion: u.descripcion, activo: Boolean(u.activo) };
     try {
       await api('PUT', '/api/ubicaciones/{id}', {
         params: { id: u.id },
@@ -56,7 +57,11 @@
           activo: cambios.activo ?? Boolean(u.activo),
         },
       });
-      avisos.ok('Guardado');
+      avisos.hecho(
+        cambios.activo === false ? 'Dada de baja' : 'Guardado',
+        () => api('PUT', '/api/ubicaciones/{id}', { params: { id: u.id }, body: antes }),
+        cambiado,
+      );
       editando = null;
       cambiado();
     } catch (e) {
@@ -65,9 +70,18 @@
   }
 
   async function borrar(u: Ubicacion) {
+    const antes = { nombre: u.nombre, padre_id: u.padre_id, descripcion: u.descripcion };
+    const activo = Boolean(u.activo);
     try {
       await api('DELETE', '/api/ubicaciones/{id}', { params: { id: u.id } });
-      avisos.ok('Borrada');
+      avisos.hecho(
+        'Borrada',
+        async () => {
+          const { id } = await api('POST', '/api/ubicaciones', { body: antes });
+          if (!activo) await api('PUT', '/api/ubicaciones/{id}', { params: { id }, body: { ...antes, activo } });
+        },
+        cambiado,
+      );
       if (elegida === u.id) elegida = null;
       cambiado();
     } catch (e) {
@@ -79,8 +93,10 @@
     e.preventDefault();
     const padre = anadiendoEn;
     void form.run(async () => {
-      await api('POST', '/api/ubicaciones', { body: { nombre: nuevoNombre.trim(), padre_id: padre || null } });
-      avisos.ok('Ubicación añadida');
+      const { id } = await api('POST', '/api/ubicaciones', {
+        body: { nombre: nuevoNombre.trim(), padre_id: padre || null },
+      });
+      avisos.hecho('Ubicación añadida', () => api('DELETE', '/api/ubicaciones/{id}', { params: { id } }), cambiado);
       nuevoNombre = '';
       anadiendoEn = null;
       if (padre && plegados.plegado(String(padre))) plegados.alternar(String(padre));

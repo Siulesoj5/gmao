@@ -94,3 +94,41 @@ export const accionesPosibles = (o: OrdenEstado, q: Quien): Accion[] =>
     const t = TRANSICIONES[a];
     return puede(q, t.permiso) && t.desde.includes(o.estado) && !ejecutaOtraPersona(t, o, q);
   });
+
+/** Hasta cuándo se puede deshacer un cambio de estado: es para un despiste, no para reescribir el historial. */
+export const SEGUNDOS_PARA_DESHACER = 120;
+
+/**
+ * Los cambios de estado que se deshacen sin dejar nada a medias («de>a»). Terminar no está, porque lleva el parte de
+ * cierre (para eso está «reabrir»), ni cerrar, que mueve el plan preventivo.
+ */
+const REVERSIBLES: ReadonlySet<string> = new Set([
+  'aviso>pendiente',
+  'aviso>asignada',
+  'aviso>cancelada',
+  'pendiente>asignada',
+  'pendiente>cancelada',
+  'asignada>cancelada',
+  'en_espera>cancelada',
+  'asignada>en_curso',
+  'en_curso>en_espera',
+  'en_espera>en_curso',
+  'terminada>en_curso',
+]);
+
+interface UltimoCambio {
+  de: Estado | null;
+  a: Estado;
+  usuario_id: number | null;
+  /** Segundos que han pasado. */
+  hace: number;
+}
+
+/** El estado al que vuelve la orden al deshacer su último cambio, o lanza 403 (no es suyo) o 409 (ya no se puede). */
+export function comprobarDeshacer(estado: Estado, ultimo: UltimoCambio | null, usuarioId: number): Estado {
+  if (!ultimo?.de || ultimo.a !== estado || !REVERSIBLES.has(`${ultimo.de}>${ultimo.a}`))
+    fail(409, 'Ese cambio ya no se puede deshacer');
+  if (ultimo.usuario_id !== usuarioId) fail(403, 'Solo puede deshacerlo quien ha hecho el cambio');
+  if (ultimo.hace > SEGUNDOS_PARA_DESHACER) fail(409, 'Ha pasado demasiado tiempo para deshacerlo');
+  return ultimo.de;
+}

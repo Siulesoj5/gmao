@@ -119,9 +119,11 @@
   function guardarDatos(e: SubmitEvent) {
     e.preventDefault();
     if (!org) return;
+    const params = { id: org.id };
+    const { nombre, nivel, padre_id, notas, responsable_id } = org;
     void form.run(async () => {
-      await api('PUT', '/api/organizaciones/{id}', {
-        params: { id: org.id },
+      const { version } = await api('PUT', '/api/organizaciones/{id}', {
+        params,
         body: {
           nombre: datos.nombre,
           nivel: datos.nivel,
@@ -132,7 +134,15 @@
           version: org.version,
         },
       });
-      avisos.ok('Guardado');
+      avisos.hecho(
+        'Guardado',
+        () =>
+          api('PUT', '/api/organizaciones/{id}', {
+            params,
+            body: { nombre, nivel, padre_id, notas, responsable_id, version },
+          }),
+        cargar,
+      );
       await cargar();
     });
   }
