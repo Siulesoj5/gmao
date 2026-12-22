@@ -16,7 +16,7 @@ const RUTAS = `WITH RECURSIVE ru (id, ruta) AS (
 const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fabricante, a.modelo, a.anio, a.ubicacion_id,
   COALESCE(ru.ruta, '') AS ubicacion, a.criticidad, a.estado, a.horas_uso, a.notas, a.numero_serie,
   a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
-  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste,
+  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id,
   (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
 
 const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id

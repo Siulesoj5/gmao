@@ -99,6 +99,14 @@ properties:
     type:
       - string
       - 'null'
+  tipo_reparacion:
+    type:
+      - string
+      - 'null'
+  tipo_reparacion_nombre:
+    type:
+      - string
+      - 'null'
   horas_uso_fallo:
     type:
       - number
@@ -251,6 +259,8 @@ required:
   - mecanismo
   - causa
   - deteccion
+  - tipo_reparacion
+  - tipo_reparacion_nombre
   - horas_uso_fallo
   - modalidad
   - proveedor_id

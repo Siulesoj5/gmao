@@ -182,6 +182,7 @@ describe('maestro de codificación de averías', () => {
       mecanismo: '1.3',
       causa: '3.4',
       deteccion: 'CO',
+      tipo_reparacion: 'SUS',
     };
     const r = await s.request('POST', `/api/ordenes/${orden.data.id}/acciones`, { as: tec, body: cierre });
     expect(r.status).toBe(400);

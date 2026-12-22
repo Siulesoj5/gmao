@@ -119,6 +119,7 @@ importar.post('/activos', async (c) => {
         proveedor_id: null,
         padre_id: null,
         centro_coste: null,
+        modelo_id: null,
       });
       if (a.clase_id === null) throw new ApiException(400, 'Falta la clase de equipo');
       if (ocupados.has(a.codigo)) throw new ApiException(409, `Ya hay una máquina con el código ${a.codigo}`);

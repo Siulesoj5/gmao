@@ -121,6 +121,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Poner los repuestos y los planes de su modelo que aún no tiene
+         * @description Responsables y administradores. No cambia los que ya están.
+         */
+        post: operations["postActivosByIdModelo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/seguridad": {
         parameters: {
             query?: never;
@@ -417,6 +437,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/datos-tecnicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datos técnicos de un rodamiento o un husillo de bolas
+         * @description Medidas en mm, cargas en kN y velocidades en rpm.
+         */
+        get: operations["getAlmacenRepuestosByIdDatosTecnicos"];
+        /**
+         * Poner los datos técnicos de un rodamiento o un husillo de bolas
+         * @description Responsables y administradores. Lo que no llega se borra.
+         */
+        put: operations["putAlmacenRepuestosByIdDatosTecnicos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/maquinas": {
         parameters: {
             query?: never;
@@ -527,6 +571,65 @@ export interface paths {
         get: operations["getAverias"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/componentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las piezas que lleva y ha llevado una máquina */
+        get: operations["getComponentes"];
+        put?: never;
+        /**
+         * Apuntar una pieza montada
+         * @description Quien cambia las máquinas o ejecuta órdenes.
+         */
+        post: operations["postComponentes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/componentes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corregir los datos del montaje */
+        put: operations["putComponentesById"];
+        post?: never;
+        /**
+         * Borrar una pieza apuntada por error
+         * @description No se borran las que montó o quitó una orden de trabajo.
+         */
+        delete: operations["deleteComponentesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/componentes/{id}/desmontar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quitar una pieza de la máquina */
+        post: operations["postComponentesByIdDesmontar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1041,6 +1144,49 @@ export interface paths {
          * @description Administradores. Si se usa, responde 409: hay que darlo de baja.
          */
         delete: operations["deleteMaestrosByListaByCodigo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los modelos de máquina */
+        get: operations["getModelos"];
+        put?: never;
+        /**
+         * Añadir un modelo
+         * @description Responsables y administradores. Las máquinas que ya lo tenían escrito a mano quedan unidas a él.
+         */
+        post: operations["postModelos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un modelo con sus repuestos y sus planes */
+        get: operations["getModelosById"];
+        /**
+         * Cambiar un modelo
+         * @description El fabricante y el nombre cambian también en sus máquinas; sus repuestos y planes, no.
+         */
+        put: operations["putModelosById"];
+        post?: never;
+        /** Borrar un modelo sin máquinas */
+        delete: operations["deleteModelosById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2698,6 +2844,8 @@ export interface components {
             horas_uso: number;
             id: number;
             modelo: string;
+            /** @description Su modelo. El fabricante y el nombre del modelo salen de él */
+            modelo_id: number | null;
             nombre: string;
             notas: string;
             /** @description Solo en el GMAO del taller; nunca se envía a la base global */
@@ -2732,6 +2880,8 @@ export interface components {
             /** Format: date */
             garantia_hasta?: string | null;
             modelo?: string;
+            /** @description Su modelo. El fabricante y el nombre del modelo salen de él */
+            modelo_id?: number | null;
             nombre: string;
             notas?: string;
             /** @description Solo en el GMAO del taller; nunca se envía a la base global */
@@ -2774,6 +2924,37 @@ export interface components {
         /** @description Respuesta de las rutas que crean algo: su id. */
         Id: {
             id: number;
+        };
+        ModeloEntrada: {
+            activo?: boolean;
+            clase_id: number;
+            fabricante: string;
+            masa_kg?: number | null;
+            nombre: string;
+            notas?: string;
+            /** @description Si no llega, no se tocan */
+            planes?: {
+                especialidad?: string;
+                /** @enum {string} */
+                frecuencia_tipo: "dias" | "meses" | "horas";
+                frecuencia_valor: number;
+                gama_id?: number | null;
+                instrucciones?: string;
+                titulo: string;
+            }[];
+            potencia_kw?: number | null;
+            presion_bar?: number | null;
+            recorrido_x_mm?: number | null;
+            recorrido_y_mm?: number | null;
+            recorrido_z_mm?: number | null;
+            /** @description Si no llega, no se tocan */
+            repuestos?: {
+                cantidad: number;
+                repuesto_id: number;
+            }[];
+            tension_v?: number | null;
+            valor_reposicion?: number | null;
+            velocidad_max_rpm?: number | null;
         };
         /**
          * @description Módulos que se activan por organización (ver features/organizaciones/domain/herencia.ts).
@@ -2863,6 +3044,8 @@ export interface components {
             tipo: "correctiva" | "preventiva" | "mejora";
             /** @description Si sale de un plan de inspección obligatoria, su tipo */
             tipo_inspeccion: string | null;
+            tipo_reparacion: string | null;
+            tipo_reparacion_nombre: string | null;
             titulo: string;
             trabajo_realizado: string;
         };
@@ -3406,6 +3589,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdModelo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planes: number;
+                        repuestos: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -4237,6 +4446,117 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdDatosTecnicos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        husillo: {
+                            carga_dinamica: number | null;
+                            carga_estatica: number | null;
+                            clase_tolerancia: number | null;
+                            diametro_bola: number | null;
+                            diametro_nominal: number;
+                            longitud_roscada: number | null;
+                            paso: number;
+                            velocidad_limite: number | null;
+                            vueltas_cargadas: number | null;
+                        } | null;
+                        rodamiento: {
+                            ancho: number | null;
+                            angulo_contacto: number;
+                            carga_dinamica: number | null;
+                            carga_estatica: number | null;
+                            carga_fatiga: number | null;
+                            diametro_elemento: number | null;
+                            diametro_exterior: number;
+                            diametro_interior: number;
+                            diametro_paso: number | null;
+                            elementos: number | null;
+                            /** @description Frecuencias de defecto, en veces por vuelta del eje. null si falta geometría */
+                            frecuencias: {
+                                elemento: number;
+                                jaula: number;
+                                pista_exterior: number;
+                                pista_interior: number;
+                            } | null;
+                            /** @enum {string} */
+                            tipo: "rigido_bolas" | "contacto_angular" | "rotula_bolas" | "rodillos_cilindricos" | "rodillos_conicos" | "rotula_rodillos" | "agujas" | "axial";
+                            velocidad_limite: number | null;
+                        } | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdDatosTecnicos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    husillo?: {
+                        carga_dinamica?: number | null;
+                        carga_estatica?: number | null;
+                        clase_tolerancia?: number | null;
+                        diametro_bola?: number | null;
+                        diametro_nominal: number;
+                        longitud_roscada?: number | null;
+                        paso: number;
+                        velocidad_limite?: number | null;
+                        vueltas_cargadas?: number | null;
+                    } | null;
+                    rodamiento?: {
+                        ancho?: number | null;
+                        angulo_contacto?: number;
+                        carga_dinamica?: number | null;
+                        carga_estatica?: number | null;
+                        carga_fatiga?: number | null;
+                        diametro_elemento?: number | null;
+                        diametro_exterior: number;
+                        diametro_interior: number;
+                        diametro_paso?: number | null;
+                        elementos?: number | null;
+                        /** @enum {string} */
+                        tipo: "rigido_bolas" | "contacto_angular" | "rotula_bolas" | "rodillos_cilindricos" | "rodillos_conicos" | "rotula_rodillos" | "agujas" | "axial";
+                        velocidad_limite?: number | null;
+                    } | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenRepuestosByIdMaquinas: {
         parameters: {
             query?: never;
@@ -4608,6 +4928,185 @@ export interface operations {
                             tbf_medio_horas: number | null;
                         };
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getComponentes: {
+        parameters: {
+            query: {
+                activo_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_id: number;
+                        desmontado: string | null;
+                        elemento: string | null;
+                        elemento_id: number | null;
+                        /** @description Las que lleva o duró la pieza */
+                        horas: number;
+                        horas_desmontaje: number | null;
+                        horas_montaje: number;
+                        horas_previas: number;
+                        id: number;
+                        montado: string;
+                        /** @enum {string|null} */
+                        motivo: "fallo" | "preventivo" | "otro" | null;
+                        nombre: string;
+                        notas: string;
+                        numero_serie: string;
+                        orden_desmontaje_id: number | null;
+                        orden_montaje_id: number | null;
+                        repuesto_codigo: string | null;
+                        repuesto_id: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postComponentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id: number;
+                    elemento_id?: number | null;
+                    /** @description Lo que marcaba el contador. Si no llega, se calcula con el uso apuntado */
+                    horas_montaje?: number | null;
+                    /** @description Las que ya traía la pieza, si no era nueva */
+                    horas_previas?: number;
+                    /** Format: date */
+                    montado: string;
+                    nombre: string;
+                    notas?: string;
+                    /** @description Solo en el GMAO del taller; nunca se envía a la base global */
+                    numero_serie?: string;
+                    repuesto_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putComponentesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    elemento_id?: number | null;
+                    /** @description Lo que marcaba el contador. Si no llega, se calcula con el uso apuntado */
+                    horas_montaje?: number | null;
+                    /** @description Las que ya traía la pieza, si no era nueva */
+                    horas_previas?: number;
+                    /** Format: date */
+                    montado: string;
+                    nombre: string;
+                    notas?: string;
+                    /** @description Solo en el GMAO del taller; nunca se envía a la base global */
+                    numero_serie?: string;
+                    repuesto_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteComponentesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postComponentesByIdDesmontar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    desmontado: string;
+                    horas_desmontaje?: number | null;
+                    /** @enum {string} */
+                    motivo: "fallo" | "preventivo" | "otro";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -5659,7 +6158,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -5697,7 +6196,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -5730,7 +6229,7 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -5763,7 +6262,185 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        activo: 0 | 1;
+                        clase: string;
+                        clase_id: number;
+                        fabricante: string;
+                        id: number;
+                        /** @description Cuántas máquinas de las que ve la persona son de este modelo */
+                        maquinas: number;
+                        masa_kg: number | null;
+                        nombre: string;
+                        notas: string;
+                        potencia_kw: number | null;
+                        presion_bar: number | null;
+                        recorrido_x_mm: number | null;
+                        recorrido_y_mm: number | null;
+                        recorrido_z_mm: number | null;
+                        tension_v: number | null;
+                        valor_reposicion: number | null;
+                        velocidad_max_rpm: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeloEntrada"];
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getModelosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        activo: 0 | 1;
+                        clase: string;
+                        clase_id: number;
+                        fabricante: string;
+                        id: number;
+                        /** @description Cuántas máquinas de las que ve la persona son de este modelo */
+                        maquinas: number;
+                        masa_kg: number | null;
+                        nombre: string;
+                        notas: string;
+                        /** @description null si la persona no puede ver el preventivo */
+                        planes: {
+                            especialidad: string;
+                            /** @enum {string} */
+                            frecuencia_tipo: "dias" | "meses" | "horas";
+                            frecuencia_valor: number;
+                            gama: string | null;
+                            gama_id: number | null;
+                            instrucciones: string;
+                            titulo: string;
+                        }[] | null;
+                        potencia_kw: number | null;
+                        presion_bar: number | null;
+                        recorrido_x_mm: number | null;
+                        recorrido_y_mm: number | null;
+                        recorrido_z_mm: number | null;
+                        /** @description null si la persona no puede ver el almacén */
+                        repuestos: {
+                            cantidad: number;
+                            codigo: string;
+                            descripcion: string;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[] | null;
+                        tension_v: number | null;
+                        valor_reposicion: number | null;
+                        velocidad_max_rpm: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putModelosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeloEntrada"];
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteModelosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
             };
             cookie?: never;
         };
@@ -6128,6 +6805,10 @@ export interface operations {
                     asignado_id?: number;
                     causa?: string;
                     comentario?: string;
+                    /** @description La pieza montada que se ha quitado, si se ha sustituido */
+                    componente_id?: number;
+                    /** @description Se ha puesto otra igual en su sitio (por defecto, sí) */
+                    componente_nuevo?: boolean;
                     coste_externo?: number;
                     /** @description Otros materiales, no sacados del almacén (los repuestos del almacén se suman solos) */
                     coste_materiales?: number;
@@ -6142,6 +6823,8 @@ export interface operations {
                     resultado_inspeccion?: "favorable" | "condicionada" | "desfavorable";
                     /** @description Confirmo la consignación y los EPI */
                     seguridad?: boolean;
+                    /** @description Qué se hizo con la pieza. Obligatorio en una avería */
+                    tipo_reparacion?: string;
                     trabajo_realizado?: string;
                 };
             };

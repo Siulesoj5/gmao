@@ -92,6 +92,7 @@ describe('almacén', () => {
         mecanismo: '2.6',
         causa: '3.4',
         deteccion: 'CO',
+        tipo_reparacion: 'SUS',
       },
     });
     const fin = await s.api('GET', '/api/ordenes/{id}', { as: tec, params });
@@ -232,6 +233,7 @@ describe('proveedores', () => {
           mecanismo: '2.6',
           causa: '3.4',
           deteccion: 'CO',
+          tipo_reparacion: 'SUS',
           ...(proveedor_id ? { proveedor_id, coste_externo: 350 } : {}),
         },
       });

@@ -105,7 +105,7 @@ async function campos(db: D1Database, b: Record<string, unknown>, especialidadAc
 }
 
 /** El elemento, si lo hay, tiene que ser de la clase de equipo de la máquina. */
-async function comprobarElemento(db: D1Database, elementoId: number | null, activoId: number): Promise<void> {
+export async function comprobarElemento(db: D1Database, elementoId: number | null, activoId: number): Promise<void> {
   if (elementoId === null) return;
   const ok = await db
     .prepare(

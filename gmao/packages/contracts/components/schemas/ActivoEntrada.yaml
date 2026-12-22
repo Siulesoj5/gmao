@@ -72,6 +72,11 @@ properties:
     type:
       - string
       - 'null'
+  modelo_id:
+    type:
+      - integer
+      - 'null'
+    description: Su modelo. El fabricante y el nombre del modelo salen de él
 required:
   - codigo
   - nombre

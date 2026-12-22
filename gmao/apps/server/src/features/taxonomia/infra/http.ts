@@ -130,11 +130,12 @@ taxonomia.delete('/clases/:id', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const uso = await c.env.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM activos WHERE clase_id = ?) + (SELECT COUNT(*) FROM tax_subunidades WHERE clase_id = ?) AS n`,
+    `SELECT (SELECT COUNT(*) FROM activos WHERE clase_id = ?) + (SELECT COUNT(*) FROM tax_subunidades WHERE clase_id = ?)
+       + (SELECT COUNT(*) FROM modelos_maquina WHERE clase_id = ?) AS n`,
   )
-    .bind(id, id)
+    .bind(id, id, id)
     .first<{ n: number }>();
-  if (uso!.n) fail(409, 'Esa clase tiene máquinas o subunidades: dala de baja en lugar de borrarla');
+  if (uso!.n) fail(409, 'Esa clase tiene máquinas, modelos o subunidades: dala de baja en lugar de borrarla');
   const r = await c.env.DB.prepare('DELETE FROM tax_clases WHERE id = ?').bind(id).run();
   if (!r.meta.changes) fail(404, 'Esa clase no existe');
   return reply<'deleteTaxonomiaClasesById'>(c, { ok: true });
@@ -234,11 +235,13 @@ taxonomia.delete('/elementos/:id', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const id = param(c);
   const uso = await c.env.DB.prepare(
-    `SELECT (SELECT COUNT(*) FROM ordenes WHERE elemento_id = ?) + (SELECT COUNT(*) FROM puntos_medida WHERE elemento_id = ?) AS n`,
+    `SELECT (SELECT COUNT(*) FROM ordenes WHERE elemento_id = ?) + (SELECT COUNT(*) FROM puntos_medida WHERE elemento_id = ?)
+       + (SELECT COUNT(*) FROM componentes WHERE elemento_id = ?) AS n`,
   )
-    .bind(id, id)
+    .bind(id, id, id)
     .first<{ n: number }>();
-  if (uso!.n) fail(409, 'Ese elemento ya clasifica averías o puntos de medida: dalo de baja en lugar de borrarlo');
+  if (uso!.n)
+    fail(409, 'Ese elemento ya se usa en averías, puntos de medida o componentes: dalo de baja en lugar de borrarlo');
   const r = await c.env.DB.prepare('DELETE FROM tax_elementos WHERE id = ?').bind(id).run();
   if (!r.meta.changes) fail(404, 'Ese elemento no existe');
   return reply<'deleteTaxonomiaElementosById'>(c, { ok: true });

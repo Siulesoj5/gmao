@@ -1,5 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
-import { optionalNumber, optionalText } from '../../../shared/http.ts';
+import { optionalId, optionalNumber, optionalText } from '../../../shared/http.ts';
 
 /**
  * Cierre técnico de una orden («terminar»): qué se hizo, cuánto costó y, si es una avería, qué falló y por qué,
@@ -40,6 +40,9 @@ export function modalidadPara(tipo: Tipo, valor: unknown, prioridad: number): Mo
   return valor as Modalidad;
 }
 
+/** El código de «Sustituir» en la tabla de tipos de reparación. */
+export const SUSTITUIR = 'SUS';
+
 export interface Cierre {
   trabajo_realizado: string;
   horas_trabajo: number;
@@ -50,6 +53,11 @@ export interface Cierre {
   mecanismo: string | null;
   causa: string | null;
   deteccion: string | null;
+  /** Qué se hizo con la pieza (tabla `tipos_reparacion`): solo al sustituirla empieza de cero su vida. */
+  tipo_reparacion: string | null;
+  /** La pieza montada que se ha quitado, y si se ha puesto otra igual en su sitio. Solo al sustituir. */
+  componente_id: number | null;
+  componente_nuevo: boolean;
   /** Proveedor que ha hecho el trabajo (servicio técnico, subcontrata) y lo que ha cobrado. */
   proveedor_id: number | null;
   coste_externo: number | null;
@@ -77,14 +85,20 @@ export function leerCierre(tipo: Tipo, b: Record<string, unknown>, horasPartes: 
     mecanismo: codigo(b.mecanismo),
     causa: codigo(b.causa),
     deteccion: codigo(b.deteccion),
+    tipo_reparacion: codigo(b.tipo_reparacion),
+    componente_id: optionalId(b.componente_id, 'Pieza'),
+    componente_nuevo: b.componente_nuevo !== false,
     proveedor_id: optionalNumber(b.proveedor_id, 'Proveedor', 1, Number.MAX_SAFE_INTEGER),
     coste_externo: optionalNumber(b.coste_externo, 'Coste del proveedor', 0, 10_000_000),
   };
+  if (cierre.componente_id !== null && cierre.tipo_reparacion !== SUSTITUIR)
+    fail(400, 'Solo se quita una pieza montada si la reparación es sustituirla');
   if (tipo === 'correctiva') {
     if (cierre.horas_parada === null) fail(400, 'En una avería hay que indicar las horas de parada');
     const faltan = (['elemento_id', 'modo', 'mecanismo', 'causa', 'deteccion'] as const).filter(
       (k) => cierre[k] === null,
     );
+    if (cierre.tipo_reparacion === null) fail(400, 'En una avería hay que indicar el tipo de reparación');
     if (faltan.length) fail(400, `En una avería hay que clasificar el fallo: falta ${faltan.join(', ')}`);
   }
   return cierre;

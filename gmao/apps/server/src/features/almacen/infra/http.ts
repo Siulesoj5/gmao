@@ -39,6 +39,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { datosTecnicos } from './datos-tecnicos.ts';
 import { estadoRepuesto, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
 type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
@@ -51,6 +52,7 @@ type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
  */
 export const almacen = new Hono<AppEnv>();
 almacen.use('*', conPermiso('almacen.ver'));
+almacen.route('/', datosTecnicos);
 
 // ─── Almacenes (tabla maestra) ───
 

@@ -69,6 +69,7 @@ describe('avisar con la máquina parada', () => {
         mecanismo: '1.2',
         causa: '2',
         deteccion: 'IN',
+        tipo_reparacion: 'SUS',
       },
     });
     expect(fin.data.estado).toBe('terminada');

@@ -118,6 +118,8 @@ maestros.put('/:lista/:codigo', async (c) => {
     fail(409, `«${actual.nombre}» ya se usa y no se puede cambiar de nombre: añade otro EPI y da este de baja`);
   const activo = flag(b.activo, true);
   if (!actual) fail(404, 'Ese código no existe');
+  if (!activo && l.fijos?.includes(codigo))
+    fail(409, 'El programa usa este código: se le puede cambiar el nombre, pero no darlo de baja');
   const x = extras(l, b, detalle);
   const cambios = [
     ...(nombre !== actual.nombre ? [`nombre: ${actual.nombre} → ${nombre}`] : []),
@@ -142,6 +144,7 @@ maestros.delete('/:lista/:codigo', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const l = lista(c);
   const codigo = c.req.param('codigo');
+  if (l.fijos?.includes(codigo)) fail(409, 'El programa usa este código y no se puede borrar');
   const usos = await c.env.DB.prepare(consultaUsos(l))
     .bind(...l.usos.map(() => codigo))
     .first<{ n: number }>();
