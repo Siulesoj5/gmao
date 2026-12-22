@@ -807,6 +807,26 @@ dl.datos dd {
   h3 {
     break-after: avoid;
   }
+  /* Firefox no hace caso de «break-after: avoid»: el título reserva debajo el sitio de las primeras líneas y no se parte. */
+  @supports (-moz-appearance: none) {
+    h2:not(.doc-seccion),
+    h3 {
+      break-inside: avoid;
+    }
+    h2:not(.doc-seccion)::after,
+    h3::after {
+      content: '';
+      display: block;
+      height: 90px;
+      margin-bottom: -90px;
+    }
+    .doc-seccion,
+    .grupo > .barra {
+      break-inside: avoid;
+      padding-bottom: 90px;
+      margin-bottom: -82px !important;
+    }
+  }
   p {
     orphans: 3;
     widows: 3;
