@@ -16,7 +16,7 @@ const RUTAS = `WITH RECURSIVE ru (id, ruta) AS (
 const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fabricante, a.modelo, a.anio, a.ubicacion_id,
   COALESCE(ru.ruta, '') AS ubicacion, a.criticidad, a.estado, a.horas_uso, a.notas, a.numero_serie,
   a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
-  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste,
+  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id,
   (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
 
 const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id
@@ -54,8 +54,16 @@ export async function codigoLibre(db: D1Database, codigo: string, id = 0): Promi
   }
 }
 
-export async function claseExiste(db: D1Database, claseId: number | null): Promise<void> {
-  if (claseId !== null && !(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
+/**
+ * La clase es obligatoria: de ella salen los elementos con los que se clasifican las averías. Una máquina de antes que
+ * no la tiene se puede seguir guardando sin ella (`sinClase`).
+ */
+export async function claseExiste(db: D1Database, claseId: number | null, sinClase = false): Promise<void> {
+  if (claseId === null) {
+    if (!sinClase) fail(400, 'Falta la clase de equipo');
+    return;
+  }
+  if (!(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
     fail(400, 'Esa clase de equipo no existe');
   }
 }
@@ -89,7 +97,16 @@ export async function comprobarPadreActivo(db: D1Database, id: number, padre: nu
   }
 }
 
-export async function centroCosteExiste(db: D1Database, codigo: string | null): Promise<void> {
-  if (codigo && !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first()))
+/** Existe y está en uso, o es el que ya tenía la máquina (`actual`) aunque se haya dado de baja. */
+export async function centroCosteExiste(
+  db: D1Database,
+  codigo: string | null,
+  actual: string | null = null,
+): Promise<void> {
+  if (
+    codigo &&
+    codigo !== actual &&
+    !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first())
+  )
     fail(400, 'Ese centro de coste no existe');
 }

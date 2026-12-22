@@ -14,9 +14,9 @@ import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { optionalId } from '../../../shared/http.ts';
 
 /** Gama, inspección obligatoria y proveedor de un plan: existen y están en uso. */
-async function extrasPlan(db: D1Database, b: Record<string, unknown>) {
+async function extrasPlan(db: D1Database, b: Record<string, unknown>, gamaActual: number | null = null) {
   const gama_id = optionalId(b.gama_id, 'Gama');
-  await comprobarGama(db, gama_id);
+  await comprobarGama(db, gama_id, gamaActual);
   const tipo = typeof b.tipo_inspeccion === 'string' && b.tipo_inspeccion ? b.tipo_inspeccion : null;
   if (tipo && !(await db.prepare('SELECT 1 FROM tipos_inspeccion WHERE codigo = ?').bind(tipo).first()))
     fail(400, 'Ese tipo de inspección no existe');
@@ -105,8 +105,9 @@ planes.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const b = await readOpBody<'putPlanesById'>(c);
   const f = camposPlan(b);
-  const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
-  const x = await extrasPlan(c.env.DB, b);
+  const p = await planVisible(c);
+  const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad, p.especialidad);
+  const x = await extrasPlan(c.env.DB, b, p.gama_id);
   const r = await c.env.DB.prepare(
     `UPDATE planes SET titulo = ?, instrucciones = ?, especialidad = ?, frecuencia_tipo = ?, frecuencia_valor = ?,
        ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ?,
@@ -135,7 +136,7 @@ planes.put('/:id', async (c) => {
 /** Un plan de los que ve la persona, con lo que hace falta para generar o saltar, o 404. */
 async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
-    `SELECT p.id, p.titulo, p.activo, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas,
+    `SELECT p.id, p.titulo, p.activo, p.especialidad, p.gama_id, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
      FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
   )
@@ -144,6 +145,8 @@ async function planVisible(c: Context<AppEnv>) {
       id: number;
       titulo: string;
       activo: number;
+      especialidad: string;
+      gama_id: number | null;
       frecuencia_tipo: Frecuencia;
       frecuencia_valor: number;
       ultima_fecha: string;

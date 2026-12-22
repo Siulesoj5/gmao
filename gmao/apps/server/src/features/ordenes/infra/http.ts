@@ -18,6 +18,7 @@ import {
   text,
 } from '../../../shared/http.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
@@ -199,6 +200,10 @@ ordenes.get('/:id', async (c) => {
   });
 });
 
+/** Si el parte se devuelve y se vuelve a cerrar, la pieza no se cambia dos veces. */
+const yaSustituyo = async (db: D1Database, ordenId: number): Promise<boolean> =>
+  Boolean(await db.prepare('SELECT 1 FROM componentes WHERE orden_desmontaje_id = ?').bind(ordenId).first());
+
 /**
  * Cambia el estado de la orden. «asignar» necesita `asignado_id` (y «aprobar» lo admite, para aprobar y asignar de
  * una vez); «iniciar» pide confirmar la seguridad si la máquina tiene riesgos o consignación, y que el permiso de
@@ -271,6 +276,21 @@ ordenes.post('/:id/acciones', async (c) => {
       .first<{ n: number; horas: number | null }>();
     const cierre = leerCierre(o.tipo as Tipo, b, partes?.n ? Math.round((partes.horas ?? 0) * 100) / 100 : null);
     await comprobarCodigos(db, o.activo_id, cierre);
+    if (cierre.componente_id !== null && !(await yaSustituyo(db, o.id))) {
+      const pieza = await buscarComponente(db, cierre.componente_id, u);
+      if (pieza.activo_id !== o.activo_id) fail(400, 'Esa pieza no es de esta máquina');
+      if (pieza.desmontado) fail(409, 'Esa pieza ya se quitó de la máquina');
+      stmts.push(
+        ...sentenciasSustituir(db, {
+          id: pieza.id,
+          ordenId: o.id,
+          usuarioId: u.id,
+          fecha: ahora.slice(0, 10),
+          motivo: o.tipo === 'correctiva' ? 'fallo' : 'preventivo',
+          nueva: cierre.componente_nuevo,
+        }),
+      );
+    }
     const resultado = o.tipo_inspeccion
       ? oneOf(b.resultado_inspeccion, RESULTADOS_INSPECCION, 'Resultado de la inspección')
       : '';
@@ -280,7 +300,7 @@ ordenes.post('/:id/acciones', async (c) => {
           `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
              coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
                WHERE m.orden_id = ordenes.id), 0), 2),
-             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?,
+             elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, tipo_reparacion = ?,
              proveedor_id = COALESCE(?, proveedor_id), coste_externo = ?, resultado_inspeccion = ?,
              ejecucion = CASE WHEN ejecucion = 'interna' AND ? IS NOT NULL
                THEN CASE WHEN COALESCE(?, 0) > 0 THEN 'mixta' ELSE 'externa' END ELSE ejecucion END
@@ -298,6 +318,7 @@ ordenes.post('/:id/acciones', async (c) => {
           cierre.mecanismo,
           cierre.causa,
           cierre.deteccion,
+          cierre.tipo_reparacion,
           cierre.proveedor_id,
           cierre.coste_externo,
           resultado,

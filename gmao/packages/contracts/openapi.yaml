@@ -28,6 +28,10 @@ tags:
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
     description: Máquinas e instalaciones y su uso
+  - name: modelos
+    description: Modelos de máquina, con lo que comparten las máquinas iguales
+  - name: componentes
+    description: Piezas montadas en cada máquina y cuánto dura cada una
   - name: ordenes
     description: 'Órdenes de trabajo: avisos, planificación, ejecución y cierre'
   - name: preventivo
@@ -38,6 +42,8 @@ tags:
     description: 'Mantenimiento correctivo: historial de averías y panel'
   - name: maestros
     description: Tablas maestras sencillas editables por el administrador
+  - name: datos
+    description: Los datos del programa vistos desde las tablas maestras, según los permisos de cada persona
   - name: ubicaciones
     description: Tabla maestra de ubicaciones
   - name: proveedores
@@ -151,6 +157,24 @@ paths:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}~1{codigo}
+  /api/modelos:
+    $ref: ./paths/modelos.yaml#/~1api~1modelos
+  /api/modelos/{id}:
+    $ref: ./paths/modelos.yaml#/~1api~1modelos~1{id}
+  /api/componentes:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes
+  /api/componentes/{id}:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}
+  /api/componentes/{id}/desmontar:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}~1desmontar
+  /api/almacen/repuestos/{id}/datos-tecnicos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
+  /api/activos/{id}/modelo:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/datos:
+    $ref: ./paths/datos.yaml#/~1api~1datos
+  /api/datos/{tabla}:
+    $ref: ./paths/datos.yaml#/~1api~1datos~1{tabla}
   /api/notificaciones:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
   /api/notificaciones/leidas:

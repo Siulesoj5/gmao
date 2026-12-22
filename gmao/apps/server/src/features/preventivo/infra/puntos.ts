@@ -88,7 +88,7 @@ puntos.get('/:id', async (c) => {
   });
 });
 
-async function campos(db: D1Database, b: Record<string, unknown>) {
+async function campos(db: D1Database, b: Record<string, unknown>, especialidadActual?: string) {
   const sentido = oneOf(b.sentido ?? 'sube', ['sube', 'baja'] as const, 'Sentido') as Sentido;
   const valor_alarma = optionalNumber(b.valor_alarma, 'Alarma', -1e9, 1e9) ?? fail(400, 'Falta el valor de alarma');
   const valor_alerta = optionalNumber(b.valor_alerta, 'Alerta', -1e9, 1e9);
@@ -108,14 +108,14 @@ async function campos(db: D1Database, b: Record<string, unknown>) {
     valor_alarma,
     frecuencia_dias: optionalInteger(b.frecuencia_dias, 'Frecuencia', 1, 3650) ?? 30,
     antelacion_dias: optionalInteger(b.antelacion_dias, 'Antelación', 0, 3650) ?? 14,
-    especialidad: await comprobarEspecialidad(db, b.especialidad),
+    especialidad: await comprobarEspecialidad(db, b.especialidad, especialidadActual),
     instrucciones: optionalText(b.instrucciones, 4000),
     activo: flag(b.activo, true),
   };
 }
 
 /** El elemento, si lo hay, tiene que ser de la clase de equipo de la máquina. */
-async function comprobarElemento(db: D1Database, elementoId: number | null, activoId: number): Promise<void> {
+export async function comprobarElemento(db: D1Database, elementoId: number | null, activoId: number): Promise<void> {
   if (elementoId === null) return;
   const ok = await db
     .prepare(
@@ -162,7 +162,7 @@ puntos.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const db = c.env.DB;
   const p = await buscarPunto(db, param(c), c.get('user'));
-  const f = await campos(db, await readOpBody<'putPuntosById'>(c));
+  const f = await campos(db, await readOpBody<'putPuntosById'>(c), p.especialidad);
   await comprobarElemento(db, f.elemento_id, p.activo_id);
   await db
     .prepare(`UPDATE puntos_medida SET ${COLS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)

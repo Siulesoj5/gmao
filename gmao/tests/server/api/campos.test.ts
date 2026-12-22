@@ -38,7 +38,7 @@ describe('campos con sentido', () => {
     const p = { codigo: 'P1', nombre: 'Rodamientos', tipo: 'repuestos' };
     expect(await probar('POST', '/api/proveedores', { ...p, plazo_entrega_dias: 2.5 })).toBe(400);
     expect(await probar('POST', '/api/proveedores', { ...p, plazo_entrega_dias: 2 })).toBe(201);
-    expect(await probar('POST', '/api/activos', { codigo: 'TOR-01', nombre: 'Torno' })).toBe(201);
+    expect(await probar('POST', '/api/activos', { codigo: 'TOR-01', nombre: 'Torno', clase_id: 1 })).toBe(201);
     const turno = { activo_id: 1, fecha: '2026-01-15', turno: 'mañana', minutos_planificados: 480 };
     expect(await probar('POST', '/api/produccion', { ...turno, piezas: 'f' })).toBe(400);
     expect(await probar('POST', '/api/produccion', { ...turno, piezas: 10.5 })).toBe(400);
@@ -50,7 +50,7 @@ describe('campos con sentido', () => {
 
   it('las fechas de una máquina siguen un orden', async () => {
     const { probar } = await preparar();
-    const m = { codigo: 'TOR-01', nombre: 'Torno' };
+    const m = { codigo: 'TOR-01', nombre: 'Torno', clase_id: 1 };
     const futuro = new Date().getFullYear() + 5;
     expect(await probar('POST', '/api/activos', { ...m, anio: futuro })).toBe(400);
     expect(await probar('POST', '/api/activos', { ...m, anio: 2020, fecha_puesta_servicio: '2018-01-01' })).toBe(400);
@@ -92,7 +92,7 @@ describe('campos con sentido', () => {
     const { s, admin, probar } = await preparar();
     const { data } = await s.api('POST', '/api/activos', {
       as: admin,
-      body: { codigo: 'FRE-01', nombre: 'Fresadora' },
+      body: { codigo: 'FRE-01', nombre: 'Fresadora', clase_id: 2 },
     });
     const ruta = `/api/activos/${data.id}/seguridad`;
     const b = { riesgos: [], consignacion: '' };

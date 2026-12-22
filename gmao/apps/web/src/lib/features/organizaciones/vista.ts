@@ -311,6 +311,9 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'soporte.consulta': 'Consultó con un acceso de soporte',
   'ordenes.aprobar_gasto': 'Aprobó el gasto de un proveedor',
   'ordenes.rechazar_gasto': 'Rechazó el gasto de un proveedor',
+  'maestros.alta': 'Añadió un código a una tabla maestra',
+  'maestros.cambio': 'Cambió un código de una tabla maestra',
+  'maestros.borrado': 'Borró un código de una tabla maestra',
   'planes.saltar': 'Saltó una vez de un plan preventivo',
   'usuario.alta': 'Dio de alta a una persona',
   'usuario.baja': 'Dio de baja a una persona',
@@ -347,6 +350,7 @@ const MODULOS_AUDITORIA: Record<string, string> = {
   planes: 'Preventivo',
   preventivo: 'Preventivo',
   demo: 'Datos de ejemplo',
+  maestros: 'Tablas maestras',
 };
 export const moduloApunte = (a: { accion: string; modulo: string }) => {
   const m = a.modulo || a.accion.split('.')[0]!;

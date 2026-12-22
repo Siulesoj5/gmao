@@ -1,0 +1,322 @@
+# modelos: Modelos de máquina, con sus datos técnicos, repuestos y planes
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/modelos:
+  get:
+    tags:
+      - modelos
+    operationId: getModelos
+    summary: Los modelos de máquina
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  fabricante:
+                    type: string
+                  nombre:
+                    type: string
+                  clase_id:
+                    type: integer
+                  potencia_kw:
+                    type:
+                      - number
+                      - 'null'
+                  tension_v:
+                    type:
+                      - number
+                      - 'null'
+                  masa_kg:
+                    type:
+                      - number
+                      - 'null'
+                  velocidad_max_rpm:
+                    type:
+                      - number
+                      - 'null'
+                  recorrido_x_mm:
+                    type:
+                      - number
+                      - 'null'
+                  recorrido_y_mm:
+                    type:
+                      - number
+                      - 'null'
+                  recorrido_z_mm:
+                    type:
+                      - number
+                      - 'null'
+                  presion_bar:
+                    type:
+                      - number
+                      - 'null'
+                  valor_reposicion:
+                    type:
+                      - number
+                      - 'null'
+                  notas:
+                    type: string
+                  activo:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  clase:
+                    type: string
+                  maquinas:
+                    type: integer
+                    description: Cuántas máquinas de las que ve la persona son de este modelo
+                required:
+                  - id
+                  - fabricante
+                  - nombre
+                  - clase_id
+                  - potencia_kw
+                  - tension_v
+                  - masa_kg
+                  - velocidad_max_rpm
+                  - recorrido_x_mm
+                  - recorrido_y_mm
+                  - recorrido_z_mm
+                  - presion_bar
+                  - valor_reposicion
+                  - notas
+                  - activo
+                  - clase
+                  - maquinas
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - modelos
+    operationId: postModelos
+    summary: Añadir un modelo
+    description: Responsables y administradores. Las máquinas que ya lo tenían escrito a mano quedan unidas a él.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ModeloEntrada.yaml
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/modelos/{id}:
+  get:
+    tags:
+      - modelos
+    operationId: getModelosById
+    summary: Un modelo con sus repuestos y sus planes
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                fabricante:
+                  type: string
+                nombre:
+                  type: string
+                clase_id:
+                  type: integer
+                potencia_kw:
+                  type:
+                    - number
+                    - 'null'
+                tension_v:
+                  type:
+                    - number
+                    - 'null'
+                masa_kg:
+                  type:
+                    - number
+                    - 'null'
+                velocidad_max_rpm:
+                  type:
+                    - number
+                    - 'null'
+                recorrido_x_mm:
+                  type:
+                    - number
+                    - 'null'
+                recorrido_y_mm:
+                  type:
+                    - number
+                    - 'null'
+                recorrido_z_mm:
+                  type:
+                    - number
+                    - 'null'
+                presion_bar:
+                  type:
+                    - number
+                    - 'null'
+                valor_reposicion:
+                  type:
+                    - number
+                    - 'null'
+                notas:
+                  type: string
+                activo:
+                  type: integer
+                  enum:
+                    - 0
+                    - 1
+                clase:
+                  type: string
+                maquinas:
+                  type: integer
+                  description: Cuántas máquinas de las que ve la persona son de este modelo
+                repuestos:
+                  type:
+                    - array
+                    - 'null'
+                  description: null si la persona no puede ver el almacén
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                    required:
+                      - repuesto_id
+                      - codigo
+                      - descripcion
+                      - unidad
+                      - cantidad
+                planes:
+                  type:
+                    - array
+                    - 'null'
+                  description: null si la persona no puede ver el preventivo
+                  items:
+                    type: object
+                    properties:
+                      titulo:
+                        type: string
+                      instrucciones:
+                        type: string
+                      especialidad:
+                        type: string
+                      frecuencia_tipo:
+                        type: string
+                        enum:
+                          - dias
+                          - meses
+                          - horas
+                      frecuencia_valor:
+                        type: number
+                      gama_id:
+                        type:
+                          - integer
+                          - 'null'
+                      gama:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - titulo
+                      - instrucciones
+                      - especialidad
+                      - frecuencia_tipo
+                      - frecuencia_valor
+                      - gama_id
+                      - gama
+              required:
+                - id
+                - fabricante
+                - nombre
+                - clase_id
+                - potencia_kw
+                - tension_v
+                - masa_kg
+                - velocidad_max_rpm
+                - recorrido_x_mm
+                - recorrido_y_mm
+                - recorrido_z_mm
+                - presion_bar
+                - valor_reposicion
+                - notas
+                - activo
+                - clase
+                - maquinas
+                - repuestos
+                - planes
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - modelos
+    operationId: putModelosById
+    summary: Cambiar un modelo
+    description: El fabricante y el nombre cambian también en sus máquinas; sus repuestos y planes, no.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ModeloEntrada.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - modelos
+    operationId: deleteModelosById
+    summary: Borrar un modelo sin máquinas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

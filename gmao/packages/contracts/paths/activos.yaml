@@ -298,3 +298,33 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/modelo:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdModelo
+    summary: Poner los repuestos y los planes de su modelo que aún no tiene
+    description: Responsables y administradores. No cambia los que ya están.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repuestos:
+                  type: integer
+                planes:
+                  type: integer
+              required:
+                - repuestos
+                - planes
+      default:
+        $ref: ../components/responses/Error.yaml

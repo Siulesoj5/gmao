@@ -69,6 +69,7 @@ describe('avisar con la máquina parada', () => {
         mecanismo: '1.2',
         causa: '2',
         deteccion: 'IN',
+        tipo_reparacion: 'SUS',
       },
     });
     expect(fin.data.estado).toBe('terminada');
@@ -473,14 +474,16 @@ describe('cargar desde una hoja de cálculo', () => {
     expect(nave.status).toBe(201);
     const filas: Record<string, string>[] = [
       { codigo: 'FRE-01', nombre: 'Fresadora', clase: 'TOR', ubicacion: 'nave 1', anio: '2015', criticidad: 'a' },
-      { codigo: 'FRE-02', nombre: 'Fresadora 2', ubicacion: 'Nave 9' },
-      { codigo: 'fre-01', nombre: 'Repetida' },
+      { codigo: 'FRE-02', nombre: 'Fresadora 2', clase: 'Fresadora', ubicacion: 'Nave 9' },
+      { codigo: 'fre-01', nombre: 'Repetida', clase: 'FRE' },
+      { codigo: 'FRE-03', nombre: 'Sin clase' },
     ];
     const mal = await s.api('POST', '/api/importar/activos', { as: jefe, body: { filas } });
-    expect(mal.data).toMatchObject({ total: 3, validas: 1, creadas: 0 });
+    expect(mal.data).toMatchObject({ total: 4, validas: 1, creadas: 0 });
     expect(mal.data.errores).toEqual([
       { fila: 3, error: expect.stringContaining('Nave 9') },
       { fila: 4, error: expect.stringContaining('fila 2') },
+      { fila: 5, error: 'Falta la clase de equipo' },
     ]);
     const prueba = await s.api('POST', '/api/importar/activos', {
       as: jefe,

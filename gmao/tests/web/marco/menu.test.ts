@@ -43,6 +43,7 @@ describe('menú según los permisos', () => {
     expect(paginas(permisos)).toEqual([
       'Mi resumen',
       'Máquinas',
+      'Modelos',
       'Producción y OEE',
       'Órdenes de trabajo',
       'Codificación de averías',
@@ -66,6 +67,7 @@ describe('menú según los permisos', () => {
       'Mi resumen',
       'Taller',
       'Máquinas',
+      'Modelos',
       'Producción y OEE',
       'Avisos',
       'Historial de averías',

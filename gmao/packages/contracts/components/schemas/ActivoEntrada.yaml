@@ -8,6 +8,7 @@ properties:
     type:
       - integer
       - 'null'
+    description: Obligatoria al dar de alta. Solo puede faltar al cambiar una máquina de antes que no la tenía
   fabricante:
     type: string
   modelo:
@@ -71,6 +72,11 @@ properties:
     type:
       - string
       - 'null'
+  modelo_id:
+    type:
+      - integer
+      - 'null'
+    description: Su modelo. El fabricante y el nombre del modelo salen de él
 required:
   - codigo
   - nombre

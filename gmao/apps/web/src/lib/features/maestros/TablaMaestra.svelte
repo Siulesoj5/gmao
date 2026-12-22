@@ -41,6 +41,8 @@
   let nuevoCodigo = $state('');
   let nuevoNombre = $state('');
   let nuevoDetalle = $state('');
+  let numero = $state<number | null>(null);
+  let nuevoNumero = $state<number | null>(null);
   const form = new EstadoForm();
   // Las filas ya leídas, para avisar de códigos y nombres repetidos mientras se escribe, sin esperar al servidor.
   let leidas = $state.raw<Awaited<typeof datos>['filas']>([]);
@@ -71,11 +73,16 @@
     alCambiar?.();
   };
 
-  async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle) {
+  async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle, num?: number | null) {
     try {
       await api('PUT', '/api/maestros/{lista}/{codigo}', {
         params: { lista, codigo },
-        body: { nombre: n.trim(), ...(d ? { detalle: d.trim() } : {}), activo },
+        body: {
+          nombre: n.trim(),
+          ...(d ? { detalle: d.trim() } : {}),
+          ...(num === undefined ? {} : { numero: num }),
+          activo,
+        },
       });
       avisos.ok(activo ? 'Guardado' : 'Dado de baja');
       editando = null;
@@ -96,6 +103,7 @@
         editando = f.codigo;
         nombre = f.nombre;
         detalle = f.detalle ?? '';
+        numero = f.numero;
       },
     },
     editable && {
@@ -128,10 +136,12 @@
           codigo: nuevoCodigo.trim(),
           nombre: nuevoNombre.trim(),
           ...(nuevoDetalle ? { detalle: nuevoDetalle.trim() } : {}),
+          ...(nuevoNumero ? { numero: nuevoNumero } : {}),
         },
       });
       avisos.ok('Añadido');
       nuevoCodigo = nuevoNombre = nuevoDetalle = '';
+      nuevoNumero = null;
       codigoTocado = false;
       cambiado();
     });
@@ -160,11 +170,19 @@
           onclick={() =>
             descargarCsv(
               `${lista}.csv`,
-              ['Código', 'Nombre', ...(d.detalle ? [d.detalle] : []), 'Usos', 'En uso'],
+              [
+                'Código',
+                'Nombre',
+                ...(d.detalle ? [d.detalle] : []),
+                ...(d.numero ? [d.numero] : []),
+                'Usos',
+                'En uso',
+              ],
               d.filas.map((f) => [
                 f.codigo,
                 f.nombre,
                 ...(d.detalle ? [f.detalle ?? ''] : []),
+                ...(d.numero ? [f.numero ?? ''] : []),
                 f.usos,
                 f.activo ? 'sí' : 'no',
               ]),
@@ -177,13 +195,15 @@
     <div class="tabla-ancha">
       <table class="fija">
         <colgroup>
-          <col style:width="125px" /><col />{#if d.detalle}<col style:width="135px" />{/if}<col
-            style:width="110px"
-          /><col style:width="72px" />{#if editable}<col style:width="160px" />{/if}
+          <col style:width="125px" /><col />{#if d.detalle}<col style:width="135px" />{/if}{#if d.numero}<col
+              style:width="105px"
+            />{/if}<col style:width="110px" /><col style:width="72px" />{#if editable}<col style:width="160px" />{/if}
         </colgroup>
         <thead>
           <tr>
-            <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}<th>Dónde se usa</th><th>En uso</th>
+            <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}{#if d.numero}<th class="num">
+                {d.numero}
+              </th>{/if}<th>Dónde se usa</th><th>En uso</th>
             {#if editable}<th></th>{/if}
           </tr>
         </thead>
@@ -206,9 +226,21 @@
                       bind:valor={detalle}
                     />
                   </td>{/if}
+                {#if d.numero}<td>
+                    <input
+                      class="en-fila"
+                      type="number"
+                      min="1"
+                      max="240"
+                      step="1"
+                      aria-label={d.numero}
+                      bind:value={numero}
+                    />
+                  </td>{/if}
               {:else}
                 <td class="nombre">{f.nombre}</td>
                 {#if d.detalle}<td class="muted">{f.detalle}</td>{/if}
+                {#if d.numero}<td class="num">{f.numero ?? '—'}</td>{/if}
               {/if}
               <td>
                 {#if f.usos}
@@ -230,7 +262,12 @@
               {#if editable}
                 <td class="acciones">
                   {#if editando === f.codigo}
-                    <button class="btn primario peq" type="button" onclick={() => guardar(f.codigo, Boolean(f.activo))}>
+                    <button
+                      class="btn primario peq"
+                      type="button"
+                      onclick={() =>
+                        guardar(f.codigo, Boolean(f.activo), nombre, detalle, d.numero ? (numero ?? null) : undefined)}
+                    >
                       Guardar
                     </button>
                     <button class="btn sutil peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
@@ -243,6 +280,7 @@
                         editando = f.codigo;
                         nombre = f.nombre;
                         detalle = f.detalle ?? '';
+                        numero = f.numero;
                       }}
                     >
                       <Icono nombre="pencil" tamano={15} />
@@ -263,7 +301,7 @@
             </tr>
           {:else}
             <tr>
-              <td colspan="6" class="muted">{q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ninguno.'}</td>
+              <td colspan="7" class="muted">{q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ninguno.'}</td>
             </tr>
           {/each}
         </tbody>
@@ -309,6 +347,19 @@
                   />
                 </td>
               {/if}
+              {#if d.numero}<td>
+                  <input
+                    class="en-fila"
+                    type="number"
+                    min="1"
+                    max="240"
+                    step="1"
+                    form="nuevo-{lista}"
+                    placeholder="Meses"
+                    aria-label="{d.numero} nuevo"
+                    bind:value={nuevoNumero}
+                  />
+                </td>{/if}
               <td colspan="2"></td>
               <td class="acciones">
                 <form id="nuevo-{lista}" onsubmit={anadir}>

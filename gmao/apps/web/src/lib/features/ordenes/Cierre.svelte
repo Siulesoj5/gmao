@@ -1,12 +1,13 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
   import { untrack } from 'svelte';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
   import { creadorPara } from '#lib/features/maestros/alta-rapida.svelte.ts';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { conAlta } from '#lib/ui/desplegable.ts';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import { horasDesde, RESULTADOS_INSPECCION } from './etiquetas.ts';
@@ -47,6 +48,14 @@
   let mecanismo = $state('');
   let causa = $state('');
   let deteccion = $state('');
+  let tipo_reparacion = $state('');
+  // Las piezas que lleva puestas la máquina, para apuntar cuál se ha cambiado.
+  let piezas = $state.raw<Respuesta<'/api/componentes'>>([]);
+  let componente_id = $state(0);
+  let componente_nuevo = $state(true);
+  void untrack(() => api('GET', '/api/componentes', { query: { activo_id: orden.activo_id } }))
+    .then((l) => (piezas = l.filter((p) => !p.desmontado)))
+    .catch(() => undefined);
   const form = new EstadoForm();
   const sesion = leerSesion();
   let taxonomia = $state.raw(cargarTaxonomia());
@@ -95,6 +104,8 @@
         ...(mecanismo ? { mecanismo } : {}),
         ...(causa ? { causa } : {}),
         ...(deteccion ? { deteccion } : {}),
+        ...(tipo_reparacion ? { tipo_reparacion } : {}),
+        ...(tipo_reparacion === 'SUS' && componente_id ? { componente_id, componente_nuevo } : {}),
       }),
     );
   }
@@ -225,6 +236,33 @@
       </div>
     </fieldset>
   {/await}
+  <div class="rejilla">
+    <label class="campo">
+      <span><Icono nombre="settings-2" tamano={16} />Qué se hizo con la pieza</span>
+      <SelectorMaestro lista="reparaciones" required={averia} bind:valor={tipo_reparacion} /><small class="muted">
+        Solo al sustituirla empieza de cero su vida.
+      </small>
+    </label>
+    {#if tipo_reparacion === 'SUS' && piezas.length}
+      <label class="campo">
+        <span><Icono nombre="repeat" tamano={16} />Pieza que se ha quitado</span>
+        <select bind:value={componente_id}>
+          <option value={0}>No está en la lista</option>
+          {#each piezas as p (p.id)}<option value={p.id}>{p.nombre} · {numero(p.horas)} h</option>{/each}
+        </select>
+      </label>
+      {#if componente_id}
+        <div class="campo">
+          <span><Icono nombre="check" tamano={16} />Se ha puesto otra igual</span>
+          <Interruptor
+            bind:marcado={componente_nuevo}
+            texto={componente_nuevo ? 'Sí' : 'No'}
+            etiqueta="Se ha puesto otra igual"
+          />
+        </div>
+      {/if}
+    {/if}
+  </div>
   {#if orden.tipo_inspeccion}
     <label class="campo">
       <span><Icono nombre="clipboard-check" tamano={16} />Resultado de la inspección</span>

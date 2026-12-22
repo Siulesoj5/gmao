@@ -1,42 +1,52 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '#lib/api/client.ts';
+  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Almacenes from '#lib/features/maestros/Almacenes.svelte';
   import CabeceraMaestros from '#lib/features/maestros/CabeceraMaestros.svelte';
-  import { entrada, INDICE, type Tabla, type TablaSimple } from '#lib/features/maestros/indice.ts';
+  import {
+    entrada,
+    filtrarIndice,
+    GRUPO_CODIFICACION,
+    iconoGrupo,
+    INDICE,
+    type Tabla,
+    type TablaSimple,
+  } from '#lib/features/maestros/indice.ts';
+  import TablaDatos from '#lib/features/maestros/TablaDatos.svelte';
   import TablaMaestra from '#lib/features/maestros/TablaMaestra.svelte';
   import Ubicaciones from '#lib/features/maestros/Ubicaciones.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import { numero } from '#lib/ui/formato.ts';
 
   /**
-   * Tablas maestras: los datos de referencia que usan los desplegables del resto del programa. A la izquierda, el
-   * índice por grupos con cuántos hay en uso; a la derecha, la tabla elegida. Los proveedores, la codificación de
-   * averías y las personas tienen su propia pantalla.
+   * Tablas maestras: desde aquí se ven todos los datos del programa. A la izquierda, el índice por grupos con cuántos
+   * hay; a la derecha, la tabla elegida. Las listas de códigos, las ubicaciones y los almacenes se cambian aquí mismo;
+   * el resto se consulta aquí y cada fila abre su ficha, donde se cambia el mismo dato.
    *
-   * Las ubicaciones y los almacenes son de cada organización; el resto, común a toda la instalación, solo lo cambia
-   * la organización central (el servidor lo comprueba igualmente). Quien solo cuida las tablas comunes no ve las
-   * propias de cada organización.
+   * Las ubicaciones y los almacenes son de cada organización; las listas, comunes a toda la instalación, solo las
+   * cambia la organización central (el servidor lo comprueba igualmente). Los datos los manda el servidor según los
+   * permisos de cada persona.
    */
   const sesion = leerSesion();
   const centrales = $derived(sesion.puede('catalogos.gestionar'));
   const propias = $derived(sesion.puede('maestros.gestionar'));
-  const esPropia = (t: Tabla) => t === 'ubicaciones' || t === 'almacenes';
-  const indice = $derived(
-    INDICE.map((g) => ({ ...g, tablas: g.tablas.filter((t) => propias || !esPropia(t.clave)) })).filter(
+  const esPropia = (t: string) => t === 'ubicaciones' || t === 'almacenes';
+  const seVe = (t: Tabla, grupo: string) =>
+    esPropia(t) ? propias : grupo !== GRUPO_CODIFICACION || sesion.puede('taxonomia.ver');
+  const listas = $derived(
+    INDICE.map((g) => ({ ...g, tablas: g.tablas.filter((t) => seVe(t.clave, g.grupo)) })).filter(
       (g) => g.tablas.length > 0,
     ),
   );
-  const visibles = $derived(indice.flatMap((g) => g.tablas.map((t) => t.clave)));
-  const tabla = $derived.by((): Tabla => {
-    const t = page.url.searchParams.get('tabla') as Tabla | null;
-    return t && visibles.includes(t) ? t : (visibles[0] ?? 'ubicaciones');
-  });
-  const elegir = (t: Tabla) =>
-    // eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección sale de resolve()
-    goto(`${resolve('/maestros')}?tabla=${t}`, { replaceState: true });
+  let datos = $state.raw<Respuesta<'/api/datos'>>([]);
+  const leerDatos = api('GET', '/api/datos').then((d) => (datos = d));
+
+  const visibles = $derived(listas.flatMap((g) => g.tablas.map((t) => t.clave)));
+  const pedida = $derived(page.url.searchParams.get('tabla') ?? visibles[0] ?? 'ubicaciones');
+  const lista = $derived(visibles.find((t) => t === pedida));
+  const irA = (t: string) => `${resolve('/maestros')}?tabla=${t}`;
 
   let version = $state(0);
   const cuentas = $derived.by(() => {
@@ -54,52 +64,84 @@
           (d) => [t, d.filas.filter((f) => f.activo).length] as const,
         ),
       ),
-    ]).then((l) => Object.fromEntries(l) as Record<Tabla, number>);
+    ]).then((l) => Object.fromEntries(l) as Record<string, number>);
   });
-  const e = $derived(entrada(tabla));
+
+  let buscar = $state('');
+  const indiceListas = $derived(filtrarIndice(listas, buscar));
+  const indiceDatos = $derived(filtrarIndice(datos, buscar));
+  const e = $derived(entrada(pedida));
 </script>
 
 <CabeceraMaestros actual="tablas" />
 
 <div class="maestros">
-  <nav class="indice" aria-label="Tablas maestras">
-    {#each indice as g (g.grupo)}
+  <nav class="indice" aria-label="Tablas maestras" data-sveltekit-replacestate>
+    <input type="search" placeholder="Buscar una tabla" aria-label="Buscar una tabla" bind:value={buscar} />
+    {#if indiceDatos.length}
+      <p class="separador">Todos los datos del programa</p>
+      {#each indiceDatos as g (g.grupo)}
+        <details open={Boolean(buscar.trim()) || g.tablas.some((t) => t.clave === pedida)}>
+          <summary>
+            <Icono nombre={iconoGrupo(g.grupo)} tamano={16} />
+            <span class="nombre">{g.grupo}</span>
+            <span class="flecha"><Icono nombre="chevron-right" tamano={14} /></span>
+          </summary>
+          <ul>
+            {#each g.tablas as t (t.clave)}
+              <li>
+                <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección sale de resolve() -->
+                <a href={irA(t.clave)} aria-current={t.clave === pedida ? 'page' : undefined}>
+                  <span class="nombre">{t.nombre}</span>
+                  <span class="n">{numero(t.total)}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/each}
+    {/if}
+    {#if indiceListas.length}<p class="separador">Listas para elegir</p>{/if}
+    {#each indiceListas as g (g.grupo)}
       <h2>{g.grupo}</h2>
       <ul>
         {#each g.tablas as t (t.clave)}
           <li>
-            <button type="button" aria-current={t.clave === tabla ? 'page' : undefined} onclick={() => elegir(t.clave)}>
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección sale de resolve() -->
+            <a href={irA(t.clave)} aria-current={t.clave === pedida ? 'page' : undefined}>
               <Icono nombre={t.icono} tamano={16} />
               <span class="nombre">{t.nombre}</span>
-              {#await cuentas then c}<span class="n">{c[t.clave]}</span>{/await}
-            </button>
+              {#await cuentas then c}<span class="n">{c[t.clave]}</span>{:catch}{/await}
+            </a>
           </li>
         {/each}
       </ul>
     {/each}
-    <div class="propias">
-      <p class="muted">Tienen su propia pantalla:</p>
-      <a href={resolve('/proveedores')}><Icono nombre="externos" tamano={15} />Proveedores</a>
-      <a href={resolve('/taxonomia')}><Icono nombre="tag" tamano={15} />Codificación de averías</a>
-      <a href={resolve('/usuarios')}><Icono nombre="users" tamano={15} />Personas</a>
-    </div>
+    {#if buscar.trim() && !indiceListas.length && !indiceDatos.length}
+      <p class="muted">Ninguna tabla se llama así.</p>
+    {/if}
+    {#await leerDatos catch err}<p class="error" role="alert">{mensajeDeError(err)}</p>{/await}
   </nav>
 
-  <section class="contenido" aria-label={e.nombre}>
-    {#if tabla === 'ubicaciones'}
+  <section class="contenido" aria-label={e?.nombre ?? 'Datos'}>
+    {#if lista === 'ubicaciones' && e}
       <h2 class="titulo">{e.nombre}</h2>
       <p class="muted uso">{e.uso} Escribe cada sitio una sola vez: no se pueden repetir nombres en el mismo sitio.</p>
       <Ubicaciones alCambiar={() => version++} />
-    {:else if tabla === 'almacenes'}
+    {:else if lista === 'almacenes' && e}
       <h2 class="titulo">{e.nombre}</h2>
       <p class="muted uso">{e.uso}</p>
       <Almacenes />
-    {:else}
-      {#key tabla}
+    {:else if lista && e}
+      {#key lista}
         {#if !centrales}
           <p class="muted">Esta tabla es común a toda la instalación: solo se cambia desde la organización central.</p>
         {/if}
-        <TablaMaestra lista={tabla} editable={centrales} uso={e.uso} alCambiar={() => version++} />
+        <TablaMaestra lista={lista as TablaSimple} editable={centrales} uso={e.uso} alCambiar={() => version++} />
+      {/key}
+    {:else}
+      {#key pedida}
+        <TablaDatos tabla={pedida} />
       {/key}
     {/if}
   </section>
@@ -128,26 +170,52 @@
     padding: 0;
     margin: 0;
   }
-  li button {
-    font: inherit;
+  .indice input {
     width: 100%;
+    margin-bottom: 12px;
+  }
+  li a,
+  summary {
     display: flex;
     align-items: center;
     gap: 10px;
-    border: 0;
-    background: transparent;
     color: var(--text);
     padding: 7px 10px;
     border-radius: 7px;
     cursor: pointer;
-    text-align: left;
+    text-decoration: none;
+    font-weight: 400;
   }
-  li button:hover {
+  li a:hover,
+  summary:hover {
     background: var(--panel-2);
   }
-  li button[aria-current='page'] {
+  li a[aria-current='page'] {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     color: var(--accent);
+    font-weight: 600;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .flecha {
+    display: inline-flex;
+    color: var(--muted);
+  }
+  details[open] .flecha {
+    transform: rotate(90deg);
+  }
+  details ul {
+    margin: 0 0 6px 18px;
+    padding-left: 6px;
+    border-left: 1px solid var(--border);
+  }
+  .separador {
+    margin: 0 0 6px;
+    font-size: 13.5px;
     font-weight: 600;
   }
   .nombre {
@@ -158,24 +226,10 @@
     font-size: 13px;
     font-weight: 450;
   }
-  .propias {
+  .separador:not(:first-of-type) {
     margin-top: 16px;
-    padding-top: 12px;
+    padding-top: 14px;
     border-top: 1px solid var(--border);
-    display: grid;
-    gap: 8px;
-  }
-  .propias p {
-    margin: 0;
-    font-size: 13.5px;
-  }
-  .propias a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 450;
-    text-decoration: none;
   }
   .titulo {
     margin: 0;

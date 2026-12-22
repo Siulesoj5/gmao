@@ -1,0 +1,93 @@
+type: object
+properties:
+  fabricante:
+    type: string
+  nombre:
+    type: string
+  clase_id:
+    type: integer
+  potencia_kw:
+    type:
+      - number
+      - 'null'
+  tension_v:
+    type:
+      - number
+      - 'null'
+  masa_kg:
+    type:
+      - number
+      - 'null'
+  velocidad_max_rpm:
+    type:
+      - number
+      - 'null'
+  recorrido_x_mm:
+    type:
+      - number
+      - 'null'
+  recorrido_y_mm:
+    type:
+      - number
+      - 'null'
+  recorrido_z_mm:
+    type:
+      - number
+      - 'null'
+  presion_bar:
+    type:
+      - number
+      - 'null'
+  valor_reposicion:
+    type:
+      - number
+      - 'null'
+  notas:
+    type: string
+  activo:
+    type: boolean
+  repuestos:
+    type: array
+    description: Si no llega, no se tocan
+    items:
+      type: object
+      properties:
+        repuesto_id:
+          type: integer
+        cantidad:
+          type: number
+      required:
+        - repuesto_id
+        - cantidad
+  planes:
+    type: array
+    description: Si no llega, no se tocan
+    items:
+      type: object
+      properties:
+        titulo:
+          type: string
+        instrucciones:
+          type: string
+        especialidad:
+          type: string
+        frecuencia_tipo:
+          type: string
+          enum:
+            - dias
+            - meses
+            - horas
+        frecuencia_valor:
+          type: number
+        gama_id:
+          type:
+            - integer
+            - 'null'
+      required:
+        - titulo
+        - frecuencia_tipo
+        - frecuencia_valor
+required:
+  - fabricante
+  - nombre
+  - clase_id

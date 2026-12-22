@@ -15,6 +15,8 @@
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import { ESTADOS, fechaCorta, tonoEstado, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import ComponentesMaquina from '#lib/features/componentes/ComponentesMaquina.svelte';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
@@ -37,7 +39,7 @@
   let editando = $state(false);
   const repuestos = $derived(
     sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')
-      ? api('GET', '/api/almacen/repuestos', { query: { activo_id: id } })
+      ? (void version, api('GET', '/api/almacen/repuestos', { query: { activo_id: id } }))
       : null,
   );
   const puntos = $derived(
@@ -58,6 +60,20 @@
         ])
       : null,
   );
+  /** Pone los repuestos y los planes de su modelo que la máquina todavía no tiene. */
+  async function traerDelModelo() {
+    try {
+      const n = await api('POST', '/api/activos/{id}/modelo', { params: { id } });
+      avisos.ok(
+        n.repuestos || n.planes
+          ? `Repuestos añadidos: ${n.repuestos}. Planes añadidos: ${n.planes}.`
+          : 'Ya tenía todo lo de su modelo',
+      );
+      version++;
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
+    }
+  }
   /** La dirección que va en la etiqueta QR pegada a la máquina. */
   const enlaceQr = (codigo: string) => `${location.origin}${resolve('/m/[codigo]', { codigo })}`;
 </script>
@@ -99,7 +115,12 @@
         </div>
         <div>
           <dt>Fabricante y modelo</dt>
-          <dd>{[a.fabricante, a.modelo, a.anio].filter(Boolean).join(' · ') || '—'}</dd>
+          <dd>
+            {[a.fabricante, a.modelo, a.anio].filter(Boolean).join(' · ') || '—'}
+            {#if a.modelo_id}
+              <a href={resolve('/modelos/[id]', { id: String(a.modelo_id) })}>Ver el modelo</a>
+            {/if}
+          </dd>
         </div>
         <div>
           <dt>Ubicación</dt>
@@ -164,6 +185,9 @@
       <p class="fila">
         {#if sesion.puede('activos.editar')}
           <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar la ficha</button>
+          {#if a.modelo_id}
+            <button class="btn" type="button" onclick={traerDelModelo}>Traer repuestos y planes del modelo</button>
+          {/if}
         {/if}
         {#if sesion.puede('ordenes.ver_todas')}
           <a class="btn" href="{resolve('/averias')}?activo_id={a.id}">Historial de averías</a>
@@ -238,6 +262,7 @@
           <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => version++} />
         </div>
       {/if}
+      <ComponentesMaquina activo={a} />
     {/snippet}
   </Cargando>
 
