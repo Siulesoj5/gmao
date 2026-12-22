@@ -93,7 +93,15 @@ describe('menú según los permisos', () => {
   it('solo con los permisos de administración salen Tablas maestras, Personas, Organizaciones y Configuración', () => {
     expect(
       paginas(['maestros.gestionar', 'usuarios.gestionar', 'ajustes.gestionar', 'organizaciones.gestionar']),
-    ).toEqual(['Mi resumen', 'Personas', 'Tablas maestras', 'Organizaciones', 'Configuración']);
+    ).toEqual([
+      'Mi resumen',
+      'Personas',
+      'Invitaciones',
+      'Cuentas técnicas',
+      'Tablas maestras',
+      'Organizaciones',
+      'Configuración',
+    ]);
   });
 
   it('quien cuida las tablas comunes de la instalación también ve Tablas maestras', () => {

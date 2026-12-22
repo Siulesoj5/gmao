@@ -89,6 +89,12 @@
   let puesto = $state('');
   let telefono = $state('');
   let coste_hora = $state<number | null>(null);
+  let tipologia = $state('interno');
+  let vigente_hasta = $state('');
+  let responsable_id = $state<number | null>(null);
+  const tipologias = api('GET', '/api/maestros/{lista}', { params: { lista: 'tipologias' } })
+    .then((m) => m.filas.filter((f) => f.activo && f.codigo !== 'tecnica'))
+    .catch(() => []);
   const form = new EstadoForm();
 
   function crear(e: SubmitEvent) {
@@ -104,11 +110,17 @@
           puesto,
           telefono,
           coste_hora,
+          tipologia,
+          vigente_hasta: vigente_hasta || null,
+          responsable_id,
         },
       });
       avisos.ok(`Alta hecha. ${nombre} cambiará la contraseña al entrar.`);
       nombre = email = password = puesto = telefono = '';
       coste_hora = null;
+      tipologia = 'interno';
+      vigente_hasta = '';
+      responsable_id = null;
       alta = false;
       version++;
     });
@@ -170,7 +182,34 @@
       <label class="campo">
         <span>Coste por hora (€)</span><input type="number" min="0" step="0.01" bind:value={coste_hora} />
       </label>
+      <label class="campo">
+        <span>Tipología</span>
+        <select bind:value={tipologia}>
+          {#await tipologias then lista}
+            {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
+          {/await}
+        </select>
+      </label>
+      <label class="campo">
+        <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+        <input type="date" required={tipologia === 'externo'} bind:value={vigente_hasta} />
+      </label>
+      <label class="campo">
+        <span>Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+        <select bind:value={responsable_id} required={tipologia === 'externo'}>
+          <option value={null}>—</option>
+          {#await personas then l}
+            {#each l.filter((x) => x.estado_cuenta === 'activa' && !x.tecnica && x.relacion_estado === 'activa') as x (x.id)}
+              <option value={x.id}>{x.nombre}</option>
+            {/each}
+          {/await}
+        </select>
+      </label>
     </div>
+    <p class="muted">
+      La tipología solo clasifica: no da permisos. El personal externo deja de poder entrar solo al llegar su fecha de
+      fin. Para alguien de otra organización, usa una <a href={resolve('/invitaciones')}>invitación</a>.
+    </p>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div><button class="btn primario" disabled={form.ocupado}>Dar de alta</button></div>
   </form>
@@ -181,7 +220,8 @@
     {@const q = buscar.trim().toLowerCase()}
     {@const lista = todas.filter(
       (p) =>
-        (!soloActivas || p.activo) &&
+        !p.tecnica &&
+        (!soloActivas || (p.activo && p.relacion_estado === 'activa')) &&
         (!filtroEsp || p.especialidad === filtroEsp) &&
         (!q || `${p.nombre} ${p.puesto} ${p.email}`.toLowerCase().includes(q)),
     )}
@@ -231,7 +271,14 @@
                           <Avatar nombre={p.nombre} />
                           <span>
                             <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                            <span class="sub">{p.puesto || ROLES[p.rol]}</span>
+                            <span class="sub">
+                              {p.puesto || ROLES[p.rol]}
+                              {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
+                              {:else if p.estado_cuenta !== 'activa'}· cuenta {p.estado_cuenta}
+                              {:else if p.tipologia === 'externo'}· externa
+                              {/if}
+                              {#if !p.principal && p.relacion_estado === 'activa'}· de otra organización{/if}
+                            </span>
                           </span>
                         </span>
                       </td>
@@ -274,7 +321,7 @@
                         <Interruptor
                           marcado={Boolean(p.activo)}
                           etiqueta="Activa"
-                          disabled={p.id === sesion.yo?.id}
+                          disabled={p.id === sesion.yo?.id || !p.principal || p.estado_cuenta === 'baja'}
                           cambiar={(v) => void cambiar(p.id, { activo: v })}
                         />
                       </td>

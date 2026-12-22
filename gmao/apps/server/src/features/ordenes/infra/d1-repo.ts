@@ -122,8 +122,9 @@ export async function comprobarAsignable(
 ): Promise<void> {
   const p = await db
     .prepare(
-      `SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND organizacion_id = ?
-         AND rol IN ('tecnico', 'responsable', 'administrador')`,
+      `SELECT 1 FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
+       WHERE u.id = ? AND u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ? AND r.estado = 'activa'
+         AND (r.hasta IS NULL OR r.hasta > datetime('now')) AND r.rol IN ('tecnico', 'responsable', 'administrador')`,
     )
     .bind(id, donde.org)
     .first();

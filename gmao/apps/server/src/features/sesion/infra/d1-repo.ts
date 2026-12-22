@@ -1,8 +1,13 @@
+import { nowStamp } from '../../../shared/http.ts';
 import type { PersonaSesion } from '../../../shared/user.ts';
 import { VENTANA } from '../domain/limites.ts';
 
-const COLUMNAS =
-  'u.id, u.email, u.nombre, u.rol, u.especialidad, u.debe_cambiar_contrasena, u.ultima_conexion, u.organizacion_id';
+const COLUMNAS = `u.id, u.email, u.nombre, u.rol, u.especialidad, u.debe_cambiar_contrasena, u.ultima_conexion,
+  u.organizacion_id, u.tecnica`;
+
+/** La cuenta vale: activa (ni suspendida, ni bloqueada, ni de baja) y sin caducar. `?` es el momento actual (UTC). */
+const CUENTA_VALIDA =
+  "u.activo = 1 AND u.estado_cuenta = 'activa' AND (u.vigente_hasta IS NULL OR u.vigente_hasta > ?)";
 
 export function guardarSesion(db: D1Database, tokenHash: string, usuarioId: number, caduca: Date) {
   return db
@@ -15,31 +20,47 @@ export function borrarSesion(db: D1Database, tokenHash: string) {
   return db.prepare('DELETE FROM sesiones WHERE token_hash = ?').bind(tokenHash).run();
 }
 
-/** La persona de una sesión abierta, si la sesión no ha caducado y la persona sigue activa. */
+/**
+ * La persona de una sesión abierta, si la sesión no ha caducado y la cuenta sigue valiendo. Una cuenta que caduca
+ * (personal externo) deja de entrar en ese momento, aunque la sesión siga abierta. Las cuentas técnicas no tienen
+ * sesiones: entran con su credencial (ver `personaDeCredencial`).
+ */
 export function personaDeSesion(db: D1Database, tokenHash: string, ahora: Date): Promise<PersonaSesion | null> {
   return db
     .prepare(
       `SELECT ${COLUMNAS} FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
-       WHERE s.token_hash = ? AND s.caduca > ? AND u.activo = 1`,
+       WHERE s.token_hash = ? AND s.caduca > ? AND u.tecnica = 0 AND ${CUENTA_VALIDA}`,
     )
-    .bind(tokenHash, ahora.toISOString())
+    .bind(tokenHash, ahora.toISOString(), nowStamp(ahora))
+    .first<PersonaSesion>();
+}
+
+/** La cuenta técnica de una credencial no revocada, si la cuenta sigue valiendo. */
+export function personaDeCredencial(db: D1Database, tokenHash: string, ahora: Date): Promise<PersonaSesion | null> {
+  return db
+    .prepare(
+      `SELECT ${COLUMNAS} FROM credenciales_tecnicas k JOIN usuarios u ON u.id = k.usuario_id
+       WHERE k.token_hash = ? AND k.revocada IS NULL AND u.tecnica = 1 AND ${CUENTA_VALIDA}`,
+    )
+    .bind(tokenHash, nowStamp(ahora))
     .first<PersonaSesion>();
 }
 
 export function personaActiva(db: D1Database, id: number): Promise<PersonaSesion | null> {
   return db
-    .prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.id = ? AND u.activo = 1`)
-    .bind(id)
+    .prepare(`SELECT ${COLUMNAS} FROM usuarios u WHERE u.id = ? AND ${CUENTA_VALIDA}`)
+    .bind(id, nowStamp())
     .first<PersonaSesion>();
 }
 
+/** Quien puede entrar con email y contraseña: una cuenta personal que vale. */
 export function candidataParaEntrar(db: D1Database, email: string) {
   return db
     .prepare(
-      `SELECT id, email, nombre, password_hash, password_salt, organizacion_id FROM usuarios
-       WHERE lower(email) = ? AND activo = 1`,
+      `SELECT u.id, u.email, u.nombre, u.password_hash, u.password_salt, u.organizacion_id FROM usuarios u
+       WHERE lower(u.email) = ? AND u.tecnica = 0 AND ${CUENTA_VALIDA}`,
     )
-    .bind(email)
+    .bind(email, nowStamp())
     .first<{
       id: number;
       email: string;

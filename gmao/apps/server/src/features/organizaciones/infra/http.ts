@@ -18,6 +18,7 @@ import {
 } from '../../../shared/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { personaActiva } from '../../sesion/infra/d1-repo.ts';
+import { relacionadaCon } from '../../usuarios/infra/d1-repo.ts';
 import {
   esPermiso,
   ORGANIZACION_CENTRAL,
@@ -31,8 +32,11 @@ import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
 import { comprobarPaso, comprobarRequisitos, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
 import {
   AJUSTES,
+  type ClaveAjuste,
   CLAVES_AJUSTE,
   comprobarDependencias,
+  type DefinicionAjuste,
+  IMPORTE_MAXIMO,
   comprobarNoImpuesto,
   esClaveAjuste,
   esModulo,
@@ -103,7 +107,8 @@ organizaciones.get('/', async (c) => {
   const u = c.get('user');
   const filas = await todas(c.env.DB);
   const { results: cuentas } = await c.env.DB.prepare(
-    `SELECT o.id, (SELECT COUNT(*) FROM usuarios WHERE organizacion_id = o.id AND activo = 1) AS personas,
+    `SELECT o.id, (SELECT COUNT(*) FROM relaciones r JOIN usuarios x ON x.id = r.usuario_id
+         WHERE r.organizacion_id = o.id AND r.estado = 'activa' AND x.activo = 1) AS personas,
        (SELECT COUNT(*) FROM activos WHERE organizacion_id = o.id) AS activos
      FROM organizaciones o`,
   ).all<{ id: number; personas: number; activos: number }>();
@@ -268,8 +273,15 @@ organizaciones.post('/:id/estado', async (c) => {
         .bind(org.id),
       db
         .prepare(
-          `UPDATE usuarios SET activo = 0, nombre = 'Persona eliminada', email = 'eliminada-' || id || '@organizacion.invalid',
+          `UPDATE usuarios SET activo = 0, estado_cuenta = 'baja', nombre = 'Persona eliminada',
+             email = 'eliminada-' || id || '@organizacion.invalid',
              telefono = '', puesto = '', notas = '' WHERE organizacion_id = ?`,
+        )
+        .bind(org.id),
+      db
+        .prepare(
+          `UPDATE relaciones SET estado = 'baja', baja = datetime('now'), telefono = '', puesto = '', notas = '',
+             email_contacto = '', funciones = '' WHERE organizacion_id = ?`,
         )
         .bind(org.id),
       db.prepare("UPDATE sugerencias SET texto = '', respuesta = '' WHERE organizacion_id = ?").bind(org.id),
@@ -280,6 +292,23 @@ organizaciones.post('/:id/estado', async (c) => {
 });
 
 type Configuracion = OpResponse<'getOrganizacionesByIdConfiguracion'>;
+
+/**
+ * Cómo se pide un ajuste en la pantalla: su tipo, sus límites y su unidad. Los importes van en la moneda que vale en
+ * la organización, y la moneda se elige de la tabla de monedas.
+ */
+function definicionAjuste(k: ClaveAjuste, moneda: string, opcionesMoneda: { valor: string; nombre: string }[]) {
+  const d: DefinicionAjuste = AJUSTES[k];
+  return {
+    nombre: d.nombre,
+    ayuda: d.ayuda ?? null,
+    tipo: d.tipo,
+    min: d.tipo === 'entero' || d.tipo === 'importe' ? (d.min ?? 0) : null,
+    max: d.tipo === 'importe' ? IMPORTE_MAXIMO : (d.max ?? null),
+    unidad: d.tipo === 'importe' ? moneda : (d.unidad ?? null),
+    opciones: d.tipo === 'moneda' ? opcionesMoneda : null,
+  };
+}
 
 /** Lo puesto en todas las organizaciones (módulos y ajustes) y cómo queda resuelto en la cadena de una. */
 async function configuracionDe(db: D1Database, filas: Fila[], id: number) {
@@ -307,6 +336,12 @@ organizaciones.get('/:id/configuracion', async (c) => {
   const { org, filas } = await administrada(c);
   const { mods, ajs } = await configuracionDe(c.env.DB, filas, org.id);
   const nombreDe = (id: number | null) => (id === null ? null : (filas.find((o) => o.id === id)?.nombre ?? null));
+  const monedas = await c.env.DB.prepare(
+    'SELECT codigo, nombre FROM monedas WHERE activo = 1 OR codigo = ? ORDER BY codigo',
+  )
+    .bind(ajs.moneda.valor)
+    .all<{ codigo: string; nombre: string }>();
+  const opcionesMoneda = monedas.results.map((m) => ({ valor: m.codigo, nombre: `${m.codigo} · ${m.nombre}` }));
   const out: Configuracion = {
     modulos: NOMBRES_MODULOS.map((m) => ({
       modulo: m,
@@ -320,7 +355,7 @@ organizaciones.get('/:id/configuracion', async (c) => {
     })),
     ajustes: CLAVES_AJUSTE.map((k) => ({
       clave: k,
-      nombre: AJUSTES[k].nombre,
+      ...definicionAjuste(k, ajs.moneda.valor, opcionesMoneda),
       valor: ajs[k].valor,
       propio: ajs[k].propio,
       heredado_de: ajs[k].propio ? null : nombreDe(ajs[k].origen_id),
@@ -596,12 +631,13 @@ type Simulacion = OpResponse<'getOrganizacionesByIdPermisos'>;
 function explicar(
   o: OrigenPermiso,
   nombreDe: (id: number) => string,
+  personaDe: (id: number) => string,
 ): Simulacion['permisos'][number]['origenes'][number] {
   switch (o.tipo) {
     case 'rol':
       return {
         tipo: 'rol',
-        texto: `Rol «${ROL_NOMBRES[o.rol]}» en su organización`,
+        texto: `Rol «${ROL_NOMBRES[o.rol]}» en su relación con la organización`,
         organizacion_id: null,
         hasta: null,
       };
@@ -618,6 +654,13 @@ function explicar(
         texto: `Alcance de administración en «${nombreDe(o.organizacion_id)}»`,
         organizacion_id: o.organizacion_id,
         hasta: null,
+      };
+    case 'delegacion':
+      return {
+        tipo: 'delegacion',
+        texto: `Delegado por ${personaDe(o.otorgante_id)} hasta ${o.hasta} UTC`,
+        organizacion_id: null,
+        hasta: o.hasta,
       };
     case 'soporte':
       return { tipo: 'soporte', texto: 'Acceso de soporte autorizado', organizacion_id: null, hasta: null };
@@ -641,9 +684,22 @@ organizaciones.get('/:id/permisos', async (c) => {
   const { org, filas } = await administrada(c);
   const id = optionalId(c.req.query('usuario_id'), 'Persona') ?? fail(400, 'Falta la persona');
   const persona = await personaActiva(db, id);
-  if (!persona || !u.administra.includes(persona.organizacion_id)) fail(404, 'Esa persona no existe');
+  if (!persona || !(await relacionadaCon(db, persona.id, u.administra))) fail(404, 'Esa persona no existe');
   const r = (await simularPermisos(db, persona, org.id, nowStamp()))!;
   const nombreDe = (x: number) => filas.find((o) => o.id === x)?.nombre ?? String(x);
+  const otorgantes = [
+    ...new Set(
+      Object.values(r.evaluacion.origenes)
+        .flat()
+        .flatMap((o) => (o?.tipo === 'delegacion' ? [o.otorgante_id] : [])),
+    ),
+  ];
+  const nombres = new Map<number, string>();
+  for (const x of otorgantes) {
+    const f = await db.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(x).first<{ nombre: string }>();
+    nombres.set(x, f?.nombre ?? `la persona ${x}`);
+  }
+  const personaDe = (x: number) => nombres.get(x) ?? `la persona ${x}`;
   const pedido = c.req.query('permiso');
   if (pedido !== undefined && !esPermiso(pedido)) fail(400, 'Permiso no válido');
   const out: Simulacion = {
@@ -654,7 +710,7 @@ organizaciones.get('/:id/permisos', async (c) => {
     activos_limitados: r.activos?.length ?? null,
     permisos: r.permisos.map((p) => ({
       permiso: p,
-      origenes: (r.evaluacion.origenes[p] ?? []).map((o) => explicar(o, nombreDe)),
+      origenes: (r.evaluacion.origenes[p] ?? []).map((o) => explicar(o, nombreDe, personaDe)),
     })),
     descartados: r.evaluacion.descartados.map((d) => ({
       permiso: d.permiso,

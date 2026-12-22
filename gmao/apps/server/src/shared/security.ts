@@ -48,6 +48,9 @@ export const correlacion: MiddlewareHandler<AppEnv> = async (c, next) => {
 const RUTAS_ADMINISTRACION = [
   '/api/organizaciones',
   '/api/usuarios',
+  '/api/invitaciones',
+  '/api/cuentas-tecnicas',
+  '/api/delegaciones',
   '/api/soporte',
   '/api/auditoria',
   '/api/maestros',

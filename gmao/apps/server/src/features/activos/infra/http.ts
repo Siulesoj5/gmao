@@ -112,7 +112,12 @@ activos.put('/:id/habilitaciones', async (c) => {
     caduca: optionalDate(p?.caduca, 'Caducidad'),
   }));
   for (const p of personas) {
-    if (!(await db.prepare('SELECT 1 FROM usuarios WHERE id = ? AND organizacion_id = ?').bind(p.id, orgDe(u)).first()))
+    if (
+      !(await db
+        .prepare("SELECT 1 FROM relaciones WHERE usuario_id = ? AND organizacion_id = ? AND estado = 'activa'")
+        .bind(p.id, orgDe(u))
+        .first())
+    )
       fail(400, 'Esa persona no es de esta organización');
   }
   await db.batch([

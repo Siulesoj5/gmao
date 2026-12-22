@@ -71,3 +71,13 @@ export function codigoMaestro(v: unknown, max = 20): string {
   if (!/^[A-Z0-9][A-Z0-9._-]*$/.test(c)) fail(400, 'El código solo puede llevar letras, números, puntos y guiones');
   return c;
 }
+
+/** Un momento de caducidad: «AAAA-MM-DD» (vale hasta el final de ese día, UTC) o «AAAA-MM-DD HH:MM:SS» (UTC). */
+export function caducidad(v: unknown, campo = 'Caducidad'): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(v) && !Number.isNaN(Date.parse(v)))
+    return `${v.replace('T', ' ').slice(0, 16)}${v.length > 16 ? v.slice(16, 19) : ':00'}`;
+  const d = isoDate(v);
+  if (d) return `${d} 23:59:59`;
+  return fail(400, `${campo}: fecha no válida`);
+}

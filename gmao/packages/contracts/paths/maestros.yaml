@@ -27,6 +27,7 @@
             - centros_coste
             - motivos_externalizacion
             - habilitaciones
+            - tipologias
             - niveles_organizacion
     responses:
       '200':

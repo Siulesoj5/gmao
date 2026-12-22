@@ -605,6 +605,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cuentas-tecnicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las cuentas técnicas de esta organización */
+        get: operations["getCuentasTecnicas"];
+        put?: never;
+        /**
+         * Crear una cuenta técnica
+         * @description Para una integración: no entra con contraseña. Devuelve su credencial una sola vez. Solo con un rol cuyos permisos tiene quien la crea.
+         */
+        post: operations["postCuentasTecnicas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cuentas-tecnicas/{id}/rotar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotar la credencial de una cuenta técnica
+         * @description La anterior deja de valer al momento. No toca ninguna otra cuenta.
+         */
+        post: operations["postCuentasTecnicasByIdRotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delegaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Delegaciones de esta organización
+         * @description Las mías (dadas y recibidas); quien gestiona las personas, todas las de la organización.
+         */
+        get: operations["getDelegaciones"];
+        put?: never;
+        /**
+         * Delegar permisos en otra persona por un tiempo
+         * @description Solo lo que se tiene aquí por el rol o por permisos propios, nunca la administración. Como mucho 90 días, con motivo. Vale mientras quien delega lo siga teniendo.
+         */
+        post: operations["postDelegaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delegaciones/{id}/revocar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revocar una delegación
+         * @description Quien la dio o quien gestiona las personas.
+         */
+        post: operations["postDelegacionesByIdRevocar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delegaciones/delegables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los permisos que puedo delegar aquí */
+        get: operations["getDelegacionesDelegables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delegaciones/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * En quién se puede delegar aquí
+         * @description Las personas activas de esta organización, salvo quien pregunta y las cuentas técnicas.
+         */
+        get: operations["getDelegacionesPersonas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entrar": {
         parameters: {
             query?: never;
@@ -752,6 +874,87 @@ export interface paths {
         get: operations["getIndicadoresResumen"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las invitaciones de esta organización
+         * @description Quien gestiona las personas.
+         */
+        get: operations["getInvitaciones"];
+        put?: never;
+        /**
+         * Invitar a una persona a esta organización
+         * @description Devuelve el código una sola vez: no se guarda. Si el email ya tiene cuenta, al aceptarla se añade la relación con esta organización.
+         */
+        post: operations["postInvitaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitaciones/{id}/revocar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular una invitación que aún no se ha usado */
+        post: operations["postInvitacionesByIdRevocar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitaciones/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar una invitación
+         * @description Sin sesión. Sin cuenta: se crea con el nombre y la contraseña. Con cuenta: hace falta su contraseña y se añade la relación. Abre la sesión.
+         */
+        post: operations["postInvitacionesAceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitaciones/consultar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ver una invitación antes de aceptarla
+         * @description Sin sesión. Dice a qué organización invita y si el email ya tiene cuenta.
+         */
+        post: operations["postInvitacionesConsultar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2129,8 +2332,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambiar los datos, el rol, la especialidad o los parámetros de una persona, o darla de baja
-         * @description Administradores. Nadie se quita a sí mismo el rol de administrador ni se desactiva.
+         * Cambiar los datos de una persona
+         * @description Quien gestiona las personas. Lo de la relación con esta organización (rol aquí, vigencia y ficha profesional) se cambia desde cualquier organización con la que tenga relación; lo de la cuenta, solo desde su organización principal. Nadie se quita a sí mismo el rol de administrador ni se desactiva.
          */
         patch: operations["patchUsuariosById"];
         trace?: never;
@@ -2166,6 +2369,26 @@ export interface paths {
          */
         put: operations["putUsuariosByIdActivos"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usuarios/{id}/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar de baja una cuenta
+         * @description Revoca sesiones, credenciales, relaciones, permisos, alcances y delegaciones; conserva a la persona para el historial. Sus órdenes abiertas aquí y lo que tiene a su cargo pasan a `reasignar_a`.
+         */
+        post: operations["postUsuariosByIdBaja"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2212,6 +2435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activar, suspender o bloquear una cuenta
+         * @description Solo desde su organización principal. Fuera de «activa» hace falta un motivo y se cierran sus sesiones.
+         */
+        post: operations["postUsuariosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/{id}/habilitaciones": {
         parameters: {
             query?: never;
@@ -2242,6 +2485,46 @@ export interface paths {
          * @description Solo se conceden permisos que tiene quien los da; nadie se cambia los suyos. Un permiso no concedido es una prohibición que prevalece sobre cualquier otra vía. Los temporales caducan solos sin tocar el rol.
          */
         put: operations["putUsuariosByIdPermisos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usuarios/{id}/relacion/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminar la relación de una persona con esta organización
+         * @description No borra a la persona ni toca sus otras relaciones. La principal no se termina así.
+         */
+        post: operations["postUsuariosByIdRelacionBaja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usuarios/{id}/relaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las relaciones de una persona con las organizaciones que administro
+         * @description Las relaciones con otras organizaciones no se enseñan.
+         */
+        get: operations["getUsuariosByIdRelaciones"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2301,6 +2584,26 @@ export interface paths {
          * @description Con la contraseña temporal no se pide la actual.
          */
         post: operations["postYoContrasena"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar mis preferencias de presentación
+         * @description Solo idioma, tema y densidad. Nada de aquí toca la seguridad.
+         */
+        put: operations["putYoPreferencias"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2404,6 +2707,12 @@ export interface components {
         ApiError: {
             error: string;
         };
+        /** @description La credencial de una cuenta técnica. */
+        Credencial: {
+            /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
+            credencial: string;
+            id: number;
+        };
         /**
          * @description Organización real o entorno de prueba con datos copiados de una real.
          * @enum {string}
@@ -2411,6 +2720,11 @@ export interface components {
         Entorno: "produccion" | "prueba";
         /** @description Código de la tabla maestra de especialidades, o '' si el rol no lleva. */
         Especialidad: string;
+        /**
+         * @description Estado de la cuenta. Solo una cuenta activa entra; la baja es definitiva.
+         * @enum {string}
+         */
+        EstadoCuenta: "activa" | "suspendida" | "bloqueada" | "baja";
         /**
          * @description Ver features/organizaciones/domain/estados.ts.
          * @enum {string}
@@ -2516,23 +2830,45 @@ export interface components {
          * @enum {string}
          */
         Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar";
+        /** @description Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización. */
         Persona: {
             /** @enum {integer} */
             activo: 0 | 1;
             /** @description Euros por hora de trabajo */
             coste_hora: number | null;
             email: string;
+            email_contacto: string;
             especialidad: components["schemas"]["Especialidad"];
+            estado_cuenta: components["schemas"]["EstadoCuenta"];
+            finalidad: string;
+            funciones: string;
             /** @description Horas de trabajo por semana, para el plan semanal */
             horas_semana: number;
             id: number;
             nombre: string;
             notas: string;
+            /** @description La organización de su relación principal */
             organizacion_id: number;
+            /**
+             * @description 1 si esta es su organización principal
+             * @enum {integer}
+             */
+            principal: 0 | 1;
             puesto: string;
+            /** @enum {string} */
+            relacion_estado: "activa" | "baja";
+            /** @description Fin de la relación con esta organización (UTC), si caduca. */
+            relacion_hasta: string | null;
+            responsable_id: number | null;
             rol: components["schemas"]["Rol"];
+            /** @enum {integer} */
+            tecnica: 0 | 1;
             telefono: string;
+            /** @description Código de la tipología (tabla maestra). No da permisos. */
+            tipologia: string;
             ultima_conexion: string | null;
+            /** @description La cuenta deja de valer en este momento (UTC). Obligatorio para el personal externo. */
+            vigente_hasta: string | null;
         };
         Plan: {
             /** @enum {integer} */
@@ -2581,6 +2917,15 @@ export interface components {
             /** Format: date */
             ultima_fecha?: string;
             ultimas_horas?: number;
+        };
+        /** @description Preferencias personales de presentación. Lo que no está aquí no se puede cambiar. */
+        Preferencias: {
+            /** @enum {string} */
+            densidad?: "normal" | "compacta";
+            /** @enum {string} */
+            idioma?: "es";
+            /** @enum {string} */
+            tema?: "sistema" | "claro" | "oscuro";
         };
         Proveedor: {
             /** @enum {integer} */
@@ -2728,7 +3073,10 @@ export interface components {
                 ruta: string;
             }[];
             permisos: components["schemas"]["Permiso"][];
+            preferencias: components["schemas"]["Preferencias"];
             rol: components["schemas"]["Rol"];
+            /** @description El rol de su relación con la organización en la que trabaja ahora (puede ser distinto en cada una). */
+            rol_aqui: components["schemas"]["Rol"];
             rol_nombre: string;
             /** @description Entra con un acceso de soporte (solo lectura, auditado). */
             soporte: boolean;
@@ -4437,6 +4785,222 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCuentasTecnicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        credencial_desde: string | null;
+                        estado_cuenta: components["schemas"]["EstadoCuenta"];
+                        finalidad: string;
+                        id: number;
+                        nombre: string;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        rol: components["schemas"]["Rol"];
+                        ultima_conexion: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCuentasTecnicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    finalidad: string;
+                    nombre: string;
+                    responsable_id: number;
+                    rol: components["schemas"]["Rol"];
+                };
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Credencial"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCuentasTecnicasByIdRotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Credencial"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDelegaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        beneficiario: string;
+                        beneficiario_id: number;
+                        desde: string;
+                        hasta: string;
+                        id: number;
+                        motivo: string;
+                        otorgante: string;
+                        otorgante_id: number;
+                        permisos: components["schemas"]["Permiso"][];
+                        revocada: string | null;
+                        vigente: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDelegaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    beneficiario_id: number;
+                    desde?: string | null;
+                    hasta: string;
+                    motivo: string;
+                    permisos: components["schemas"]["Permiso"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDelegacionesByIdRevocar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDelegacionesDelegables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Permiso"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDelegacionesPersonas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        nombre: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postEntrar: {
         parameters: {
             query?: never;
@@ -4819,12 +5383,167 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getInvitaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        caduca: string;
+                        creada_por: string;
+                        creado: string;
+                        email: string;
+                        /** @enum {string} */
+                        estado: "pendiente" | "aceptada" | "revocada" | "caducada";
+                        hasta: string | null;
+                        id: number;
+                        rol: components["schemas"]["Rol"];
+                        tipologia: string;
+                        usada: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInvitaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Días que vale la invitación (7 por defecto) */
+                    dias?: number;
+                    email: string;
+                    /** @description Fin del acceso (obligatorio para el personal externo) */
+                    hasta?: string | null;
+                    responsable_id?: number | null;
+                    rol: components["schemas"]["Rol"];
+                    tipologia?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        caduca: string;
+                        codigo: string;
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInvitacionesByIdRevocar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInvitacionesAceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                    nombre?: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInvitacionesConsultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        caduca: string;
+                        email: string;
+                        organizacion: string;
+                        tiene_cuenta: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getMaestrosByLista: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -4859,7 +5578,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -4891,7 +5610,7 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -4923,7 +5642,7 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "niveles_organizacion";
+                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "riesgos" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
             };
             cookie?: never;
         };
@@ -5949,7 +6668,7 @@ export interface operations {
                         entorno: components["schemas"]["Entorno"];
                         id: number;
                         /** @enum {string} */
-                        iniciador: "persona" | "soporte" | "sistema" | "vista";
+                        iniciador: "persona" | "soporte" | "sistema" | "vista" | "tecnica";
                         modulo: string;
                         motivo: string;
                         objeto: string;
@@ -5982,13 +6701,29 @@ export interface operations {
                 content: {
                     "application/json": {
                         ajustes: {
+                            /** @description Lo que se explica bajo el nombre (por ejemplo, qué significa el 0) */
+                            ayuda: string | null;
                             /** @enum {string} */
                             clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion";
                             heredado_de: string | null;
                             impuesto_por: string | null;
+                            max: number | null;
+                            min: number | null;
                             nombre: string;
                             obligatorio: boolean;
+                            /** @description Los valores que se pueden elegir (las monedas de la tabla de monedas) */
+                            opciones: {
+                                nombre: string;
+                                valor: string;
+                            }[] | null;
                             propio: boolean;
+                            /**
+                             * @description Cómo se comprueba y cómo se pide en la pantalla
+                             * @enum {string}
+                             */
+                            tipo: "moneda" | "entero" | "importe" | "si_no";
+                            /** @description Días, o la moneda de la organización en los importes */
+                            unidad: string | null;
                             valor: string;
                         }[];
                         modulos: {
@@ -6158,7 +6893,7 @@ export interface operations {
                                 organizacion_id: number | null;
                                 texto: string;
                                 /** @enum {string} */
-                                tipo: "rol" | "propio" | "alcance" | "soporte";
+                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "soporte";
                             }[];
                             permiso: components["schemas"]["Permiso"];
                         }[];
@@ -7870,14 +8605,20 @@ export interface operations {
                 "application/json": {
                     coste_hora?: number | null;
                     email: string;
+                    email_contacto?: string;
                     especialidad?: components["schemas"]["Especialidad"];
+                    funciones?: string;
                     horas_semana?: number;
                     nombre: string;
                     notas?: string;
                     password: string;
                     puesto?: string;
+                    responsable_id?: number | null;
                     rol: components["schemas"]["Rol"];
                     telefono?: string;
+                    tipologia?: string;
+                    /** @description Fin de acceso de la cuenta («AAAA-MM-DD» o «AAAA-MM-DD HH:MM», UTC) */
+                    vigente_hasta?: string | null;
                 };
             };
         };
@@ -7909,15 +8650,22 @@ export interface operations {
                     activo?: boolean;
                     coste_hora?: number | null;
                     email?: string;
+                    email_contacto?: string;
                     especialidad?: components["schemas"]["Especialidad"];
+                    funciones?: string;
                     horas_semana?: number;
                     nombre?: string;
                     notas?: string;
                     /** @description Pasarla a otra organización de la rama en la que se trabaja */
                     organizacion_id?: number;
                     puesto?: string;
+                    /** @description Fin de la relación con esta organización (no la principal) */
+                    relacion_hasta?: string | null;
+                    responsable_id?: number | null;
                     rol?: components["schemas"]["Rol"];
                     telefono?: string;
+                    tipologia?: string;
+                    vigente_hasta?: string | null;
                 };
             };
         };
@@ -8005,6 +8753,36 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postUsuariosByIdBaja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    reasignar_a?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postUsuariosByIdCerrarSesiones: {
         parameters: {
             query?: never;
@@ -8055,6 +8833,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUsuariosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estado: components["schemas"]["EstadoCuenta"];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        estado: components["schemas"]["EstadoCuenta"];
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -8122,6 +8933,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUsuariosByIdRelacionBaja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUsuariosByIdRelaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        baja: string | null;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "activa" | "baja";
+                        hasta: string | null;
+                        motivo_baja: string;
+                        organizacion: string;
+                        organizacion_id: number;
+                        /** @enum {integer} */
+                        principal: 0 | 1;
+                        rol: components["schemas"]["Rol"];
+                    }[];
                 };
             };
             default: components["responses"]["Error"];
@@ -8219,6 +9094,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putYoPreferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferencias"];
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferencias"];
                 };
             };
             default: components["responses"]["Error"];

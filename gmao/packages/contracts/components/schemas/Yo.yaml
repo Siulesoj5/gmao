@@ -92,6 +92,11 @@ properties:
   activos_limitados:
     type: boolean
     description: Solo ve algunas máquinas (permisos por activo).
+  rol_aqui:
+    $ref: ./Rol.yaml
+    description: El rol de su relación con la organización en la que trabaja ahora (puede ser distinto en cada una).
+  preferencias:
+    $ref: ./Preferencias.yaml
 required:
   - id
   - nombre
@@ -107,4 +112,6 @@ required:
   - modulos
   - soporte
   - activos_limitados
+  - rol_aqui
+  - preferencias
 description: La persona que ha entrado, con la lista de lo que puede hacer.

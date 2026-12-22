@@ -200,7 +200,15 @@ export type OrigenPermiso =
   | { tipo: 'rol'; rol: Rol }
   | { tipo: 'propio'; hasta: string | null }
   | { tipo: 'alcance'; organizacion_id: number }
+  | { tipo: 'delegacion'; otorgante_id: number; hasta: string }
   | { tipo: 'soporte' };
+
+/** Un permiso que otra persona ha delegado en esta, ya comprobado (vigente y el otorgante aún lo tiene). */
+export interface PermisoDelegado {
+  permiso: Permiso;
+  otorgante_id: number;
+  hasta: string;
+}
 
 /** Un permiso que la persona tendría por alguna vía pero que no vale aquí, y por qué. */
 export interface PermisoDescartado {
@@ -226,8 +234,9 @@ export interface AlcanceAplicable {
  *    y vigentes.
  * 2. Los de cada alcance de administración que cubra esa organización.
  * 3. Los de consulta, si tiene un acceso de soporte autorizado y vigente para ella.
- * 4. Una prohibición (permiso propio no concedido) prevalece sobre todo lo anterior, venga de donde venga.
- * 5. Los permisos de ámbito central solo valen si la fuente está en la organización central, y nunca dentro de un
+ * 4. Los que otra persona le ha delegado allí, si sigue teniendo relación con la organización (`enSuRama`).
+ * 5. Una prohibición (permiso propio no concedido) prevalece sobre todo lo anterior, venga de donde venga.
+ * 6. Los permisos de ámbito central solo valen si la fuente está en la organización central, y nunca dentro de un
  *    entorno de prueba.
  * Ante la duda, no se concede: lo que no sale de ninguna fuente no se tiene.
  */
@@ -239,6 +248,8 @@ export function evaluarPermisos(x: {
   alcances: readonly AlcanceAplicable[];
   soporte: boolean;
   propios: readonly PermisoPropio[];
+  /** Permisos delegados por otras personas en esta organización (ya comprobados). */
+  delegados?: readonly PermisoDelegado[];
   /** ¿Es la organización en la que trabaja un entorno de prueba? */
   entornoPrueba?: boolean;
   /** Para saber si un permiso propio ha caducado (formato de SQLite, UTC). Sin él, no caduca ninguno. */
@@ -263,8 +274,12 @@ export function evaluarPermisos(x: {
   for (const a of x.alcances)
     for (const p of a.permisos)
       anadir(p, { tipo: 'alcance', organizacion_id: a.organizacion_id }, a.organizacion_id === ORGANIZACION_CENTRAL);
+  if (x.enSuRama)
+    for (const d of x.delegados ?? [])
+      if (!x.ahora || d.hasta > x.ahora)
+        anadir(d.permiso, { tipo: 'delegacion', otorgante_id: d.otorgante_id, hasta: d.hasta }, false);
   if (x.soporte) for (const p of PERMISOS_SOPORTE) anadir(p, { tipo: 'soporte' }, true);
-  // Las prohibiciones valen siempre (también fuera de su rama: son de la persona, no del rol).
+  // Las prohibiciones valen también fuera de su rama (son de la persona en esa organización, no del rol).
   for (const p of x.propios) {
     if (p.concedido || !vigente(p)) continue;
     origenes.delete(p.permiso);

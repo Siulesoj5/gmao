@@ -19,6 +19,11 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Auditoría inalterable con filtros: quién, qué, sobre qué, resultado, motivo y entorno, también entradas, fallos e
   intentos denegados. Aprobación del gasto externo por alguien distinto de quien puso el presupuesto, y por dos
   personas por encima de un umbral.
+- Una persona puede trabajar en varias organizaciones, con un rol y una ficha profesional en cada una; sus permisos
+  propios valen donde se pusieron. Invitaciones que caducan, personal externo con fecha de fin y responsable, cuentas
+  técnicas para integraciones con credencial que se rota, delegaciones temporales que se revalidan en cada petición,
+  cuentas suspendidas o bloqueadas, baja controlada que conserva el historial y preferencias personales. Ver
+  `docs/ingenieria/adr/0014-identidad-relaciones-y-cuentas.md`.
 - Entornos de prueba: copias de una organización real a las que se pasan sus datos, nunca al revés.
 - Panel de control: órdenes por tipo y por ejecución, atrasadas, máquinas paradas, gastos por aprobar, stock bajo,
   sugerencias nuevas, caducidades próximas y coste del mes.

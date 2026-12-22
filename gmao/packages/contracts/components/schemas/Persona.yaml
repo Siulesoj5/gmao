@@ -35,6 +35,48 @@ properties:
     description: Horas de trabajo por semana, para el plan semanal
   organizacion_id:
     type: integer
+    description: La organización de su relación principal
+  tipologia:
+    type: string
+    description: Código de la tipología (tabla maestra). No da permisos.
+  estado_cuenta:
+    $ref: ./EstadoCuenta.yaml
+  vigente_hasta:
+    type:
+      - string
+      - 'null'
+    description: La cuenta deja de valer en este momento (UTC). Obligatorio para el personal externo.
+  responsable_id:
+    type:
+      - integer
+      - 'null'
+  tecnica:
+    type: integer
+    enum:
+      - 0
+      - 1
+  finalidad:
+    type: string
+  email_contacto:
+    type: string
+  funciones:
+    type: string
+  relacion_hasta:
+    type:
+      - string
+      - 'null'
+    description: Fin de la relación con esta organización (UTC), si caduca.
+  relacion_estado:
+    type: string
+    enum:
+      - activa
+      - baja
+  principal:
+    type: integer
+    enum:
+      - 0
+      - 1
+    description: 1 si esta es su organización principal
 required:
   - id
   - nombre
@@ -49,3 +91,15 @@ required:
   - notas
   - horas_semana
   - organizacion_id
+  - tipologia
+  - estado_cuenta
+  - vigente_hasta
+  - responsable_id
+  - tecnica
+  - finalidad
+  - email_contacto
+  - funciones
+  - relacion_hasta
+  - relacion_estado
+  - principal
+description: Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización.

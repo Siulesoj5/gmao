@@ -11,6 +11,7 @@ export type TablaSimple =
   | 'monedas'
   | 'motivos_externalizacion'
   | 'habilitaciones'
+  | 'tipologias'
   | 'niveles_organizacion';
 export type Tabla = 'ubicaciones' | 'almacenes' | TablaSimple;
 
@@ -60,6 +61,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Habilitaciones',
         icono: 'award',
         uso: 'Los carnés y permisos que pide un trabajo y que tiene cada persona.',
+      },
+      {
+        clave: 'tipologias',
+        nombre: 'Tipologías de usuario',
+        icono: 'users',
+        uso: 'Clasifican a las personas (internas, externas, formación…). No dan ningún permiso.',
       },
     ],
   },

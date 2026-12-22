@@ -14,8 +14,10 @@ export interface PersonaSesion {
   especialidad: Especialidad | '';
   debe_cambiar_contrasena: 0 | 1;
   ultima_conexion: string | null;
-  /** Su organización (a la que pertenece). */
+  /** La organización de su relación principal. Puede tener relación con otras (ver `relaciones`). */
   organizacion_id: number;
+  /** 1 si es una cuenta técnica (una integración): entra con su credencial, no con contraseña. */
+  tecnica: 0 | 1;
 }
 
 /** La organización en la que está trabajando la persona en esta petición. */
@@ -31,6 +33,8 @@ export interface OrganizacionActiva {
 export interface ContextoPersona {
   /** null si no puede entrar en ninguna organización (por ejemplo, la suya está archivada). */
   org: OrganizacionActiva | null;
+  /** El rol de su relación con esa organización (o con la más cercana por encima); si no tiene, el de su cuenta. */
+  rol_aqui: Rol;
   /** Sus permisos en esa organización (rol, alcances de administración, soporte y permisos propios). */
   permisos: Permiso[];
   modulos: Record<Modulo, boolean>;

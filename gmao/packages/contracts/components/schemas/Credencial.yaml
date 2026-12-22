@@ -1,0 +1,11 @@
+type: object
+properties:
+  id:
+    type: integer
+  credencial:
+    type: string
+    description: Se enseña una sola vez. Se manda en «Authorization Bearer».
+required:
+  - id
+  - credencial
+description: La credencial de una cuenta técnica.

@@ -10,6 +10,8 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import Icono from './Icono.svelte';
   import { menuPara, seccionDe } from './menu.ts';
+  // En los enlaces del menú, `as '/'`: todas sus rutas existen, pero TypeScript no comprueba de una vez una unión tan
+  // larga (más de 25) contra las sobrecargas de resolve().
 
   /**
    * El marco de la pantalla: menú lateral con las secciones que permiten los permisos, cabecera con quién soy, las
@@ -73,7 +75,10 @@
     {#each bloques as bloque, i (i)}
       {#if i > 0}<hr />{/if}
       {#each bloque as s (s.nombre)}
-        <a href={resolve(s.paginas[0]!.ruta)} aria-current={actual?.seccion.nombre === s.nombre ? 'page' : undefined}>
+        <a
+          href={resolve(s.paginas[0]!.ruta as '/')}
+          aria-current={actual?.seccion.nombre === s.nombre ? 'page' : undefined}
+        >
           <Icono nombre={s.icono} />
           <span>{s.nombre}</span>
         </a>
@@ -83,7 +88,12 @@
   <div class="cuerpo">
     <header>
       <span class="fila">
-        <span><strong>{yo.nombre}</strong> <span class="muted">· {yo.rol_nombre}</span></span>
+        <span>
+          <a class="yo" href={resolve('/cuenta')} title="Mi cuenta: preferencias y delegaciones">
+            <strong>{yo.nombre}</strong>
+          </a>
+          <span class="muted">· {yo.rol_nombre}</span>
+        </span>
         {#if yo.organizaciones.length > 1}
           <label class="org">
             <span class="muted">Organización</span>
@@ -106,7 +116,9 @@
     {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
       <nav class="pestanas-seccion" aria-label={actual.seccion.nombre}>
         {#each actual.seccion.paginas as p (p.ruta)}
-          <a href={resolve(p.ruta)} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>{p.nombre}</a>
+          <a href={resolve(p.ruta as '/')} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>
+            {p.nombre}
+          </a>
         {/each}
       </nav>
     {/if}
@@ -345,5 +357,12 @@
       padding: 0;
       max-width: none;
     }
+  }
+  .yo {
+    color: inherit;
+    text-decoration: none;
+  }
+  .yo:hover {
+    text-decoration: underline;
   }
 </style>

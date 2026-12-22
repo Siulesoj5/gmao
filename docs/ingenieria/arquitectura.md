@@ -45,7 +45,11 @@ Las decisiones y su porqué están en `adr/`.
 - Quien recibe una contraseña inicial solo puede cambiarla hasta que lo haga.
 - Lo que cambia datos tiene que venir del propio origen (protección CSRF) y hay cabeceras de seguridad en todo.
 - Los permisos se comprueban en el servidor en cada ruta (ver `roles.md`), calculados para la organización activa:
-  rol en su rama, permisos propios, alcances de administración y acceso de soporte autorizado.
+  rol de su relación con ella (o con la de encima), permisos propios puestos allí, alcances de administración,
+  delegaciones vigentes revalidadas y acceso de soporte autorizado.
+- La persona (`usuarios`, con un `id` que no cambia) y su cuenta van aparte de sus relaciones con las organizaciones
+  (`relaciones`, con el rol y la ficha profesional de cada una). Una cuenta suspendida, bloqueada, de baja o caducada
+  no entra, y las cuentas técnicas entran con credencial (`Authorization: Bearer`), no con contraseña (ADR 0014).
 - Cada petición lleva la organización en la que se trabaja (cookie); los datos operativos se filtran siempre por ella
   (`filtroActivos`, `filtroOrg`). Un módulo apagado no responde y una organización suspendida, en baja o archivada
   no deja cambiar nada (ADR 0012).

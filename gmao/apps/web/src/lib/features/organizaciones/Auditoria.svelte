@@ -57,6 +57,7 @@
     soporte: 'Soporte técnico',
     sistema: 'Sistema',
     vista: 'Vista',
+    tecnica: 'Cuenta técnica',
   };
   const quien = (f: Apunte) => f.usuario ?? (QUIEN[f.iniciador] || 'Desconocido');
 </script>
