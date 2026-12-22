@@ -16,6 +16,7 @@ export type Ruta =
   | '/mejora'
   | '/sugerencias'
   | '/activos'
+  | '/modelos'
   | '/almacen'
   | '/proveedores'
   | '/produccion'
@@ -76,6 +77,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'activos',
       paginas: [
         { ruta: '/activos', nombre: 'Máquinas', permiso: 'activos.ver' },
+        { ruta: '/modelos', nombre: 'Modelos', permiso: 'activos.ver' },
         {
           ruta: '/produccion',
           nombre: 'Producción y OEE',

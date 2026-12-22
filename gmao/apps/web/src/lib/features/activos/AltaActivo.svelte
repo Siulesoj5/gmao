@@ -34,6 +34,7 @@
   let clase_id = $state<number | ''>(a?.clase_id ?? '');
   let fabricante = $state(a?.fabricante ?? '');
   let modelo = $state(a?.modelo ?? '');
+  let modelo_id = $state(a?.modelo_id ?? 0);
   let anio = $state<number | null>(a?.anio ?? null);
   let ubicacion_id = $state(a?.ubicacion_id ?? 0);
   let criticidad = $state<'A' | 'B' | 'C'>(a?.criticidad ?? 'B');
@@ -79,6 +80,17 @@
         .map((x) => x.modelo),
     ),
   );
+  let deTabla = $state.raw<Respuesta<'/api/modelos'>>([]);
+  void api('GET', '/api/modelos')
+    .then((l) => (deTabla = l))
+    .catch(() => undefined);
+  /** El modelo de la tabla trae su fabricante, su clase y su valor de reposición (si no se había puesto otro). */
+  function elegirModelo() {
+    const m = deTabla.find((x) => x.id === modelo_id);
+    if (!m) return;
+    [fabricante, modelo, clase_id] = [m.fabricante, m.nombre, m.clase_id];
+    valor_reposicion ??= m.valor_reposicion;
+  }
   const otras = $derived(maquinas.filter((x) => x.id !== a?.id));
   const ANIO_MAX = new Date().getFullYear() + 1;
 
@@ -91,6 +103,7 @@
         clase_id: clase_id || null,
         fabricante: fabricante.trim(),
         modelo: modelo.trim(),
+        modelo_id: modelo_id || null,
         anio: anio || null,
         ubicacion_id: ubicacion_id || null,
         criticidad,
@@ -142,6 +155,19 @@
   <h2 class="doc-seccion">
     <Icono nombre="tag" tamano={17} />Identificación <span class="n">los datos de la placa</span>
   </h2>
+  {#if deTabla.length}
+    <label class="campo">
+      <span><Icono nombre="blocks" tamano={16} />Modelo de la tabla</span>
+      <select bind:value={modelo_id} onchange={elegirModelo}>
+        <option value={0}>Ninguno: lo escribo a mano</option>
+        {#each deTabla.filter((m) => m.activo || m.id === modelo_id) as m (m.id)}
+          <option value={m.id}>{m.fabricante} {m.nombre}</option>
+        {/each}
+      </select><small class="muted">
+        {a ? 'Desde la ficha se traen después sus repuestos y planes.' : 'Trae su clase, sus repuestos y sus planes.'}
+      </small>
+    </label>
+  {/if}
   <label class="campo">
     <span><Icono nombre="shapes" tamano={16} />Clase de equipo</span>
     <select required bind:value={clase_id} {@attach altaClase}>
@@ -151,22 +177,24 @@
       {/each}
     </select><small class="muted">Decide qué elementos se ofrecen al clasificar sus averías.</small>
   </label>
-  <label class="campo">
-    <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
-      placeholder="Añadir"
-      maxlength={120}
-      opciones={fabricantes}
-      bind:valor={fabricante}
-    />
-  </label>
-  <label class="campo">
-    <span><Icono nombre="package" tamano={16} />Modelo</span><CampoSugerido
-      placeholder="Añadir"
-      maxlength={120}
-      opciones={modelos}
-      bind:valor={modelo}
-    />
-  </label>
+  {#if !modelo_id}
+    <label class="campo">
+      <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
+        placeholder="Añadir"
+        maxlength={120}
+        opciones={fabricantes}
+        bind:valor={fabricante}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="package" tamano={16} />Modelo</span><CampoSugerido
+        placeholder="Añadir"
+        maxlength={120}
+        opciones={modelos}
+        bind:valor={modelo}
+      />
+    </label>
+  {/if}
   <label class="campo">
     <span><Icono nombre="calendar" tamano={16} />Año de fabricación</span><input
       placeholder="Añadir"

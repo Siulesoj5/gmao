@@ -14,6 +14,7 @@ export const QUE_ES: Record<ListaMaestra, string> = {
   mecanismos: 'un mecanismo',
   causas: 'una causa',
   deteccion: 'un método de detección',
+  reparaciones: 'un tipo de reparación',
   riesgos: 'un riesgo',
   epis: 'un EPI',
   unidades: 'una unidad',

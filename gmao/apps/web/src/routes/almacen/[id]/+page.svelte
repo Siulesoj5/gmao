@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { goto } from '$app/navigation';
+  import DatosTecnicos from '#lib/features/almacen/DatosTecnicos.svelte';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
   import GraficoExistencias from '#lib/features/almacen/GraficoExistencias.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
@@ -385,6 +386,8 @@
             de seguridad sugerido = 1,645 × desviación típica del consumo diario × √plazo, para un nivel de servicio del
             95 % (Silver, Pyke y Thomas, 2017, cap. 6).
           </p>
+
+          <DatosTecnicos id={r.id} {gestiona} />
 
           <h2 class="doc-seccion"><Icono nombre="warehouse" tamano={17} />Dónde está</h2>
           <ul class="propiedades lista">

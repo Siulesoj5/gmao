@@ -171,6 +171,7 @@
             · detección <strong>{o.deteccion}</strong>
           </p>
         {/if}
+        {#if o.tipo_reparacion_nombre}<p>Qué se hizo: <strong>{o.tipo_reparacion_nombre}</strong></p>{/if}
       </div>
     {/if}
 

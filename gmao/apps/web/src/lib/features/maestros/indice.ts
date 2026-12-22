@@ -21,7 +21,8 @@ export type TablaSimple =
   | 'modos'
   | 'mecanismos'
   | 'causas'
-  | 'deteccion';
+  | 'deteccion'
+  | 'reparaciones';
 export type Tabla = 'ubicaciones' | 'almacenes' | TablaSimple;
 
 /** El grupo de la codificación: junta sus listas de códigos con las clases, subunidades y elementos. */
@@ -153,6 +154,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
       { clave: 'mecanismos', nombre: 'Mecanismos', icono: 'tag', uso: 'Qué le ha pasado a la pieza.' },
       { clave: 'causas', nombre: 'Causas', icono: 'tag', uso: 'Por qué ha fallado.' },
       { clave: 'deteccion', nombre: 'Métodos de detección', icono: 'search-check', uso: 'Cómo se descubrió el fallo.' },
+      {
+        clave: 'reparaciones',
+        nombre: 'Tipos de reparación',
+        icono: 'wrench',
+        uso: 'Qué se hizo con la pieza. Solo al sustituirla empieza de cero su vida.',
+      },
     ],
   },
 ];
