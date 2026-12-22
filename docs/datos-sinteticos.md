@@ -226,6 +226,68 @@ las VF; en un distribuidor de EE. UU., 50,95 y 10 dólares). Mobil DTE 25 es ISO
 cero, que cada salida cae dentro del trabajo de su orden, que los pedidos cuadran con las entradas, que cada espera
 tiene su pedido, que cada pieza va en la máquina en la que se usa y que `quitar-almacen.sql` lo deja todo como estaba.
 
+## Apartados que faltaban
+
+`scripts/datos-sinteticos/apartados.mjs` rellena lo que `generar.mjs` y `almacen.mjs` dejaban vacío, para que cada
+pantalla tenga algo que enseñar. Parte de una base con el taller y el almacén ya cargados:
+
+```sh
+node scripts/datos-sinteticos/apartados.mjs --base datos-sinteticos/gmao-sintetico-con-almacen.sqlite \
+  --hoy 2026-12-22   # también --semilla y --salida
+```
+
+Deja `apartados.sql`, `quitar-apartados.sql` (lo deshace), `gmao-sintetico-completo.sqlite` y
+`resumen-apartados.json`. **El SQL usa los identificadores de la base con la que se generó.** Si en la de destino se ha
+apuntado algo después, hay que exportarla otra vez y volver a generarlo. Son unas 7 000 filas escritas en D1, contando
+los índices, de las 100 000 diarias del plan gratuito.
+
+### Qué añade
+
+- **Máquinas:** riesgos, consignación, EPI, centro de coste, garantía, proveedor, valor de reposición y ciclo ideal de
+  las dos CNC. Tres equipos nuevos: instalación eléctrica, extintores y extractor de neblina.
+- **Preventivo:** 18 gamas con sus pasos, el checklist de las órdenes del último año, 4 inspecciones obligatorias con
+  su historia, 15 puntos de medida con dos años de lecturas y 3 rondas. Las medidas que llegan a la alarma tienen su orden.
+- **Órdenes:** partes de horas y ayudantes, trabajos externos y su factura, y nueve órdenes en distintos momentos:
+  avisos, una en espera de repuesto, una con la máquina parada y gasto por aprobar, otra aprobada y otra rechazada.
+- **Producción y OEE** desde el curso pasado, a partir de los registros de uso de las dos CNC.
+- **Presupuestos** de tres años, análisis de causa raíz con las averías que estudian, acciones, sugerencias, avisos y
+  ventanas de parada.
+- **Personas y administración:** puesto, coste por hora, habilitaciones (una caducada), permisos temporales, un taller de
+  soldadura en alta y dos peticiones de acceso del soporte. La cuenta de soporte no puede entrar.
+
+### Qué cambia de lo que ya había
+
+- `horas_uso` crece con el uso de los días que faltaban hasta `--hoy`, y `TOR-05` queda parada.
+- En los rebobinados y la recarga de gas, la factura pasa de «materiales» a «servicio externo». Si era menor de 280 € en
+  un rebobinado, sube a 280 €. Las órdenes del servicio técnico externo suman su factura, que antes no estaba.
+- El servicio técnico externo deja de contar como capacidad propia (0 h a la semana) y sale un pasador del almacén.
+
+### Qué es real y qué es un supuesto
+
+**Con fuente:**
+
+- Inspección del depósito de aire cada 3 años en el nivel A, según el RD 809/2021, anexo III
+  ([TÜV SÜD](https://www.tuvsud.com/es-es/servicios/inspecciones/inspecciones-reglamentarias-organismo-control/instalaciones-mecanicas/inspecciones-oca-equipos-presion)).
+  No se ha cotejado con el texto del BOE, y quién puede hacerla depende de la presión por el volumen del depósito.
+- Límites de vibración de la clase I de la ISO 10816-1 (1,8 y 4,5 mm/s,
+  [tabla](https://vibromera.eu/glossary/iso-10816-1)), sustituida por la ISO 20816-1.
+- OEE y sus factores según la ISO 22400-2, con las funciones de la aplicación.
+
+**Supuestos:** los valores de reposición, los costes por hora, las facturas externas, los ciclos ideales, las horas de
+cada gama, los límites de las medidas que no son de vibración, la alarma de 4,5 mm/s de `FRE-04`, las habilitaciones y
+los presupuestos (el gasto del año anterior y un 4 % más). Las fichas de consignación son un ejemplo: **no sustituyen al
+procedimiento del fabricante**.
+
+### Qué se deja vacío a propósito
+
+- NIF y teléfono de los proveedores y números de serie: uno inventado podría ser de alguien real.
+- El registro de auditoría: no se inventan apuntes. Se llena solo con el uso.
+- Los ajustes del dueño de la copia (nombre del taller y enlace al código) y las fotos.
+
+`tests/scripts/apartados-sinteticos.test.ts` comprueba que no queda ninguna otra tabla vacía, que los historiales siguen
+las transiciones de la aplicación, que las horas, el uso y las existencias cuadran, que la tarea de cada hora no crearía
+órdenes por condición de más y que `quitar-apartados.sql` lo deja todo como estaba.
+
 ## Comprobaciones
 
 `tests/scripts/datos-sinteticos.test.ts` comprueba, con valores calculados a mano, la función gamma, la Weibull, la

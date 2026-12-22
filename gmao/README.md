@@ -86,6 +86,7 @@ npm run dev       # servidor en :8787, pantalla en :5173
 npm run verify    # lint, formato, contrato, tipos y pruebas
 node scripts/datos-sinteticos/generar.mjs   # base de datos de prueba con varios cursos de historia
 node scripts/datos-sinteticos/almacen.mjs   # lo mismo, con el almacén: artículos, pedidos y movimientos
+node scripts/datos-sinteticos/apartados.mjs --base …   # y todo lo demás: gamas, medidas, producción, presupuestos
 ```
 
 Los datos sintéticos, sus fuentes y cómo cargarlos: `docs/datos-sinteticos.md`.
