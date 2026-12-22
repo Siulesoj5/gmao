@@ -29,6 +29,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /** Estados en los que se pueden sacar repuestos para la orden. */
   const CON_MATERIALES = ['asignada', 'en_curso', 'en_espera'];
@@ -113,12 +114,19 @@
       </div>
       <div class="panel">
         <div class="muted">{o.solicitante ? 'Avisó' : 'Creada'}</div>
-        {o.solicitante ?? (o.plan_id ? 'Plan preventivo' : '—')} · {fechaCorta(o.creada)}
+        <span {...conFicha(o.solicitante_id, o.solicitante)}>
+          {o.solicitante ?? (o.plan_id ? 'Plan preventivo' : '—')}
+        </span>
+        · {fechaCorta(o.creada)}
       </div>
       <div class="panel">
         <div class="muted">Asignada a</div>
-        {o.asignado ?? 'Nadie todavía'}
-        {#if o.ayudantes.length}<div class="muted">Con {o.ayudantes.map((a) => a.nombre).join(', ')}</div>{/if}
+        <span {...conFicha(o.asignado_id, o.asignado)}>{o.asignado ?? 'Nadie todavía'}</span>
+        {#if o.ayudantes.length}<div class="muted">
+            Con {#each o.ayudantes as a, i (a.id)}{i ? ', ' : ''}<span {...conFicha(a.id, a.nombre)}>
+                {a.nombre}
+              </span>{/each}
+          </div>{/if}
       </div>
       {#if o.fecha_programada || o.horas_estimadas !== null}
         <div class="panel">
@@ -332,7 +340,8 @@
     <ol class="historial">
       {#each o.historial as h, i (i)}
         <li>
-          <span class="muted">{fechaCorta(h.creado)}</span> · {h.usuario ?? '—'}:
+          <span class="muted">{fechaCorta(h.creado)}</span> ·
+          <span {...conFicha(h.usuario_id, h.usuario)}>{h.usuario ?? '—'}</span>:
           {h.de ? `${ESTADOS[h.de as keyof typeof ESTADOS]} → ` : ''}<strong>
             {ESTADOS[h.a as keyof typeof ESTADOS]}
           </strong>

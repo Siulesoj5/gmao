@@ -13,6 +13,7 @@
   import Cargando from '#lib/ui/Cargando.svelte';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Panel de control del taller, en dos columnas: lo que pide atención hoy en la organización en la que se trabaja. A
@@ -253,7 +254,9 @@
             <ul class="lineas">
               {#each p.caducidades as c, i (i)}
                 <li>
-                  <span>{c.nombre} · {TIPO_CADUCIDAD[c.tipo]}</span>
+                  <span {...c.tipo === 'habilitacion' ? conFicha(c.id, c.nombre.split(': ')[0]) : {}}>
+                    {c.nombre} · {TIPO_CADUCIDAD[c.tipo]}
+                  </span>
                   <span class:rojo={c.estado === 'caducada'} class:ambar={c.estado !== 'caducada'}>
                     {c.estado === 'caducada' ? 'caducada' : fecha(c.fecha)}
                   </span>

@@ -14,6 +14,7 @@
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados } from '#lib/ui/recordar.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Avisos de avería (correctivo, UNE-EN 13306:2018, 7.6 a 7.8): las averías abiertas agrupadas por estado, como las
@@ -155,7 +156,9 @@
                           </button>
                         </span>
                       {:else if o.asignado}
-                        <span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
+                        <span class="persona" {...conFicha(o.asignado_id, o.asignado)}>
+                          <Avatar nombre={o.asignado} />{o.asignado}
+                        </span>
                       {:else}<span class="muted">Sin asignar</span>{/if}
                     </td>
                   </tr>

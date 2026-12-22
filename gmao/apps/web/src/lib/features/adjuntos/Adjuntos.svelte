@@ -4,6 +4,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { subirArchivo } from './subir.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /** Fotos y documentos de una orden o una máquina: verlos, añadir (desde la cámara del móvil) y borrar. */
   let {
@@ -81,7 +82,9 @@
           {/if}
           <span class="pie">
             <span>{a.nombre}</span>
-            <span class="muted">{a.subido_por ?? '—'} · {fechaHora(a.creado)}</span>
+            <span class="muted">
+              <span {...conFicha(a.subido_por_id, a.subido_por)}>{a.subido_por ?? '—'}</span> · {fechaHora(a.creado)}
+            </span>
             {#if puedeBorrarTodo || a.subido_por_id === yo}
               <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
             {/if}

@@ -277,6 +277,10 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                           nivel:
                             type: string
                             enum:
@@ -290,6 +294,7 @@
                           - valor
                           - comentario
                           - usuario
+                          - usuario_id
                           - nivel
                     tendencia:
                       type:

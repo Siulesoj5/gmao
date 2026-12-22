@@ -257,6 +257,79 @@
         schema:
           type: integer
         description: Para saber quién está habilitado para esta máquina
+/api/personas/{id}:
+  get:
+    tags:
+      - usuarios
+    operationId: getPersonasById
+    summary: La ficha breve de una persona, la que sale al pulsar su nombre
+    description: Para cualquiera de la organización. Solo personas con relación con ella o con una de las de arriba. El teléfono es para quien planifica o gestiona personas, y la última conexión, para quien las gestiona.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                rol:
+                  $ref: ../components/schemas/Rol.yaml
+                puesto:
+                  type: string
+                especialidad:
+                  type: string
+                  description: El nombre de la especialidad, o vacío
+                funciones:
+                  type: string
+                organizacion:
+                  type: string
+                tecnica:
+                  type: boolean
+                baja:
+                  type: boolean
+                  description: Ya no trabaja aquí o su cuenta está de baja. No se enseña cómo contactar.
+                email:
+                  type:
+                    - string
+                    - 'null'
+                  description: El de contacto o, si no tiene, el de su cuenta
+                telefono:
+                  type:
+                    - string
+                    - 'null'
+                ultima_conexion:
+                  type:
+                    - string
+                    - 'null'
+                gestionable:
+                  type: boolean
+                  description: Quien pregunta puede abrir su ficha completa
+              required:
+                - id
+                - nombre
+                - rol
+                - puesto
+                - especialidad
+                - funciones
+                - organizacion
+                - tecnica
+                - baja
+                - email
+                - telefono
+                - ultima_conexion
+                - gestionable
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/usuarios/{id}/contrasena:
   post:
     tags:

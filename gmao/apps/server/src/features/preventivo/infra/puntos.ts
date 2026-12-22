@@ -73,7 +73,7 @@ puntos.get('/:id', async (c) => {
   const [lecturas, vigentes] = await Promise.all([
     db
       .prepare(
-        `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario FROM lecturas l
+        `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id FROM lecturas l
          LEFT JOIN usuarios u ON u.id = l.usuario_id WHERE l.punto_id = ? ORDER BY l.fecha DESC, l.id DESC LIMIT 500`,
       )
       .bind(p.id)

@@ -4,6 +4,7 @@
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import VariosMaestro from '#lib/features/maestros/VariosMaestro.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Activo = Respuesta<'/api/activos/{id}'>;
 
@@ -53,7 +54,8 @@
   <ul>
     {#each activo.personas_habilitadas as p (p.usuario_id)}
       <li>
-        {p.nombre} <span class="muted">{p.caduca ? `· hasta el ${p.caduca}` : '· sin caducidad'}</span>
+        <span {...conFicha(p.usuario_id, p.nombre)}>{p.nombre}</span>
+        <span class="muted">{p.caduca ? `· hasta el ${p.caduca}` : '· sin caducidad'}</span>
         {#if puedeEditar}
           <button
             class="btn sutil"

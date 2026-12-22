@@ -71,7 +71,7 @@ datos.get('/:tabla', async (c) => {
     db.prepare(`SELECT COUNT(*) AS n ${donde}`).bind(...binds),
     db
       .prepare(
-        `SELECT ${t.enlace} AS enlace, ${columnas.map((x, i) => `${x.sql} AS c${i}`).join(', ')} ${donde}
+        `SELECT ${t.enlace} AS enlace, ${columnas.flatMap((x, i) => [`${x.sql} AS c${i}`, ...(x.persona ? [`${x.persona} AS p${i}`] : [])]).join(', ')} ${donde}
          ORDER BY ${t.orden} LIMIT ? OFFSET ?`,
       )
       .bind(...binds, cuantas, (pagina - 1) * cuantas),
@@ -84,6 +84,7 @@ datos.get('/:tabla', async (c) => {
     filas: (filas?.results ?? []).map((f) => ({
       enlace: f.enlace === null ? null : String(f.enlace),
       celdas: columnas.map((_, i) => f[`c${i}`] ?? null),
+      personas: columnas.map((x, i) => (x.persona && f[`p${i}`] ? Number(f[`p${i}`]) : null)),
     })),
     total: Number(cuenta?.results[0]?.n ?? 0),
     pagina,

@@ -8,6 +8,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Invitaciones a la organización en la que se trabaja. Sirven para dar de alta a alguien que pone él mismo su
@@ -136,7 +137,7 @@
                 <td>{ROLES[i.rol]}{i.hasta ? ` · hasta ${i.hasta.slice(0, 10)}` : ''}</td>
                 <td>{NOMBRE_ESTADO[i.estado]}{i.usada ? ` · ${fechaHora(i.usada)}` : ''}</td>
                 <td class="muted">{fechaHora(i.caduca)}</td>
-                <td class="muted">{i.creada_por}</td>
+                <td class="muted"><span {...conFicha(i.creada_por_id, i.creada_por)}>{i.creada_por}</span></td>
                 <td>
                   {#if i.estado === 'pendiente'}
                     <button class="btn sutil" type="button" onclick={() => anular(i.id)}>Anular</button>

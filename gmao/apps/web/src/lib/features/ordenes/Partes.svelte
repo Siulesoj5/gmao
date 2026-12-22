@@ -3,6 +3,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Parte = Respuesta<'/api/ordenes/{id}'>['partes'][number];
 
@@ -69,7 +70,7 @@
           {#each partes as p (p.id)}
             <tr>
               <td>{fecha(p.fecha)}</td>
-              <td>{p.usuario}</td>
+              <td><span {...conFicha(p.usuario_id, p.usuario)}>{p.usuario}</span></td>
               <td class="num">{numero(p.horas)}</td>
               <td>{p.comentario}</td>
               <td>

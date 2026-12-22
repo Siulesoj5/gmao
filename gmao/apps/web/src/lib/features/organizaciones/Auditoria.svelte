@@ -5,6 +5,7 @@
   import Avatar from '#lib/ui/Avatar.svelte';
   import { fechaLocal } from '#lib/ui/formato.ts';
   import { ACCIONES_AUDITORIA, CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * La auditoría de una organización, de lo más nuevo a lo más viejo, con filtros y por páginas. Los apuntes no se
@@ -120,7 +121,7 @@
           <tr>
             <td class="muted hora">{hora(f.creado)}</td>
             <td>
-              <span class="persona">
+              <span class="persona" {...conFicha(f.usuario_id, f.usuario)}>
                 {#if f.usuario}<Avatar nombre={f.usuario} tamano={26} />{:else}<span class="sin-persona">
                     <Icono nombre={f.iniciador === 'sistema' ? 'cpu' : 'user'} tamano={14} />
                   </span>{/if}
@@ -135,7 +136,9 @@
                 <div class="muted pequeno">
                   {#if f.motivo}Motivo: {f.motivo}{/if}{#if f.motivo && f.actuando_por}
                     ·
-                  {/if}{#if f.actuando_por}por {f.actuando_por}{/if}
+                  {/if}{#if f.actuando_por}por <span {...conFicha(f.actuando_por_id, f.actuando_por)}>
+                      {f.actuando_por}
+                    </span>{/if}
                 </div>
               {/if}
             </td>

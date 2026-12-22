@@ -426,7 +426,7 @@ async function listarMovimientos(
     .prepare(
       `SELECT m.id, m.creado, m.tipo, m.cantidad, m.precio, m.repuesto_id, r.codigo AS repuesto_codigo,
          r.descripcion AS repuesto, r.unidad, m.almacen_id, a.codigo AS almacen, m.orden_id, m.pedido_id,
-         u.nombre AS usuario, m.comentario
+         u.nombre AS usuario, m.usuario_id, m.comentario
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
        LEFT JOIN usuarios u ON u.id = m.usuario_id
        WHERE a.organizacion_id = ? AND (? IS NULL OR m.repuesto_id = ?) AND (? IS NULL OR m.orden_id = ?)
@@ -486,7 +486,7 @@ almacen.post('/movimientos', async (c) => {
 type Pedido = OpResponse<'getAlmacenPedidosById'>;
 
 const COLUMNAS_PEDIDO = `x.id, x.proveedor_id, p.nombre AS proveedor, x.estado, x.referencia, x.fecha_pedido,
-  x.fecha_prevista, x.fecha_recepcion, x.incidencia, x.notas, x.creado, u.nombre AS creado_por,
+  x.fecha_prevista, x.fecha_recepcion, x.incidencia, x.notas, x.creado, u.nombre AS creado_por, x.creado_por AS creado_por_id,
   COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe,
   (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id) AS lineas_total,
   (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id AND l.recibida >= l.cantidad) AS lineas_recibidas,

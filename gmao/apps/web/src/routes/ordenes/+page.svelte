@@ -29,6 +29,7 @@
   import Kanban from '#lib/ui/Kanban.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Órdenes de trabajo: lista agrupada por estado (por defecto), Kanban con una columna por estado o calendario por la
@@ -234,7 +235,9 @@
                       </td>
                       <td class="ancho" class:urgente={o.prioridad === 1}>{prioridadCorta(o.prioridad)}</td>
                       <td>
-                        {#if o.asignado}<span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
+                        {#if o.asignado}<span class="persona" {...conFicha(o.asignado_id, o.asignado)}>
+                            <Avatar nombre={o.asignado} />{o.asignado}
+                          </span>
                         {:else}<span class="muted">Sin asignar</span>{/if}
                       </td>
                       <td class="ancho muted">{diaCorto(o.creada)}</td>
@@ -267,7 +270,7 @@
               {#if o.prioridad === 1}<span class="chapa alerta sin-punto">Urgente</span>{/if}
               <span class="espacio"></span>
               {#if o.fecha_programada}<span class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</span>{/if}
-              <Avatar nombre={o.asignado} />
+              <span {...conFicha(o.asignado_id, o.asignado)}><Avatar nombre={o.asignado} /></span>
             </div>
           {/snippet}
         </Kanban>

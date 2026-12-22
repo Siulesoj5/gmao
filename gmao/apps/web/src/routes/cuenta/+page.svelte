@@ -9,6 +9,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Mi cuenta: preferencias de presentación (no tocan la seguridad) y delegaciones. Cualquiera puede delegar en otra
@@ -149,8 +150,8 @@
             <tbody>
               {#each lista as d (d.id)}
                 <tr class:baja={!d.vigente}>
-                  <td>{d.otorgante}</td>
-                  <td>{d.beneficiario}</td>
+                  <td><span {...conFicha(d.otorgante_id, d.otorgante)}>{d.otorgante}</span></td>
+                  <td><span {...conFicha(d.beneficiario_id, d.beneficiario)}>{d.beneficiario}</span></td>
                   <td>{d.permisos.map(nombrePermiso).join(', ')}</td>
                   <td>{fechaHora(d.hasta)}{d.revocada ? ' · revocada' : d.vigente ? '' : ' · no vigente'}</td>
                   <td class="muted">{d.motivo}</td>

@@ -29,6 +29,7 @@
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import { accionesPersona } from '#lib/features/usuarios/acciones-persona.ts';
   import { menuPersona } from '#lib/features/usuarios/menu-persona.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Personas que entran en la aplicación: rol (fija qué puede hacer cada una, ver docs/ingenieria/roles.md),
@@ -324,9 +325,14 @@
                       >
                         <td>
                           <span class="quien">
-                            <Avatar nombre={p.nombre} />
+                            <a
+                              class="abrir"
+                              href={resolve('/usuarios/[id]', { id: String(p.id) })}
+                              aria-label="Ficha completa de {p.nombre}"
+                            ></a>
+                            <span class="encima" {...conFicha(p.id, p.nombre)}><Avatar nombre={p.nombre} /></span>
                             <span>
-                              <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                              <span class="nombre encima" {...conFicha(p.id, p.nombre)}>{p.nombre}</span>
                               <span class="sub">
                                 {p.puesto || ROLES[p.rol]}
                                 {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
@@ -406,8 +412,10 @@
                 <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
                   <td>
                     <span class="quien">
-                      <Avatar nombre={p.nombre} />
-                      <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                      <span {...conFicha(p.id, p.nombre)}><Avatar nombre={p.nombre} /></span>
+                      <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })} data-persona={p.id}>
+                        {p.nombre}
+                      </a>
                     </span>
                   </td>
                   {#each tiposHab as t (t.codigo)}
@@ -473,8 +481,8 @@
   .abrible:hover {
     background: var(--hover);
   }
-  .abrible .nombre::after {
-    content: '';
+  /* Toda la fila abre la ficha completa; el nombre y su círculo, que van encima, la breve. */
+  .abrir {
     position: absolute;
     inset: 0;
   }

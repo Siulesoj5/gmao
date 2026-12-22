@@ -218,6 +218,10 @@ properties:
     type:
       - string
       - 'null'
+  gasto_aprobado_por_id:
+    type:
+      - integer
+      - 'null'
   gasto_rechazado:
     type:
       - string
@@ -226,6 +230,10 @@ properties:
   gasto_rechazado_por:
     type:
       - string
+      - 'null'
+  gasto_rechazado_por_id:
+    type:
+      - integer
       - 'null'
   gasto_rechazo_motivo:
     type:
@@ -284,6 +292,8 @@ required:
   - presupuesto_externo
   - gasto_aprobado
   - gasto_aprobado_por
+  - gasto_aprobado_por_id
   - gasto_rechazado
   - gasto_rechazado_por
+  - gasto_rechazado_por_id
   - gasto_rechazo_motivo

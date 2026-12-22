@@ -1789,6 +1789,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La ficha breve de una persona, la que sale al pulsar su nombre
+         * @description Para cualquiera de la organización. Solo personas con relación con ella o con una de las de arriba. El teléfono es para quien planifica o gestiona personas, y la última conexión, para quien las gestiona.
+         */
+        get: operations["getPersonasById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan": {
         parameters: {
             query?: never;
@@ -2995,9 +3015,11 @@ export interface components {
             gama_id: number | null;
             gasto_aprobado: string | null;
             gasto_aprobado_por: string | null;
+            gasto_aprobado_por_id: number | null;
             /** @description Cuándo se rechazó el gasto del proveedor (null si no está rechazado) */
             gasto_rechazado: string | null;
             gasto_rechazado_por: string | null;
+            gasto_rechazado_por_id: number | null;
             gasto_rechazo_motivo: string | null;
             horas_estimadas: number | null;
             horas_parada: number | null;
@@ -4015,6 +4037,7 @@ export interface operations {
                         tipo: "entrada" | "salida" | "devolucion" | "ajuste";
                         unidad: string;
                         usuario: string | null;
+                        usuario_id: number | null;
                     }[];
                 };
             };
@@ -4075,6 +4098,7 @@ export interface operations {
                     "application/json": {
                         creado: string;
                         creado_por: string | null;
+                        creado_por_id: number | null;
                         /** @enum {string} */
                         estado: "borrador" | "pedido" | "parcial" | "recibido" | "cancelado";
                         fecha_pedido: string | null;
@@ -4154,6 +4178,7 @@ export interface operations {
                     "application/json": {
                         creado: string;
                         creado_por: string | null;
+                        creado_por_id: number | null;
                         /** @enum {string} */
                         estado: "borrador" | "pedido" | "parcial" | "recibido" | "cancelado";
                         fecha_pedido: string | null;
@@ -4377,6 +4402,7 @@ export interface operations {
                             tipo: "entrada" | "salida" | "devolucion" | "ajuste";
                             unidad: string;
                             usuario: string | null;
+                            usuario_id: number | null;
                         }[];
                         plazo_entrega_dias: number | null;
                         por_almacen: {
@@ -5134,6 +5160,7 @@ export interface operations {
                             activo_id: number;
                             activo_nombre: string;
                             asignado: string | null;
+                            asignado_id: number | null;
                             creada: string;
                             criticidad: string;
                             dias_abierta: number;
@@ -5470,6 +5497,8 @@ export interface operations {
                             celdas: (string | number | null)[];
                             /** @description La pantalla donde se cambia esta fila, o null */
                             enlace: string | null;
+                            /** @description Una por columna. Si la celda es el nombre de una persona, su id; si no, null */
+                            personas: (number | null)[];
                         }[];
                         nombre: string;
                         pagina: number;
@@ -6016,6 +6045,7 @@ export interface operations {
                     "application/json": {
                         caduca: string;
                         creada_por: string;
+                        creada_por_id: number;
                         creado: string;
                         email: string;
                         /** @enum {string} */
@@ -6727,6 +6757,7 @@ export interface operations {
                             creado: string;
                             de: string | null;
                             usuario: string | null;
+                            usuario_id: number | null;
                         }[];
                         materiales: {
                             almacen: string;
@@ -6758,9 +6789,11 @@ export interface operations {
                         }[];
                         seguridad: {
                             confirmada_por: string | null;
+                            confirmada_por_id: number | null;
                             consignacion: string;
                             epis: string;
                             permiso_autorizado_por: string | null;
+                            permiso_autorizado_por_id: number | null;
                             riesgos: {
                                 codigo: string;
                                 nombre: string;
@@ -6780,6 +6813,7 @@ export interface operations {
                             tipo: "check" | "medida";
                             unidad: string;
                             usuario: string | null;
+                            usuario_id: number | null;
                             valor: number | null;
                         }[];
                     };
@@ -7466,6 +7500,7 @@ export interface operations {
                     "application/json": {
                         accion: string;
                         actuando_por: string | null;
+                        actuando_por_id: number | null;
                         correlacion: string;
                         creado: string;
                         detalle: string;
@@ -7784,6 +7819,47 @@ export interface operations {
                             seguridad: number;
                         } | null;
                         sugerencias_nuevas: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Ya no trabaja aquí o su cuenta está de baja. No se enseña cómo contactar. */
+                        baja: boolean;
+                        /** @description El de contacto o, si no tiene, el de su cuenta */
+                        email: string | null;
+                        /** @description El nombre de la especialidad, o vacío */
+                        especialidad: string;
+                        funciones: string;
+                        /** @description Quien pregunta puede abrir su ficha completa */
+                        gestionable: boolean;
+                        id: number;
+                        nombre: string;
+                        organizacion: string;
+                        puesto: string;
+                        rol: components["schemas"]["Rol"];
+                        tecnica: boolean;
+                        telefono: string | null;
+                        ultima_conexion: string | null;
                     };
                 };
             };
@@ -8427,6 +8503,7 @@ export interface operations {
                             /** @enum {string} */
                             nivel: "sin_datos" | "normal" | "alerta" | "alarma";
                             usuario: string | null;
+                            usuario_id: number | null;
                             valor: number;
                         }[];
                         /** @description y = a + b·x, x en días desde origen */
@@ -8737,6 +8814,7 @@ export interface operations {
                         resuelto: string | null;
                         solicitado: string;
                         usuario: string;
+                        usuario_id: number;
                         vigente: boolean;
                     }[];
                 };
@@ -8832,6 +8910,8 @@ export interface operations {
                         anonima: boolean;
                         /** @description null si es anónima */
                         autor: string | null;
+                        /** @description null si es anónima */
+                        autor_id: number | null;
                         /** @enum {string} */
                         categoria: "seguridad" | "mejora" | "calidad" | "medio_ambiente" | "otra";
                         creado: string;

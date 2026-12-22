@@ -22,6 +22,8 @@
                     type: string
                   usuario:
                     type: string
+                  usuario_id:
+                    type: integer
                   motivo:
                     type: string
                   horas:
@@ -52,6 +54,7 @@
                   - organizacion_id
                   - organizacion
                   - usuario
+                  - usuario_id
                   - motivo
                   - horas
                   - estado
