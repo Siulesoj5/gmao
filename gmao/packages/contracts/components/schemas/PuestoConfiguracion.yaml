@@ -1,0 +1,14 @@
+type:
+  - object
+  - 'null'
+description: Lo puesto en la propia organización (un módulo activado o no, o el valor de un ajuste), o null si se hereda.
+properties:
+  valor:
+    type:
+      - boolean
+      - string
+  obligatorio:
+    type: boolean
+required:
+  - valor
+  - obligatorio

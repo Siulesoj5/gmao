@@ -1,0 +1,31 @@
+type: object
+description: >-
+  Lo que pasó con un cambio de la configuración: aplicado (con la versión que crea) o guardado para después
+  (pendiente de aprobación, o aprobado y programado para su fecha).
+properties:
+  ok:
+    const: true
+  version:
+    type:
+      - integer
+      - 'null'
+    description: La versión creada, si se aplicó ya
+  pendiente:
+    type:
+      - object
+      - 'null'
+    properties:
+      id:
+        type: integer
+      estado:
+        type: string
+        enum:
+          - pendiente
+          - aprobado
+    required:
+      - id
+      - estado
+required:
+  - ok
+  - version
+  - pendiente

@@ -1,0 +1,9 @@
+type: string
+enum:
+  - moneda
+  - dias_aviso_caducidad
+  - umbral_aprobacion_gasto
+  - sugerencias_anonimas
+  - umbral_doble_aprobacion
+  - aprobar_cambios_de_riesgo
+description: Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
