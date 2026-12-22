@@ -60,6 +60,11 @@
     pareto('activo', 'numero'),
     pareto('activo', 'horas_parada'),
     pareto('clase', 'numero'),
+    veIndicadores
+      ? api('GET', '/api/indicadores/disponibilidad', { query: anio }).then((r) =>
+          Object.fromEntries(r.maquinas.map((m) => [m.activo_id, m.disponibilidad])),
+        )
+      : Promise.resolve({} as Record<number, number | null>),
   ]);
   const coincide = (a: { codigo: string; nombre: string; ubicacion: string; clase: string | null; estado: string }) =>
     (verBaja || a.estado !== 'baja') &&
@@ -88,10 +93,9 @@
 {/if}
 
 <Cargando promesa={datos}>
-  {#snippet children([lista, averias, paradas, porClase])}
+  {#snippet children([lista, averias, paradas, porClase, disponibilidades])}
     {@const nAverias = porCodigo(averias)}
     {@const nParada = porCodigo(paradas)}
-    {@const paradaMaxima = Math.max(0, ...nParada.values())}
     {@const clases = [...new Set(lista.map((a) => a.clase).filter((c): c is string => !!c))].sort()}
     {@const zonas = [...new Set(lista.map((a) => a.ubicacion.split(' › ')[0]!).filter(Boolean))].sort()}
     {@const visibles = lista.filter(coincide)}
@@ -188,17 +192,12 @@
             activo={a}
             averias={nAverias.get(a.codigo) ?? 0}
             parada={nParada.get(a.codigo) ?? 0}
-            {paradaMaxima}
+            disponibilidad={disponibilidades[a.id] ?? null}
             menu={() => menuDe(a)}
           />
         {/each}
       </div>
       {#if veIndicadores}
-        <p class="muted nota">
-          Averías y horas de parada de los últimos 12 meses. La barra naranja compara la parada de cada máquina con la
-          que más paró.
-        </p>
-
         <h2>Gráficas del último año</h2>
         <div class="graficas">
           <BarrasHorizontales

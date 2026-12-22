@@ -9,20 +9,22 @@
 
   /**
    * Una máquina en la vista visual: su dibujo (del color de su estado), código, nombre, criticidad, estado, órdenes
-   * abiertas y averías y horas de parada del último año, con una barra de parada relativa a la máquina que más paró.
+   * abiertas, y su disponibilidad, averías y horas de parada del último año. La disponibilidad es la misma que la de su
+   * ficha: horas de uso / (horas de uso + horas de parada por avería).
    * Sin recuadro: se separa de las demás con espacio.
    */
   let {
     activo: a,
     averias,
     parada,
-    paradaMaxima,
+    disponibilidad,
     menu,
   }: {
     activo: Esquema<'Activo'>;
     averias: number;
     parada: number;
-    paradaMaxima: number;
+    /** En %, o null si no hay horas de uso ni de parada en el periodo. */
+    disponibilidad: number | null;
     /** El clic derecho de la tarjeta. */
     menu?: () => EntradaMenu[];
   } = $props();
@@ -50,12 +52,14 @@
       </span>{/if}
   </span>
   <span class="datos">
+    <span class="disponible" title="Funcionamiento / (funcionamiento + parada), últimos 12 meses">
+      {#if disponibilidad === null}<span>Disponibilidad sin datos</span>{:else}<strong>
+          {disponibilidad.toLocaleString('es-ES', { maximumFractionDigits: 2 })} %
+        </strong> disponibilidad{/if}
+    </span>
     <span><strong>{averias}</strong> {averias === 1 ? 'avería' : 'averías'}</span>
     <span><strong>{fmt(parada)}</strong> h parada</span>
     <span><strong>{a.horas_uso.toLocaleString('es-ES')}</strong> h de uso</span>
-  </span>
-  <span class="barra-parada" title="Horas de parada en 12 meses">
-    <span style:width="{paradaMaxima ? (parada / paradaMaxima) * 100 : 0}%"></span>
   </span>
 </a>
 
@@ -141,17 +145,7 @@
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
-  .barra-parada {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--hover);
-    margin-top: 6px;
-    overflow: hidden;
-  }
-  .barra-parada span {
-    display: block;
-    height: 100%;
-    background: var(--serie-2);
-    border-radius: 2px;
+  .disponible {
+    flex-basis: 100%;
   }
 </style>

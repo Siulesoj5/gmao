@@ -775,6 +775,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disponibilidad de cada máquina en el periodo, con el mismo cálculo que el resumen */
+        get: operations["getIndicadoresDisponibilidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/pareto": {
         parameters: {
             query?: never;
@@ -5025,6 +5042,41 @@ export interface operations {
                         }[];
                         total: number;
                         validas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresDisponibilidad: {
+        parameters: {
+            query?: {
+                /** @description Por defecto, 365 días antes de «hasta» */
+                desde?: string;
+                /** @description Por defecto, hoy */
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        maquinas: {
+                            activo_id: number;
+                            disponibilidad: number | null;
+                            horas_funcionamiento: number;
+                            horas_parada: number;
+                        }[];
                     };
                 };
             };

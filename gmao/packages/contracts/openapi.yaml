@@ -151,6 +151,8 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
+  /api/indicadores/disponibilidad:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1disponibilidad
   /api/maestros/{lista}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
