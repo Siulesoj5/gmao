@@ -10,10 +10,25 @@ Ampliación de la ISO 14224 con las clases de equipo de un taller de máquina he
 
 Cada avería se describe con cuatro campos cerrados: modo de fallo (códigos de la ISO 14224), mecanismo, causa y método de detección.
 
-## Clases previstas para la primera versión
+## Clases de la versión 0.3 (borrador)
 
-- Torno
-- Fresadora
-- Instalación neumática
+Por validar con averías reales:
 
-Versión actual: 0.0 (sin publicar).
+- Torno, fresadora e instalación neumática
+- Torno CNC
+- Centro de mecanizado
+- Taladro
+- Sierra
+- Rectificadora
+- Esmeriladora
+- Electroerosión
+- Prensa o plegadora
+- Cizalla
+- Equipo de soldadura
+- Puente grúa o polipasto
+- Carretilla elevadora
+- Otra máquina o instalación
+
+«Otra máquina o instalación» recoge lo que no encaja en ninguna. Una clase que se use a menudo merece la suya.
+
+Versión publicada: ninguna todavía.

@@ -23,6 +23,21 @@ describe('activos', () => {
     expect(r.status).toBe(409);
   });
 
+  it('la clase es obligatoria al dar de alta, y una máquina de antes sin ella se puede seguir guardando', async () => {
+    const s = createTestServer();
+    const jefe = await s.persona({ rol: 'responsable' });
+    const m = { codigo: 'VIEJA', nombre: 'Máquina de antes' };
+    const r = await s.request('POST', '/api/activos', { as: jefe, body: m });
+    expect(r.status).toBe(400);
+    expect((await r.json()).error).toBe('Falta la clase de equipo');
+    const id = await s.maquina({ codigo: 'VIEJA', clase: 'NO-HAY' });
+    const guardar = async (body: object) => (await s.request('PUT', `/api/activos/${id}`, { as: jefe, body })).status;
+    expect(await guardar(m)).toBe(200);
+    expect(await guardar({ ...m, clase_id: 1 })).toBe(200);
+    // Una vez puesta, ya no se quita.
+    expect(await guardar(m)).toBe(400);
+  });
+
   it('técnicos, operadores y consulta no dan de alta máquinas', async () => {
     const s = createTestServer();
     for (const rol of ['tecnico', 'operador', 'consulta'] as const) {

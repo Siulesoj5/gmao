@@ -202,8 +202,8 @@
       <p class="muted">
         Con estos títulos en la primera fila: <code>{PLANTILLAS[tipo].columnas.join(', ')}</code>.
         {#if tipo === 'activos'}
-          La ubicación y la clase de equipo tienen que existir ya (la ubicación vale con su nombre o con la ruta, «Nave
-          1 › Torneado»).
+          La clase de equipo es obligatoria. Ella y la ubicación tienen que existir ya (la ubicación vale con su nombre
+          o con la ruta, «Nave 1 › Torneado»).
         {:else}
           La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no.
         {/if}

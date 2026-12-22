@@ -31,7 +31,7 @@
   const a = untrack(() => activo);
   let codigo = $state(a?.codigo ?? '');
   let nombre = $state(a?.nombre ?? '');
-  let clase_id = $state(a?.clase_id ?? 0);
+  let clase_id = $state<number | ''>(a?.clase_id ?? '');
   let fabricante = $state(a?.fabricante ?? '');
   let modelo = $state(a?.modelo ?? '');
   let anio = $state<number | null>(a?.anio ?? null);
@@ -144,12 +144,12 @@
   </h2>
   <label class="campo">
     <span><Icono nombre="shapes" tamano={16} />Clase de equipo</span>
-    <select bind:value={clase_id} {@attach altaClase}>
-      <option value={0}>Sin clase</option>
+    <select required bind:value={clase_id} {@attach altaClase}>
+      <option value="">Elige la clase</option>
       {#each clases.filter((c) => c.activo || c.id === clase_id) as c (c.id)}
         <option value={c.id}>{c.nombre}</option>
       {/each}
-    </select>
+    </select><small class="muted">Decide qué elementos se ofrecen al clasificar sus averías.</small>
   </label>
   <label class="campo">
     <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido

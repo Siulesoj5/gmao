@@ -54,8 +54,16 @@ export async function codigoLibre(db: D1Database, codigo: string, id = 0): Promi
   }
 }
 
-export async function claseExiste(db: D1Database, claseId: number | null): Promise<void> {
-  if (claseId !== null && !(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
+/**
+ * La clase es obligatoria: de ella salen los elementos con los que se clasifican las averías. Una máquina de antes que
+ * no la tiene se puede seguir guardando sin ella (`sinClase`).
+ */
+export async function claseExiste(db: D1Database, claseId: number | null, sinClase = false): Promise<void> {
+  if (claseId === null) {
+    if (!sinClase) fail(400, 'Falta la clase de equipo');
+    return;
+  }
+  if (!(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(claseId).first())) {
     fail(400, 'Esa clase de equipo no existe');
   }
 }

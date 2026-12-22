@@ -35,7 +35,7 @@ describe('campos con sentido', () => {
 
   it('las fechas de una máquina siguen un orden', async () => {
     const { probar } = await preparar();
-    const m = { codigo: 'TOR-01', nombre: 'Torno' };
+    const m = { codigo: 'TOR-01', nombre: 'Torno', clase_id: 1 };
     const futuro = new Date().getFullYear() + 5;
     expect(await probar('POST', '/api/activos', { ...m, anio: futuro })).toBe(400);
     expect(await probar('POST', '/api/activos', { ...m, anio: 2020, fecha_puesta_servicio: '2018-01-01' })).toBe(400);
@@ -77,7 +77,7 @@ describe('campos con sentido', () => {
     const { s, admin, probar } = await preparar();
     const { data } = await s.api('POST', '/api/activos', {
       as: admin,
-      body: { codigo: 'FRE-01', nombre: 'Fresadora' },
+      body: { codigo: 'FRE-01', nombre: 'Fresadora', clase_id: 2 },
     });
     const ruta = `/api/activos/${data.id}/seguridad`;
     const b = { riesgos: [], consignacion: '' };

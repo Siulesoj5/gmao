@@ -33,14 +33,14 @@ describe('ubicaciones', () => {
     });
     const alta = await s.api('POST', '/api/activos', {
       as: jefe,
-      body: { codigo: 'FRE-09', nombre: 'Fresadora', ubicacion_id: zona.data.id, numero_serie: 'SN-1' },
+      body: { codigo: 'FRE-09', nombre: 'Fresadora', clase_id: 2, ubicacion_id: zona.data.id, numero_serie: 'SN-1' },
     });
     expect(alta.status).toBe(201);
     const a = await s.api('GET', '/api/activos/{id}', { as: jefe, params: { id: alta.data.id } });
     expect(a.data).toMatchObject({ ubicacion: 'Nave 2 › Fresado', ubicacion_id: zona.data.id, numero_serie: 'SN-1' });
     const mal = await s.request('POST', '/api/activos', {
       as: jefe,
-      body: { codigo: 'FRE-10', nombre: 'Otra', ubicacion_id: 999 },
+      body: { codigo: 'FRE-10', nombre: 'Otra', clase_id: 2, ubicacion_id: 999 },
     });
     expect(mal.status).toBe(400);
     // Con máquinas dentro no se borra.
@@ -198,7 +198,7 @@ describe('maestro de codificación de averías', () => {
     expect((await s.request('DELETE', `/api/taxonomia/clases/${fre!.id}`, { as: admin })).status).toBe(409);
     const nueva = await s.api('POST', '/api/taxonomia/clases', {
       as: admin,
-      body: { codigo: 'RECT', nombre: 'Rectificadora' },
+      body: { codigo: 'LASER', nombre: 'Corte por láser' },
     });
     expect((await s.request('DELETE', `/api/taxonomia/clases/${nueva.data.id}`, { as: admin })).status).toBe(200);
   });

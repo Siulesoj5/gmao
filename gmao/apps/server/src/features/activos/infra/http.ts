@@ -144,7 +144,7 @@ async function comprobar(
 ): Promise<void> {
   const id = actual?.id ?? 0;
   await codigoLibre(db, f.codigo, id);
-  await claseExiste(db, f.clase_id);
+  await claseExiste(db, f.clase_id, actual !== undefined && actual.clase_id === null);
   await ubicacionExiste(db, f.ubicacion_id, u);
   await comprobarProveedor(db, f.proveedor_id);
   await comprobarPadreActivo(db, id, f.padre_id, u);

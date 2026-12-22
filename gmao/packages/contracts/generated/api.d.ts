@@ -2719,6 +2719,7 @@ export interface components {
             centro_coste?: string | null;
             /** @description Tiempo de ciclo ideal por pieza, en segundos */
             ciclo_ideal_s?: number | null;
+            /** @description Obligatoria al dar de alta. Solo puede faltar al cambiar una máquina de antes que no la tenía */
             clase_id?: number | null;
             codigo: string;
             /** @enum {string} */
