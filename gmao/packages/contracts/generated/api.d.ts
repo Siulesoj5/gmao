@@ -5564,9 +5564,12 @@ export interface operations {
                             codigo: string;
                             detalle: string | null;
                             nombre: string;
+                            numero: number | null;
                             usos: number;
                         }[];
                         nombre: string;
+                        /** @description Nombre del número de más de cada fila (cada cuántos meses), o null */
+                        numero: string | null;
                     };
                 };
             };
@@ -5588,6 +5591,7 @@ export interface operations {
                     codigo: string;
                     detalle?: string;
                     nombre: string;
+                    numero?: number | null;
                 };
             };
         };
@@ -5620,6 +5624,7 @@ export interface operations {
                     activo?: boolean;
                     detalle?: string;
                     nombre: string;
+                    numero?: number | null;
                 };
             };
         };

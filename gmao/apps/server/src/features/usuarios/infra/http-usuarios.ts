@@ -40,9 +40,9 @@ export const usuarios = new Hono<AppEnv>();
 usuarios.use('*', conPermiso('usuarios.gestionar'));
 
 /** La especialidad sale de la tabla maestra; si el rol no lleva, se queda vacía. Por defecto, «general». */
-async function especialidadPara(db: D1Database, rol: Rol, valor: unknown): Promise<Especialidad> {
+async function especialidadPara(db: D1Database, rol: Rol, valor: unknown, actual?: string): Promise<Especialidad> {
   if (!llevaEspecialidad(rol)) return '';
-  return (await comprobarEspecialidad(db, valor ?? 'general')) || 'general';
+  return (await comprobarEspecialidad(db, valor ?? 'general', actual)) || 'general';
 }
 
 /** Coste por hora y horas por semana (para el plan): datos de la persona, comunes a sus organizaciones. */
@@ -174,7 +174,12 @@ usuarios.patch('/:id', async (c) => {
   }
   const rolFinal = rol ?? actual.rol;
   if (principal && (b.especialidad !== undefined || rol !== undefined)) {
-    cuenta.especialidad = await especialidadPara(db, rolFinal, b.especialidad ?? (actual.especialidad || undefined));
+    cuenta.especialidad = await especialidadPara(
+      db,
+      rolFinal,
+      b.especialidad ?? (actual.especialidad || undefined),
+      actual.especialidad,
+    );
   }
   const p = parametros(b);
   for (const k of ['coste_hora', 'horas_semana'] as const) if (b[k] !== undefined) cuenta[k] = p[k];

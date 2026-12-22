@@ -10,6 +10,8 @@ export interface Lista {
   nombre: string;
   /** El dato de más que lleva cada fila (columna y cómo se llama en pantalla), o null. */
   detalle: { columna: string; nombre: string; opcional?: boolean } | null;
+  /** Un número más, opcional, que solo llevan algunas (cada cuántos meses toca una inspección). */
+  numero?: { columna: string; nombre: string; min: number; max: number };
   /** Consultas que cuentan cuántas veces se usa un código (con un único `?`). */
   usos: readonly string[];
 }
@@ -24,6 +26,7 @@ export const LISTAS = {
       'SELECT COUNT(*) FROM ordenes WHERE especialidad = ?',
       'SELECT COUNT(*) FROM planes WHERE especialidad = ?',
       'SELECT COUNT(*) FROM puntos_medida WHERE especialidad = ?',
+      'SELECT COUNT(*) FROM gamas WHERE especialidad = ?',
     ],
   },
   familias: {
@@ -95,6 +98,7 @@ export const LISTAS = {
     tabla: 'tipos_inspeccion',
     nombre: 'Inspecciones obligatorias',
     detalle: { columna: 'normativa', nombre: 'Norma' },
+    numero: { columna: 'meses', nombre: 'Cada (meses)', min: 1, max: 240 },
     usos: ['SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?'],
   },
   monedas: {

@@ -46,6 +46,11 @@
                     - string
                     - 'null'
                   description: Nombre del dato de más de cada fila (grupo, unidad…), o null
+                numero:
+                  type:
+                    - string
+                    - 'null'
+                  description: Nombre del número de más de cada fila (cada cuántos meses), o null
                 filas:
                   type: array
                   items:
@@ -59,6 +64,10 @@
                         type:
                           - string
                           - 'null'
+                      numero:
+                        type:
+                          - integer
+                          - 'null'
                       activo:
                         type: integer
                         enum:
@@ -70,11 +79,13 @@
                       - codigo
                       - nombre
                       - detalle
+                      - numero
                       - activo
                       - usos
               required:
                 - nombre
                 - detalle
+                - numero
                 - filas
       default: &a2
         $ref: ../components/responses/Error.yaml
@@ -99,6 +110,10 @@
                 type: string
               detalle:
                 type: string
+              numero:
+                type:
+                  - integer
+                  - 'null'
             required:
               - codigo
               - nombre
@@ -135,6 +150,10 @@
                 type: string
               detalle:
                 type: string
+              numero:
+                type:
+                  - integer
+                  - 'null'
               activo:
                 type: boolean
             required:

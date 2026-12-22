@@ -68,8 +68,13 @@ gamas.get('/:id', async (c) => {
   return reply<'getGamasById'>(c, { ...g, tareas: tareas.results, repuestos: repuestos.results });
 });
 
-/** `unidades`: las que ya tenía la gama, que se respetan aunque no estén en la tabla de unidades. */
-async function leerGama(db: D1Database, b: Record<string, unknown>, unidades: readonly string[] = []) {
+/** `unidades` y `especialidad`: las que ya tenía la gama, que se respetan aunque ya no se ofrezcan en su tabla. */
+async function leerGama(
+  db: D1Database,
+  b: Record<string, unknown>,
+  unidades: readonly string[] = [],
+  especialidad?: string,
+) {
   const tareas = (Array.isArray(b.tareas) ? b.tareas : []).map((t: Record<string, unknown>, i: number) => {
     const tipo = oneOf(t.tipo ?? 'check', ['check', 'medida'] as const, `Tipo de la tarea ${i + 1}`);
     const minimo = optionalNumber(t.minimo, `Mínimo de la tarea ${i + 1}`, -1e9, 1e9);
@@ -100,7 +105,7 @@ async function leerGama(db: D1Database, b: Record<string, unknown>, unidades: re
     nombre: text(b.nombre, 'el nombre', 160),
     descripcion: optionalText(b.descripcion, 4000),
     horas_estimadas: optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000),
-    especialidad: await comprobarEspecialidad(db, b.especialidad),
+    especialidad: await comprobarEspecialidad(db, b.especialidad, especialidad),
     activo: flag(b.activo, true),
     tareas,
     repuestos,
@@ -154,10 +159,16 @@ gamas.put('/:id', async (c) => {
     .prepare('SELECT DISTINCT unidad FROM gama_tareas WHERE gama_id = ?')
     .bind(id)
     .all<{ unidad: string }>();
+  const antes = await db
+    .prepare('SELECT especialidad FROM gamas WHERE id = ?')
+    .bind(id)
+    .first<{ especialidad: string }>();
+  if (!antes) fail(404, 'Esa gama no existe');
   const g = await leerGama(
     db,
     await readOpBody<'putGamasById'>(c),
     anteriores.map((t) => t.unidad),
+    antes.especialidad,
   );
   if (await db.prepare('SELECT 1 FROM gamas WHERE codigo = ? AND id <> ?').bind(g.codigo, id).first())
     fail(409, `Ya hay una gama con el código ${g.codigo}`);

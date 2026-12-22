@@ -19,12 +19,6 @@
    */
   let { gestiona, version, alCambiar }: { gestiona: boolean; version: number; alCambiar: () => void } = $props();
 
-  /**
-   * Periodicidad orientativa de los tipos que trae el programa. Cada planta tiene que confirmarla con su organismo de
-   * control: depende de la instalación (potencia, presión, uso…).
-   */
-  const MESES_ORIENTATIVOS: Record<string, number> = { BT: 60, 'PCI-T': 3, 'PCI-A': 12, 'PCI-OC': 120, EXT: 60 };
-
   const planes = $derived.by(() => {
     void version;
     return api('GET', '/api/planes').then((l) => l.filter((p) => p.tipo_inspeccion));
@@ -40,9 +34,10 @@
   let proveedor_id = $state(0);
   const form = new EstadoForm();
 
-  function elegirTipo(nombre = '') {
+  /** Propone la periodicidad de la tabla maestra. Cada planta la confirma con su organismo de control. */
+  function elegirTipo(nombre = '', cada: number | null = null) {
     if (!titulo.trim()) titulo = nombre;
-    meses = MESES_ORIENTATIVOS[tipo] ?? meses;
+    meses = cada ?? meses;
   }
 
   function crear(e: SubmitEvent) {
@@ -101,7 +96,7 @@
         texto={(t) => `${t.nombre} (${t.detalle})`}
         required
         bind:valor={tipo}
-        alElegir={(_, t) => elegirTipo(t?.nombre)}
+        alElegir={(_, t) => elegirTipo(t?.nombre, t?.numero)}
       />
     </label>
     <label class="campo">

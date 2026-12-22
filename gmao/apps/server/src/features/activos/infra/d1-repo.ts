@@ -89,7 +89,16 @@ export async function comprobarPadreActivo(db: D1Database, id: number, padre: nu
   }
 }
 
-export async function centroCosteExiste(db: D1Database, codigo: string | null): Promise<void> {
-  if (codigo && !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first()))
+/** Existe y está en uso, o es el que ya tenía la máquina (`actual`) aunque se haya dado de baja. */
+export async function centroCosteExiste(
+  db: D1Database,
+  codigo: string | null,
+  actual: string | null = null,
+): Promise<void> {
+  if (
+    codigo &&
+    codigo !== actual &&
+    !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first())
+  )
     fail(400, 'Ese centro de coste no existe');
 }

@@ -9,6 +9,7 @@ import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import {
+  type Activo,
   activoPorCodigo,
   buscarActivo,
   centroCosteExiste,
@@ -135,13 +136,19 @@ activos.put('/:id/habilitaciones', async (c) => {
   return reply<'putActivosByIdHabilitaciones'>(c, { ok: true });
 });
 
-async function comprobar(db: D1Database, f: ReturnType<typeof camposActivo>, u: SessionUser, id = 0): Promise<void> {
+async function comprobar(
+  db: D1Database,
+  f: ReturnType<typeof camposActivo>,
+  u: SessionUser,
+  actual?: Activo,
+): Promise<void> {
+  const id = actual?.id ?? 0;
   await codigoLibre(db, f.codigo, id);
   await claseExiste(db, f.clase_id);
   await ubicacionExiste(db, f.ubicacion_id, u);
   await comprobarProveedor(db, f.proveedor_id);
   await comprobarPadreActivo(db, id, f.padre_id, u);
-  await centroCosteExiste(db, f.centro_coste);
+  await centroCosteExiste(db, f.centro_coste, actual?.centro_coste);
 }
 
 activos.post('/', async (c) => {
@@ -161,8 +168,7 @@ activos.put('/:id', async (c) => {
   requirePermiso(c, 'activos.editar');
   const id = param(c);
   const f = camposActivo(await readOpBody<'putActivosById'>(c));
-  await buscarActivo(c.env.DB, id, c.get('user'));
-  await comprobar(c.env.DB, f, c.get('user'), id);
+  await comprobar(c.env.DB, f, c.get('user'), await buscarActivo(c.env.DB, id, c.get('user')));
   const r = await c.env.DB.prepare(
     `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
   )
