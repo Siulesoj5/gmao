@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -170,6 +171,7 @@
             · detección <strong>{o.deteccion}</strong>
           </p>
         {/if}
+        {#if o.tipo_reparacion_nombre}<p>Qué se hizo: <strong>{o.tipo_reparacion_nombre}</strong></p>{/if}
       </div>
     {/if}
 
@@ -247,11 +249,11 @@
 
     {#if o.acciones.length}
       <h2>Qué puedes hacer</h2>
-      <div class="panel acciones">
+      <div class="formulario">
         {#if o.acciones.includes('asignar')}
           {#await asignables then personas}
             <label class="campo">
-              <span>Asignar a</span>
+              <span><Icono nombre="user" tamano={16} />Asignar a</span>
               <select bind:value={asignado_id}>
                 <option value={0}>Elige…</option>
                 {#each personas as p (p.id)}
@@ -266,7 +268,12 @@
             </label>
           {/await}
         {/if}
-        <label class="campo"><span>Comentario (opcional)</span><input bind:value={comentario} /></label>
+        <label class="campo">
+          <span><Icono nombre="message-square" tamano={16} />Comentario</span><input
+            placeholder="Añadir"
+            bind:value={comentario}
+          />
+        </label>
         <div class="fila">
           {#each o.acciones as a (a)}
             <button
@@ -342,11 +349,6 @@
   }
   .datos .muted:first-child {
     font-size: 13px;
-  }
-  .acciones {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
   }
   .historial {
     display: grid;

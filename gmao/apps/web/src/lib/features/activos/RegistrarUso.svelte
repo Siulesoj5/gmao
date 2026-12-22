@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -40,7 +41,7 @@
   }
 </script>
 
-<form class="panel uso" onsubmit={enviar}>
+<form class="formulario" onsubmit={enviar}>
   <h2>Registrar uso</h2>
   <div class="fila modos" role="radiogroup" aria-label="Cómo apuntar">
     <label class="fila"><input type="radio" bind:group={modo} value="sesion" /> Horas de esta sesión</label>
@@ -48,38 +49,44 @@
   </div>
   {#if modo === 'sesion'}
     <label class="campo">
-      <span>Horas de funcionamiento</span>
-      <input type="number" min="0.1" max="24" step="0.1" required bind:value={horas} />
+      <span><Icono nombre="timer" tamano={16} />Horas de funcionamiento</span>
+      <input placeholder="Obligatorio" type="number" min="0.1" max="24" step="0.1" required bind:value={horas} />
     </label>
   {:else}
     <label class="campo">
-      <span>Lectura del cuentahoras (h)</span>
-      <input type="number" min={horasActuales} step="0.1" required bind:value={lectura} />
+      <span><Icono nombre="timer" tamano={16} />Lectura del cuentahoras (h)</span>
+      <input
+        placeholder="Obligatorio"
+        type="number"
+        max="10000000"
+        min={horasActuales}
+        step="0.1"
+        required
+        bind:value={lectura}
+      />
     </label>
     <p class="muted">
       Apuntadas hasta ahora: {numero(horasActuales)} h.
       {#if avance !== null && avance > 0}Se sumarán <strong>{numero(avance)} h</strong>.{/if}
     </p>
   {/if}
-  <label class="campo"><span>Día</span><CampoFecha max={fechaLocal()} required bind:value={dia} /></label>
-  <label class="campo"><span>Trabajo o práctica (opcional)</span><input maxlength="200" bind:value={trabajo} /></label>
+  <label class="campo">
+    <span><Icono nombre="calendar" tamano={16} />Día</span><CampoFecha max={fechaLocal()} required bind:value={dia} />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="list-checks" tamano={16} />Trabajo o práctica</span><input
+      placeholder="Añadir"
+      maxlength="200"
+      bind:value={trabajo}
+    />
+  </label>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div><button class="btn primario" disabled={form.ocupado}>Apuntar</button></div>
 </form>
 
 <style>
-  .uso {
-    display: grid;
-    gap: 12px;
-  }
-  h2 {
-    margin: 0;
-  }
   .modos {
     flex-wrap: wrap;
     gap: 8px 20px;
-  }
-  p {
-    margin: 0;
   }
 </style>

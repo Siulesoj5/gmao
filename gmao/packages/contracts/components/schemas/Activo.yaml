@@ -98,6 +98,11 @@ properties:
     type:
       - string
       - 'null'
+  modelo_id:
+    type:
+      - integer
+      - 'null'
+    description: Su modelo. El fabricante y el nombre del modelo salen de él
 required:
   - id
   - codigo
@@ -126,3 +131,4 @@ required:
   - padre_id
   - padre_codigo
   - centro_coste
+  - modelo_id

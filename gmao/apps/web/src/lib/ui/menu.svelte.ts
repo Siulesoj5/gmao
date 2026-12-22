@@ -1,4 +1,5 @@
 import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+import { contiene, normalizar } from './texto.ts';
 
 /**
  * El menú propio de la aplicación: el del clic derecho y el de los desplegables. Una sola lista abierta a la vez (con
@@ -13,6 +14,8 @@ export interface OpcionMenu {
   marcada?: boolean;
   peligro?: boolean;
   desactivada?: boolean;
+  /** Al pie de la lista y siempre a la vista: añadir lo que falta, ir a la tabla. */
+  pie?: 'crear' | 'tabla';
   hacer?: () => unknown;
   /** Un submenú (o una función que lo da al abrirlo). */
   opciones?: EntradaMenu[] | (() => EntradaMenu[]);
@@ -44,6 +47,55 @@ export function limpiar(entradas: readonly EntradaMenu[]): EntradaLimpia[] {
 export const subopciones = (o: OpcionMenu): EntradaLimpia[] =>
   limpiar(typeof o.opciones === 'function' ? o.opciones() : (o.opciones ?? []));
 
+/** Dar de alta desde el propio desplegable lo que no está en la lista. */
+export interface Creador {
+  /** Qué se añade: «una habilitación». */
+  que: string;
+  hacer: (texto: string) => unknown;
+  /** Si la persona no puede añadirlo, qué tiene que hacer (se enseña en gris en lugar de la opción). */
+  impedido?: string | undefined;
+  /** Ir a la tabla de la que sale la lista. Sin él, la persona no puede verla. */
+  tabla?: { texto: string; hacer: () => unknown } | undefined;
+}
+
+/** Las opciones que cumplen lo que se busca, con el título de su grupo. El grupo también cuenta para la búsqueda. */
+export function filtrar(entradas: readonly EntradaLimpia[], busca: string): EntradaLimpia[] {
+  if (!normalizar(busca)) return [...entradas];
+  const out: EntradaLimpia[] = [];
+  let titulo: TituloMenu | null = null;
+  for (const e of entradas) {
+    if (e === 'raya') titulo = null;
+    else if (esTitulo(e)) titulo = e;
+    else if (contiene(`${titulo?.titulo ?? ''} ${e.texto}`, busca)) {
+      if (titulo && !out.includes(titulo)) out.push('raya', titulo);
+      out.push(e);
+    }
+  }
+  return limpiar(out);
+}
+
+/**
+ * El pie de la lista: añadir lo que se ha escrito (o por qué no se puede; nada si ya hay una opción que se llama igual)
+ * y el acceso a la tabla.
+ */
+export function entradaCrear(c: Creador, entradas: readonly EntradaLimpia[], busca: string): EntradaMenu[] {
+  const t = busca.trim();
+  const n = normalizar(t);
+  const esta = n && entradas.some((e) => e !== 'raya' && !esTitulo(e) && normalizar(e.texto) === n);
+  const pie: EntradaMenu[] = [];
+  if (c.impedido) {
+    if (t && !esta) pie.push({ texto: c.impedido, icono: 'info', desactivada: true, pie: 'crear' });
+  } else if (!esta)
+    pie.push({
+      texto: t ? `Añadir «${t}»…` : `Añadir ${c.que} que no está…`,
+      icono: 'plus',
+      hacer: () => c.hacer(t),
+      pie: 'crear',
+    });
+  if (c.tabla) pie.push({ ...c.tabla, icono: 'maestros', pie: 'tabla' });
+  return pie;
+}
+
 interface Abierto {
   x: number;
   y: number;
@@ -52,19 +104,20 @@ interface Abierto {
   ancho?: number;
   /** Al cerrar, el foco vuelve aquí. */
   volver?: HTMLElement | null;
+  /** Con una casilla para buscar arriba. */
+  buscar?: boolean;
+  crear?: Creador | null;
 }
 
 class Menu {
+  /** Lo escrito en la casilla de buscar. */
+  texto = $state('');
   abierto = $state<Abierto | null>(null);
 
-  abrir(
-    x: number,
-    y: number,
-    entradas: readonly EntradaMenu[],
-    o: { ancho?: number; volver?: HTMLElement | null } = {},
-  ) {
+  abrir(x: number, y: number, entradas: readonly EntradaMenu[], o: Omit<Abierto, 'x' | 'y' | 'entradas'> = {}) {
     const lista = limpiar(entradas);
-    this.abierto = lista.length ? { x, y, entradas: lista, ...o } : null;
+    this.texto = '';
+    this.abierto = lista.length || o.crear ? { x, y, entradas: lista, ...o } : null;
   }
 
   cerrar() {

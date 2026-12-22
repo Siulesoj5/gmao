@@ -27,6 +27,8 @@
 
 <style>
   .segmentado {
+    max-width: 100%;
+    overflow-x: auto;
     display: inline-flex;
     background: var(--panel-2);
     border-radius: 8px;

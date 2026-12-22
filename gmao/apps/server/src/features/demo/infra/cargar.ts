@@ -87,7 +87,10 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
       .prepare('INSERT INTO administradores (usuario_id, organizacion_id, permisos) VALUES (?, ?, ?)')
       .bind(persona.lucia, org.norte, 'organizaciones.gestionar,usuarios.gestionar,auditoria.ver,compras.aprobar'),
     db
-      .prepare("INSERT INTO usuario_permisos (usuario_id, permiso, concedido) VALUES (?, 'compras.aprobar', 1)")
+      .prepare(
+        `INSERT INTO usuario_permisos (usuario_id, organizacion_id, permiso, concedido)
+         SELECT id, organizacion_id, 'compras.aprobar', 1 FROM usuarios WHERE id = ?`,
+      )
       .bind(persona.elena),
     db
       .prepare("INSERT INTO usuario_habilitaciones (usuario_id, tipo, caduca) VALUES (?, 'ELEC-AUT', ?)")
@@ -133,29 +136,32 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
     nombre: string,
     ubicacion: number,
     criticidad: string,
+    clase: string,
     padre: number | null = null,
   ) =>
     uno(
-      `INSERT INTO activos (codigo, nombre, ubicacion_id, criticidad, padre_id, centro_coste, organizacion_id, horas_uso)
-       VALUES (?, ?, ?, ?, ?, 'MANT', ?, ?)`,
+      `INSERT INTO activos (codigo, nombre, ubicacion_id, criticidad, clase_id, padre_id, centro_coste, organizacion_id,
+         horas_uso)
+       VALUES (?, ?, ?, ?, (SELECT id FROM tax_clases WHERE codigo = ?), ?, 'MANT', ?, ?)`,
       codigo,
       nombre,
       ubicacion,
       criticidad,
+      clase,
       padre,
       o,
       1000 + ((codigo.length * 337) % 3000),
     );
-  const linea = await activo(org.norte, 'DEMO-LIN1', 'Línea de mecanizado 1', nave1, 'A');
-  const torno = await activo(org.norte, 'DEMO-TOR1', 'Torno CNC', nave1, 'A', linea);
-  const fresa = await activo(org.norte, 'DEMO-FRE1', 'Fresadora CNC', nave1, 'A', linea);
-  const cabezal = await activo(org.norte, 'DEMO-TOR1-CAB', 'Cabezal del torno CNC', nave1, 'A', torno);
-  const compresor = await activo(org.norte, 'DEMO-COMP1', 'Compresor de tornillo', nave1, 'B');
-  const carretilla = await activo(org.norte, 'DEMO-CAR1', 'Carretilla elevadora', exterior, 'B');
-  const trafo = await activo(org.norte, 'DEMO-CT1', 'Centro de transformación', exterior, 'A');
-  const prensa = await activo(org.sur, 'DEMO-PRE1', 'Prensa hidráulica 250 t', naveA, 'A');
-  const robot = await activo(org.sur, 'DEMO-ROB1', 'Robot de soldadura', naveA, 'B');
-  await activo(org.sur, 'DEMO-COMP2', 'Compresor de pistón', naveA, 'C');
+  const linea = await activo(org.norte, 'DEMO-LIN1', 'Línea de mecanizado 1', nave1, 'A', 'OTR');
+  const torno = await activo(org.norte, 'DEMO-TOR1', 'Torno CNC', nave1, 'A', 'TCN', linea);
+  const fresa = await activo(org.norte, 'DEMO-FRE1', 'Fresadora CNC', nave1, 'A', 'CMZ', linea);
+  const cabezal = await activo(org.norte, 'DEMO-TOR1-CAB', 'Cabezal del torno CNC', nave1, 'A', 'TCN', torno);
+  const compresor = await activo(org.norte, 'DEMO-COMP1', 'Compresor de tornillo', nave1, 'B', 'NEU');
+  const carretilla = await activo(org.norte, 'DEMO-CAR1', 'Carretilla elevadora', exterior, 'B', 'CAR');
+  const trafo = await activo(org.norte, 'DEMO-CT1', 'Centro de transformación', exterior, 'A', 'OTR');
+  const prensa = await activo(org.sur, 'DEMO-PRE1', 'Prensa hidráulica 250 t', naveA, 'A', 'PRE');
+  const robot = await activo(org.sur, 'DEMO-ROB1', 'Robot de soldadura', naveA, 'B', 'SOL');
+  await activo(org.sur, 'DEMO-COMP2', 'Compresor de pistón', naveA, 'C', 'NEU');
   await db.batch([
     db.prepare("INSERT INTO activo_habilitaciones (activo_id, tipo) VALUES (?, 'CARRETILLA')").bind(carretilla),
     db.prepare("INSERT INTO activo_habilitaciones (activo_id, tipo) VALUES (?, 'ELEC-CUA')").bind(trafo),

@@ -3,7 +3,7 @@ import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, optionalNumber, optionalText, param } from '../../../shared/http.ts';
+import { isoDate, oneOf, optionalInteger, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { errorRegistro, oee, oeeConjunto, type RegistroProduccion, sumar } from '../domain/oee.ts';
 
@@ -15,6 +15,7 @@ type Registro = OpResponse<'getProduccion'>[number];
  */
 export const produccion = new Hono<AppEnv>();
 
+const TURNOS = ['mañana', 'tarde', 'noche'] as const;
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 function periodo(desde: unknown, hasta: unknown) {
@@ -58,10 +59,11 @@ produccion.post('/produccion', async (c) => {
   if (fecha > hoy()) fail(400, 'La fecha no puede ser futura');
   const r: RegistroProduccion = {
     minutos_planificados:
-      optionalNumber(b.minutos_planificados, 'Tiempo planificado', 1, 1440) ?? fail(400, 'Falta el tiempo planificado'),
-    minutos_parada: optionalNumber(b.minutos_parada, 'Paradas', 0, 1440) ?? 0,
-    piezas: optionalNumber(b.piezas, 'Piezas', 0, 1e7) ?? 0,
-    piezas_buenas: optionalNumber(b.piezas_buenas, 'Piezas buenas', 0, 1e7) ?? 0,
+      optionalInteger(b.minutos_planificados, 'Tiempo planificado', 1, 1440) ??
+      fail(400, 'Falta el tiempo planificado'),
+    minutos_parada: optionalInteger(b.minutos_parada, 'Paradas', 0, 1440) ?? 0,
+    piezas: optionalInteger(b.piezas, 'Piezas', 0, 1e7) ?? 0,
+    piezas_buenas: optionalInteger(b.piezas_buenas, 'Piezas buenas', 0, 1e7) ?? 0,
   };
   const error = errorRegistro(r);
   if (error) fail(400, error);
@@ -77,7 +79,7 @@ produccion.post('/produccion', async (c) => {
     .bind(
       activoId,
       fecha,
-      optionalText(b.turno, 20),
+      b.turno ? oneOf(b.turno, TURNOS, 'Turno') : '',
       r.minutos_planificados,
       r.minutos_parada,
       r.piezas,

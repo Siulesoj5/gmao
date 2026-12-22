@@ -1,6 +1,10 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { untrack } from 'svelte';
   import { api, type Esquema } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -39,8 +43,6 @@
 
   const activos = api('GET', '/api/activos');
   const taxonomia = api('GET', '/api/taxonomia');
-  const magnitudes = api('GET', '/api/maestros/{lista}', { params: { lista: 'magnitudes' } });
-  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } });
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -71,95 +73,107 @@
   }
 </script>
 
-<form class="formulario" onsubmit={enviar}>
-  <h2>{p ? 'Cambiar el punto de medida' : 'Nuevo punto de medida'}</h2>
-  <div class="rejilla">
-    {#if !p && activoFijo === null}
-      <label class="campo">
-        <span>Máquina</span>
-        <select required bind:value={activo_id} onchange={() => (elemento_id = 0)}>
-          <option value={0} disabled>Elige…</option>
-          {#await activos then lista}
-            {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-          {/await}
-        </select>
-      </label>
-    {/if}
+<PaginaFormulario
+  icono="ruler"
+  seccion={p || activoFijo !== null ? undefined : 'Planes de mantenimiento'}
+  titulo={p ? 'Cambiar el punto de medida' : 'Nuevo punto de medida'}
+  accion={p ? 'Guardar' : 'Crear'}
+  ocupado={form.ocupado}
+  error={form.error}
+  onsubmit={enviar}
+  {alCancelar}
+>
+  {#snippet cabeza()}
+    <input
+      class="nombre-ficha"
+      required
+      maxlength="120"
+      placeholder="Qué se mide: vibración del rodamiento…"
+      aria-label="Qué se mide"
+      bind:value={nombre}
+    />
+  {/snippet}
+  <h2 class="doc-seccion"><Icono nombre="ruler" tamano={17} />Medida</h2>
+  {#if !p && activoFijo === null}
     <label class="campo">
-      <span>Qué se mide</span>
-      <input required maxlength="120" placeholder="Vibración del rodamiento lado acoplamiento" bind:value={nombre} />
-    </label>
-    {#await Promise.all([activos, taxonomia]) then [lista, t]}
-      {@const claseId = lista.find((a) => a.id === activo_id)?.clase_id ?? null}
-      {@const clase = t.clases.find((c) => c.id === claseId)}
-      <label class="campo">
-        <span>Elemento</span>
-        <select bind:value={elemento_id} disabled={!clase}>
-          <option value={0}>{clase ? 'Toda la máquina' : 'La máquina no tiene tipo de equipo'}</option>
-          {#each clase?.subunidades ?? [] as s (s.id)}
-            <optgroup label={s.nombre}>
-              {#each s.elementos.filter((e) => e.activo || e.id === elemento_id) as e (e.id)}
-                <option value={e.id}>{e.nombre}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
-      </label>
-    {/await}
-    <label class="campo">
-      <span>Magnitud</span>
-      <select required bind:value={magnitud}>
-        <option value="" disabled>Elige…</option>
-        {#await magnitudes then m}
-          {#each m.filas.filter((x) => x.activo || x.codigo === magnitud) as x (x.codigo)}
-            <option value={x.codigo}>{x.nombre} ({x.detalle})</option>
-          {/each}
+      <span><Icono nombre="activos" tamano={16} />Máquina</span>
+      <select required bind:value={activo_id} onchange={() => (elemento_id = 0)}>
+        <option value={0} disabled>Elige…</option>
+        {#await activos then lista}
+          {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
         {/await}
       </select>
     </label>
+  {/if}
+  {#await Promise.all([activos, taxonomia]) then [lista, t]}
+    {@const claseId = lista.find((a) => a.id === activo_id)?.clase_id ?? null}
+    {@const clase = t.clases.find((c) => c.id === claseId)}
     <label class="campo">
-      <span>Empeora cuando</span>
-      <select bind:value={sentido}>
-        <option value="sube">Sube (vibración, temperatura…)</option>
-        <option value="baja">Baja (aislamiento, presión, espesor…)</option>
+      <span><Icono nombre="list-tree" tamano={16} />Elemento</span>
+      <select bind:value={elemento_id} disabled={!clase}>
+        <option value={0}>{clase ? 'Toda la máquina' : 'La máquina no tiene tipo de equipo'}</option>
+        {#each clase?.subunidades ?? [] as s (s.id)}
+          <optgroup label={s.nombre}>
+            {#each s.elementos.filter((e) => e.activo || e.id === elemento_id) as e (e.id)}
+              <option value={e.id}>{e.nombre}</option>
+            {/each}
+          </optgroup>
+        {/each}
       </select>
     </label>
-    <label class="campo">
-      <span>Valor de alerta</span>
-      <input type="number" step="any" bind:value={valor_alerta} />
-    </label>
-    <label class="campo">
-      <span>Valor de alarma</span>
-      <input type="number" step="any" required bind:value={valor_alarma} />
-    </label>
-    <label class="campo">
-      <span>Medir cada (días)</span>
-      <input type="number" min="1" max="3650" required bind:value={frecuencia_dias} />
-    </label>
-    <label class="campo">
-      <span>Avisar con antelación (días)</span>
-      <input type="number" min="0" max="3650" required bind:value={antelacion_dias} />
-    </label>
-    <label class="campo">
-      <span>Especialidad</span>
-      <select bind:value={especialidad}>
-        <option value="">Cualquiera</option>
-        {#await especialidades then m}
-          {#each m.filas.filter((x) => x.activo || x.codigo === especialidad) as x (x.codigo)}
-            <option value={x.codigo}>{x.nombre}</option>
-          {/each}
-        {/await}
-      </select>
-    </label>
-  </div>
+  {/await}
   <label class="campo">
-    <span>Cómo medir (instrumento, posición, condiciones de la máquina)</span>
-    <textarea bind:value={instrucciones}></textarea>
+    <span><Icono nombre="ruler" tamano={16} />Magnitud</span>
+    <SelectorMaestro lista="magnitudes" texto={(m) => `${m.nombre} (${m.detalle})`} required bind:valor={magnitud} />
   </label>
-  {#if p}<label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>{/if}
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div class="fila">
-    <button class="btn primario" disabled={form.ocupado}>{p ? 'Guardar' : 'Crear'}</button>
-    <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
-  </div>
-</form>
+  <label class="campo">
+    <span><Icono nombre="gauge" tamano={16} />Empeora cuando</span>
+    <select bind:value={sentido}>
+      <option value="sube">Sube (vibración, temperatura…)</option>
+      <option value="baja">Baja (aislamiento, presión, espesor…)</option>
+    </select>
+  </label>
+  <label class="campo">
+    <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
+    <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+  </label>
+  <label class="campo">
+    <span><Icono nombre="ruler" tamano={16} />Cómo medir</span>
+    <textarea placeholder="Añadir" bind:value={instrucciones}></textarea><small class="muted">
+      Instrumento, posición y condiciones de la máquina.
+    </small>
+  </label>
+  {#snippet lado()}
+    <h2 class="doc-seccion"><Icono nombre="averias" tamano={17} />Límites</h2>
+    <div class="hoja-campos">
+      <label class="campo">
+        <span><Icono nombre="averias" tamano={16} />Valor de alerta</span>
+        <input placeholder="Añadir" type="number" step="any" bind:value={valor_alerta} />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="octagon-x" tamano={16} />Valor de alarma</span>
+        <input placeholder="Obligatorio" type="number" step="any" required bind:value={valor_alarma} />
+      </label>
+    </div>
+    <h2 class="doc-seccion"><Icono nombre="calendar" tamano={17} />Cuándo</h2>
+    <div class="hoja-campos">
+      <label class="campo">
+        <span><Icono nombre="timer" tamano={16} />Medir cada (días)</span>
+        <input placeholder="Obligatorio" type="number" min="1" max="3650" required bind:value={frecuencia_dias} />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="timer" tamano={16} />Avisar antes (días)</span>
+        <input placeholder="Obligatorio" type="number" min="0" max="3650" required bind:value={antelacion_dias} />
+      </label>
+      {#if p}
+        <div class="campo">
+          <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
+            bind:marcado={activo}
+            texto={activo ? 'Sí' : 'No'}
+            etiqueta="En uso"
+          />
+        </div>
+      {/if}
+    </div>
+  {/snippet}
+</PaginaFormulario>

@@ -470,6 +470,15 @@
                 type: string
               deteccion:
                 type: string
+              tipo_reparacion:
+                type: string
+                description: Qué se hizo con la pieza. Obligatorio en una avería
+              componente_id:
+                type: integer
+                description: La pieza montada que se ha quitado, si se ha sustituido
+              componente_nuevo:
+                type: boolean
+                description: Se ha puesto otra igual en su sitio (por defecto, sí)
               proveedor_id:
                 type: integer
               coste_externo:

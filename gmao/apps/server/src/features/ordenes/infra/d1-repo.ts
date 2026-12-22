@@ -11,7 +11,8 @@ export type FilaOrden = OpResponse<'getOrdenes'>[number];
 const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, o.plan_id, o.tipo,
   o.prioridad, o.estado, o.titulo, o.descripcion, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
   o.asignado_id, p.nombre AS asignado, o.creada, o.inicio, o.fin, o.trabajo_realizado, o.horas_trabajo,
-  o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion, o.horas_uso_fallo,
+  o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion,
+  o.tipo_reparacion, tr.nombre AS tipo_reparacion_nombre, o.horas_uso_fallo,
   o.modalidad, o.proveedor_id, pr.nombre AS proveedor, o.coste_externo, o.punto_id,
   COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m WHERE m.orden_id = o.id), 0) AS coste_repuestos,
   o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
@@ -24,6 +25,7 @@ const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
 const DESDE = `FROM ordenes o JOIN activos a ON a.id = o.activo_id
   LEFT JOIN usuarios s ON s.id = o.solicitante_id LEFT JOIN usuarios p ON p.id = o.asignado_id
   LEFT JOIN proveedores pr ON pr.id = o.proveedor_id LEFT JOIN planes pl ON pl.id = o.plan_id
+  LEFT JOIN tipos_reparacion tr ON tr.codigo = o.tipo_reparacion
   LEFT JOIN usuarios ga ON ga.id = o.gasto_aprobado_por LEFT JOIN usuarios gr ON gr.id = o.gasto_rechazado_por`;
 
 export interface Filtro {
@@ -122,8 +124,9 @@ export async function comprobarAsignable(
 ): Promise<void> {
   const p = await db
     .prepare(
-      `SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND organizacion_id = ?
-         AND rol IN ('tecnico', 'responsable', 'administrador')`,
+      `SELECT 1 FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
+       WHERE u.id = ? AND u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ? AND r.estado = 'activa'
+         AND (r.hasta IS NULL OR r.hasta > datetime('now')) AND r.rol IN ('tecnico', 'responsable', 'administrador')`,
     )
     .bind(id, donde.org)
     .first();
@@ -148,6 +151,7 @@ export async function comprobarCodigos(db: D1Database, activoId: number, c: Cier
   await existe('tax_mecanismos', c.mecanismo, 'Ese mecanismo');
   await existe('tax_causas', c.causa, 'Esa causa');
   await existe('tax_deteccion', c.deteccion, 'Ese método de detección');
+  await existe('tipos_reparacion', c.tipo_reparacion, 'Ese tipo de reparación');
   if (c.elemento_id !== null) {
     const ok = await db
       .prepare(

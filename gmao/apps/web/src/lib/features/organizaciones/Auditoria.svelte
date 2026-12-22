@@ -4,7 +4,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import Avatar from '#lib/ui/Avatar.svelte';
   import { fechaLocal } from '#lib/ui/formato.ts';
-  import { CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
+  import { ACCIONES_AUDITORIA, CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
 
   /**
    * La auditoría de una organización, de lo más nuevo a lo más viejo, con filtros y por páginas. Los apuntes no se
@@ -57,7 +57,15 @@
     soporte: 'Soporte técnico',
     sistema: 'Sistema',
     vista: 'Vista',
+    tecnica: 'Cuenta técnica',
   };
+  // Las acciones que se pueden filtrar, por módulos. «sesion.» es el comienzo de todas las de sesión.
+  const modulos = [...new Set(Object.keys(ACCIONES_AUDITORIA).map((a) => `${a.split('.')[0]}.`))];
+  const grupos = modulos.map((m) => ({
+    m,
+    nombre: moduloApunte({ accion: m, modulo: '' }),
+    acciones: Object.entries(ACCIONES_AUDITORIA).filter(([a]) => a.startsWith(m)),
+  }));
   const quien = (f: Apunte) => f.usuario ?? (QUIEN[f.iniciador] || 'Desconocido');
 </script>
 
@@ -69,12 +77,15 @@
 <form class="filtros" onsubmit={filtrar}>
   <label class="filtro">
     <Icono nombre="search" tamano={15} />
-    <input
-      bind:value={filtro.accion}
-      maxlength="60"
-      placeholder="Acción, o su comienzo («sesion.»)"
-      aria-label="Acción o su comienzo"
-    />
+    <select bind:value={filtro.accion} aria-label="Acción">
+      <option value="">Acción: todas</option>
+      {#each grupos as g (g.m)}
+        <optgroup label={g.nombre}>
+          {#if g.acciones.length > 1}<option value={g.m}>{g.nombre}: todo</option>{/if}
+          {#each g.acciones as [a, t] (a)}<option value={a}>{t}</option>{/each}
+        </optgroup>
+      {/each}
+    </select>
   </label>
   <label class="filtro">
     <Icono nombre="calendar" tamano={15} />
@@ -170,7 +181,7 @@
     background: var(--hoja);
     color: var(--muted);
   }
-  .filtro input,
+  .filtro :global(input),
   .filtro select {
     border: 0;
     background: transparent;

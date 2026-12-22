@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
@@ -77,7 +78,7 @@
     <h2>Apuntar un turno</h2>
     <div class="rejilla">
       <label class="campo">
-        <span>Máquina</span>
+        <span><Icono nombre="activos" tamano={16} />Máquina</span>
         <select required bind:value={activo_id}>
           <option value="" disabled>Elige…</option>
           {#await activos then l}{#each l.filter((a) => a.estado !== 'baja') as a (a.id)}<option value={a.id}>
@@ -85,9 +86,15 @@
               </option>{/each}{/await}
         </select>
       </label>
-      <label class="campo"><span>Día</span><CampoFecha required max={fechaLocal()} bind:value={dia} /></label>
       <label class="campo">
-        <span>Turno</span>
+        <span><Icono nombre="calendar" tamano={16} />Día</span><CampoFecha
+          required
+          max={fechaLocal()}
+          bind:value={dia}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="clock" tamano={16} />Turno</span>
         <select bind:value={turno}>
           <option value="mañana">Mañana</option>
           <option value="tarde">Tarde</option>
@@ -95,7 +102,8 @@
         </select>
       </label>
       <label class="campo">
-        <span>Tiempo planificado (min)</span><input
+        <span><Icono nombre="timer" tamano={16} />Tiempo planificado (min)</span><input
+          placeholder="Obligatorio"
           type="number"
           min="1"
           max="1440"
@@ -104,19 +112,31 @@
         />
       </label>
       <label class="campo">
-        <span>Paradas (min): averías, ajustes, sin material…</span>
-        <input type="number" min="0" max={planificados ?? 1440} bind:value={paradas} />
+        <span><Icono nombre="circle-pause" tamano={16} />Paradas (min)</span>
+        <input placeholder="Añadir" type="number" min="0" max={planificados ?? 1440} bind:value={paradas} /><small
+          class="muted"
+        >
+          Averías, ajustes, sin material…
+        </small>
       </label>
       <label class="campo">
-        <span>Piezas hechas</span><input type="number" min="0" required bind:value={piezas} />
+        <span><Icono nombre="package" tamano={16} />Piezas hechas</span><input
+          placeholder="Obligatorio"
+          type="number"
+          max="10000000"
+          min="0"
+          required
+          bind:value={piezas}
+        />
       </label>
       <label class="campo">
-        <span>Piezas buenas (vacío: todas)</span><input
+        <span><Icono nombre="badge-check" tamano={16} />Piezas buenas</span><input
+          placeholder="Añadir"
           type="number"
           min="0"
           max={piezas ?? undefined}
           bind:value={buenas}
-        />
+        /><small class="muted">Vacío: todas.</small>
       </label>
     </div>
     <p class="muted nota">Si ya estaba apuntado ese turno de esa máquina, se corrige.</p>

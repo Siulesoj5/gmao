@@ -47,9 +47,17 @@ prueba. El administrador de una planta tiene todo lo demás en su planta.
 
 Permisos por ámbito (ADR 0012):
 
-- Los permisos del rol valen en la organización de la persona y en las que cuelgan de ella.
+- Los permisos del rol valen en la organización de la relación y en las que cuelgan de ella. Una persona puede tener
+  relación con varias organizaciones, con un rol distinto en cada una (ADR 0014); donde no tiene relación, no tiene
+  rol.
 - A una persona se le pueden dar o quitar permisos sueltos además de los de su rol (por ejemplo, aprobar gastos sin
-  más permisos técnicos): los permisos económicos van aparte de los técnicos.
+  más permisos técnicos): los permisos económicos van aparte de los técnicos. Valen en la organización donde se
+  ponen y en las que cuelgan de ella, no en las demás de la persona.
+- Una persona puede delegar en otra de su organización, por un tiempo (como mucho 90 días) y con motivo, permisos que
+  tiene allí por su rol o por sus permisos propios. Nunca los de administración ni lo que a su vez le han delegado. Si
+  quien delega pierde el permiso, la delegación deja de darlo (ADR 0014).
+- Una tipología (interna, externa, formación…) no da ningún permiso. Una cuenta técnica tiene el rol que se le dé,
+  nunca con más permisos de los que tiene quien la crea.
 - Un permiso quitado a una persona (prohibido) prevalece sobre cualquier otra vía: rol, alcance o soporte.
 - Un permiso concedido puede caducar: pide un motivo y, al caducar, se pierde sin tocar el rol.
 - La simulación de permisos (Organizaciones › Simular permisos) dice qué puede hacer cada persona y de dónde sale cada

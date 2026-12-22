@@ -26,11 +26,16 @@ export interface NuevaOrden {
 }
 
 /** Comprueba que la gama existe y está en uso, y devuelve sus horas estimadas. */
-export async function comprobarGama(db: D1Database, id: number | null): Promise<{ horas: number | null } | null> {
+/** La gama existe y está en uso, o es la que ya tenía el plan (`actual`) aunque se haya dado de baja. */
+export async function comprobarGama(
+  db: D1Database,
+  id: number | null,
+  actual: number | null = null,
+): Promise<{ horas: number | null } | null> {
   if (id === null) return null;
   const g = await db
-    .prepare('SELECT horas_estimadas FROM gamas WHERE id = ? AND activo = 1')
-    .bind(id)
+    .prepare('SELECT horas_estimadas FROM gamas WHERE id = ? AND (activo = 1 OR id = ?)')
+    .bind(id, actual)
     .first<{ horas_estimadas: number | null }>();
   return g ? { horas: g.horas_estimadas } : fail(400, 'Esa gama no existe o está dada de baja');
 }

@@ -15,7 +15,36 @@ export async function readBody<T = Record<string, unknown>>(c: Context): Promise
 /** Un texto obligatorio, sin espacios a los lados y cortado a `max` caracteres. `field` va en el mensaje de error. */
 export function text(value: unknown, field: string, max = 200): string {
   if (typeof value !== 'string' || !value.trim()) fail(400, `Falta ${field}`);
+  if (!/[\p{L}\p{N}]/u.test(value)) fail(400, `Revisa ${field}: solo tiene signos`);
   return value.trim().slice(0, max);
+}
+
+/** Un símbolo obligatorio («€», «%», «mm/s»): como un texto, pero puede ser solo un signo. */
+export function simbolo(value: unknown, field: string, max = 60): string {
+  if (typeof value !== 'string' || !value.trim()) fail(400, `Falta ${field}`);
+  return value.trim().slice(0, max);
+}
+
+/** Un teléfono opcional: cifras (entre 6 y 15, UIT-T E.164), con +, espacios, paréntesis, puntos, guiones y extensión. */
+export function optionalPhone(value: unknown, field = 'El teléfono'): string {
+  const t = optionalText(value, 40);
+  if (!t) return '';
+  const [numero = '', ...extension] = t.split(/\s*(?:ext\.?|x)\s*/i);
+  const cifras = numero.replace(/\D/g, '').length;
+  const bien =
+    /^\+?[\d\s().\-/]+$/.test(numero) &&
+    cifras >= 6 &&
+    cifras <= 15 &&
+    extension.length <= 1 &&
+    extension.every((e) => /^\d{1,6}$/.test(e));
+  return bien ? t : fail(400, `${field} no es válido: escribe solo el número, por ejemplo 961 234 567`);
+}
+
+/** Un email opcional: vacío, ''; mal escrito, 400. */
+export function optionalEmail(value: unknown, max: number, field = 'El email'): string {
+  const e = optionalText(value, max);
+  if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) fail(400, `${field} no es válido`);
+  return e;
 }
 
 /** Un texto opcional: lo que no sea texto se queda en ''. */
@@ -23,11 +52,29 @@ export function optionalText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+const es = (n: number): string => n.toLocaleString('es-ES');
+
 /** Un número opcional dentro de [min, max]. Vacío: null. Fuera de rango o no numérico: 400. */
 export function optionalNumber(value: unknown, field: string, min: number, max: number): number | null {
   if (value === null || value === undefined || value === '') return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < min || n > max) fail(400, `${field}: no es un número válido`);
+  const n = typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
+  if (!Number.isFinite(n)) fail(400, `${field}: no es un número válido`);
+  if (n < min) fail(400, min === 0 ? `${field}: no puede ser negativo` : `${field}: tiene que ser ${es(min)} o más`);
+  if (n > max) fail(400, `${field}: no puede pasar de ${es(max)}`);
+  return n;
+}
+
+/** Como `optionalNumber`, para lo que se cuenta de uno en uno (piezas, días, años): con decimales, 400. */
+export function optionalInteger(value: unknown, field: string, min: number, max: number): number | null {
+  const n = optionalNumber(value, field, min, max);
+  if (n !== null && !Number.isInteger(n)) fail(400, `${field}: tiene que ser un número entero, sin decimales`);
+  return n;
+}
+
+/** El nombre de una persona: letras, espacios, guiones, puntos y apóstrofos. Con números u otros signos, 400. */
+export function nombrePersona(value: unknown, field = 'el nombre', max = 100): string {
+  const n = text(value, field, max);
+  if (!/^[\p{L}\p{M}\s.,'’·ªº-]+$/u.test(n)) fail(400, `Revisa ${field}: no lleva números ni signos`);
   return n;
 }
 
@@ -70,4 +117,14 @@ export function codigoMaestro(v: unknown, max = 20): string {
   const c = text(v, 'el código', max).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9._-]*$/.test(c)) fail(400, 'El código solo puede llevar letras, números, puntos y guiones');
   return c;
+}
+
+/** Un momento de caducidad: «AAAA-MM-DD» (vale hasta el final de ese día, UTC) o «AAAA-MM-DD HH:MM:SS» (UTC). */
+export function caducidad(v: unknown, campo = 'Caducidad'): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(v) && !Number.isNaN(Date.parse(v)))
+    return `${v.replace('T', ' ').slice(0, 16)}${v.length > 16 ? v.slice(16, 19) : ':00'}`;
+  const d = isoDate(v);
+  if (d) return `${d} 23:59:59`;
+  return fail(400, `${campo}: fecha no válida`);
 }

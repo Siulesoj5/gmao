@@ -233,10 +233,16 @@
     <h1>{id === 'nuevo' ? 'Nuevo análisis' : 'Editar el análisis'}</h1>
     <div class="rejilla">
       <label class="campo">
-        <span>Título</span><input required maxlength="160" bind:value={titulo} disabled={!planifica} />
+        <span><Icono nombre="tag" tamano={16} />Título</span><input
+          placeholder="Obligatorio"
+          required
+          maxlength="160"
+          bind:value={titulo}
+          disabled={!planifica}
+        />
       </label>
       <label class="campo">
-        <span>Máquina</span>
+        <span><Icono nombre="activos" tamano={16} />Máquina</span>
         <select bind:value={activo_id} disabled={!planifica}>
           <option value={0}>Ninguna en concreto</option>
           {#await activos then l}{#each l as a (a.id)}<option value={a.id}>
@@ -247,7 +253,7 @@
       {#await personas then l}
         {#if planifica}
           <label class="campo">
-            <span>Responsable del análisis</span>
+            <span><Icono nombre="user" tamano={16} />Responsable del análisis</span>
             <select bind:value={responsable_id}>
               <option value={0}>Sin indicar</option>
               {#each l as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
@@ -257,8 +263,10 @@
       {/await}
     </div>
     <label class="campo">
-      <span>Problema (qué pasa, dónde, cuándo, cuánto)</span>
-      <textarea bind:value={problema} disabled={!planifica}></textarea>
+      <span><Icono nombre="circle-alert" tamano={16} />Problema</span>
+      <textarea placeholder="Añadir" bind:value={problema} disabled={!planifica}></textarea><small class="muted">
+        Qué pasa, dónde, cuándo y cuánto.
+      </small>
     </label>
     {#if ordenes.length}
       <p class="muted">Averías estudiadas: {ordenes.map((o) => `OT ${o}`).join(', ')}.</p>
@@ -278,7 +286,7 @@
           <li>
             <label class="campo">
               <span>¿Por qué{i === 0 ? ' pasa' : ''}?</span>
-              <input maxlength="300" bind:value={porques[i]} disabled={!planifica} />
+              <input maxlength="300" placeholder="Porque…" bind:value={porques[i]} disabled={!planifica} />
             </label>
           </li>
         {/each}
@@ -291,7 +299,7 @@
         </div>
       {/if}
     {:else}
-      <div class="ishikawa-form">
+      <div>
         {#each Object.entries(SEIS_M) as [m, n] (m)}
           <label class="campo">
             <span>{n}</span>
@@ -302,7 +310,10 @@
       </div>
     {/if}
     <label class="campo">
-      <span>Causa raíz</span><textarea bind:value={causa_raiz} disabled={!planifica}></textarea>
+      <span><Icono nombre="search-check" tamano={16} />Causa raíz</span><textarea
+        placeholder="Añadir"
+        bind:value={causa_raiz}
+        disabled={!planifica}></textarea>
     </label>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div class="fila">
@@ -568,23 +579,16 @@
 {/if}
 
 <style>
-  .editor {
-    display: grid;
-    gap: 12px;
-  }
   .editor h1 {
-    margin: 0;
+    margin: 0 0 8px;
+  }
+  .editor > :global(.segmentado) {
+    margin: 16px 0;
+    justify-self: start;
   }
   .porques-form {
-    display: grid;
-    gap: 6px;
     padding-left: 20px;
     margin: 0;
-  }
-  .ishikawa-form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
   }
   .doc-titulo .fila {
     gap: 8px;

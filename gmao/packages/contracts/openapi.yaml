@@ -22,10 +22,16 @@ tags:
     description: Entrar, salir, primera cuenta y «ver como» otra persona
   - name: usuarios
     description: La propia cuenta y la gestión de personas
+  - name: identidad
+    description: Invitaciones, cuentas técnicas y delegaciones temporales
   - name: taxonomia
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
     description: Máquinas e instalaciones y su uso
+  - name: modelos
+    description: Modelos de máquina, con lo que comparten las máquinas iguales
+  - name: componentes
+    description: Piezas montadas en cada máquina y cuánto dura cada una
   - name: ordenes
     description: 'Órdenes de trabajo: avisos, planificación, ejecución y cierre'
   - name: preventivo
@@ -36,6 +42,8 @@ tags:
     description: 'Mantenimiento correctivo: historial de averías y panel'
   - name: maestros
     description: Tablas maestras sencillas editables por el administrador
+  - name: datos
+    description: Los datos del programa vistos desde las tablas maestras, según los permisos de cada persona
   - name: ubicaciones
     description: Tabla maestra de ubicaciones
   - name: proveedores
@@ -149,6 +157,24 @@ paths:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}~1{codigo}
+  /api/modelos:
+    $ref: ./paths/modelos.yaml#/~1api~1modelos
+  /api/modelos/{id}:
+    $ref: ./paths/modelos.yaml#/~1api~1modelos~1{id}
+  /api/componentes:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes
+  /api/componentes/{id}:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}
+  /api/componentes/{id}/desmontar:
+    $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}~1desmontar
+  /api/almacen/repuestos/{id}/datos-tecnicos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
+  /api/activos/{id}/modelo:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/datos:
+    $ref: ./paths/datos.yaml#/~1api~1datos
+  /api/datos/{tabla}:
+    $ref: ./paths/datos.yaml#/~1api~1datos~1{tabla}
   /api/notificaciones:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
   /api/notificaciones/leidas:
@@ -275,6 +301,36 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1cerrar-sesiones
   /api/usuarios/{id}/activos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1activos
+  /api/usuarios/{id}/relaciones:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1relaciones
+  /api/usuarios/{id}/relacion/baja:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1relacion~1baja
+  /api/usuarios/{id}/estado:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1estado
+  /api/usuarios/{id}/baja:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1baja
+  /api/yo/preferencias:
+    $ref: ./paths/usuarios.yaml#/~1api~1yo~1preferencias
+  /api/invitaciones:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones
+  /api/invitaciones/{id}/revocar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1{id}~1revocar
+  /api/invitaciones/consultar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1consultar
+  /api/invitaciones/aceptar:
+    $ref: ./paths/identidad.yaml#/~1api~1invitaciones~1aceptar
+  /api/cuentas-tecnicas:
+    $ref: ./paths/identidad.yaml#/~1api~1cuentas-tecnicas
+  /api/cuentas-tecnicas/{id}/rotar:
+    $ref: ./paths/identidad.yaml#/~1api~1cuentas-tecnicas~1{id}~1rotar
+  /api/delegaciones:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones
+  /api/delegaciones/delegables:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1delegables
+  /api/delegaciones/personas:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1personas
+  /api/delegaciones/{id}/revocar:
+    $ref: ./paths/identidad.yaml#/~1api~1delegaciones~1{id}~1revocar
   /api/organizaciones:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones
   /api/organizaciones/{id}:

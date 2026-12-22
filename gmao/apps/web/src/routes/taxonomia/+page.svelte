@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { api } from '#lib/api/client.ts';
+  import { page } from '$app/state';
+  import { api, type Respuesta } from '#lib/api/client.ts';
   import TablaMaestra from '#lib/features/maestros/TablaMaestra.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -31,7 +33,9 @@
     { valor: 'causas', nombre: 'Causas', icono: 'search' },
     { valor: 'deteccion', nombre: 'Detección', icono: 'eye' },
   ] as const;
-  let pestana = $state<(typeof PARTES)[number]['valor']>('arbol');
+  // Con ?parte=causas se entra directo a esa lista (el acceso desde los desplegables del parte de cierre).
+  const parte = page.url.searchParams.get('parte');
+  let pestana = $state<(typeof PARTES)[number]['valor']>(PARTES.find((p) => p.valor === parte)?.valor ?? 'arbol');
   let verBajas = $state(false);
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },
@@ -58,6 +62,23 @@
   let codigo = $state('');
   let nombre = $state('');
   let mecanismo = $state('');
+
+  // Los códigos no se repiten entre hermanos: las clases entre sí, y las partes de una misma clase o subunidad.
+  let clases = $state.raw<Respuesta<'/api/taxonomia'>['clases']>([]);
+  $effect(() => void taxonomia.then((t) => (clases = t.clases)).catch(() => undefined));
+  const hermanos = $derived.by(() => {
+    if (!edicion) return [];
+    const { nivel, id, padre } = edicion;
+    if (nivel === 'clases') return clases;
+    if (nivel === 'subunidades')
+      return clases.find((c) => c.id === padre || c.subunidades.some((s) => s.id === id))?.subunidades ?? [];
+    const subs = clases.flatMap((c) => c.subunidades);
+    const de = id
+      ? subs.find((s) => s.elementos.some((e) => e.id === id))
+      : subs.find((s) => s.id === (padre || padreNuevo));
+    return de?.elementos ?? [];
+  });
+  const propio = $derived((edicion?.id && hermanos.find((h) => h.id === edicion?.id)?.codigo) || '');
 
   function empezar(nivel: Nivel, id: number, padre: number, c = '', n = '', m = '') {
     edicion = { nivel, id, padre };
@@ -118,7 +139,7 @@
       void guardar();
     }}
   >
-    <label class="campo"><span>Código</span><input required maxlength="10" bind:value={codigo} /></label>
+    <CampoCodigo max={10} existentes={hermanos} {propio} bind:valor={codigo} />
     <label class="campo ancho"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
     {#if conMecanismo}
       <label class="campo">
@@ -200,7 +221,7 @@
               {/each}
             </select>
           </label>
-          <label class="campo"><span>Código</span><input required maxlength="10" bind:value={codigo} /></label>
+          <CampoCodigo max={10} existentes={hermanos} {propio} bind:valor={codigo} />
           <label class="campo ancho"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
           <label class="campo">
             <span>Mecanismo esperado</span>

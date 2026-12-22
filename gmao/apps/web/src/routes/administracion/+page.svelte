@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -13,6 +15,7 @@
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
   import {
     COLUMNAS_ORG,
@@ -24,6 +27,7 @@
   } from '#lib/features/organizaciones/vista.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaHora } from '#lib/ui/formato.ts';
@@ -170,12 +174,12 @@
   }
 
   // ── Alta ──
-  let alta = $state(false);
+  const alta = new PaginaAlta('organizacion');
   let nueva = $state({ codigo: '', nombre: '', nivel: 'PLANTA', padre_id: '' });
   const formAlta = new EstadoForm();
   function empezarAlta(padre: number | null = null) {
-    alta = padre ? true : !alta;
     nueva.padre_id = String(padre ?? elegida ?? sesion.yo?.organizacion?.id ?? ordenadas[0]?.id ?? '');
+    alta.abrir();
   }
   function crear(e: SubmitEvent) {
     e.preventDefault();
@@ -188,7 +192,7 @@
           padre_id: nueva.padre_id ? Number(nueva.padre_id) : null,
         },
       });
-      alta = false;
+      alta.cerrar();
       nueva = { codigo: '', nombre: '', nivel: 'PLANTA', padre_id: '' };
       await cargar();
       void abrir(r.id);
@@ -251,7 +255,41 @@
   const auditada = $derived(sesion.yo?.organizacion?.id ?? ordenadas[0]?.id ?? null);
 </script>
 
-{#if verAuditoria}
+{#if alta.abierta}
+  <PaginaFormulario
+    icono="building-2"
+    seccion="Organizaciones"
+    titulo="Nueva organización"
+    accion="Crear"
+    ocupado={formAlta.ocupado}
+    error={formAlta.error}
+    onsubmit={crear}
+    alCancelar={() => alta.cerrar()}
+  >
+    {#snippet cabeza()}
+      <input
+        class="nombre-ficha"
+        required
+        maxlength="120"
+        placeholder="Nombre de la organización"
+        aria-label="Nombre de la organización"
+        bind:value={nueva.nombre}
+      />
+      <CampoCodigo existentes={orgs} bind:valor={nueva.codigo} />
+    {/snippet}
+    <label class="campo">
+      <span><Icono nombre="list-tree" tamano={16} />Nivel</span>
+      <SelectorMaestro lista="niveles_organizacion" required bind:valor={nueva.nivel} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="map-pin" tamano={16} />Dentro de</span>
+      <select bind:value={nueva.padre_id}>
+        {#each ordenadas as o (o.id)}<option value={String(o.id)}>{o.ruta}</option>{/each}
+      </select>
+    </label>
+    <p class="muted">Empieza «en alta»: solo entra quien la administra hasta que se active.</p>
+  </PaginaFormulario>
+{:else if verAuditoria}
   <CabeceraAdministracion actual="auditoria" />
   {#if auditada}
     <Auditoria id={auditada} />
@@ -290,18 +328,20 @@
     <div class="documento">
       <div class="contenido">
         {#if pestana === 'datos'}
-          <form class="formulario datos" onsubmit={guardarDatos}>
-            <label class="campo"><span>Nombre</span><input required bind:value={datos.nombre} /></label>
+          <form class="formulario" onsubmit={guardarDatos}>
             <label class="campo">
-              <span>Nivel</span>
-              <select bind:value={datos.nivel}>
-                {#await niveles then n}
-                  {#each n?.filas ?? [] as f (f.codigo)}<option value={f.codigo}>{f.nombre}</option>{/each}
-                {/await}
-              </select>
+              <span><Icono nombre="tag" tamano={16} />Nombre</span><input
+                placeholder="Obligatorio"
+                required
+                bind:value={datos.nombre}
+              />
             </label>
             <label class="campo">
-              <span>Dentro de</span>
+              <span><Icono nombre="list-tree" tamano={16} />Nivel</span>
+              <SelectorMaestro lista="niveles_organizacion" required bind:valor={datos.nivel} />
+            </label>
+            <label class="campo">
+              <span><Icono nombre="map-pin" tamano={16} />Dentro de</span>
               <select bind:value={datos.padre_id}>
                 <option value="">Ninguna (arriba del todo)</option>
                 {#each ordenadas.filter((o) => o.id !== org.id) as o (o.id)}<option value={String(o.id)}>
@@ -310,7 +350,7 @@
               </select>
             </label>
             <label class="campo">
-              <span>Responsable</span>
+              <span><Icono nombre="user" tamano={16} />Responsable</span>
               <select bind:value={datos.responsable_id}>
                 <option value="">Sin responsable</option>
                 {#await personas then lista}
@@ -323,9 +363,14 @@
                 {/await}
               </select>
             </label>
-            <label class="campo ancho"><span>Notas</span><textarea rows="3" bind:value={datos.notas}></textarea></label>
-            {#if form.error}<p class="error ancho" role="alert">{form.error}</p>{/if}
-            <div class="ancho"><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
+            <label class="campo">
+              <span><Icono nombre="file-text" tamano={16} />Notas</span><textarea
+                placeholder="Añadir"
+                rows="3"
+                bind:value={datos.notas}></textarea>
+            </label>
+            {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+            <div class="fila"><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
           </form>
           {#if org.entorno === 'produccion'}
             <h2 class="doc-seccion"><Icono nombre="flask-conical" tamano={16} />Entorno de prueba</h2>
@@ -479,35 +524,6 @@
       {#if resumen.suspendidas}<span class="rojo"><b>{resumen.suspendidas}</b> suspendidas</span>{/if}
       <span><b>{resumen.personas}</b> personas en total</span>
     </p>
-
-    {#if alta}
-      <form class="formulario alta" onsubmit={crear}>
-        <label class="campo"><span>Código</span><input required maxlength="20" bind:value={nueva.codigo} /></label>
-        <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nueva.nombre} /></label>
-        <label class="campo">
-          <span>Nivel</span>
-          <select bind:value={nueva.nivel}>
-            {#await niveles then n}
-              {#each n?.filas.filter((f) => f.activo) ?? [] as f (f.codigo)}<option value={f.codigo}>
-                  {f.nombre}
-                </option>{/each}
-            {/await}
-          </select>
-        </label>
-        <label class="campo">
-          <span>Dentro de</span>
-          <select bind:value={nueva.padre_id}>
-            {#each ordenadas as o (o.id)}<option value={String(o.id)}>{o.ruta}</option>{/each}
-          </select>
-        </label>
-        {#if formAlta.error}<p class="error" role="alert">{formAlta.error}</p>{/if}
-        <div class="botones">
-          <button class="btn primario" disabled={formAlta.ocupado}>Crear</button>
-          <button class="btn" type="button" onclick={() => (alta = false)}>Cancelar</button>
-          <span class="muted">Empieza «en alta»: solo entra quien la administra hasta que se active.</span>
-        </div>
-      </form>
-    {/if}
 
     <Cargando promesa={solicitudes}>
       {#snippet children(lista)}
@@ -790,33 +806,6 @@
   tr.apagada td {
     color: var(--muted);
   }
-  .alta {
-    display: grid;
-    grid-template-columns: 140px 1fr 180px 1fr;
-    gap: 12px;
-    align-items: end;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--hoja);
-    padding: 16px;
-    margin: 0 0 18px;
-  }
-  .alta .botones,
-  .alta .error {
-    grid-column: 1 / -1;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .datos {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    max-width: 760px;
-  }
-  .datos .ancho {
-    grid-column: 1 / -1;
-  }
   .persona {
     display: inline-flex;
     align-items: center;
@@ -878,11 +867,5 @@
     align-items: center;
     gap: 6px;
     font-weight: 600;
-  }
-  @media (max-width: 900px) {
-    .alta,
-    .datos {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

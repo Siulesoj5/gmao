@@ -262,6 +262,37 @@ export function origenValor(x: { propio: boolean; heredado_de: string | null; im
   return { texto: 'Valor por defecto', icono: 'corner-left-up' };
 }
 
+/** Lo que hace falta de un ajuste para comprobar su valor antes de enviarlo (el servidor lo vuelve a comprobar). */
+export interface LimitesAjuste {
+  nombre: string;
+  tipo: 'moneda' | 'entero' | 'importe' | 'si_no';
+  min: number | null;
+  max: number | null;
+  opciones: readonly { valor: string; nombre: string }[] | null;
+}
+
+/**
+ * Por qué no vale lo escrito en un ajuste, o '' si vale. Las mismas reglas que el servidor: entero dentro de sus
+ * límites; importe sin signo, con dos decimales como mucho (con coma o con punto); moneda de la lista; sí o no.
+ */
+export function errorAjuste(a: LimitesAjuste, texto: string): string {
+  const s = texto.trim();
+  if (!s) return 'Pon un valor';
+  if (a.tipo === 'entero') {
+    const min = a.min ?? 0;
+    if (!/^\d+$/.test(s)) return 'Un número entero, sin decimales';
+    if (Number(s) < min || (a.max !== null && Number(s) > a.max)) return `Entre ${min} y ${a.max ?? '…'}`;
+    return '';
+  }
+  if (a.tipo === 'importe') {
+    if (!/^\d+([.,]\d{1,2})?$/.test(s)) return 'Un importe sin signo, con dos decimales como mucho';
+    if (a.max !== null && Number(s.replace(',', '.')) > a.max) return `Como mucho ${a.max.toLocaleString('es-ES')}`;
+    return '';
+  }
+  if (a.tipo === 'moneda') return a.opciones?.some((o) => o.valor === s) ? '' : 'Elige una moneda de la lista';
+  return s === '0' || s === '1' ? '' : 'Sí o no';
+}
+
 /** Lo que hizo cada acción de la auditoría, dicho como una frase, para cuando el apunte no trae detalle. */
 export const ACCIONES_AUDITORIA: Record<string, string> = {
   'sesion.entrada': 'Entró en el programa',
@@ -280,7 +311,21 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'soporte.consulta': 'Consultó con un acceso de soporte',
   'ordenes.aprobar_gasto': 'Aprobó el gasto de un proveedor',
   'ordenes.rechazar_gasto': 'Rechazó el gasto de un proveedor',
+  'maestros.alta': 'Añadió un código a una tabla maestra',
+  'maestros.cambio': 'Cambió un código de una tabla maestra',
+  'maestros.borrado': 'Borró un código de una tabla maestra',
   'planes.saltar': 'Saltó una vez de un plan preventivo',
+  'usuario.alta': 'Dio de alta a una persona',
+  'usuario.baja': 'Dio de baja a una persona',
+  'usuario.estado': 'Cambió el estado de una cuenta',
+  'usuario.relacion_baja': 'Terminó la relación de una persona con la organización',
+  'invitacion.alta': 'Invitó a una persona',
+  'invitacion.aceptada': 'Aceptó una invitación',
+  'invitacion.revocada': 'Anuló una invitación',
+  'delegacion.alta': 'Delegó sus permisos',
+  'delegacion.revocada': 'Quitó una delegación',
+  'cuenta_tecnica.alta': 'Creó una cuenta técnica',
+  'cuenta_tecnica.rotada': 'Cambió la clave de una cuenta técnica',
   'usuario.permisos': 'Cambió los permisos de una persona',
   'usuario.activos': 'Cambió las máquinas de una persona',
   'usuario.sesiones_cerradas': 'Cerró las sesiones de una persona',
@@ -299,8 +344,13 @@ const MODULOS_AUDITORIA: Record<string, string> = {
   soporte: 'Soporte',
   entorno_prueba: 'Entornos de prueba',
   acceso: 'Permisos',
+  invitacion: 'Invitaciones',
+  delegacion: 'Delegaciones',
+  cuenta_tecnica: 'Cuentas técnicas',
+  planes: 'Preventivo',
   preventivo: 'Preventivo',
   demo: 'Datos de ejemplo',
+  maestros: 'Tablas maestras',
 };
 export const moduloApunte = (a: { accion: string; modulo: string }) => {
   const m = a.modulo || a.accion.split('.')[0]!;

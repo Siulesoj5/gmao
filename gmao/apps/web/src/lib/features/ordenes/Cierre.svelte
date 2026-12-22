@@ -1,6 +1,13 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { untrack } from 'svelte';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
+  import { creadorPara } from '#lib/features/maestros/alta-rapida.svelte.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import { conAlta } from '#lib/ui/desplegable.ts';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import { horasDesde, RESULTADOS_INSPECCION } from './etiquetas.ts';
@@ -41,15 +48,34 @@
   let mecanismo = $state('');
   let causa = $state('');
   let deteccion = $state('');
+  let tipo_reparacion = $state('');
+  // Las piezas que lleva puestas la máquina, para apuntar cuál se ha cambiado.
+  let piezas = $state.raw<Respuesta<'/api/componentes'>>([]);
+  let componente_id = $state(0);
+  let componente_nuevo = $state(true);
+  void untrack(() => api('GET', '/api/componentes', { query: { activo_id: orden.activo_id } }))
+    .then((l) => (piezas = l.filter((p) => !p.desmontado)))
+    .catch(() => undefined);
   const form = new EstadoForm();
-  const taxonomia = cargarTaxonomia();
-  const proveedores = api('GET', '/api/proveedores')
-    .then((l) =>
-      l.filter(
-        (p) => p.activo && (p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata' || p.tipo === 'fabricante'),
-      ),
-    )
-    .catch(() => []);
+  const sesion = leerSesion();
+  let taxonomia = $state.raw(cargarTaxonomia());
+  async function releer() {
+    const nueva = cargarTaxonomia();
+    await nueva;
+    taxonomia = nueva;
+  }
+  // Si el elemento que ha fallado no está en la lista, se añade sin perder el parte.
+  const altaElemento = conAlta(() =>
+    creadorPara(
+      sesion,
+      { tipo: 'elemento', clase_id: orden.clase_id ?? null },
+      async (x) => {
+        await releer();
+        elemento_id = x.id;
+      },
+      releer,
+    ),
+  );
   const vigente = <T extends { activo: 0 | 1 }>(l: T[]) => l.filter((x) => x.activo);
 
   /** Los elementos de la clase de la máquina, agrupados por subunidad. */
@@ -78,59 +104,95 @@
         ...(mecanismo ? { mecanismo } : {}),
         ...(causa ? { causa } : {}),
         ...(deteccion ? { deteccion } : {}),
+        ...(tipo_reparacion ? { tipo_reparacion } : {}),
+        ...(tipo_reparacion === 'SUS' && componente_id ? { componente_id, componente_nuevo } : {}),
       }),
     );
   }
 </script>
 
-<form class="panel cierre" onsubmit={enviar}>
+<form class="formulario cierre" onsubmit={enviar}>
   <h2>Parte de cierre</h2>
   <label class="campo">
-    <span>Trabajo realizado</span><textarea required bind:value={trabajo_realizado}></textarea>
+    <span><Icono nombre="wrench" tamano={16} />Trabajo realizado</span><textarea
+      placeholder="Obligatorio"
+      required
+      bind:value={trabajo_realizado}></textarea>
   </label>
   <div class="rejilla">
     {#if horasPartes !== null}
       <div class="campo">
-        <span>Horas de trabajo</span>
+        <span><Icono nombre="timer" tamano={16} />Horas de trabajo</span>
         <span>{numero(horasPartes)} h <span class="muted">(suma de los partes)</span></span>
       </div>
     {:else}
       <label class="campo">
-        <span>Horas de trabajo</span><input type="number" min="0" step="0.25" required bind:value={horas_trabajo} />
+        <span><Icono nombre="timer" tamano={16} />Horas de trabajo</span><input
+          placeholder="Obligatorio"
+          type="number"
+          max="1000"
+          min="0"
+          step="0.25"
+          required
+          bind:value={horas_trabajo}
+        />
       </label>
     {/if}
     <label class="campo">
-      <span>Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
-      <input type="number" min="0" step="0.25" required={averia} bind:value={horas_parada} />
+      <span><Icono nombre="circle-pause" tamano={16} />Horas de máquina parada{averia ? '' : ' (si hubo)'}</span>
+      <input
+        placeholder="Añadir"
+        type="number"
+        max="10000"
+        min="0"
+        step="0.25"
+        required={averia}
+        bind:value={horas_parada}
+      />
     </label>
     <label class="campo">
-      <span>Otros materiales, no del almacén (€)</span>
-      <input type="number" min="0" step="0.01" bind:value={coste_materiales} />
+      <span><Icono nombre="euro" tamano={16} />Otros materiales (€)</span>
+      <input
+        placeholder="Añadir"
+        type="number"
+        max="10000000"
+        min="0"
+        step="0.01"
+        bind:value={coste_materiales}
+      /><small class="muted"> Los que no salieron del almacén. </small>
     </label>
-    {#await proveedores then lista}
-      {#if lista.length}
+    {#if sesion.puede('proveedores.ver')}
+      <label class="campo">
+        <span><Icono nombre="truck" tamano={16} />Proveedor que intervino</span>
+        <SelectorProveedor servicio vacio="Ninguno (solo personal propio)" bind:valor={proveedor_id} />
+      </label>
+      {#if proveedor_id}
         <label class="campo">
-          <span>Proveedor que intervino</span>
-          <select bind:value={proveedor_id}>
-            <option value={0}>Ninguno (solo personal propio)</option>
-            {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
-          </select>
+          <span><Icono nombre="euro" tamano={16} />Importe del proveedor (€)</span>
+          <input
+            placeholder="Obligatorio"
+            type="number"
+            max="10000000"
+            min="0"
+            step="0.01"
+            required
+            bind:value={coste_externo}
+          />
         </label>
-        {#if proveedor_id}
-          <label class="campo">
-            <span>Importe del proveedor (€)</span>
-            <input type="number" min="0" step="0.01" required bind:value={coste_externo} />
-          </label>
-        {/if}
       {/if}
-    {/await}
+    {/if}
   </div>
   {#await taxonomia then t}
     <fieldset>
       <legend>Qué falló y por qué {averia ? '' : '(si se encontró algo)'}</legend>
       <label class="campo">
-        <span>Elemento</span>
-        <select required={averia} bind:value={elemento_id} onchange={() => elegirElemento(t, elemento_id)}>
+        <span><Icono nombre="list-tree" tamano={16} />Elemento</span>
+        <select
+          required={averia}
+          bind:value={elemento_id}
+          onchange={() => elegirElemento(t, elemento_id)}
+          {@attach altaElemento}
+        >
           <option value="">Elige…</option>
           {#each elementosDe(t, orden.clase_id) as s (s.id)}
             <optgroup label={s.nombre}>
@@ -141,43 +203,69 @@
       </label>
       <div class="rejilla">
         <label class="campo">
-          <span>Modo de fallo (cómo se notó)</span>
-          <select required={averia} bind:value={modo}>
-            <option value="">Elige…</option>
-            {#each vigente(t.modos) as m (m.codigo)}<option value={m.codigo}>{m.codigo} · {m.nombre}</option>{/each}
-          </select>
+          <span><Icono nombre="activity" tamano={16} />Modo de fallo</span>
+          <SelectorMaestro
+            lista="modos"
+            texto={(m) => `${m.codigo} · ${m.nombre}`}
+            required={averia}
+            bind:valor={modo}
+          /><small class="muted">Cómo se notó.</small>
         </label>
         <label class="campo">
-          <span>Mecanismo (qué le pasó a la pieza)</span>
-          <select required={averia} bind:value={mecanismo}>
-            <option value="">Elige…</option>
-            {#each vigente(t.mecanismos) as m (m.codigo)}<option value={m.codigo}>
-                {m.codigo} · {m.grupo}: {m.nombre}
-              </option>{/each}
-          </select>
+          <span><Icono nombre="settings-2" tamano={16} />Mecanismo</span>
+          <SelectorMaestro
+            lista="mecanismos"
+            texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
+            required={averia}
+            bind:valor={mecanismo}
+          /><small class="muted">Qué le pasó a la pieza.</small>
         </label>
         <label class="campo">
-          <span>Causa</span>
-          <select required={averia} bind:value={causa}>
-            <option value="">Elige…</option>
-            {#each vigente(t.causas) as m (m.codigo)}<option value={m.codigo}>
-                {m.codigo} · {m.grupo}: {m.nombre}
-              </option>{/each}
-          </select>
+          <span><Icono nombre="search-check" tamano={16} />Causa</span>
+          <SelectorMaestro
+            lista="causas"
+            texto={(m) => `${m.codigo} · ${m.detalle}: ${m.nombre}`}
+            required={averia}
+            bind:valor={causa}
+          />
         </label>
         <label class="campo">
-          <span>Cómo se detectó</span>
-          <select required={averia} bind:value={deteccion}>
-            <option value="">Elige…</option>
-            {#each vigente(t.deteccion) as m (m.codigo)}<option value={m.codigo}>{m.nombre}</option>{/each}
-          </select>
+          <span><Icono nombre="eye" tamano={16} />Cómo se detectó</span>
+          <SelectorMaestro lista="deteccion" required={averia} bind:valor={deteccion} />
         </label>
       </div>
     </fieldset>
   {/await}
+  <div class="rejilla">
+    <label class="campo">
+      <span><Icono nombre="settings-2" tamano={16} />Qué se hizo con la pieza</span>
+      <SelectorMaestro lista="reparaciones" required={averia} bind:valor={tipo_reparacion} /><small class="muted">
+        Solo al sustituirla empieza de cero su vida.
+      </small>
+    </label>
+    {#if tipo_reparacion === 'SUS' && piezas.length}
+      <label class="campo">
+        <span><Icono nombre="repeat" tamano={16} />Pieza que se ha quitado</span>
+        <select bind:value={componente_id}>
+          <option value={0}>No está en la lista</option>
+          {#each piezas as p (p.id)}<option value={p.id}>{p.nombre} · {numero(p.horas)} h</option>{/each}
+        </select>
+      </label>
+      {#if componente_id}
+        <div class="campo">
+          <span><Icono nombre="check" tamano={16} />Se ha puesto otra igual</span>
+          <Interruptor
+            bind:marcado={componente_nuevo}
+            texto={componente_nuevo ? 'Sí' : 'No'}
+            etiqueta="Se ha puesto otra igual"
+          />
+        </div>
+      {/if}
+    {/if}
+  </div>
   {#if orden.tipo_inspeccion}
     <label class="campo">
-      <span>Resultado de la inspección</span>
+      <span><Icono nombre="clipboard-check" tamano={16} />Resultado de la inspección</span>
       <select required bind:value={resultado_inspeccion}>
         <option value="">Elige…</option>
         {#each Object.entries(RESULTADOS_INSPECCION) as [v, n] (v)}<option value={v}>{n}</option>{/each}
@@ -190,16 +278,9 @@
 
 <style>
   .cierre {
-    display: grid;
-    gap: 12px;
     margin-top: 28px;
   }
-  h2 {
-    margin: 0;
-  }
   fieldset {
-    display: grid;
-    gap: 12px;
-    margin-top: 8px;
+    margin-top: 20px;
   }
 </style>

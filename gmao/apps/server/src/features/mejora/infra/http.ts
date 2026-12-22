@@ -120,7 +120,11 @@ async function comprobarPersona(db: D1Database, id: number | null, org: number):
   if (
     id !== null &&
     !(await db
-      .prepare('SELECT 1 FROM usuarios WHERE id = ? AND activo = 1 AND organizacion_id = ?')
+      .prepare(
+        `SELECT 1 FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
+         WHERE u.id = ? AND u.activo = 1 AND r.organizacion_id = ? AND r.estado = 'activa'
+           AND (r.hasta IS NULL OR r.hasta > datetime('now'))`,
+      )
       .bind(id, org)
       .first())
   ) {

@@ -16,6 +16,7 @@ export type Ruta =
   | '/mejora'
   | '/sugerencias'
   | '/activos'
+  | '/modelos'
   | '/almacen'
   | '/proveedores'
   | '/produccion'
@@ -27,7 +28,9 @@ export type Ruta =
   | '/administracion'
   | '/usuarios'
   | '/importar'
-  | '/configuracion';
+  | '/configuracion'
+  | '/invitaciones'
+  | '/cuentas-tecnicas';
 
 /**
  * Una pantalla del programa, el permiso que hace falta para verla y el módulo al que pertenece. Quien no tiene el
@@ -74,6 +77,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'activos',
       paginas: [
         { ruta: '/activos', nombre: 'Máquinas', permiso: 'activos.ver' },
+        { ruta: '/modelos', nombre: 'Modelos', permiso: 'activos.ver' },
         {
           ruta: '/produccion',
           nombre: 'Producción y OEE',
@@ -124,7 +128,11 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Personal y recursos',
       icono: 'personal',
-      paginas: [{ ruta: '/usuarios', nombre: 'Personas', permiso: 'usuarios.gestionar' }],
+      paginas: [
+        { ruta: '/usuarios', nombre: 'Personas', permiso: 'usuarios.gestionar' },
+        { ruta: '/invitaciones', nombre: 'Invitaciones', permiso: 'usuarios.gestionar' },
+        { ruta: '/cuentas-tecnicas', nombre: 'Cuentas técnicas', permiso: 'usuarios.gestionar' },
+      ],
     },
     {
       nombre: 'Repuestos',

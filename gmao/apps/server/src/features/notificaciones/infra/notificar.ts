@@ -5,7 +5,8 @@ import { permisosDe, ROLES } from '../../usuarios/domain/roles.ts';
  * Avisos a las personas, dentro de la aplicación (la campana de la cabecera) y, si la persona lo ha permitido, como
  * notificación del navegador. Se crean a la vez que lo que avisan, en el mismo lote de sentencias.
  *
- * - `para`: ids de personas, o un permiso (todas las personas activas con ese permiso).
+ * - `para`: ids de personas, o un permiso (todas las personas activas cuyo rol en su relación con la organización
+ *   tiene ese permiso).
  * - `clave`: para no repetir un aviso que se comprueba a menudo (un pedido retrasado, un repuesto bajo mínimos).
  *   Con la misma persona y clave, solo se guarda el primero.
  */
@@ -57,8 +58,9 @@ export function sentenciasNotificar(db: D1Database, n: Notificacion): D1Prepared
     db
       .prepare(
         `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
-         SELECT id, ?, ?, ?, ? FROM usuarios WHERE activo = 1 AND id <> ? AND (? IS NULL OR organizacion_id = ?)
-           AND rol IN (${roles.map(() => '?').join(', ')})`,
+         SELECT DISTINCT u.id, ?, ?, ?, ? FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
+         WHERE u.activo = 1 AND u.id <> ? AND r.estado = 'activa' AND (r.hasta IS NULL OR r.hasta > datetime('now'))
+           AND (? IS NULL OR r.organizacion_id = ?) AND r.rol IN (${roles.map(() => '?').join(', ')})`,
       )
       .bind(n.tipo, n.texto, enlace, clave, salvo, n.organizacion ?? null, n.organizacion ?? null, ...roles),
   ];

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -56,7 +57,7 @@
   let estado = $state<Estado | ''>(estadoInicial && estadoInicial in ESTADOS ? (estadoInicial as Estado) : '');
   let verAcabadas = $state(estadoInicial === 'todas');
   let mias = $state(!veTodas || q.get('mias') === '1');
-  let nueva = $state(q.get('nueva') === '1');
+  const nueva = new PaginaAlta('orden', q.get('nueva') === '1');
   const tipoInicial = q.get('tipo');
   let tipo = $state<keyof typeof TIPOS | ''>(
     tipoInicial && tipoInicial in TIPOS ? (tipoInicial as keyof typeof TIPOS) : '',
@@ -115,182 +116,183 @@
   const prioridadCorta = (p: number) => (p === 1 ? 'Urgente' : PRIORIDADES[p]);
 </script>
 
-<div class="cabecera">
-  <h1>Órdenes de trabajo</h1>
-  <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-  <div class="herramientas">
-    <input type="search" bind:value={texto} placeholder="Buscar" aria-label="Buscar en el título o la descripción" />
-    {#if sesion.puede('ordenes.avisar')}
-      <button class="btn primario" type="button" onclick={() => (nueva = !nueva)}>
-        <Icono nombre="plus" tamano={15} />
-        {sesion.puede('ordenes.planificar') ? 'Nueva orden' : 'Avisar de una avería'}
-      </button>
-    {/if}
-  </div>
-</div>
-<div class="herramientas segunda">
-  {#await activos then lista}
-    <select bind:value={activo_id} aria-label="Máquina">
-      <option value={0}>Todas las máquinas</option>
-      {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-    </select>
-  {/await}
-  {#await personas then lista}
-    {#if lista.length}
-      <select bind:value={asignado_id} aria-label="Asignada a">
-        <option value={0}>Todas las personas</option>
-        {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
-      </select>
-    {/if}
-  {/await}
-  {#if veTodas}<Interruptor bind:marcado={mias} texto="Solo las mías" borde />{/if}
-  <Interruptor bind:marcado={verAcabadas} texto="Ver cerradas" borde />
-  {#if vista.valor !== 'calendario'}
-    <select
-      value={criterio.valor}
-      onchange={(e) => criterio.poner(e.currentTarget.value as Criterio)}
-      aria-label="Orden de la lista"
-    >
-      {#each Object.entries(CRITERIOS) as [k, n] (k)}<option value={k}>{n}</option>{/each}
-    </select>
-  {/if}
-  {#if estado}
-    <button class="btn" type="button" onclick={() => (estado = '')}>
-      Solo «{ESTADOS[estado]}» <Icono nombre="x" tamano={14} />
-    </button>
-  {/if}
-</div>
-
-{#if nueva}
+{#if nueva.abierta}
   {#await activos then lista}
     <NuevaOrden
       planifica={sesion.puede('ordenes.planificar')}
       activos={lista}
       activoInicial={activo_id || null}
-      alCrear={(id) => goto(resolve('/ordenes/[id]', { id: String(id) }))}
+      alCancelar={() => nueva.cerrar()}
+      alCrear={(id) => goto(resolve('/ordenes/[id]', { id: String(id) }), { replace: true })}
     />
   {/await}
-{/if}
-
-<Cargando promesa={ordenes}>
-  {#snippet children(todas)}
-    {@const lista = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
-    <div class="pestanas" role="group" aria-label="Tipo de orden">
-      <button type="button" aria-pressed={tipo === ''} onclick={() => (tipo = '')}>
-        <Icono nombre="ordenes" tamano={15} />Todas <span class="n">{todas.length}</span>
-      </button>
-      {#each Object.entries(ICONO_TIPO) as [t, icono] (t)}
-        <button type="button" aria-pressed={tipo === t} onclick={() => (tipo = t as keyof typeof TIPOS)}>
-          <Icono nombre={icono} tamano={15} />{t === 'correctiva'
-            ? 'Correctivas'
-            : t === 'preventiva'
-              ? 'Preventivas'
-              : 'Mejora'}
-          <span class="n">{todas.filter((o) => o.tipo === t).length}</span>
+{:else}
+  <div class="cabecera">
+    <h1>Órdenes de trabajo</h1>
+    <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+    <div class="herramientas">
+      <input type="search" bind:value={texto} placeholder="Buscar" aria-label="Buscar en el título o la descripción" />
+      {#if sesion.puede('ordenes.avisar')}
+        <button class="btn primario" type="button" onclick={() => nueva.abrir()}>
+          <Icono nombre="plus" tamano={15} />
+          {sesion.puede('ordenes.planificar') ? 'Nueva orden' : 'Avisar de una avería'}
         </button>
-      {/each}
+      {/if}
     </div>
-    {#if todas.length === 500}<p class="muted">Se enseñan las 500 primeras: afina el filtro.</p>{/if}
-
-    {#if lista.length === 0}
-      <p class="muted vacio">No hay órdenes con estos filtros.</p>
-    {:else if vista.valor === 'lista'}
-      {#each porEstado(lista, criterio.valor) as g (g.estado)}
-        <Grupo
-          nombre={g.nombre}
-          n={g.ordenes.length}
-          plegado={plegados.plegado(g.estado)}
-          alternar={() => plegados.alternar(g.estado)}
-        >
-          {#snippet cabeza()}<span class="chapa {tonoEstado(g.estado)}">{g.nombre}</span>{/snippet}
-          <div class="tabla-ancha">
-            <table class="fija">
-              <colgroup>
-                <col /><col class="ancho" style:width="120px" /><col style:width="230px" /><col
-                  class="ancho"
-                  style:width="100px"
-                /><col style:width="130px" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>Orden</th><th class="ancho">Prioridad</th><th>Asignada a</th><th class="ancho">Creada</th><th>
-                    Fecha prevista
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each g.ordenes as o (o.id)}
-                  <tr use:menuContextual={() => menuDe(o)}>
-                    <td class="titulo">
-                      <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
-                        <span class="numero">{o.id}</span>
-                        {o.titulo}
-                      </a>
-                      {#if o.maquina_parada}<span class="parada" title="Máquina parada">
-                          <Icono nombre="circle-alert" tamano={15} />
-                        </span>{/if}
-                      <span class="sub">{o.activo_codigo} · {o.activo_nombre} · {TIPOS[o.tipo]}</span>
-                    </td>
-                    <td class="ancho" class:urgente={o.prioridad === 1}>{prioridadCorta(o.prioridad)}</td>
-                    <td>
-                      {#if o.asignado}<span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
-                      {:else}<span class="muted">Sin asignar</span>{/if}
-                    </td>
-                    <td class="ancho muted">{diaCorto(o.creada)}</td>
-                    <td class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        </Grupo>
-      {/each}
-    {:else if vista.valor === 'kanban'}
-      <Kanban
-        columnas={ORDEN_ESTADOS.filter((e) => verAcabadas || (e !== 'cerrada' && e !== 'cancelada')).map((e) => ({
-          nombre: ESTADOS[e],
-          tono: tonoEstado(e),
-          elementos: ordenar(
-            lista.filter((o) => o.estado === e),
-            criterio.valor,
-          ),
-        }))}
-        clave={(o) => o.id}
-        menu={menuDe}
+  </div>
+  <div class="herramientas segunda">
+    {#await activos then lista}
+      <select bind:value={activo_id} aria-label="Máquina">
+        <option value={0}>Todas las máquinas</option>
+        {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+      </select>
+    {/await}
+    {#await personas then lista}
+      {#if lista.length}
+        <select bind:value={asignado_id} aria-label="Asignada a">
+          <option value={0}>Todas las personas</option>
+          {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+        </select>
+      {/if}
+    {/await}
+    {#if veTodas}<Interruptor bind:marcado={mias} texto="Solo las mías" borde />{/if}
+    <Interruptor bind:marcado={verAcabadas} texto="Ver cerradas" borde />
+    {#if vista.valor !== 'calendario'}
+      <select
+        value={criterio.valor}
+        onchange={(e) => criterio.poner(e.currentTarget.value as Criterio)}
+        aria-label="Orden de la lista"
       >
-        {#snippet tarjeta(o)}
-          <a class="tarjeta-titulo" href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
-          <span class="sub">{o.activo_codigo} · {TIPOS[o.tipo]}</span>
-          <div class="pie">
-            <span class="numero">{o.id}</span>
-            {#if o.prioridad === 1}<span class="chapa alerta sin-punto">Urgente</span>{/if}
-            <span class="espacio"></span>
-            {#if o.fecha_programada}<span class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</span>{/if}
-            <Avatar nombre={o.asignado} />
-          </div>
-        {/snippet}
-      </Kanban>
-    {:else}
-      <Calendario
-        elementos={ordenar(lista, 'urgencia')}
-        fecha={(o) => o.fecha_programada}
-        clave={(o) => o.id}
-        menu={menuDe}
-      >
-        {#snippet elemento(o)}
-          <a
-            class="en-dia {tonoEstado(o.estado)}"
-            href={resolve('/ordenes/[id]', { id: String(o.id) })}
-            title="{o.id} · {o.titulo}"
-          >
-            <span class="codigo">{o.activo_codigo}</span>
-            {o.titulo}
-          </a>
-        {/snippet}
-      </Calendario>
+        {#each Object.entries(CRITERIOS) as [k, n] (k)}<option value={k}>{n}</option>{/each}
+      </select>
     {/if}
-  {/snippet}
-</Cargando>
+    {#if estado}
+      <button class="btn" type="button" onclick={() => (estado = '')}>
+        Solo «{ESTADOS[estado]}» <Icono nombre="x" tamano={14} />
+      </button>
+    {/if}
+  </div>
+
+  <Cargando promesa={ordenes}>
+    {#snippet children(todas)}
+      {@const lista = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
+      <div class="pestanas" role="group" aria-label="Tipo de orden">
+        <button type="button" aria-pressed={tipo === ''} onclick={() => (tipo = '')}>
+          <Icono nombre="ordenes" tamano={15} />Todas <span class="n">{todas.length}</span>
+        </button>
+        {#each Object.entries(ICONO_TIPO) as [t, icono] (t)}
+          <button type="button" aria-pressed={tipo === t} onclick={() => (tipo = t as keyof typeof TIPOS)}>
+            <Icono nombre={icono} tamano={15} />{t === 'correctiva'
+              ? 'Correctivas'
+              : t === 'preventiva'
+                ? 'Preventivas'
+                : 'Mejora'}
+            <span class="n">{todas.filter((o) => o.tipo === t).length}</span>
+          </button>
+        {/each}
+      </div>
+      {#if todas.length === 500}<p class="muted">Se enseñan las 500 primeras: afina el filtro.</p>{/if}
+
+      {#if lista.length === 0}
+        <p class="muted vacio">No hay órdenes con estos filtros.</p>
+      {:else if vista.valor === 'lista'}
+        {#each porEstado(lista, criterio.valor) as g (g.estado)}
+          <Grupo
+            nombre={g.nombre}
+            n={g.ordenes.length}
+            plegado={plegados.plegado(g.estado)}
+            alternar={() => plegados.alternar(g.estado)}
+          >
+            {#snippet cabeza()}<span class="chapa {tonoEstado(g.estado)}">{g.nombre}</span>{/snippet}
+            <div class="tabla-ancha">
+              <table class="fija">
+                <colgroup>
+                  <col /><col class="ancho" style:width="120px" /><col style:width="230px" /><col
+                    class="ancho"
+                    style:width="100px"
+                  /><col style:width="130px" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>Orden</th><th class="ancho">Prioridad</th><th>Asignada a</th><th class="ancho">Creada</th><th>
+                      Fecha prevista
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each g.ordenes as o (o.id)}
+                    <tr use:menuContextual={() => menuDe(o)}>
+                      <td class="titulo">
+                        <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
+                          <span class="numero">{o.id}</span>
+                          {o.titulo}
+                        </a>
+                        {#if o.maquina_parada}<span class="parada" title="Máquina parada">
+                            <Icono nombre="circle-alert" tamano={15} />
+                          </span>{/if}
+                        <span class="sub">{o.activo_codigo} · {o.activo_nombre} · {TIPOS[o.tipo]}</span>
+                      </td>
+                      <td class="ancho" class:urgente={o.prioridad === 1}>{prioridadCorta(o.prioridad)}</td>
+                      <td>
+                        {#if o.asignado}<span class="persona"><Avatar nombre={o.asignado} />{o.asignado}</span>
+                        {:else}<span class="muted">Sin asignar</span>{/if}
+                      </td>
+                      <td class="ancho muted">{diaCorto(o.creada)}</td>
+                      <td class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          </Grupo>
+        {/each}
+      {:else if vista.valor === 'kanban'}
+        <Kanban
+          columnas={ORDEN_ESTADOS.filter((e) => verAcabadas || (e !== 'cerrada' && e !== 'cancelada')).map((e) => ({
+            nombre: ESTADOS[e],
+            tono: tonoEstado(e),
+            elementos: ordenar(
+              lista.filter((o) => o.estado === e),
+              criterio.valor,
+            ),
+          }))}
+          clave={(o) => o.id}
+          menu={menuDe}
+        >
+          {#snippet tarjeta(o)}
+            <a class="tarjeta-titulo" href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
+            <span class="sub">{o.activo_codigo} · {TIPOS[o.tipo]}</span>
+            <div class="pie">
+              <span class="numero">{o.id}</span>
+              {#if o.prioridad === 1}<span class="chapa alerta sin-punto">Urgente</span>{/if}
+              <span class="espacio"></span>
+              {#if o.fecha_programada}<span class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</span>{/if}
+              <Avatar nombre={o.asignado} />
+            </div>
+          {/snippet}
+        </Kanban>
+      {:else}
+        <Calendario
+          elementos={ordenar(lista, 'urgencia')}
+          fecha={(o) => o.fecha_programada}
+          clave={(o) => o.id}
+          menu={menuDe}
+        >
+          {#snippet elemento(o)}
+            <a
+              class="en-dia {tonoEstado(o.estado)}"
+              href={resolve('/ordenes/[id]', { id: String(o.id) })}
+              title="{o.id} · {o.titulo}"
+            >
+              <span class="codigo">{o.activo_codigo}</span>
+              {o.titulo}
+            </a>
+          {/snippet}
+        </Calendario>
+      {/if}
+    {/snippet}
+  </Cargando>
+{/if}
 
 <style>
   .segunda {

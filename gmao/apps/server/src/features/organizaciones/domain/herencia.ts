@@ -6,24 +6,53 @@ import { fail } from '../../../shared/errors.ts';
  * Reglas sin base de datos.
  */
 
-/** Los ajustes que se pueden poner por organización, con su valor por defecto. */
+/**
+ * Tipo de valor de un ajuste: decide cómo se comprueba y cómo se pide en la pantalla.
+ * - `moneda`: un código ISO 4217 de la tabla de monedas.
+ * - `entero`: un número entero entre `min` y `max`, en la `unidad` que se indica.
+ * - `importe`: una cantidad de dinero, sin negativos y con dos decimales como mucho, en la moneda de la organización.
+ * - `si_no`: '1' (sí) o '0' (no).
+ */
+export type TipoAjuste = 'moneda' | 'entero' | 'importe' | 'si_no';
+export interface DefinicionAjuste {
+  nombre: string;
+  /** Lo que se explica bajo el nombre, para que no haga falta ponerlo entre paréntesis. */
+  ayuda?: string;
+  tipo: TipoAjuste;
+  defecto: string;
+  min?: number;
+  max?: number;
+  unidad?: string;
+}
+
+/** Importe máximo de un umbral: mil millones, más que cualquier presupuesto de mantenimiento razonable. */
+export const IMPORTE_MAXIMO = 1e9;
+
+/** Los ajustes que se pueden poner por organización, con su tipo y su valor por defecto. */
 export const AJUSTES = {
-  moneda: { nombre: 'Moneda', defecto: 'EUR' },
+  moneda: { nombre: 'Moneda', tipo: 'moneda', defecto: 'EUR' },
   dias_aviso_caducidad: {
     nombre: 'Días de antelación para avisar de habilitaciones, homologaciones y calibraciones que caducan',
+    tipo: 'entero',
     defecto: '30',
+    min: 0,
+    max: 365,
+    unidad: 'días',
   },
   umbral_aprobacion_gasto: {
     nombre: 'Presupuesto externo por debajo del cual no hace falta aprobar el gasto',
+    ayuda: '0: siempre hace falta aprobarlo.',
+    tipo: 'importe',
     defecto: '0',
   },
-  sugerencias_anonimas: { nombre: 'Se pueden enviar sugerencias anónimas (1 sí, 0 no)', defecto: '1' },
+  sugerencias_anonimas: { nombre: 'Se pueden enviar sugerencias anónimas', tipo: 'si_no', defecto: '1' },
   umbral_doble_aprobacion: {
-    nombre:
-      'Presupuesto externo a partir del cual hacen falta dos aprobaciones de personas distintas (vacío o 0: nunca)',
+    nombre: 'Presupuesto externo a partir del cual hacen falta dos aprobaciones de personas distintas',
+    ayuda: '0: nunca hacen falta dos.',
+    tipo: 'importe',
     defecto: '0',
   },
-} as const;
+} as const satisfies Record<string, DefinicionAjuste>;
 export type ClaveAjuste = keyof typeof AJUSTES;
 export const CLAVES_AJUSTE = Object.keys(AJUSTES) as ClaveAjuste[];
 
@@ -172,19 +201,37 @@ export function comprobarNoImpuesto(nombre: string, r: Resuelto<unknown>, nombre
     );
 }
 
-/** Comprueba el valor de un ajuste antes de guardarlo. */
+/**
+ * Comprueba el valor de un ajuste según su tipo y lo devuelve normalizado: el importe con punto decimal y sin ceros
+ * de más a la izquierda, el sí/no como '1' o '0'. Que la moneda exista en la tabla de monedas lo mira la ruta.
+ */
 export function valorAjuste(clave: ClaveAjuste, v: unknown): string {
+  const def: DefinicionAjuste = AJUSTES[clave];
+  if (def.tipo === 'si_no' && typeof v === 'boolean') return v ? '1' : '0';
   const s = typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
-  if (!s) fail(400, `Falta el valor de «${AJUSTES[clave].nombre}»`);
-  if (clave === 'moneda' && !/^[A-Z]{3}$/.test(s)) fail(400, 'La moneda es un código de tres letras (ISO 4217)');
-  if (clave === 'dias_aviso_caducidad' && !/^\d{1,3}$/.test(s)) fail(400, 'Los días son un número entre 0 y 999');
-  if (
-    (clave === 'umbral_aprobacion_gasto' || clave === 'umbral_doble_aprobacion') &&
-    !(Number(s) >= 0 && Number(s) <= 1e9)
-  )
-    fail(400, 'El umbral es un importe positivo');
-  if (clave === 'sugerencias_anonimas' && s !== '0' && s !== '1') fail(400, 'Pon 1 (sí) o 0 (no)');
-  return s.slice(0, 60);
+  if (!s) fail(400, `Falta el valor de «${def.nombre}»`);
+  switch (def.tipo) {
+    case 'moneda':
+      if (!/^[A-Za-z]{3}$/.test(s)) fail(400, 'La moneda es un código de tres letras (ISO 4217), como EUR');
+      return s.toUpperCase();
+    case 'entero': {
+      const min = def.min ?? 0;
+      const max = def.max ?? Number.MAX_SAFE_INTEGER;
+      if (!/^\d+$/.test(s) || Number(s) < min || Number(s) > max)
+        fail(400, `«${def.nombre}» es un número entero entre ${min} y ${max}`);
+      return String(Number(s));
+    }
+    case 'importe': {
+      if (!/^\d+([.,]\d{1,2})?$/.test(s))
+        fail(400, `«${def.nombre}» es un importe sin signo, con dos decimales como mucho`);
+      const n = Number(s.replace(',', '.'));
+      if (n > IMPORTE_MAXIMO) fail(400, `«${def.nombre}» no puede pasar de ${IMPORTE_MAXIMO.toLocaleString('es-ES')}`);
+      return String(n);
+    }
+    case 'si_no':
+      if (s !== '0' && s !== '1') fail(400, `«${def.nombre}» es sí o no`);
+      return s;
+  }
 }
 
 export const esClaveAjuste = (v: unknown): v is ClaveAjuste =>

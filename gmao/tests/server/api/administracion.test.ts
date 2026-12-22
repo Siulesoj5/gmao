@@ -698,3 +698,73 @@ describe('aprobación del gasto por personas distintas', () => {
     expect(filas.map((f) => f.usuario_id)).toEqual([a.id, b.id]);
   });
 });
+
+describe('cada ajuste con su tipo', () => {
+  it('la configuración dice cómo se pide cada ajuste: moneda de la lista, días con límites, importes en la moneda', async () => {
+    const { s, norte, adminNorte } = await preparar();
+    await s.api('PUT', '/api/organizaciones/{id}/configuracion', {
+      as: adminNorte,
+      params: { id: norte },
+      body: { ajustes: { moneda: 'USD' } },
+    });
+    const conf = await s.api('GET', '/api/organizaciones/{id}/configuracion', {
+      as: adminNorte,
+      params: { id: norte },
+    });
+    const a = Object.fromEntries(conf.data.ajustes.map((x) => [x.clave, x]));
+    expect(a.moneda).toMatchObject({ tipo: 'moneda', unidad: null });
+    expect(a.moneda?.opciones?.map((o) => o.valor)).toEqual(expect.arrayContaining(['EUR', 'USD']));
+    expect(a.dias_aviso_caducidad).toMatchObject({ tipo: 'entero', min: 0, max: 365, unidad: 'días', opciones: null });
+    expect(a.umbral_aprobacion_gasto).toMatchObject({ tipo: 'importe', min: 0, unidad: 'USD' });
+    expect(a.umbral_doble_aprobacion?.ayuda).toMatch(/0: nunca/);
+    expect(a.sugerencias_anonimas).toMatchObject({ tipo: 'si_no', nombre: 'Se pueden enviar sugerencias anónimas' });
+  });
+
+  it('no se guarda cualquier cosa: cada valor se comprueba según su tipo y nada queda a medias', async () => {
+    const { s, norte, adminNorte } = await preparar();
+    const poner = (ajustes: Record<string, string | number>) =>
+      s.request('PUT', `/api/organizaciones/${norte}/configuracion`, { as: adminNorte, body: { ajustes } });
+    const malos: Record<string, string>[] = [
+      { moneda: 'XYZ' },
+      { moneda: 'euros' },
+      { dias_aviso_caducidad: 'treinta' },
+      { dias_aviso_caducidad: '-5' },
+      { dias_aviso_caducidad: '7.5' },
+      { dias_aviso_caducidad: '366' },
+      { umbral_aprobacion_gasto: 'mucho' },
+      { umbral_aprobacion_gasto: '-100' },
+      { umbral_aprobacion_gasto: '1e5' },
+      { umbral_aprobacion_gasto: '0x10' },
+      { umbral_aprobacion_gasto: '12.345' },
+      { umbral_doble_aprobacion: '2000000000' },
+      { sugerencias_anonimas: 'sí' },
+      { sugerencias_anonimas: '2' },
+      // Uno bueno con uno malo: no se guarda ninguno.
+      { dias_aviso_caducidad: '15', umbral_aprobacion_gasto: 'abc' },
+    ];
+    for (const malo of malos) {
+      const r = await poner(malo);
+      expect(r.status, JSON.stringify(malo)).toBe(400);
+    }
+    const propios = await s.db
+      .prepare('SELECT COUNT(*) AS n FROM organizacion_ajustes WHERE organizacion_id = ?')
+      .bind(norte)
+      .first<{ n: number }>();
+    expect(propios?.n).toBe(0);
+
+    // Lo bueno se guarda normalizado: coma decimal a punto, sin ceros de más, la moneda en mayúsculas.
+    expect((await poner({ umbral_aprobacion_gasto: '250,5', dias_aviso_caducidad: '007', moneda: 'usd' })).status).toBe(
+      200,
+    );
+    const conf = await s.api('GET', '/api/organizaciones/{id}/configuracion', {
+      as: adminNorte,
+      params: { id: norte },
+    });
+    const valor = (k: string) => conf.data.ajustes.find((x) => x.clave === k)?.valor;
+    expect([valor('umbral_aprobacion_gasto'), valor('dias_aviso_caducidad'), valor('moneda')]).toEqual([
+      '250.5',
+      '7',
+      'USD',
+    ]);
+  });
+});

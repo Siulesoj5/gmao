@@ -311,7 +311,8 @@ describe('entornos de prueba', () => {
     const maquinas = await s.api('GET', '/api/activos', { cookie });
     expect(maquinas.data.map((a) => a.codigo)).toEqual([`TOR-N-P${prueba}`]);
     // Lo que se hace en la prueba no aparece en la real.
-    await s.api('POST', '/api/activos', { cookie, body: { codigo: 'ENSAYO', nombre: 'Máquina de ensayo' } });
+    const ensayo = { codigo: 'ENSAYO', nombre: 'Máquina de ensayo', clase_id: 1 };
+    expect((await s.api('POST', '/api/activos', { cookie, body: ensayo })).status).toBe(201);
     expect((await s.api('GET', '/api/activos', { as: jefaNorte })).data.map((a) => a.codigo)).toEqual(['TOR-N']);
     const alReves = await s.request('POST', `/api/organizaciones/${prueba}/entornos-prueba`, { as: admin, body: {} });
     expect(alReves.status).toBe(409);

@@ -1,0 +1,195 @@
+<script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
+  import { api, mensajeDeError } from '#lib/api/client.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
+  import { aplicarTema } from '#lib/features/tema/tema.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { fechaHora } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /**
+   * Mi cuenta: preferencias de presentación (no tocan la seguridad) y delegaciones. Cualquiera puede delegar en otra
+   * persona de esta organización, por un tiempo y con un motivo, lo que tiene aquí por su rol o por sus permisos
+   * propios; nunca la administración. Vale mientras quien delega lo siga teniendo.
+   */
+  const sesion = leerSesion();
+  type Permiso = Awaited<typeof delegables>[number];
+  let tema = $state(sesion.yo?.preferencias.tema ?? 'sistema');
+  let densidad = $state(sesion.yo?.preferencias.densidad ?? 'normal');
+
+  async function guardarPreferencias() {
+    try {
+      await api('PUT', '/api/yo/preferencias', { body: { tema, densidad } });
+      if (tema !== 'sistema') aplicarTema(tema);
+      avisos.ok('Preferencias guardadas');
+    } catch (e) {
+      avisos.error(mensajeDeError(e));
+    }
+  }
+
+  let version = $state(0);
+  const delegaciones = $derived.by(() => {
+    void version;
+    return api('GET', '/api/delegaciones');
+  });
+  const delegables = api('GET', '/api/delegaciones/delegables').catch(() => [] as never[]);
+  const personas = api('GET', '/api/delegaciones/personas').catch(() => []);
+
+  let beneficiario = $state<number | null>(null);
+  let elegidos = $state<Permiso[]>([]);
+  let motivo = $state('');
+  let hasta = $state('');
+  const form = new EstadoForm();
+
+  function delegar(e: SubmitEvent) {
+    e.preventDefault();
+    if (beneficiario === null) return;
+    const id = beneficiario;
+    void form.run(async () => {
+      await api('POST', '/api/delegaciones', {
+        body: { beneficiario_id: id, permisos: elegidos, motivo: motivo.trim(), hasta },
+      });
+      avisos.ok('Delegación hecha');
+      elegidos = [];
+      motivo = hasta = '';
+      beneficiario = null;
+      version++;
+    });
+  }
+
+  async function revocar(id: number) {
+    try {
+      await api('POST', '/api/delegaciones/{id}/revocar', { params: { id } });
+      avisos.ok('Delegación revocada');
+      version++;
+    } catch (e) {
+      avisos.error(mensajeDeError(e));
+    }
+  }
+</script>
+
+<h1>Mi cuenta</h1>
+
+<section class="panel">
+  <h2>Preferencias</h2>
+  <div class="formulario">
+    <label class="campo">
+      <span><Icono nombre="eye" tamano={16} />Tema</span>
+      <select bind:value={tema}>
+        <option value="sistema">Como el dispositivo</option>
+        <option value="claro">Claro</option>
+        <option value="oscuro">Oscuro</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span><Icono nombre="list" tamano={16} />Densidad</span>
+      <select bind:value={densidad}>
+        <option value="normal">Normal</option>
+        <option value="compacta">Compacta</option>
+      </select>
+    </label>
+  </div>
+  <div><button class="btn" type="button" onclick={guardarPreferencias}>Guardar</button></div>
+</section>
+
+<section class="panel">
+  <h2>Delegaciones</h2>
+  <p class="muted">
+    Cede a otra persona de esta organización, durante un tiempo (como mucho 90 días), algo que puedes hacer aquí. Queda
+    en la auditoría y deja de valer si tú lo pierdes.
+  </p>
+  {#await delegables then puede}
+    {#if puede.length}
+      <form class="formulario" onsubmit={delegar}>
+        <div class="rejilla">
+          <label class="campo">
+            <span><Icono nombre="user" tamano={16} />En quién</span>
+            <select required bind:value={beneficiario}>
+              <option value={null}>—</option>
+              {#await personas then l}
+                {#each l as x (x.id)}<option value={x.id}>{x.nombre}</option>{/each}
+              {/await}
+            </select>
+          </label>
+          <label class="campo">
+            <span><Icono nombre="calendar" tamano={16} />Hasta</span><CampoFecha required bind:value={hasta} />
+          </label>
+          <label class="campo">
+            <span><Icono nombre="message-square" tamano={16} />Motivo</span><input
+              placeholder="Obligatorio"
+              required
+              maxlength="300"
+              bind:value={motivo}
+            />
+          </label>
+        </div>
+        <fieldset>
+          <legend>Qué delegas</legend>
+          {#each puede as p (p)}
+            <label class="opcion"><input type="checkbox" value={p} bind:group={elegidos} />{nombrePermiso(p)}</label>
+          {/each}
+        </fieldset>
+        {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+        <div><button class="btn primario" disabled={form.ocupado || !elegidos.length}>Delegar</button></div>
+      </form>
+    {:else}
+      <p class="muted">Aquí no tienes nada que se pueda delegar.</p>
+    {/if}
+  {/await}
+
+  <Cargando promesa={delegaciones}>
+    {#snippet children(lista)}
+      {#if lista.length}
+        <div class="tabla-ancha">
+          <table>
+            <thead><tr><th>De</th><th>A</th><th>Qué</th><th>Hasta</th><th>Motivo</th><th></th></tr></thead>
+            <tbody>
+              {#each lista as d (d.id)}
+                <tr class:baja={!d.vigente}>
+                  <td>{d.otorgante}</td>
+                  <td>{d.beneficiario}</td>
+                  <td>{d.permisos.map(nombrePermiso).join(', ')}</td>
+                  <td>{fechaHora(d.hasta)}{d.revocada ? ' · revocada' : d.vigente ? '' : ' · no vigente'}</td>
+                  <td class="muted">{d.motivo}</td>
+                  <td>
+                    {#if !d.revocada && (d.otorgante_id === sesion.yo?.id || sesion.puede('usuarios.gestionar'))}
+                      <button class="btn sutil" type="button" onclick={() => revocar(d.id)}>Revocar</button>
+                    {/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class="muted">No hay delegaciones.</p>
+      {/if}
+    {/snippet}
+  </Cargando>
+</section>
+
+<style>
+  .panel {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 24px;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    border: 0;
+    padding: 0;
+  }
+  .opcion {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .baja {
+    opacity: 0.6;
+  }
+</style>

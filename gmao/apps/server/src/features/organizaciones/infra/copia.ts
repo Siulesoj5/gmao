@@ -11,16 +11,18 @@ export interface Copiado {
 }
 
 const ACTIVO = `nombre, clase_id, fabricante, modelo, anio, criticidad, estado, horas_uso, notas, numero_serie,
-  fecha_puesta_servicio, garantia_hasta, proveedor_id, valor_reposicion, consignacion, epis, ciclo_ideal_s, centro_coste`;
+  fecha_puesta_servicio, garantia_hasta, proveedor_id, valor_reposicion, consignacion, epis, ciclo_ideal_s, centro_coste,
+  modelo_id`;
 const PLAN = `titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor, ultima_fecha, ultimas_horas, activo,
   gama_id, tipo_inspeccion, proveedor_id`;
 const PUNTO = `elemento_id, nombre, magnitud, sentido, valor_alerta, valor_alarma, frecuencia_dias, antelacion_dias,
   especialidad, instrucciones, activo`;
+const COMPONENTE = `elemento_id, repuesto_id, nombre, numero_serie, montado, horas_montaje, horas_previas, notas`;
 
 /**
  * Copia los datos maestros de una organización real a su entorno de prueba: ubicaciones, máquinas (con su árbol,
- * riesgos, habilitaciones que piden y repuestos), almacenes con sus existencias, planes preventivos, puntos de medida
- * y los módulos y ajustes propios. No se copian personas (datos personales), órdenes, medidas ni pedidos.
+ * riesgos, habilitaciones que piden y repuestos), almacenes con sus existencias, planes preventivos, puntos de medida,
+ * las piezas montadas y los módulos y ajustes propios. No se copian personas (datos personales), órdenes, medidas ni pedidos.
  *
  * Va todo en un único lote, que D1 hace en una transacción: o se copia todo o nada. Las referencias se rehacen con
  * `copia_de` (la fila de la que viene cada copia). Los códigos llevan el sufijo del entorno (ver domain/copia.ts).
@@ -86,6 +88,12 @@ export async function copiarAPrueba(db: D1Database, origen: OrgCopia, destino: O
     db.prepare(
       `INSERT INTO puntos_medida (activo_id, ${PUNTO})
        SELECT ${nuevoActivo('p.activo_id')}, ${PUNTO} FROM puntos_medida p WHERE p.activo_id ${deOrigen}`,
+    ),
+    // Solo las piezas que lleva puestas ahora: las que se quitaron son historial, como las órdenes.
+    db.prepare(
+      `INSERT INTO componentes (activo_id, ${COMPONENTE})
+       SELECT ${nuevoActivo('x.activo_id')}, ${COMPONENTE} FROM componentes x
+       WHERE x.desmontado IS NULL AND x.activo_id ${deOrigen}`,
     ),
     db.prepare(
       `INSERT OR REPLACE INTO organizacion_modulos (organizacion_id, modulo, activo)

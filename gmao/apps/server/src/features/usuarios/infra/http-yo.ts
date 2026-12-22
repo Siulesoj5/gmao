@@ -6,6 +6,7 @@ import { fail } from '../../../shared/errors.ts';
 import { readBody } from '../../../shared/http.ts';
 import { strongPassword } from '../domain/credenciales.ts';
 import { ROL_NOMBRES } from '../domain/roles.ts';
+import { comprobarPreferencias, leerPreferencias } from '../../identidad/domain/reglas.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
 import { NOMBRES_MODULOS } from '../../organizaciones/domain/herencia.ts';
 import { cambiarContrasena, datosContrasena } from './d1-repo.ts';
@@ -13,8 +14,11 @@ import { cambiarContrasena, datosContrasena } from './d1-repo.ts';
 /** La propia cuenta: quién soy, qué puedo hacer y cambiar mi contraseña. Se monta en /api. */
 export const yo = new Hono<AppEnv>();
 
-yo.get('/yo', (c) => {
+yo.get('/yo', async (c) => {
   const u = c.get('user');
+  const fila = await c.env.DB.prepare('SELECT preferencias FROM usuarios WHERE id = ?')
+    .bind(u.id)
+    .first<{ preferencias: string }>();
   return reply<'getYo'>(c, {
     id: u.id,
     nombre: u.nombre,
@@ -30,7 +34,21 @@ yo.get('/yo', (c) => {
     modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
     soporte: u.soporte,
     activos_limitados: u.activos !== null,
+    rol_aqui: u.rol_aqui,
+    preferencias: leerPreferencias(fila?.preferencias),
   });
+});
+
+/** Preferencias de presentación (idioma, tema, densidad). Solo las permitidas: ninguna toca la seguridad. */
+yo.put('/yo/preferencias', async (c) => {
+  const u = c.get('user');
+  const nuevas = comprobarPreferencias(await readBody(c));
+  const fila = await c.env.DB.prepare('SELECT preferencias FROM usuarios WHERE id = ?')
+    .bind(u.id)
+    .first<{ preferencias: string }>();
+  const todas = { ...leerPreferencias(fila?.preferencias), ...nuevas };
+  await c.env.DB.prepare('UPDATE usuarios SET preferencias = ? WHERE id = ?').bind(JSON.stringify(todas), u.id).run();
+  return reply<'putYoPreferencias'>(c, todas);
 });
 
 /** Con la contraseña temporal no se pide la actual; si no, sí. */

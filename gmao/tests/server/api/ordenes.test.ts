@@ -64,6 +64,7 @@ describe('órdenes de trabajo', () => {
       mecanismo: '1.2',
       causa: '2',
       deteccion: 'IN',
+      tipo_reparacion: 'SUS',
     });
     expect(terminada.data.estado).toBe('terminada');
     expect((await accion(tecnico, { accion: 'cerrar' })).status).toBe(403);
@@ -107,6 +108,7 @@ describe('órdenes de trabajo', () => {
         mecanismo: '1.2',
         causa: '2',
         deteccion: 'IN',
+        tipo_reparacion: 'SUS',
       },
     });
     expect(r.status).toBe(400);

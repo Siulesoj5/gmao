@@ -1,0 +1,7 @@
+type: string
+enum:
+  - activa
+  - suspendida
+  - bloqueada
+  - baja
+description: Estado de la cuenta. Solo una cuenta activa entra; la baja es definitiva.

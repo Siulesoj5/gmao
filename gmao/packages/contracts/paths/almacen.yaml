@@ -835,3 +835,290 @@
                 - ok
                 - estado
       default: *a1
+/api/almacen/repuestos/{id}/datos-tecnicos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdDatosTecnicos
+    summary: Datos técnicos de un rodamiento o un husillo de bolas
+    description: Medidas en mm, cargas en kN y velocidades en rpm.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rodamiento:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    tipo:
+                      type: string
+                      enum:
+                        - rigido_bolas
+                        - contacto_angular
+                        - rotula_bolas
+                        - rodillos_cilindricos
+                        - rodillos_conicos
+                        - rotula_rodillos
+                        - agujas
+                        - axial
+                    diametro_interior:
+                      type: number
+                    diametro_exterior:
+                      type: number
+                    ancho:
+                      type:
+                        - number
+                        - 'null'
+                    carga_dinamica:
+                      type:
+                        - number
+                        - 'null'
+                    carga_estatica:
+                      type:
+                        - number
+                        - 'null'
+                    carga_fatiga:
+                      type:
+                        - number
+                        - 'null'
+                    velocidad_limite:
+                      type:
+                        - number
+                        - 'null'
+                    elementos:
+                      type:
+                        - number
+                        - 'null'
+                    diametro_elemento:
+                      type:
+                        - number
+                        - 'null'
+                    diametro_paso:
+                      type:
+                        - number
+                        - 'null'
+                    angulo_contacto:
+                      type: number
+                    frecuencias:
+                      type:
+                        - object
+                        - 'null'
+                      properties:
+                        pista_exterior:
+                          type: number
+                        pista_interior:
+                          type: number
+                        elemento:
+                          type: number
+                        jaula:
+                          type: number
+                      required:
+                        - pista_exterior
+                        - pista_interior
+                        - elemento
+                        - jaula
+                      description: Frecuencias de defecto, en veces por vuelta del eje. null si falta geometría
+                  required:
+                    - tipo
+                    - diametro_interior
+                    - diametro_exterior
+                    - ancho
+                    - carga_dinamica
+                    - carga_estatica
+                    - carga_fatiga
+                    - velocidad_limite
+                    - elementos
+                    - diametro_elemento
+                    - diametro_paso
+                    - angulo_contacto
+                    - frecuencias
+                husillo:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    diametro_nominal:
+                      type: number
+                    paso:
+                      type: number
+                    diametro_bola:
+                      type:
+                        - number
+                        - 'null'
+                    vueltas_cargadas:
+                      type:
+                        - number
+                        - 'null'
+                    longitud_roscada:
+                      type:
+                        - number
+                        - 'null'
+                    clase_tolerancia:
+                      type:
+                        - number
+                        - 'null'
+                    carga_dinamica:
+                      type:
+                        - number
+                        - 'null'
+                    carga_estatica:
+                      type:
+                        - number
+                        - 'null'
+                    velocidad_limite:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - diametro_nominal
+                    - paso
+                    - diametro_bola
+                    - vueltas_cargadas
+                    - longitud_roscada
+                    - clase_tolerancia
+                    - carga_dinamica
+                    - carga_estatica
+                    - velocidad_limite
+              required:
+                - rodamiento
+                - husillo
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdDatosTecnicos
+    summary: Poner los datos técnicos de un rodamiento o un husillo de bolas
+    description: Responsables y administradores. Lo que no llega se borra.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              rodamiento:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  tipo:
+                    type: string
+                    enum:
+                      - rigido_bolas
+                      - contacto_angular
+                      - rotula_bolas
+                      - rodillos_cilindricos
+                      - rodillos_conicos
+                      - rotula_rodillos
+                      - agujas
+                      - axial
+                  diametro_interior:
+                    type: number
+                  diametro_exterior:
+                    type: number
+                  ancho:
+                    type:
+                      - number
+                      - 'null'
+                  carga_dinamica:
+                    type:
+                      - number
+                      - 'null'
+                  carga_estatica:
+                    type:
+                      - number
+                      - 'null'
+                  carga_fatiga:
+                    type:
+                      - number
+                      - 'null'
+                  velocidad_limite:
+                    type:
+                      - number
+                      - 'null'
+                  elementos:
+                    type:
+                      - number
+                      - 'null'
+                  diametro_elemento:
+                    type:
+                      - number
+                      - 'null'
+                  diametro_paso:
+                    type:
+                      - number
+                      - 'null'
+                  angulo_contacto:
+                    type: number
+                required:
+                  - tipo
+                  - diametro_interior
+                  - diametro_exterior
+              husillo:
+                type:
+                  - object
+                  - 'null'
+                properties:
+                  diametro_nominal:
+                    type: number
+                  paso:
+                    type: number
+                  diametro_bola:
+                    type:
+                      - number
+                      - 'null'
+                  vueltas_cargadas:
+                    type:
+                      - number
+                      - 'null'
+                  longitud_roscada:
+                    type:
+                      - number
+                      - 'null'
+                  clase_tolerancia:
+                    type:
+                      - number
+                      - 'null'
+                  carga_dinamica:
+                    type:
+                      - number
+                      - 'null'
+                  carga_estatica:
+                    type:
+                      - number
+                      - 'null'
+                  velocidad_limite:
+                    type:
+                      - number
+                      - 'null'
+                required:
+                  - diametro_nominal
+                  - paso
+            required: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

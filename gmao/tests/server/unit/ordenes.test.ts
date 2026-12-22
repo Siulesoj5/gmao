@@ -78,15 +78,33 @@ describe('cierre técnico', () => {
     mecanismo: '2.6',
     causa: '4.2',
     deteccion: 'PM',
+    tipo_reparacion: 'SUS',
   };
 
   it('una avería bien clasificada se acepta tal cual', () => {
-    expect(leerCierre('correctiva', averia)).toEqual({ ...averia, proveedor_id: null, coste_externo: null });
+    expect(leerCierre('correctiva', averia)).toEqual({
+      ...averia,
+      proveedor_id: null,
+      coste_externo: null,
+      componente_id: null,
+      componente_nuevo: true,
+    });
   });
 
   it('en una avería son obligatorias las horas de parada y la clasificación del fallo', () => {
     expect(() => leerCierre('correctiva', { ...averia, horas_parada: undefined })).toThrow('horas de parada');
     expect(() => leerCierre('correctiva', { ...averia, mecanismo: '', causa: ' ' })).toThrow('mecanismo, causa');
+  });
+
+  it('una avería pide el tipo de reparación, y solo al sustituir se quita una pieza montada', () => {
+    expect(() => leerCierre('correctiva', { ...averia, tipo_reparacion: '' })).toThrow('tipo de reparación');
+    expect(() => leerCierre('correctiva', { ...averia, tipo_reparacion: 'AJU', componente_id: 3 })).toThrow(
+      'sustituirla',
+    );
+    expect(leerCierre('correctiva', { ...averia, componente_id: 3, componente_nuevo: false })).toMatchObject({
+      componente_id: 3,
+      componente_nuevo: false,
+    });
   });
 
   it('en una preventiva basta con el trabajo y las horas', () => {

@@ -2,6 +2,8 @@
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
+  import { codigoDeNombre } from '#lib/ui/codigos.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { descargarCsv } from '#lib/ui/formato.ts';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -9,6 +11,8 @@
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
+  import { parecidos } from '#lib/ui/texto.ts';
+  import { DETALLE_OPCIONAL, detallesDe, EN_MINUSCULAS, olvidarLista } from './listas.ts';
 
   type Lista = Parameters<typeof api<'GET', '/api/maestros/{lista}'>>[2]['params']['lista'];
 
@@ -37,17 +41,48 @@
   let nuevoCodigo = $state('');
   let nuevoNombre = $state('');
   let nuevoDetalle = $state('');
+  let numero = $state<number | null>(null);
+  let nuevoNumero = $state<number | null>(null);
   const form = new EstadoForm();
+  // Las filas ya leídas, para avisar de códigos y nombres repetidos mientras se escribe, sin esperar al servidor.
+  let leidas = $state.raw<Awaited<typeof datos>['filas']>([]);
+  let detalles = $state.raw<string[]>([]);
+  $effect(() => {
+    void datos
+      .then(async (d) => {
+        leidas = d.filas;
+        detalles = await detallesDe(lista, d.filas);
+      })
+      .catch(() => undefined);
+  });
+  const cogido = $derived(leidas.find((f) => f.codigo.toUpperCase() === nuevoCodigo.trim().toUpperCase()));
+  const yaEstan = $derived(parecidos(nuevoNombre, leidas, (f) => f.nombre));
+  // El código sale solo del nombre hasta que alguien lo escribe.
+  let codigoTocado = $state(false);
+  $effect(() => {
+    if (codigoTocado) return;
+    const c = codigoDeNombre(
+      nuevoNombre,
+      leidas.map((f) => f.codigo),
+    );
+    nuevoCodigo = EN_MINUSCULAS.includes(lista) ? c.toLowerCase() : c;
+  });
   const cambiado = () => {
+    olvidarLista(lista);
     version++;
     alCambiar?.();
   };
 
-  async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle) {
+  async function guardar(codigo: string, activo: boolean, n = nombre, d = detalle, num?: number | null) {
     try {
       await api('PUT', '/api/maestros/{lista}/{codigo}', {
         params: { lista, codigo },
-        body: { nombre: n.trim(), ...(d ? { detalle: d.trim() } : {}), activo },
+        body: {
+          nombre: n.trim(),
+          ...(d ? { detalle: d.trim() } : {}),
+          ...(num === undefined ? {} : { numero: num }),
+          activo,
+        },
       });
       avisos.ok(activo ? 'Guardado' : 'Dado de baja');
       editando = null;
@@ -68,6 +103,7 @@
         editando = f.codigo;
         nombre = f.nombre;
         detalle = f.detalle ?? '';
+        numero = f.numero;
       },
     },
     editable && {
@@ -100,10 +136,13 @@
           codigo: nuevoCodigo.trim(),
           nombre: nuevoNombre.trim(),
           ...(nuevoDetalle ? { detalle: nuevoDetalle.trim() } : {}),
+          ...(nuevoNumero ? { numero: nuevoNumero } : {}),
         },
       });
       avisos.ok('Añadido');
       nuevoCodigo = nuevoNombre = nuevoDetalle = '';
+      nuevoNumero = null;
+      codigoTocado = false;
       cambiado();
     });
   }
@@ -131,11 +170,19 @@
           onclick={() =>
             descargarCsv(
               `${lista}.csv`,
-              ['Código', 'Nombre', ...(d.detalle ? [d.detalle] : []), 'Usos', 'En uso'],
+              [
+                'Código',
+                'Nombre',
+                ...(d.detalle ? [d.detalle] : []),
+                ...(d.numero ? [d.numero] : []),
+                'Usos',
+                'En uso',
+              ],
               d.filas.map((f) => [
                 f.codigo,
                 f.nombre,
                 ...(d.detalle ? [f.detalle ?? ''] : []),
+                ...(d.numero ? [f.numero ?? ''] : []),
                 f.usos,
                 f.activo ? 'sí' : 'no',
               ]),
@@ -148,13 +195,15 @@
     <div class="tabla-ancha">
       <table class="fija">
         <colgroup>
-          <col style:width="170px" /><col />{#if d.detalle}<col style:width="170px" />{/if}<col
-            style:width="230px"
-          /><col style:width="80px" />{#if editable}<col style:width="170px" />{/if}
+          <col style:width="125px" /><col />{#if d.detalle}<col style:width="135px" />{/if}{#if d.numero}<col
+              style:width="105px"
+            />{/if}<col style:width="110px" /><col style:width="72px" />{#if editable}<col style:width="160px" />{/if}
         </colgroup>
         <thead>
           <tr>
-            <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}<th>Dónde se usa</th><th>En uso</th>
+            <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}{#if d.numero}<th class="num">
+                {d.numero}
+              </th>{/if}<th>Dónde se usa</th><th>En uso</th>
             {#if editable}<th></th>{/if}
           </tr>
         </thead>
@@ -167,11 +216,31 @@
             >
               <td class="recorta" title={f.codigo}><span class="codigo">{f.codigo}</span></td>
               {#if editando === f.codigo}
-                <td><input class="en-fila" aria-label="Nombre" bind:value={nombre} /></td>
-                {#if d.detalle}<td><input class="en-fila" aria-label={d.detalle} bind:value={detalle} /></td>{/if}
+                <td><input class="en-fila" aria-label="Nombre" maxlength="120" bind:value={nombre} /></td>
+                {#if d.detalle}<td>
+                    <CampoSugerido
+                      class="en-fila"
+                      aria-label={d.detalle}
+                      maxlength={60}
+                      opciones={detalles}
+                      bind:valor={detalle}
+                    />
+                  </td>{/if}
+                {#if d.numero}<td>
+                    <input
+                      class="en-fila"
+                      type="number"
+                      min="1"
+                      max="240"
+                      step="1"
+                      aria-label={d.numero}
+                      bind:value={numero}
+                    />
+                  </td>{/if}
               {:else}
                 <td class="nombre">{f.nombre}</td>
                 {#if d.detalle}<td class="muted">{f.detalle}</td>{/if}
+                {#if d.numero}<td class="num">{f.numero ?? '—'}</td>{/if}
               {/if}
               <td>
                 {#if f.usos}
@@ -193,10 +262,15 @@
               {#if editable}
                 <td class="acciones">
                   {#if editando === f.codigo}
-                    <button class="btn primario peq" type="button" onclick={() => guardar(f.codigo, Boolean(f.activo))}>
+                    <button
+                      class="btn primario peq"
+                      type="button"
+                      onclick={() =>
+                        guardar(f.codigo, Boolean(f.activo), nombre, detalle, d.numero ? (numero ?? null) : undefined)}
+                    >
                       Guardar
                     </button>
-                    <button class="btn peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
+                    <button class="btn sutil peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
                   {:else}
                     <button
                       class="icono"
@@ -206,6 +280,7 @@
                         editando = f.codigo;
                         nombre = f.nombre;
                         detalle = f.detalle ?? '';
+                        numero = f.numero;
                       }}
                     >
                       <Icono nombre="pencil" tamano={15} />
@@ -226,7 +301,7 @@
             </tr>
           {:else}
             <tr>
-              <td colspan="6" class="muted">{q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ninguno.'}</td>
+              <td colspan="7" class="muted">{q ? 'Nada coincide con la búsqueda.' : 'Todavía no hay ninguno.'}</td>
             </tr>
           {/each}
         </tbody>
@@ -235,12 +310,15 @@
             <tr>
               <td>
                 <input
+                  data-solo="codigo"
                   class="en-fila"
                   form="nuevo-{lista}"
                   placeholder="Código"
                   aria-label="Código nuevo"
                   required
                   maxlength="20"
+                  aria-invalid={Boolean(cogido)}
+                  oninput={() => (codigoTocado = nuevoCodigo.trim() !== '')}
                   bind:value={nuevoCodigo}
                 />
               </td>
@@ -257,17 +335,31 @@
               </td>
               {#if d.detalle}
                 <td>
-                  <input
+                  <CampoSugerido
                     class="en-fila"
                     form="nuevo-{lista}"
                     placeholder={d.detalle}
                     aria-label="{d.detalle} nuevo"
-                    required
-                    maxlength="60"
-                    bind:value={nuevoDetalle}
+                    required={!DETALLE_OPCIONAL.includes(lista)}
+                    maxlength={60}
+                    opciones={detalles}
+                    bind:valor={nuevoDetalle}
                   />
                 </td>
               {/if}
+              {#if d.numero}<td>
+                  <input
+                    class="en-fila"
+                    type="number"
+                    min="1"
+                    max="240"
+                    step="1"
+                    form="nuevo-{lista}"
+                    placeholder="Meses"
+                    aria-label="{d.numero} nuevo"
+                    bind:value={nuevoNumero}
+                  />
+                </td>{/if}
               <td colspan="2"></td>
               <td class="acciones">
                 <form id="nuevo-{lista}" onsubmit={anadir}>
@@ -279,6 +371,13 @@
         {/if}
       </table>
     </div>
+    {#if editable && cogido}
+      <p class="error" role="status">El código {cogido.codigo} ya es de «{cogido.nombre}».</p>
+    {:else if editable && yaEstan.length}
+      <p class="aviso" role="status">
+        Ya hay algo parecido: {yaEstan.map((f) => `«${f.nombre}»${f.activo ? '' : ' (de baja)'}`).join(', ')}.
+      </p>
+    {/if}
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <p class="muted nota">
       <Icono nombre="info" tamano={14} />El código no se puede cambiar porque lo guardan las órdenes y las averías.
@@ -307,6 +406,12 @@
     table-layout: fixed;
     width: 100%;
   }
+  /* Con sitio para el nombre: si no cabe, la tabla se desplaza a los lados. En el móvil las filas van apiladas. */
+  @media (min-width: 721px) {
+    .fija {
+      min-width: 740px;
+    }
+  }
   .nombre {
     white-space: normal;
   }
@@ -317,7 +422,7 @@
   .editando td {
     background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
-  .en-fila {
+  td :global(.en-fila) {
     width: 100%;
     border: 0;
     border-bottom: 1.5px solid var(--border);
@@ -325,7 +430,7 @@
     padding: 4px 2px;
     font: inherit;
   }
-  .en-fila:focus {
+  td :global(.en-fila:focus) {
     outline: none;
     border-bottom-color: var(--accent);
   }

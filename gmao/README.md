@@ -19,6 +19,11 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Auditoría inalterable con filtros: quién, qué, sobre qué, resultado, motivo y entorno, también entradas, fallos e
   intentos denegados. Aprobación del gasto externo por alguien distinto de quien puso el presupuesto, y por dos
   personas por encima de un umbral.
+- Una persona puede trabajar en varias organizaciones, con un rol y una ficha profesional en cada una; sus permisos
+  propios valen donde se pusieron. Invitaciones que caducan, personal externo con fecha de fin y responsable, cuentas
+  técnicas para integraciones con credencial que se rota, delegaciones temporales que se revalidan en cada petición,
+  cuentas suspendidas o bloqueadas, baja controlada que conserva el historial y preferencias personales. Ver
+  `docs/ingenieria/adr/0014-identidad-relaciones-y-cuentas.md`.
 - Entornos de prueba: copias de una organización real a las que se pasan sus datos, nunca al revés.
 - Panel de control: órdenes por tipo y por ejecución, atrasadas, máquinas paradas, gastos por aprobar, stock bajo,
   sugerencias nuevas, caducidades próximas y coste del mes.
@@ -31,6 +36,12 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
   duplicados), almacenes, especialidades, familias de repuesto, magnitudes de medida, monedas, centros de coste,
   motivos de externalización, tipos de habilitación, niveles de organización y la codificación de averías
   (ISO 14224:2016).
+- Todos los datos del programa se ven, se buscan y se exportan desde Maestros, según los permisos de cada persona, y
+  cada fila abre su ficha. Ver `docs/ingenieria/adr/0015-todos-los-datos-desde-maestros.md`.
+- Modelos de máquina con sus datos técnicos, repuestos y planes: una máquina nueva empieza con los de su modelo. Piezas
+  montadas en cada máquina, con las horas que lleva o que duró cada una, y tipo de reparación en cada avería.
+- Datos técnicos de rodamientos y husillos de bolas (ISO 281 e ISO 3408) con las frecuencias de defecto del rodamiento.
+  Ver `docs/ingenieria/adr/0016-modelos-y-componentes.md`.
 - Máquinas en árbol (un equipo dentro de otro) con centro de coste, y habilitaciones que pide cada máquina: una orden
   no se asigna a quien no las tiene o las tiene caducadas.
 - Máquinas con ubicación, clase de equipo, criticidad, número de serie, puesta en servicio, garantía, proveedor,

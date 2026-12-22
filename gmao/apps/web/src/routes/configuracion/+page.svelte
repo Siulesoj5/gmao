@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -29,21 +30,21 @@
 <CabeceraAdministracion actual="configuracion" />
 <p class="muted">Lo que vale para toda la instalación. Los módulos y ajustes de cada organización están en su ficha.</p>
 <Cargando promesa={ajustes}>
-  <form class="panel ajustes" onsubmit={guardar}>
-    <label class="campo"><span>Nombre del taller</span><input maxlength="120" bind:value={nombre_taller} /></label>
+  <form class="formulario" onsubmit={guardar}>
     <label class="campo">
-      <span>Enlace al código fuente (licencia AGPL: quien usa el programa tiene derecho a verlo)</span>
-      <input type="url" placeholder="https://…" bind:value={codigo_fuente} />
+      <span><Icono nombre="building-2" tamano={16} />Nombre del taller</span><input
+        placeholder="Añadir"
+        maxlength="120"
+        bind:value={nombre_taller}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="link" tamano={16} />Enlace al código fuente</span>
+      <input type="url" placeholder="https://…" bind:value={codigo_fuente} /><small class="muted">
+        Licencia AGPL: quien usa el programa tiene derecho a verlo.
+      </small>
     </label>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
   </form>
 </Cargando>
-
-<style>
-  .ajustes {
-    display: grid;
-    gap: 12px;
-    max-width: 560px;
-  }
-</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
@@ -25,7 +26,7 @@
    */
   const sesion = leerSesion();
   const veIndicadores = sesion.puede('indicadores.ver');
-  let alta = $state(false);
+  const alta = new PaginaAlta('maquina');
   let buscar = $state('');
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },
@@ -68,157 +69,157 @@
     `${a.codigo} ${a.nombre} ${a.ubicacion}`.toLowerCase().includes(buscar.trim().toLowerCase());
 </script>
 
-<div class="cabecera">
-  <h1>Máquinas</h1>
-  <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-  <div class="herramientas">
-    <input type="search" placeholder="Código, nombre o ubicación" aria-label="Buscar máquina" bind:value={buscar} />
-    {#if sesion.puede('activos.editar')}
-      <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
-        <Icono nombre="plus" tamano={15} />Nueva máquina
-      </button>
-    {/if}
-  </div>
-</div>
-{#if alta}
+{#if alta.abierta}
   <AltaActivo
-    alGuardar={(id) => goto(resolve('/activos/[id]', { id: String(id) }))}
-    alCancelar={() => (alta = false)}
+    alGuardar={(id) => goto(resolve('/activos/[id]', { id: String(id) }), { replace: true })}
+    alCancelar={() => alta.cerrar()}
   />
-{/if}
-
-<Cargando promesa={datos}>
-  {#snippet children([lista, averias, paradas, porClase])}
-    {@const nAverias = porCodigo(averias)}
-    {@const nParada = porCodigo(paradas)}
-    {@const paradaMaxima = Math.max(0, ...nParada.values())}
-    {@const clases = [...new Set(lista.map((a) => a.clase).filter((c): c is string => !!c))].sort()}
-    {@const zonas = [...new Set(lista.map((a) => a.ubicacion.split(' › ')[0]!).filter(Boolean))].sort()}
-    {@const visibles = lista.filter(coincide)}
-    {@const paradas_ = lista.filter((a) => a.estado === 'parada').length}
-
-    <div class="herramientas segunda">
-      <select bind:value={clase} aria-label="Clase de equipo">
-        <option value="">Todas las clases</option>
-        {#each clases as c (c)}<option value={c}>{c}</option>{/each}
-      </select>
-      <select bind:value={zona} aria-label="Zona">
-        <option value="">Todas las zonas</option>
-        {#each zonas as z (z)}<option value={z}>{z}</option>{/each}
-      </select>
-      <Interruptor bind:marcado={verBaja} texto="Ver de baja" borde />
+{:else}
+  <div class="cabecera">
+    <h1>Máquinas</h1>
+    <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+    <div class="herramientas">
+      <input type="search" placeholder="Código, nombre o ubicación" aria-label="Buscar máquina" bind:value={buscar} />
+      {#if sesion.puede('activos.editar')}
+        <button class="btn primario" type="button" onclick={() => alta.abrir()}>
+          <Icono nombre="plus" tamano={15} />Nueva máquina
+        </button>
+      {/if}
     </div>
+  </div>
+  <Cargando promesa={datos}>
+    {#snippet children([lista, averias, paradas, porClase])}
+      {@const nAverias = porCodigo(averias)}
+      {@const nParada = porCodigo(paradas)}
+      {@const paradaMaxima = Math.max(0, ...nParada.values())}
+      {@const clases = [...new Set(lista.map((a) => a.clase).filter((c): c is string => !!c))].sort()}
+      {@const zonas = [...new Set(lista.map((a) => a.ubicacion.split(' › ')[0]!).filter(Boolean))].sort()}
+      {@const visibles = lista.filter(coincide)}
+      {@const paradas_ = lista.filter((a) => a.estado === 'parada').length}
 
-    <p class="resumen">
-      <span><b>{lista.filter((a) => a.estado === 'servicio').length}</b> en servicio</span>
-      <span class:alerta={paradas_ > 0}><b>{paradas_}</b> {paradas_ === 1 ? 'parada' : 'paradas'}</span>
-      <span><b>{lista.filter((a) => a.ordenes_abiertas > 0).length}</b> con órdenes abiertas</span>
-      {#if veIndicadores}
-        <span><b>{averias.reduce((s, b) => s + b.valor, 0)}</b> averías en 12 meses</span>
-      {/if}
-    </p>
+      <div class="herramientas segunda">
+        <select bind:value={clase} aria-label="Clase de equipo">
+          <option value="">Todas las clases</option>
+          {#each clases as c (c)}<option value={c}>{c}</option>{/each}
+        </select>
+        <select bind:value={zona} aria-label="Zona">
+          <option value="">Todas las zonas</option>
+          {#each zonas as z (z)}<option value={z}>{z}</option>{/each}
+        </select>
+        <Interruptor bind:marcado={verBaja} texto="Ver de baja" borde />
+      </div>
 
-    {#snippet filaMaquina(a: (typeof lista)[number], nivel: number)}
-      <tr class:inactiva={a.estado === 'baja'} use:menuContextual={() => menuDe(a)}>
-        <td class="maquina" style:padding-left="{14 + nivel * 26}px">
-          <span class="dibujo" class:parada={a.estado === 'parada'}><Icono nombre="activos" tamano={17} /></span>
-          <span>
-            <a href={resolve('/activos/[id]', { id: String(a.id) })}><b>{a.codigo}</b> {a.nombre}</a>
-            <span class="sub">
-              {[a.clase, vista.valor === 'lista' ? '' : a.ubicacion].filter(Boolean).join(' · ') || '—'}
+      <p class="resumen">
+        <span><b>{lista.filter((a) => a.estado === 'servicio').length}</b> en servicio</span>
+        <span class:alerta={paradas_ > 0}><b>{paradas_}</b> {paradas_ === 1 ? 'parada' : 'paradas'}</span>
+        <span><b>{lista.filter((a) => a.ordenes_abiertas > 0).length}</b> con órdenes abiertas</span>
+        {#if veIndicadores}
+          <span><b>{averias.reduce((s, b) => s + b.valor, 0)}</b> averías en 12 meses</span>
+        {/if}
+      </p>
+
+      {#snippet filaMaquina(a: (typeof lista)[number], nivel: number)}
+        <tr class:inactiva={a.estado === 'baja'} use:menuContextual={() => menuDe(a)}>
+          <td class="maquina" style:padding-left="{14 + nivel * 26}px">
+            <span class="dibujo" class:parada={a.estado === 'parada'}><Icono nombre="activos" tamano={17} /></span>
+            <span>
+              <a href={resolve('/activos/[id]', { id: String(a.id) })}><b>{a.codigo}</b> {a.nombre}</a>
+              <span class="sub">
+                {[a.clase, vista.valor === 'lista' ? '' : a.ubicacion].filter(Boolean).join(' · ') || '—'}
+              </span>
             </span>
-          </span>
-        </td>
-        <td>
-          <span class="chapa {a.estado === 'parada' ? 'alerta' : a.estado === 'baja' ? 'gris' : 'bien'}">
-            {ESTADOS_ACTIVO[a.estado]}
-          </span>
-        </td>
-        <td><span class="criticidad c{a.criticidad}">{a.criticidad}</span></td>
-        <td>
-          {#if a.ordenes_abiertas}<span class="ots"><Icono nombre="ordenes" tamano={15} />{a.ordenes_abiertas}</span>
-          {:else}<span class="muted">—</span>{/if}
-        </td>
-        {#if veIndicadores}<td class="num">{nAverias.get(a.codigo) ?? 0}</td>{/if}
-        <td class="num">{Math.round(a.horas_uso).toLocaleString('es-ES')} h</td>
-      </tr>
-    {/snippet}
-    {#snippet tabla(filas: { a: (typeof lista)[number]; nivel: number }[])}
-      <div class="tabla-ancha">
-        <table class="fija">
-          <colgroup>
-            <col /><col style:width="140px" /><col style:width="100px" /><col style:width="90px" />
-            {#if veIndicadores}<col style:width="110px" />{/if}<col style:width="120px" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Máquina</th><th>Estado</th><th>Criticidad</th><th>Órdenes</th>
-              {#if veIndicadores}<th class="num">Averías 12 m</th>{/if}<th class="num">Horas de uso</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each filas as f (f.a.id)}{@render filaMaquina(f.a, f.nivel)}{/each}
-          </tbody>
-        </table>
-      </div>
-    {/snippet}
-
-    {#if visibles.length === 0}
-      <p class="muted vacio">No hay máquinas{buscar || clase || zona ? ' que coincidan' : ' todavía'}.</p>
-    {:else if vista.valor === 'lista'}
-      {#each porUbicacion(visibles) as g (g.ubicacion)}
-        <Grupo
-          nombre={g.nombre}
-          n={g.maquinas.length}
-          plegado={plegados.plegado(g.ubicacion)}
-          alternar={() => plegados.alternar(g.ubicacion)}
-        >
-          {#snippet cabeza()}<Icono nombre="map-pin" tamano={16} /><span class="grupo-nombre">
-              {g.nombre}
-            </span>{/snippet}
-          {@render tabla(g.maquinas.map((a) => ({ a, nivel: 0 })))}
-        </Grupo>
-      {/each}
-    {:else if vista.valor === 'arbol'}
-      {@render tabla(enArbol(visibles).map((a) => ({ a, nivel: a.nivel })))}
-    {:else}
-      <div class="maquinas">
-        {#each visibles as a (a.id)}
-          <TarjetaMaquina
-            activo={a}
-            averias={nAverias.get(a.codigo) ?? 0}
-            parada={nParada.get(a.codigo) ?? 0}
-            {paradaMaxima}
-            menu={() => menuDe(a)}
-          />
-        {/each}
-      </div>
-      {#if veIndicadores}
-        <p class="muted nota">
-          Averías y horas de parada de los últimos 12 meses. La barra naranja compara la parada de cada máquina con la
-          que más paró.
-        </p>
-
-        <h2>Gráficas del último año</h2>
-        <div class="graficas">
-          <BarrasHorizontales
-            barras={averias.slice(0, 8)}
-            unidad={['avería', 'averías']}
-            titulo="Averías por máquina"
-          />
-          <BarrasHorizontales barras={paradas.slice(0, 8)} unidad="h" titulo="Horas de parada por máquina" />
-          <BarrasHorizontales
-            barras={porClase}
-            unidad={['avería', 'averías']}
-            titulo="Averías por clase de equipo"
-            nombre={(c) => c}
-            apilada
-          />
+          </td>
+          <td>
+            <span class="chapa {a.estado === 'parada' ? 'alerta' : a.estado === 'baja' ? 'gris' : 'bien'}">
+              {ESTADOS_ACTIVO[a.estado]}
+            </span>
+          </td>
+          <td><span class="criticidad c{a.criticidad}">{a.criticidad}</span></td>
+          <td>
+            {#if a.ordenes_abiertas}<span class="ots"><Icono nombre="ordenes" tamano={15} />{a.ordenes_abiertas}</span>
+            {:else}<span class="muted">—</span>{/if}
+          </td>
+          {#if veIndicadores}<td class="num">{nAverias.get(a.codigo) ?? 0}</td>{/if}
+          <td class="num">{Math.round(a.horas_uso).toLocaleString('es-ES')} h</td>
+        </tr>
+      {/snippet}
+      {#snippet tabla(filas: { a: (typeof lista)[number]; nivel: number }[])}
+        <div class="tabla-ancha">
+          <table class="fija">
+            <colgroup>
+              <col /><col style:width="140px" /><col style:width="100px" /><col style:width="90px" />
+              {#if veIndicadores}<col style:width="110px" />{/if}<col style:width="120px" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Máquina</th><th>Estado</th><th>Criticidad</th><th>Órdenes</th>
+                {#if veIndicadores}<th class="num">Averías 12 m</th>{/if}<th class="num">Horas de uso</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each filas as f (f.a.id)}{@render filaMaquina(f.a, f.nivel)}{/each}
+            </tbody>
+          </table>
         </div>
+      {/snippet}
+
+      {#if visibles.length === 0}
+        <p class="muted vacio">No hay máquinas{buscar || clase || zona ? ' que coincidan' : ' todavía'}.</p>
+      {:else if vista.valor === 'lista'}
+        {#each porUbicacion(visibles) as g (g.ubicacion)}
+          <Grupo
+            nombre={g.nombre}
+            n={g.maquinas.length}
+            plegado={plegados.plegado(g.ubicacion)}
+            alternar={() => plegados.alternar(g.ubicacion)}
+          >
+            {#snippet cabeza()}<Icono nombre="map-pin" tamano={16} /><span class="grupo-nombre">
+                {g.nombre}
+              </span>{/snippet}
+            {@render tabla(g.maquinas.map((a) => ({ a, nivel: 0 })))}
+          </Grupo>
+        {/each}
+      {:else if vista.valor === 'arbol'}
+        {@render tabla(enArbol(visibles).map((a) => ({ a, nivel: a.nivel })))}
+      {:else}
+        <div class="maquinas">
+          {#each visibles as a (a.id)}
+            <TarjetaMaquina
+              activo={a}
+              averias={nAverias.get(a.codigo) ?? 0}
+              parada={nParada.get(a.codigo) ?? 0}
+              {paradaMaxima}
+              menu={() => menuDe(a)}
+            />
+          {/each}
+        </div>
+        {#if veIndicadores}
+          <p class="muted nota">
+            Averías y horas de parada de los últimos 12 meses. La barra naranja compara la parada de cada máquina con la
+            que más paró.
+          </p>
+
+          <h2>Gráficas del último año</h2>
+          <div class="graficas">
+            <BarrasHorizontales
+              barras={averias.slice(0, 8)}
+              unidad={['avería', 'averías']}
+              titulo="Averías por máquina"
+            />
+            <BarrasHorizontales barras={paradas.slice(0, 8)} unidad="h" titulo="Horas de parada por máquina" />
+            <BarrasHorizontales
+              barras={porClase}
+              unidad={['avería', 'averías']}
+              titulo="Averías por clase de equipo"
+              nombre={(c) => c}
+              apilada
+            />
+          </div>
+        {/if}
       {/if}
-    {/if}
-  {/snippet}
-</Cargando>
+    {/snippet}
+  </Cargando>
+{/if}
 
 <style>
   .segunda {

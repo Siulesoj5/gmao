@@ -11,6 +11,8 @@ export const RUTAS_PUBLICAS = new Set([
   '/api/entrar',
   '/api/primera-cuenta',
   '/api/estado-inicial',
+  '/api/invitaciones/consultar',
+  '/api/invitaciones/aceptar',
 ]);
 
 /** Con la contraseña inicial solo se puede ver la propia cuenta, cambiar la contraseña o salir. */

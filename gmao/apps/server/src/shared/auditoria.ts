@@ -27,8 +27,11 @@ export interface Apunte {
   entorno?: 'produccion' | 'prueba';
 }
 
-/** Quién inicia lo que se apunta: una persona, el soporte, el propio programa (tareas programadas) o la «vista». */
-export type Iniciador = 'persona' | 'soporte' | 'sistema' | 'vista';
+/**
+ * Quién inicia lo que se apunta: una persona, el soporte, el propio programa (tareas programadas), la «vista» o una
+ * cuenta técnica (una integración).
+ */
+export type Iniciador = 'persona' | 'soporte' | 'sistema' | 'vista' | 'tecnica';
 
 const valores = (a: Apunte) =>
   [
@@ -80,7 +83,7 @@ export function apunteDesde(
   const u = c.get('user');
   const viewer = c.get('viewer');
   return {
-    iniciador: viewer ? 'vista' : u.soporte ? 'soporte' : 'persona',
+    iniciador: viewer ? 'vista' : u.soporte ? 'soporte' : u.tecnica ? 'tecnica' : 'persona',
     actuando_por: viewer?.id ?? null,
     correlacion: c.get('correlacion') ?? '',
     entorno: u.org?.entorno ?? 'produccion',

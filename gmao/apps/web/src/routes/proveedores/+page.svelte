@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -66,7 +67,7 @@
       ? api('GET', '/api/ordenes', { query: { desde: inicioMes } })
       : Promise.resolve([]),
   );
-  let alta = $state(false);
+  const alta = new PaginaAlta('proveedor');
   let buscar = $state('');
   let verBajas = $state(false);
   // ── Clic derecho ──
@@ -99,178 +100,287 @@
   const dias = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${numero(v, 1)} d`);
 </script>
 
-<div class="cabecera">
-  <h1>Servicios externos</h1>
-  <div class="herramientas">
-    {#if pestana.valor === 'proveedores'}
-      <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-    {/if}
-    <input
-      type="search"
-      placeholder={pestana.valor === 'proveedores' ? 'Nombre, NIF o contacto' : 'Trabajo, máquina o proveedor'}
-      aria-label="Buscar"
-      bind:value={buscar}
-    />
-    {#if pestana.valor === 'proveedores'}
-      <Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />
-      {#if sesion.puede('catalogos.gestionar')}
-        <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
-          <Icono nombre="plus" tamano={15} />Nuevo proveedor
-        </button>
-      {/if}
-    {:else if sesion.puede('ordenes.planificar')}
-      <a class="btn primario" href="{resolve('/ordenes')}?nueva=1">
-        <Icono nombre="plus" tamano={15} />Pedir un trabajo
-      </a>
-    {/if}
-  </div>
-</div>
-
-<div class="pestanas" role="group" aria-label="Apartado">
-  {#each PESTANAS as p (p.valor)}
-    <button type="button" aria-pressed={pestana.valor === p.valor} onclick={() => pestana.poner(p.valor)}>
-      <Icono nombre={p.icono} tamano={15} />{p.nombre}
-    </button>
-  {/each}
-</div>
-
-{#if alta}
+{#if alta.abierta}
   <FormProveedor
-    alGuardar={(id) => goto(resolve('/proveedores/[id]', { id: String(id) }))}
-    alCancelar={() => (alta = false)}
+    alGuardar={(id) => goto(resolve('/proveedores/[id]', { id: String(id) }), { replace: true })}
+    alCancelar={() => alta.cerrar()}
   />
-{/if}
+{:else}
+  <div class="cabecera">
+    <h1>Servicios externos</h1>
+    <div class="herramientas">
+      {#if pestana.valor === 'proveedores'}
+        <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+      {/if}
+      <input
+        type="search"
+        placeholder={pestana.valor === 'proveedores' ? 'Nombre, NIF o contacto' : 'Trabajo, máquina o proveedor'}
+        aria-label="Buscar"
+        bind:value={buscar}
+      />
+      {#if pestana.valor === 'proveedores'}
+        <Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />
+        {#if sesion.puede('catalogos.gestionar')}
+          <button class="btn primario" type="button" onclick={() => alta.abrir()}>
+            <Icono nombre="plus" tamano={15} />Nuevo proveedor
+          </button>
+        {/if}
+      {:else if sesion.puede('ordenes.planificar')}
+        <a class="btn primario" href="{resolve('/ordenes')}?nueva=1">
+          <Icono nombre="plus" tamano={15} />Pedir un trabajo
+        </a>
+      {/if}
+    </div>
+  </div>
 
-{#snippet entregas(v: number | null | undefined)}
-  {#if v === null || v === undefined}
-    <span class="muted">sin pedidos recibidos</span>
-  {:else}
-    <span class="entregas">
-      <span><b class={tonoATiempo(v)}>{pct(v)}</b> a tiempo</span>
-      <span class="barra {tonoATiempo(v)}" style:--lleno={v / 100}></span>
-    </span>
-  {/if}
-{/snippet}
+  <div class="pestanas" role="group" aria-label="Apartado">
+    {#each PESTANAS as p (p.valor)}
+      <button type="button" aria-pressed={pestana.valor === p.valor} onclick={() => pestana.poner(p.valor)}>
+        <Icono nombre={p.icono} tamano={15} />{p.nombre}
+      </button>
+    {/each}
+  </div>
 
-{#snippet homologacion(p: { homologado: boolean | number; homologacion_vigente: boolean })}
-  {#if !p.homologado}<span class="chapa aviso">Sin homologar</span>
-  {:else if !p.homologacion_vigente}<span class="chapa alerta">Caducada</span>
-  {:else}<span class="chapa bien">Homologado</span>{/if}
-{/snippet}
+  {#snippet entregas(v: number | null | undefined)}
+    {#if v === null || v === undefined}
+      <span class="muted">sin pedidos recibidos</span>
+    {:else}
+      <span class="entregas">
+        <span><b class={tonoATiempo(v)}>{pct(v)}</b> a tiempo</span>
+        <span class="barra {tonoATiempo(v)}" style:--lleno={v / 100}></span>
+      </span>
+    {/if}
+  {/snippet}
 
-{#if pestana.valor === 'proveedores'}
-  <Cargando promesa={proveedores}>
-    {#snippet children(lista)}
-      {@const q = buscar.trim().toLowerCase()}
-      {@const visibles = lista.filter(
-        (p) => (verBajas || p.activo) && `${p.codigo} ${p.nombre} ${p.nif} ${p.contacto}`.toLowerCase().includes(q),
-      )}
-      {@const activos = lista.filter((p) => p.activo)}
-      {#await estadisticas}
-        <p class="resumen"><span><b>{activos.length}</b> proveedores activos</span></p>
-      {:then est}
-        {@const gasto = activos.reduce(
-          (s, p) => s + (est[p.id]?.importe ?? 0) + (est[p.id]?.coste_intervenciones ?? 0),
-          0,
+  {#snippet homologacion(p: { homologado: boolean | number; homologacion_vigente: boolean })}
+    {#if !p.homologado}<span class="chapa aviso">Sin homologar</span>
+    {:else if !p.homologacion_vigente}<span class="chapa alerta">Caducada</span>
+    {:else}<span class="chapa bien">Homologado</span>{/if}
+  {/snippet}
+
+  {#if pestana.valor === 'proveedores'}
+    <Cargando promesa={proveedores}>
+      {#snippet children(lista)}
+        {@const q = buscar.trim().toLowerCase()}
+        {@const visibles = lista.filter(
+          (p) => (verBajas || p.activo) && `${p.codigo} ${p.nombre} ${p.nif} ${p.contacto}`.toLowerCase().includes(q),
         )}
-        {@const flojos = activos.filter((p) => (est[p.id]?.a_tiempo_pct ?? 100) < UMBRAL_A_TIEMPO).length}
-        {@const sinHomologar = activos.filter((p) => !p.homologado || !p.homologacion_vigente).length}
-        <p class="resumen">
-          <span><b>{activos.length}</b> proveedores activos</span>
-          <span><b>{euros(gasto)}</b> pagados en pedidos y trabajos</span>
-          <span class:alerta={sinHomologar > 0}><b>{sinHomologar}</b> sin homologar o caducados</span>
-          <span class:alerta={flojos > 0}><b>{flojos}</b> por debajo del {UMBRAL_A_TIEMPO} % a tiempo</span>
-        </p>
+        {@const activos = lista.filter((p) => p.activo)}
+        {#await estadisticas}
+          <p class="resumen"><span><b>{activos.length}</b> proveedores activos</span></p>
+        {:then est}
+          {@const gasto = activos.reduce(
+            (s, p) => s + (est[p.id]?.importe ?? 0) + (est[p.id]?.coste_intervenciones ?? 0),
+            0,
+          )}
+          {@const flojos = activos.filter((p) => (est[p.id]?.a_tiempo_pct ?? 100) < UMBRAL_A_TIEMPO).length}
+          {@const sinHomologar = activos.filter((p) => !p.homologado || !p.homologacion_vigente).length}
+          <p class="resumen">
+            <span><b>{activos.length}</b> proveedores activos</span>
+            <span><b>{euros(gasto)}</b> pagados en pedidos y trabajos</span>
+            <span class:alerta={sinHomologar > 0}><b>{sinHomologar}</b> sin homologar o caducados</span>
+            <span class:alerta={flojos > 0}><b>{flojos}</b> por debajo del {UMBRAL_A_TIEMPO} % a tiempo</span>
+          </p>
 
-        {#if vista.valor === 'tarjetas'}
-          <div class="tarjetas">
-            {#each ORDEN_TIPOS.flatMap((t) => visibles.filter((p) => p.tipo === t)) as p (p.id)}
-              {@const e = est[p.id]}
-              {@const servicio = p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata'}
-              <a
-                class="tarjeta"
-                class:inactiva={!p.activo}
-                href={resolve('/proveedores/[id]', { id: String(p.id) })}
-                use:menuContextual={() => menuProveedor(p)}
-              >
-                <div class="tarjeta-cabeza">
-                  <span class="icono"><Icono nombre={ICONO_TIPO[p.tipo] ?? 'boxes'} tamano={18} /></span>
-                  <span>
-                    <span class="nombre">{p.nombre}</span>
-                    <span class="sub">{p.codigo} · {TIPOS_PROVEEDOR[p.tipo]}</span>
-                    {@render homologacion(p)}
-                  </span>
-                </div>
-                {@render entregas(e?.a_tiempo_pct)}
-                <div class="mini">
-                  <span><b>{dias(e?.plazo_medio_dias)}</b>plazo real</span>
-                  <span>
-                    <b class:alerta={muchasIncidencias(e?.incidencias_pct ?? null)}>
-                      {pct(e?.incidencias_pct)}
-                    </b>incidencias
-                  </span>
-                  <span>
-                    <b>{euros((e?.importe ?? 0) + (e?.coste_intervenciones ?? 0))}</b>
-                    {servicio
-                      ? `${p.intervenciones} ${p.intervenciones === 1 ? 'trabajo' : 'trabajos'}`
-                      : `${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
-                  </span>
-                </div>
-              </a>
-            {:else}
-              <p class="muted vacio">No hay proveedores{buscar ? ' que coincidan' : ' todavía'}.</p>
+          {#if vista.valor === 'tarjetas'}
+            <div class="tarjetas">
+              {#each ORDEN_TIPOS.flatMap((t) => visibles.filter((p) => p.tipo === t)) as p (p.id)}
+                {@const e = est[p.id]}
+                {@const servicio = p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata'}
+                <a
+                  class="tarjeta"
+                  class:inactiva={!p.activo}
+                  href={resolve('/proveedores/[id]', { id: String(p.id) })}
+                  use:menuContextual={() => menuProveedor(p)}
+                >
+                  <div class="tarjeta-cabeza">
+                    <span class="icono"><Icono nombre={ICONO_TIPO[p.tipo] ?? 'boxes'} tamano={18} /></span>
+                    <span>
+                      <span class="nombre">{p.nombre}</span>
+                      <span class="sub">{p.codigo} · {TIPOS_PROVEEDOR[p.tipo]}</span>
+                      {@render homologacion(p)}
+                    </span>
+                  </div>
+                  {@render entregas(e?.a_tiempo_pct)}
+                  <div class="mini">
+                    <span><b>{dias(e?.plazo_medio_dias)}</b>plazo real</span>
+                    <span>
+                      <b class:alerta={muchasIncidencias(e?.incidencias_pct ?? null)}>
+                        {pct(e?.incidencias_pct)}
+                      </b>incidencias
+                    </span>
+                    <span>
+                      <b>{euros((e?.importe ?? 0) + (e?.coste_intervenciones ?? 0))}</b>
+                      {servicio
+                        ? `${p.intervenciones} ${p.intervenciones === 1 ? 'trabajo' : 'trabajos'}`
+                        : `${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
+                    </span>
+                  </div>
+                </a>
+              {:else}
+                <p class="muted vacio">No hay proveedores{buscar ? ' que coincidan' : ' todavía'}.</p>
+              {/each}
+            </div>
+          {:else}
+            {#each ORDEN_TIPOS as t (t)}
+              {@const deEste = visibles.filter((p) => p.tipo === t)}
+              {#if deEste.length}
+                <Grupo
+                  nombre={TIPOS_PLURAL[t]}
+                  n={deEste.length}
+                  plegado={plegados.plegado(t)}
+                  alternar={() => plegados.alternar(t)}
+                >
+                  {#snippet cabeza()}<Icono nombre={ICONO_TIPO[t] ?? 'boxes'} tamano={16} /><span class="grupo-nombre">
+                      {TIPOS_PLURAL[t]}
+                    </span>{/snippet}
+                  <div class="tabla-ancha">
+                    <table class="fija">
+                      <colgroup>
+                        <col /><col style:width="150px" /><col style:width="180px" /><col style:width="170px" /><col
+                          style:width="100px"
+                        /><col style:width="120px" /><col style:width="110px" />
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th>Proveedor</th><th>Homologación</th><th>Entregas</th><th>Plazo real</th><th>
+                            Incidencias
+                          </th>
+                          <th class="num">Pagado</th><th class="num">Actividad</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {#each deEste as p (p.id)}
+                          {@const e = est[p.id]}
+                          <tr class:inactiva={!p.activo} use:menuContextual={() => menuProveedor(p)}>
+                            <td class="nombre-celda">
+                              <a href={resolve('/proveedores/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                              <span class="codigo">{p.codigo}</span>
+                            </td>
+                            <td>{@render homologacion(p)}</td>
+                            <td>{@render entregas(e?.a_tiempo_pct)}</td>
+                            <td>
+                              <b>{dias(e?.plazo_medio_dias)}</b>
+                              {#if p.plazo_entrega_dias !== null}<span class="muted">
+                                  · pactado {p.plazo_entrega_dias} d
+                                </span>{/if}
+                            </td>
+                            <td class:alerta={muchasIncidencias(e?.incidencias_pct ?? null)}>
+                              {pct(e?.incidencias_pct)}
+                            </td>
+                            <td class="num">{euros((e?.importe ?? 0) + (e?.coste_intervenciones ?? 0))}</td>
+                            <td class="num muted">
+                              {t === 'servicio_tecnico' || t === 'subcontrata'
+                                ? `${p.intervenciones} ${p.intervenciones === 1 ? 'trabajo' : 'trabajos'}`
+                                : `${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
+                            </td>
+                          </tr>
+                        {/each}
+                      </tbody>
+                    </table>
+                  </div>
+                </Grupo>
+              {/if}
             {/each}
-          </div>
+            {#if !visibles.length}
+              <p class="muted vacio">No hay proveedores{buscar ? ' que coincidan' : ' todavía'}.</p>
+            {/if}
+          {/if}
+          <p class="muted nota">
+            A tiempo: pedidos recibidos en la fecha prevista o antes. Plazo real: días entre el pedido y su recepción.
+            Incidencias: pedidos recibidos con material mal, roto o incompleto. Sirven para evaluar a los proveedores
+            externos (ISO 9001:2015, apartado 8.4.1).
+          </p>
+        {/await}
+      {/snippet}
+    </Cargando>
+  {:else}
+    <Cargando promesa={trabajos}>
+      {#snippet children(lista)}
+        {@const q = buscar.trim().toLowerCase()}
+        {@const externos = lista.filter(
+          (o) =>
+            o.proveedor_id &&
+            `${o.titulo} ${o.activo_codigo} ${o.activo_nombre} ${o.proveedor ?? ''}`.toLowerCase().includes(q),
+        )}
+        {@const grupos = GRUPOS_TRABAJO.map((g) => ({
+          ...g,
+          ordenes: externos.filter((o) => grupoTrabajo(o, inicioMes) === g.clave),
+        }))}
+        {@const abiertos = externos.filter((o) => grupoTrabajo(o, inicioMes) !== 'terminado')}
+        {@const terminados = grupos.find((g) => g.clave === 'terminado')?.ordenes ?? []}
+        {#if !sesion.puede('ordenes.ver_todas')}
+          <p class="muted vacio">Los trabajos externos los ven quienes planifican las órdenes.</p>
         {:else}
-          {#each ORDEN_TIPOS as t (t)}
-            {@const deEste = visibles.filter((p) => p.tipo === t)}
-            {#if deEste.length}
+          <p class="resumen">
+            <span><b>{abiertos.length}</b> trabajos abiertos</span>
+            <span>
+              <b>
+                {numero(
+                  abiertos.reduce((s, o) => s + (o.horas_parada ?? 0), 0),
+                  1,
+                )} h
+              </b>
+              de parada esperando a terceros
+            </span>
+            <span><b>{euros(terminados.reduce((s, o) => s + (o.coste_externo ?? 0), 0))}</b> este mes</span>
+          </p>
+          {#each grupos as g (g.clave)}
+            {#if g.ordenes.length}
               <Grupo
-                nombre={TIPOS_PLURAL[t]}
-                n={deEste.length}
-                plegado={plegados.plegado(t)}
-                alternar={() => plegados.alternar(t)}
+                nombre={g.nombre}
+                n={g.ordenes.length}
+                plegado={plegadosTrabajos.plegado(g.clave)}
+                alternar={() => plegadosTrabajos.alternar(g.clave)}
               >
-                {#snippet cabeza()}<Icono nombre={ICONO_TIPO[t] ?? 'boxes'} tamano={16} /><span class="grupo-nombre">
-                    {TIPOS_PLURAL[t]}
-                  </span>{/snippet}
+                {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
                 <div class="tabla-ancha">
                   <table class="fija">
                     <colgroup>
-                      <col /><col style:width="150px" /><col style:width="180px" /><col style:width="170px" /><col
-                        style:width="100px"
-                      /><col style:width="120px" /><col style:width="110px" />
+                      <col /><col style:width="230px" /><col style:width="120px" /><col style:width="90px" /><col
+                        style:width="150px"
+                      /><col style:width="110px" />
                     </colgroup>
                     <thead>
                       <tr>
-                        <th>Proveedor</th><th>Homologación</th><th>Entregas</th><th>Plazo real</th><th>Incidencias</th>
-                        <th class="num">Pagado</th><th class="num">Actividad</th>
+                        <th>Trabajo</th><th>Proveedor</th><th>Fecha</th><th>Parada</th><th class="num">Coste</th>
+                        <th class="num">Orden</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each deEste as p (p.id)}
-                        {@const e = est[p.id]}
-                        <tr class:inactiva={!p.activo} use:menuContextual={() => menuProveedor(p)}>
+                      {#each g.ordenes as o (o.id)}
+                        <tr>
                           <td class="nombre-celda">
-                            <a href={resolve('/proveedores/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                            <span class="codigo">{p.codigo}</span>
+                            <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
+                            <span class="sub">{o.activo_codigo} · {o.activo_nombre}</span>
                           </td>
-                          <td>{@render homologacion(p)}</td>
-                          <td>{@render entregas(e?.a_tiempo_pct)}</td>
-                          <td>
-                            <b>{dias(e?.plazo_medio_dias)}</b>
-                            {#if p.plazo_entrega_dias !== null}<span class="muted">
-                                · pactado {p.plazo_entrega_dias} d
-                              </span>{/if}
+                          <td class="nombre-celda">
+                            {#if o.proveedor_id}<a
+                                class="tenue"
+                                href={resolve('/proveedores/[id]', { id: String(o.proveedor_id) })}
+                              >
+                                {o.proveedor}
+                              </a>{/if}
                           </td>
-                          <td class:alerta={muchasIncidencias(e?.incidencias_pct ?? null)}>
-                            {pct(e?.incidencias_pct)}
+                          <td class="muted">
+                            {#if g.clave === 'terminado' && o.fin}{diaMes(o.fin)}
+                            {:else if o.inicio}desde {diaMes(o.inicio)}
+                            {:else if o.fecha_programada}{diaMes(o.fecha_programada)}
+                            {:else}sin fecha{/if}
                           </td>
-                          <td class="num">{euros((e?.importe ?? 0) + (e?.coste_intervenciones ?? 0))}</td>
-                          <td class="num muted">
-                            {t === 'servicio_tecnico' || t === 'subcontrata'
-                              ? `${p.intervenciones} ${p.intervenciones === 1 ? 'trabajo' : 'trabajos'}`
-                              : `${p.pedidos} ${p.pedidos === 1 ? 'pedido' : 'pedidos'}`}
+                          <td class="muted">{o.horas_parada ? `${numero(o.horas_parada, 1)} h` : '—'}</td>
+                          <td class="num">
+                            {#if o.coste_externo}{euros(o.coste_externo)}
+                            {:else if o.presupuesto_externo}<span
+                                class="muted presupuesto"
+                                title="Presupuestado, aún sin factura"
+                              >
+                                {euros(o.presupuesto_externo)} presup.
+                              </span>
+                            {:else}—{/if}
+                          </td>
+                          <td class="num">
+                            <span class="chapa {tonoEstado(o.estado)} sin-punto peq">{ESTADOS[o.estado]}</span>
                           </td>
                         </tr>
                       {/each}
@@ -280,122 +390,15 @@
               </Grupo>
             {/if}
           {/each}
-          {#if !visibles.length}
-            <p class="muted vacio">No hay proveedores{buscar ? ' que coincidan' : ' todavía'}.</p>
+          {#if !externos.length}
+            <p class="muted vacio">
+              No hay trabajos de proveedores{buscar ? ' que coincidan' : ' abiertos ni terminados este mes'}.
+            </p>
           {/if}
         {/if}
-        <p class="muted nota">
-          A tiempo: pedidos recibidos en la fecha prevista o antes. Plazo real: días entre el pedido y su recepción.
-          Incidencias: pedidos recibidos con material mal, roto o incompleto. Sirven para evaluar a los proveedores
-          externos (ISO 9001:2015, apartado 8.4.1).
-        </p>
-      {/await}
-    {/snippet}
-  </Cargando>
-{:else}
-  <Cargando promesa={trabajos}>
-    {#snippet children(lista)}
-      {@const q = buscar.trim().toLowerCase()}
-      {@const externos = lista.filter(
-        (o) =>
-          o.proveedor_id &&
-          `${o.titulo} ${o.activo_codigo} ${o.activo_nombre} ${o.proveedor ?? ''}`.toLowerCase().includes(q),
-      )}
-      {@const grupos = GRUPOS_TRABAJO.map((g) => ({
-        ...g,
-        ordenes: externos.filter((o) => grupoTrabajo(o, inicioMes) === g.clave),
-      }))}
-      {@const abiertos = externos.filter((o) => grupoTrabajo(o, inicioMes) !== 'terminado')}
-      {@const terminados = grupos.find((g) => g.clave === 'terminado')?.ordenes ?? []}
-      {#if !sesion.puede('ordenes.ver_todas')}
-        <p class="muted vacio">Los trabajos externos los ven quienes planifican las órdenes.</p>
-      {:else}
-        <p class="resumen">
-          <span><b>{abiertos.length}</b> trabajos abiertos</span>
-          <span>
-            <b>
-              {numero(
-                abiertos.reduce((s, o) => s + (o.horas_parada ?? 0), 0),
-                1,
-              )} h
-            </b>
-            de parada esperando a terceros
-          </span>
-          <span><b>{euros(terminados.reduce((s, o) => s + (o.coste_externo ?? 0), 0))}</b> este mes</span>
-        </p>
-        {#each grupos as g (g.clave)}
-          {#if g.ordenes.length}
-            <Grupo
-              nombre={g.nombre}
-              n={g.ordenes.length}
-              plegado={plegadosTrabajos.plegado(g.clave)}
-              alternar={() => plegadosTrabajos.alternar(g.clave)}
-            >
-              {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
-              <div class="tabla-ancha">
-                <table class="fija">
-                  <colgroup>
-                    <col /><col style:width="230px" /><col style:width="120px" /><col style:width="90px" /><col
-                      style:width="150px"
-                    /><col style:width="110px" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>Trabajo</th><th>Proveedor</th><th>Fecha</th><th>Parada</th><th class="num">Coste</th>
-                      <th class="num">Orden</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each g.ordenes as o (o.id)}
-                      <tr>
-                        <td class="nombre-celda">
-                          <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
-                          <span class="sub">{o.activo_codigo} · {o.activo_nombre}</span>
-                        </td>
-                        <td class="nombre-celda">
-                          {#if o.proveedor_id}<a
-                              class="tenue"
-                              href={resolve('/proveedores/[id]', { id: String(o.proveedor_id) })}
-                            >
-                              {o.proveedor}
-                            </a>{/if}
-                        </td>
-                        <td class="muted">
-                          {#if g.clave === 'terminado' && o.fin}{diaMes(o.fin)}
-                          {:else if o.inicio}desde {diaMes(o.inicio)}
-                          {:else if o.fecha_programada}{diaMes(o.fecha_programada)}
-                          {:else}sin fecha{/if}
-                        </td>
-                        <td class="muted">{o.horas_parada ? `${numero(o.horas_parada, 1)} h` : '—'}</td>
-                        <td class="num">
-                          {#if o.coste_externo}{euros(o.coste_externo)}
-                          {:else if o.presupuesto_externo}<span
-                              class="muted presupuesto"
-                              title="Presupuestado, aún sin factura"
-                            >
-                              {euros(o.presupuesto_externo)} presup.
-                            </span>
-                          {:else}—{/if}
-                        </td>
-                        <td class="num">
-                          <span class="chapa {tonoEstado(o.estado)} sin-punto peq">{ESTADOS[o.estado]}</span>
-                        </td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            </Grupo>
-          {/if}
-        {/each}
-        {#if !externos.length}
-          <p class="muted vacio">
-            No hay trabajos de proveedores{buscar ? ' que coincidan' : ' abiertos ni terminados este mes'}.
-          </p>
-        {/if}
-      {/if}
-    {/snippet}
-  </Cargando>
+      {/snippet}
+    </Cargando>
+  {/if}
 {/if}
 
 <style>

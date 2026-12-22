@@ -1,0 +1,281 @@
+# componentes: Piezas montadas en cada máquina y cuánto dura cada una
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/componentes:
+  get:
+    tags:
+      - componentes
+    operationId: getComponentes
+    summary: Las piezas que lleva y ha llevado una máquina
+    parameters:
+      - name: activo_id
+        in: query
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  activo_id:
+                    type: integer
+                  elemento_id:
+                    type:
+                      - integer
+                      - 'null'
+                  elemento:
+                    type:
+                      - string
+                      - 'null'
+                  repuesto_id:
+                    type:
+                      - integer
+                      - 'null'
+                  repuesto_codigo:
+                    type:
+                      - string
+                      - 'null'
+                  nombre:
+                    type: string
+                  numero_serie:
+                    type: string
+                  montado:
+                    type: string
+                  horas_montaje:
+                    type: number
+                  horas_previas:
+                    type: number
+                  orden_montaje_id:
+                    type:
+                      - integer
+                      - 'null'
+                  desmontado:
+                    type:
+                      - string
+                      - 'null'
+                  horas_desmontaje:
+                    type:
+                      - number
+                      - 'null'
+                  motivo:
+                    type:
+                      - string
+                      - 'null'
+                    enum:
+                      - fallo
+                      - preventivo
+                      - otro
+                      - null
+                  orden_desmontaje_id:
+                    type:
+                      - integer
+                      - 'null'
+                  notas:
+                    type: string
+                  horas:
+                    type: number
+                    description: Las que lleva o duró la pieza
+                required:
+                  - id
+                  - activo_id
+                  - elemento_id
+                  - elemento
+                  - repuesto_id
+                  - repuesto_codigo
+                  - nombre
+                  - numero_serie
+                  - montado
+                  - horas_montaje
+                  - horas_previas
+                  - orden_montaje_id
+                  - desmontado
+                  - horas_desmontaje
+                  - motivo
+                  - orden_desmontaje_id
+                  - notas
+                  - horas
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - componentes
+    operationId: postComponentes
+    summary: Apuntar una pieza montada
+    description: Quien cambia las máquinas o ejecuta órdenes.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              nombre:
+                type: string
+              elemento_id:
+                type:
+                  - integer
+                  - 'null'
+              repuesto_id:
+                type:
+                  - integer
+                  - 'null'
+              numero_serie:
+                type: string
+                description: Solo en el GMAO del taller; nunca se envía a la base global
+              montado:
+                type: string
+                format: date
+              horas_montaje:
+                type:
+                  - number
+                  - 'null'
+                description: Lo que marcaba el contador. Si no llega, se calcula con el uso apuntado
+              horas_previas:
+                type: number
+                description: Las que ya traía la pieza, si no era nueva
+              notas:
+                type: string
+            required:
+              - activo_id
+              - nombre
+              - montado
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/componentes/{id}:
+  put:
+    tags:
+      - componentes
+    operationId: putComponentesById
+    summary: Corregir los datos del montaje
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              elemento_id:
+                type:
+                  - integer
+                  - 'null'
+              repuesto_id:
+                type:
+                  - integer
+                  - 'null'
+              numero_serie:
+                type: string
+                description: Solo en el GMAO del taller; nunca se envía a la base global
+              montado:
+                type: string
+                format: date
+              horas_montaje:
+                type:
+                  - number
+                  - 'null'
+                description: Lo que marcaba el contador. Si no llega, se calcula con el uso apuntado
+              horas_previas:
+                type: number
+                description: Las que ya traía la pieza, si no era nueva
+              notas:
+                type: string
+            required:
+              - nombre
+              - montado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - componentes
+    operationId: deleteComponentesById
+    summary: Borrar una pieza apuntada por error
+    description: No se borran las que montó o quitó una orden de trabajo.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/componentes/{id}/desmontar:
+  post:
+    tags:
+      - componentes
+    operationId: postComponentesByIdDesmontar
+    summary: Quitar una pieza de la máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              desmontado:
+                type: string
+                format: date
+              motivo:
+                type: string
+                enum:
+                  - fallo
+                  - preventivo
+                  - otro
+              horas_desmontaje:
+                type:
+                  - number
+                  - 'null'
+            required:
+              - desmontado
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

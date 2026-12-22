@@ -1,5 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, oneOf, optionalNumber, optionalText, text } from '../../../shared/http.ts';
+import { isoDate, oneOf, optionalInteger, optionalNumber, optionalText, text } from '../../../shared/http.ts';
 
 /**
  * Cuándo toca un plan de mantenimiento preventivo predeterminado o sistemático (UNE-EN 13306:2018, 7.3). Por
@@ -71,7 +71,7 @@ export const camposPlan = (b: Record<string, unknown>) => {
     titulo: text(b.titulo, 'el título', 160),
     instrucciones: optionalText(b.instrucciones, 4000),
     frecuencia_tipo,
-    frecuencia_valor: optionalNumber(b.frecuencia_valor, 'Frecuencia', 1, max) ?? fail(400, 'Falta la frecuencia'),
+    frecuencia_valor: optionalInteger(b.frecuencia_valor, 'Frecuencia', 1, max) ?? fail(400, 'Falta la frecuencia'),
     ultima_fecha: b.ultima_fecha === undefined ? null : (isoDate(b.ultima_fecha) ?? fail(400, 'Fecha no válida')),
     ultimas_horas: optionalNumber(b.ultimas_horas, 'Horas de la última vez', 0, 1_000_000),
     activo: b.activo === undefined ? true : Boolean(b.activo),

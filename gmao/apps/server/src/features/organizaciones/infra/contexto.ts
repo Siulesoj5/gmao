@@ -1,10 +1,14 @@
 import type { ContextoPersona, PersonaSesion } from '../../../shared/user.ts';
+import { delegables, relacionPara } from '../../identidad/domain/reglas.ts';
 import {
   esPermiso,
+  esRol,
   evaluarPermisos,
   ORGANIZACION_CENTRAL,
   type Permiso,
+  type PermisoDelegado,
   type PermisoPropio,
+  type Rol,
 } from '../../usuarios/domain/roles.ts';
 import { cadena, dentroDe, ruta } from '../domain/arbol.ts';
 import { acceso, type EstadoOrganizacion } from '../domain/estados.ts';
@@ -56,51 +60,158 @@ export const leerPermisos = (s: string): Permiso[] =>
     .map((p) => p.trim())
     .filter(esPermiso);
 
-interface Datos {
-  filas: FilaOrganizacion[];
-  alcances: { organizacion_id: number; permisos: string }[];
-  conSoporte: Set<number>;
-  propios: PermisoPropio[];
-  limitados: number[];
-  modulos: ValorPuesto<Modulo, boolean>[];
+interface Relacion {
+  organizacion_id: number;
+  rol: Rol;
+  hasta: string | null;
 }
 
-/** Todo lo que hace falta para calcular los permisos de una persona, en un solo viaje a la base de datos. */
-async function leer(db: D1Database, p: PersonaSesion, ahora: string): Promise<Datos> {
-  const [orgs, alcances, soporte, propios, activos, modulos] = await db.batch([
+interface PropioEn extends PermisoPropio {
+  organizacion_id: number;
+}
+
+interface DelegadoEn extends PermisoDelegado {
+  organizacion_id: number;
+}
+
+interface Datos {
+  filas: FilaOrganizacion[];
+  relaciones: Relacion[];
+  alcances: { organizacion_id: number; permisos: string }[];
+  conSoporte: Set<number>;
+  propios: PropioEn[];
+  /** Máquinas a las que está limitada, con la organización de cada una. */
+  limitados: { activo_id: number; organizacion_id: number }[];
+  modulos: ValorPuesto<Modulo, boolean>[];
+  /** Delegaciones vigentes en las que es beneficiaria, ya comprobadas contra los permisos de quien las otorgó. */
+  delegados: DelegadoEn[];
+}
+
+interface FilaDelegacion {
+  id: number;
+  organizacion_id: number;
+  otorgante_id: number;
+  permisos: string;
+  hasta: string;
+}
+
+/**
+ * Todo lo que hace falta para calcular los permisos de una persona, en un solo viaje a la base de datos (dos si
+ * alguien le ha delegado algo: entonces se comprueba que quien lo delegó aún lo tiene).
+ */
+async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaciones = true): Promise<Datos> {
+  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones] = await db.batch([
     db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
+    db
+      .prepare("SELECT organizacion_id, rol, hasta FROM relaciones WHERE usuario_id = ? AND estado = 'activa'")
+      .bind(p.id),
     db.prepare('SELECT organizacion_id, permisos FROM administradores WHERE usuario_id = ?').bind(p.id),
     db
       .prepare(
         "SELECT DISTINCT organizacion_id FROM accesos_soporte WHERE usuario_id = ? AND estado = 'autorizado' AND hasta > ?",
       )
       .bind(p.id, ahora),
-    db.prepare('SELECT permiso, concedido, hasta FROM usuario_permisos WHERE usuario_id = ?').bind(p.id),
-    db.prepare('SELECT activo_id FROM usuario_activos WHERE usuario_id = ?').bind(p.id),
+    db
+      .prepare('SELECT organizacion_id, permiso, concedido, hasta FROM usuario_permisos WHERE usuario_id = ?')
+      .bind(p.id),
+    db
+      .prepare(
+        'SELECT x.activo_id, a.organizacion_id FROM usuario_activos x JOIN activos a ON a.id = x.activo_id WHERE x.usuario_id = ?',
+      )
+      .bind(p.id),
     db.prepare('SELECT organizacion_id, modulo, activo, obligatorio FROM organizacion_modulos'),
+    conDelegaciones
+      ? db
+          .prepare(
+            `SELECT d.id, d.organizacion_id, d.otorgante_id, d.permisos, d.hasta FROM delegaciones d
+             JOIN usuarios o ON o.id = d.otorgante_id
+             WHERE d.beneficiario_id = ? AND d.revocada IS NULL AND d.desde <= ? AND d.hasta > ?
+               AND o.activo = 1 AND (o.vigente_hasta IS NULL OR o.vigente_hasta > ?)`,
+          )
+          .bind(p.id, ahora, ahora, ahora)
+      : db.prepare('SELECT 1 WHERE 0'),
   ]);
-  return {
+  const d: Datos = {
     filas: (orgs?.results ?? []) as FilaOrganizacion[],
+    relaciones: ((relaciones?.results ?? []) as Relacion[]).filter((r) => esRol(r.rol)),
     alcances: (alcances?.results ?? []) as { organizacion_id: number; permisos: string }[],
     conSoporte: new Set(((soporte?.results ?? []) as { organizacion_id: number }[]).map((s) => s.organizacion_id)),
-    propios: ((propios?.results ?? []) as { permiso: string; concedido: number; hasta: string | null }[])
+    propios: (
+      (propios?.results ?? []) as {
+        organizacion_id: number;
+        permiso: string;
+        concedido: number;
+        hasta: string | null;
+      }[]
+    )
       .filter((x) => esPermiso(x.permiso))
-      .map((x) => ({ permiso: x.permiso as Permiso, concedido: Boolean(x.concedido), hasta: x.hasta })),
-    limitados: ((activos?.results ?? []) as { activo_id: number }[]).map((a) => a.activo_id),
+      .map((x) => ({
+        organizacion_id: x.organizacion_id,
+        permiso: x.permiso as Permiso,
+        concedido: Boolean(x.concedido),
+        hasta: x.hasta,
+      })),
+    limitados: (activos?.results ?? []) as { activo_id: number; organizacion_id: number }[],
     modulos: leerModulos(modulos?.results ?? []),
+    delegados: [],
   };
+  const filasDelegacion = (delegaciones?.results ?? []) as FilaDelegacion[];
+  if (filasDelegacion.length) d.delegados = await comprobarDelegaciones(db, filasDelegacion, ahora);
+  return d;
+}
+
+/**
+ * Revalida cada delegación en cada petición: solo vale lo que quien la otorgó sigue pudiendo delegar ahora en esa
+ * organización (si le han quitado el rol, el permiso o la relación, la delegación deja de dar nada).
+ */
+async function comprobarDelegaciones(db: D1Database, filas: FilaDelegacion[], ahora: string): Promise<DelegadoEn[]> {
+  const salida: DelegadoEn[] = [];
+  const porOtorgante = new Map<number, FilaDelegacion[]>();
+  for (const f of filas) porOtorgante.set(f.otorgante_id, [...(porOtorgante.get(f.otorgante_id) ?? []), f]);
+  for (const [otorganteId, suyas] of porOtorgante) {
+    const otorgante = await db
+      .prepare('SELECT id, rol, organizacion_id FROM usuarios WHERE id = ? AND activo = 1')
+      .bind(otorganteId)
+      .first<Pick<PersonaSesion, 'id' | 'rol' | 'organizacion_id'>>();
+    if (!otorgante) continue;
+    const datos = await leer(db, otorgante as PersonaSesion, ahora, false);
+    for (const f of suyas) {
+      const o = datos.filas.find((x) => x.id === f.organizacion_id);
+      if (!o) continue;
+      const puede = delegables(evaluarEn(datos, otorgante as PersonaSesion, o, ahora).evaluacion);
+      for (const permiso of leerPermisos(f.permisos))
+        if (puede.includes(permiso))
+          salida.push({ organizacion_id: f.organizacion_id, permiso, otorgante_id: otorganteId, hasta: f.hasta });
+    }
+  }
+  return salida;
+}
+
+/** La relación que cuenta en la organización `o`: la suya o la de la organización más cercana por encima. */
+function relacionEn(d: Datos, o: FilaOrganizacion, ahora: string): Relacion | null {
+  return relacionPara(
+    d.relaciones,
+    o.id,
+    ahora,
+    (id, de) => dentroDe(d.filas, id, de),
+    (id) => cadena(d.filas, id).length,
+  );
 }
 
 /** Los permisos de la persona en una organización, con su origen, y si los tiene solo por un acceso de soporte. */
 function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: string) {
+  const relacion = relacionEn(d, o, ahora);
+  // Lo propio y lo delegado vale en la organización donde se puso y en las que cuelgan de ella.
+  const aplica = (x: { organizacion_id: number }) => dentroDe(d.filas, o.id, x.organizacion_id);
   const base = {
-    rol: p.rol,
-    enSuRama: dentroDe(d.filas, o.id, p.organizacion_id),
-    rolCentral: p.organizacion_id === ORGANIZACION_CENTRAL,
+    rol: relacion?.rol ?? p.rol,
+    enSuRama: relacion !== null,
+    rolCentral: relacion?.organizacion_id === ORGANIZACION_CENTRAL,
     alcances: d.alcances
-      .filter((a) => dentroDe(d.filas, o.id, a.organizacion_id))
+      .filter(aplica)
       .map((a) => ({ organizacion_id: a.organizacion_id, permisos: leerPermisos(a.permisos) })),
-    propios: d.propios,
+    propios: d.propios.filter(aplica),
+    delegados: d.delegados.filter(aplica),
     entornoPrueba: o.entorno === 'prueba',
     ahora,
   };
@@ -109,9 +220,22 @@ function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: strin
   return {
     evaluacion,
     permisos: evaluacion.permisos,
+    relacion,
     // El acceso de soporte le da algo que no tendría sin él: mientras dure, solo mira y todo queda en la auditoría.
     soloSoporte: evaluacion.permisos.length > sinSoporte.permisos.length,
   };
+}
+
+/**
+ * Las máquinas a las que está limitada en la organización `o`. La limitación la pone quien administra la
+ * organización de su relación y vale en toda esa rama: si en `o` no tiene ninguna de las suyas, no ve ninguna.
+ * Sin limitaciones en esa rama, null (ve todas las de la organización).
+ */
+function limitadosEn(d: Datos, o: FilaOrganizacion, relacion: Relacion | null): number[] | null {
+  const raiz = relacion?.organizacion_id ?? o.id;
+  const suyas = d.limitados.filter((x) => dentroDe(d.filas, x.organizacion_id, raiz));
+  if (!suyas.length) return null;
+  return suyas.filter((x) => x.organizacion_id === o.id).map((x) => x.activo_id);
 }
 
 /** ¿Puede entrar a trabajar en la organización con estos permisos? */
@@ -162,9 +286,10 @@ export async function cargarContexto(
           entorno: activa.o.entorno,
         }
       : null,
+    rol_aqui: activa?.relacion?.rol ?? p.rol,
     permisos: activa?.permisos ?? [],
     modulos: Object.fromEntries(Object.entries(resueltos).map(([k, v]) => [k, v.valor])) as Record<Modulo, boolean>,
-    activos: d.limitados.length ? d.limitados : null,
+    activos: activa ? limitadosEn(d, activa.o, activa.relacion) : null,
     soporte: activa?.soloSoporte ?? false,
     administra,
     audita,
@@ -194,6 +319,6 @@ export async function simularPermisos(db: D1Database, p: PersonaSesion, id: numb
     permisos: entra ? r.permisos : [],
     evaluacion: r.evaluacion,
     soporte: entra && r.soloSoporte,
-    activos: d.limitados.length ? d.limitados : null,
+    activos: limitadosEn(d, o, r.relacion),
   };
 }

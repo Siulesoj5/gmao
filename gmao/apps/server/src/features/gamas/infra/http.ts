@@ -4,7 +4,7 @@ import { conPermiso, requireCatalogoComun, requirePermiso } from '../../../share
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
-import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { comprobarEspecialidad, unidadDeLista } from '../../maestros/infra/http.ts';
 
 /**
  * Gamas de mantenimiento: el procedimiento de un trabajo preventivo, con su checklist (tareas que se marcan o miden),
@@ -68,7 +68,13 @@ gamas.get('/:id', async (c) => {
   return reply<'getGamasById'>(c, { ...g, tareas: tareas.results, repuestos: repuestos.results });
 });
 
-async function leerGama(db: D1Database, b: Record<string, unknown>) {
+/** `unidades` y `especialidad`: las que ya tenía la gama, que se respetan aunque ya no se ofrezcan en su tabla. */
+async function leerGama(
+  db: D1Database,
+  b: Record<string, unknown>,
+  unidades: readonly string[] = [],
+  especialidad?: string,
+) {
   const tareas = (Array.isArray(b.tareas) ? b.tareas : []).map((t: Record<string, unknown>, i: number) => {
     const tipo = oneOf(t.tipo ?? 'check', ['check', 'medida'] as const, `Tipo de la tarea ${i + 1}`);
     const minimo = optionalNumber(t.minimo, `Mínimo de la tarea ${i + 1}`, -1e9, 1e9);
@@ -84,6 +90,7 @@ async function leerGama(db: D1Database, b: Record<string, unknown>) {
     };
   });
   if (tareas.length > 100) fail(400, 'Como mucho, 100 tareas por gama');
+  for (const t of tareas) t.unidad = await unidadDeLista(db, t.unidad, unidades);
   const repuestos = (Array.isArray(b.repuestos) ? b.repuestos : []).map((r: Record<string, unknown>) => ({
     repuesto_id: Number(r.repuesto_id),
     cantidad: optionalNumber(r.cantidad, 'Cantidad del repuesto', 0.001, 100_000) ?? 1,
@@ -98,7 +105,7 @@ async function leerGama(db: D1Database, b: Record<string, unknown>) {
     nombre: text(b.nombre, 'el nombre', 160),
     descripcion: optionalText(b.descripcion, 4000),
     horas_estimadas: optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000),
-    especialidad: await comprobarEspecialidad(db, b.especialidad),
+    especialidad: await comprobarEspecialidad(db, b.especialidad, especialidad),
     activo: flag(b.activo, true),
     tareas,
     repuestos,
@@ -148,7 +155,21 @@ gamas.put('/:id', async (c) => {
   requireCatalogoComun(c);
   const db = c.env.DB;
   const id = param(c);
-  const g = await leerGama(db, await readOpBody<'putGamasById'>(c));
+  const { results: anteriores } = await db
+    .prepare('SELECT DISTINCT unidad FROM gama_tareas WHERE gama_id = ?')
+    .bind(id)
+    .all<{ unidad: string }>();
+  const antes = await db
+    .prepare('SELECT especialidad FROM gamas WHERE id = ?')
+    .bind(id)
+    .first<{ especialidad: string }>();
+  if (!antes) fail(404, 'Esa gama no existe');
+  const g = await leerGama(
+    db,
+    await readOpBody<'putGamasById'>(c),
+    anteriores.map((t) => t.unidad),
+    antes.especialidad,
+  );
   if (await db.prepare('SELECT 1 FROM gamas WHERE codigo = ? AND id <> ?').bind(g.codigo, id).first())
     fail(409, `Ya hay una gama con el código ${g.codigo}`);
   const r = await db

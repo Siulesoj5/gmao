@@ -1,0 +1,487 @@
+# identidad: Invitaciones, cuentas técnicas y delegaciones temporales
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/invitaciones:
+  get:
+    tags:
+      - identidad
+    operationId: getInvitaciones
+    summary: Las invitaciones de esta organización
+    description: Quien gestiona las personas.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  email:
+                    type: string
+                  rol:
+                    $ref: ../components/schemas/Rol.yaml
+                  tipologia:
+                    type: string
+                  hasta:
+                    type:
+                      - string
+                      - 'null'
+                  caduca:
+                    type: string
+                  estado:
+                    type: string
+                    enum:
+                      - pendiente
+                      - aceptada
+                      - revocada
+                      - caducada
+                  creada_por:
+                    type: string
+                  creado:
+                    type: string
+                  usada:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - email
+                  - rol
+                  - tipologia
+                  - hasta
+                  - caduca
+                  - estado
+                  - creada_por
+                  - creado
+                  - usada
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - identidad
+    operationId: postInvitaciones
+    summary: Invitar a una persona a esta organización
+    description: 'Devuelve el código una sola vez: no se guarda. Si el email ya tiene cuenta, al aceptarla se añade la relación con esta organización.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              rol:
+                $ref: ../components/schemas/Rol.yaml
+              tipologia:
+                type: string
+              hasta:
+                type:
+                  - string
+                  - 'null'
+                description: Fin del acceso (obligatorio para el personal externo)
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              dias:
+                type: integer
+                minimum: 1
+                maximum: 30
+                description: Días que vale la invitación (7 por defecto)
+            required:
+              - email
+              - rol
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                caduca:
+                  type: string
+              required:
+                - id
+                - codigo
+                - caduca
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/invitaciones/{id}/revocar:
+  post:
+    tags:
+      - identidad
+    operationId: postInvitacionesByIdRevocar
+    summary: Anular una invitación que aún no se ha usado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/invitaciones/consultar:
+  post:
+    tags:
+      - identidad
+    operationId: postInvitacionesConsultar
+    summary: Ver una invitación antes de aceptarla
+    description: Sin sesión. Dice a qué organización invita y si el email ya tiene cuenta.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+            required:
+              - codigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizacion:
+                  type: string
+                email:
+                  type: string
+                tiene_cuenta:
+                  type: boolean
+                caduca:
+                  type: string
+              required:
+                - organizacion
+                - email
+                - tiene_cuenta
+                - caduca
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/invitaciones/aceptar:
+  post:
+    tags:
+      - identidad
+    operationId: postInvitacionesAceptar
+    summary: Aceptar una invitación
+    description: 'Sin sesión. Sin cuenta: se crea con el nombre y la contraseña. Con cuenta: hace falta su contraseña y se añade la relación. Abre la sesión.'
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              password:
+                type: string
+            required:
+              - codigo
+              - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/cuentas-tecnicas:
+  get:
+    tags:
+      - identidad
+    operationId: getCuentasTecnicas
+    summary: Las cuentas técnicas de esta organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  finalidad:
+                    type: string
+                  rol:
+                    $ref: ../components/schemas/Rol.yaml
+                  responsable_id:
+                    type:
+                      - integer
+                      - 'null'
+                  responsable:
+                    type:
+                      - string
+                      - 'null'
+                  estado_cuenta:
+                    $ref: ../components/schemas/EstadoCuenta.yaml
+                  credencial_desde:
+                    type:
+                      - string
+                      - 'null'
+                  ultima_conexion:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - nombre
+                  - finalidad
+                  - rol
+                  - responsable_id
+                  - responsable
+                  - estado_cuenta
+                  - credencial_desde
+                  - ultima_conexion
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - identidad
+    operationId: postCuentasTecnicas
+    summary: Crear una cuenta técnica
+    description: 'Para una integración: no entra con contraseña. Devuelve su credencial una sola vez. Solo con un rol cuyos permisos tiene quien la crea.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              finalidad:
+                type: string
+              rol:
+                $ref: ../components/schemas/Rol.yaml
+              responsable_id:
+                type: integer
+            required:
+              - nombre
+              - finalidad
+              - rol
+              - responsable_id
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Credencial.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/cuentas-tecnicas/{id}/rotar:
+  post:
+    tags:
+      - identidad
+    operationId: postCuentasTecnicasByIdRotar
+    summary: Rotar la credencial de una cuenta técnica
+    description: La anterior deja de valer al momento. No toca ninguna otra cuenta.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Credencial.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/delegaciones:
+  get:
+    tags:
+      - identidad
+    operationId: getDelegaciones
+    summary: Delegaciones de esta organización
+    description: 'Las mías (dadas y recibidas); quien gestiona las personas, todas las de la organización.'
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  otorgante_id:
+                    type: integer
+                  otorgante:
+                    type: string
+                  beneficiario_id:
+                    type: integer
+                  beneficiario:
+                    type: string
+                  permisos:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/Permiso.yaml
+                  motivo:
+                    type: string
+                  desde:
+                    type: string
+                  hasta:
+                    type: string
+                  revocada:
+                    type:
+                      - string
+                      - 'null'
+                  vigente:
+                    type: boolean
+                required:
+                  - id
+                  - otorgante_id
+                  - otorgante
+                  - beneficiario_id
+                  - beneficiario
+                  - permisos
+                  - motivo
+                  - desde
+                  - hasta
+                  - revocada
+                  - vigente
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - identidad
+    operationId: postDelegaciones
+    summary: Delegar permisos en otra persona por un tiempo
+    description: 'Solo lo que se tiene aquí por el rol o por permisos propios, nunca la administración. Como mucho 90 días, con motivo. Vale mientras quien delega lo siga teniendo.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              beneficiario_id:
+                type: integer
+              permisos:
+                type: array
+                items:
+                  $ref: ../components/schemas/Permiso.yaml
+              motivo:
+                type: string
+              desde:
+                type:
+                  - string
+                  - 'null'
+              hasta:
+                type: string
+            required:
+              - beneficiario_id
+              - permisos
+              - motivo
+              - hasta
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/delegaciones/delegables:
+  get:
+    tags:
+      - identidad
+    operationId: getDelegacionesDelegables
+    summary: Los permisos que puedo delegar aquí
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Permiso.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/delegaciones/personas:
+  get:
+    tags:
+      - identidad
+    operationId: getDelegacionesPersonas
+    summary: En quién se puede delegar aquí
+    description: Las personas activas de esta organización, salvo quien pregunta y las cuentas técnicas.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                required:
+                  - id
+                  - nombre
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/delegaciones/{id}/revocar:
+  post:
+    tags:
+      - identidad
+    operationId: postDelegacionesByIdRevocar
+    summary: Revocar una delegación
+    description: Quien la dio o quien gestiona las personas.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

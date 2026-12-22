@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   chapaOrigen,
+  errorAjuste,
   filasOrganizaciones,
   moduloApunte,
   porDia,
@@ -108,5 +109,34 @@ describe('textos de la auditoría', () => {
   it('el módulo con mayúscula y acentos', () => {
     expect(moduloApunte({ accion: 'sesion.entrada', modulo: 'sesion' })).toBe('Sesión');
     expect(moduloApunte({ accion: 'compras.x', modulo: '' })).toBe('Compras');
+  });
+});
+
+describe('comprobar un ajuste antes de guardarlo', () => {
+  const dias = { nombre: 'Días', tipo: 'entero', min: 0, max: 365, opciones: null } as const;
+  const importe = { nombre: 'Umbral', tipo: 'importe', min: 0, max: 1e9, opciones: null } as const;
+  const moneda = {
+    nombre: 'Moneda',
+    tipo: 'moneda',
+    min: null,
+    max: null,
+    opciones: [{ valor: 'EUR', nombre: 'Euro' }],
+  } as const;
+
+  it('acepta lo que acepta el servidor', () => {
+    expect(errorAjuste(dias, '30')).toBe('');
+    expect(errorAjuste(importe, '1500,75')).toBe('');
+    expect(errorAjuste(importe, '0')).toBe('');
+    expect(errorAjuste(moneda, 'EUR')).toBe('');
+  });
+
+  it('dice qué falla en lo que no vale', () => {
+    expect(errorAjuste(dias, '')).toBe('Pon un valor');
+    expect(errorAjuste(dias, '7.5')).toMatch(/entero/);
+    expect(errorAjuste(dias, '400')).toBe('Entre 0 y 365');
+    expect(errorAjuste(importe, '-3')).toMatch(/sin signo/);
+    expect(errorAjuste(importe, '12.345')).toMatch(/dos decimales/);
+    expect(errorAjuste(importe, '2000000000')).toMatch(/Como mucho/);
+    expect(errorAjuste(moneda, 'XYZ')).toMatch(/lista/);
   });
 });

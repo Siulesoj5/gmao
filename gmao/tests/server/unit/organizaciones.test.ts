@@ -125,6 +125,28 @@ describe('herencia de la configuración', () => {
     expect(() => valorAjuste('sugerencias_anonimas', '2')).toThrow();
     expect(valorAjuste('umbral_aprobacion_gasto', 250)).toBe('250');
   });
+
+  it('cada tipo de ajuste tiene sus reglas y el valor se guarda normalizado', () => {
+    // Entero con límites (0 a 365 días).
+    expect(valorAjuste('dias_aviso_caducidad', '0')).toBe('0');
+    expect(valorAjuste('dias_aviso_caducidad', '365')).toBe('365');
+    expect(valorAjuste('dias_aviso_caducidad', '030')).toBe('30');
+    for (const malo of ['366', '-1', '7.5', '1e2', 'treinta', ' '])
+      expect(() => valorAjuste('dias_aviso_caducidad', malo), malo).toThrow();
+    // Importe: sin signo, dos decimales como mucho, coma o punto, hasta mil millones.
+    expect(valorAjuste('umbral_aprobacion_gasto', '1500,75')).toBe('1500.75');
+    expect(valorAjuste('umbral_doble_aprobacion', '1000000000')).toBe('1000000000');
+    for (const malo of ['-1', '1,234', '1.2.3', '0x10', '1e5', 'Infinity', '1000000000.01'])
+      expect(() => valorAjuste('umbral_aprobacion_gasto', malo), malo).toThrow();
+    // Moneda: tres letras, en mayúsculas.
+    expect(valorAjuste('moneda', 'gbp')).toBe('GBP');
+    expect(() => valorAjuste('moneda', 'EU')).toThrow();
+    // Sí o no.
+    expect(valorAjuste('sugerencias_anonimas', true)).toBe('1');
+    expect(valorAjuste('sugerencias_anonimas', '0')).toBe('0');
+    expect(() => valorAjuste('sugerencias_anonimas', 'sí')).toThrow();
+    expect(() => valorAjuste('sugerencias_anonimas', 1.5)).toThrow();
+  });
 });
 
 describe('entornos de prueba', () => {
