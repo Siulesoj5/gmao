@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { filasArbol, nombreNivel } from '#lib/features/maestros/indice.ts';
+import { celda, paraCsv } from '#lib/features/maestros/celdas.ts';
+import { filasArbol, filtrarIndice, nombreNivel } from '#lib/features/maestros/indice.ts';
 
 const u = (id: number, nombre: string, padre_id: number | null, activos = 0) => ({
   id,
@@ -43,5 +44,30 @@ describe('árbol de ubicaciones', () => {
 
   it('los niveles se llaman nave, zona y puesto', () => {
     expect([0, 1, 2, 3].map(nombreNivel)).toEqual(['Nave', 'Zona', 'Puesto', 'Sitio']);
+  });
+});
+
+describe('buscar una tabla en el índice', () => {
+  const grupos = [
+    { grupo: 'Máquinas', tablas: [{ nombre: 'Horas de uso' }, { nombre: 'Medidas tomadas' }] },
+    { grupo: 'Órdenes de trabajo', tablas: [{ nombre: 'Partes de horas' }] },
+  ];
+
+  it('encuentra por el nombre de la tabla o del grupo, sin mirar tildes', () => {
+    expect(filtrarIndice(grupos, 'horas').flatMap((g) => g.tablas)).toHaveLength(2);
+    expect(filtrarIndice(grupos, 'maquinas')).toEqual([grupos[0]]);
+    expect(filtrarIndice(grupos, 'nada')).toEqual([]);
+    expect(filtrarIndice(grupos, ' ')).toEqual(grupos);
+  });
+});
+
+describe('celdas de las tablas de datos', () => {
+  it('se leen como en el resto del programa y en el CSV los números siguen siendo números', () => {
+    expect(celda(null, 'texto')).toBe('—');
+    expect(celda(1, 'si_no')).toBe('Sí');
+    expect(celda('2026-12-22', 'fecha')).toBe('22/12/2026');
+    expect(celda('activos.ver,costes.ver', 'permisos')).toBe('Ver las máquinas, Ver los costes');
+    expect(paraCsv(1.5, 'importe')).toBe(1.5);
+    expect(paraCsv(null, 'numero')).toBe('');
   });
 });

@@ -36,6 +36,8 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
   duplicados), almacenes, especialidades, familias de repuesto, magnitudes de medida, monedas, centros de coste,
   motivos de externalización, tipos de habilitación, niveles de organización y la codificación de averías
   (ISO 14224:2016).
+- Todos los datos del programa se ven, se buscan y se exportan desde Maestros, según los permisos de cada persona, y
+  cada fila abre su ficha. Ver `docs/ingenieria/adr/0015-todos-los-datos-desde-maestros.md`.
 - Máquinas en árbol (un equipo dentro de otro) con centro de coste, y habilitaciones que pide cada máquina: una orden
   no se asigna a quien no las tiene o las tiene caducadas.
 - Máquinas con ubicación, clase de equipo, criticidad, número de serie, puesta en servicio, garantía, proveedor,

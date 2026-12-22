@@ -12,6 +12,7 @@ import { rondas } from './features/rondas/infra/http.ts';
 import { activos } from './features/activos/infra/http.ts';
 import { almacen } from './features/almacen/infra/http.ts';
 import { correctivo } from './features/correctivo/infra/http.ts';
+import { datos } from './features/datos/infra/http.ts';
 import { maestros } from './features/maestros/infra/http.ts';
 import { puntos } from './features/preventivo/infra/puntos.ts';
 import { proveedores } from './features/proveedores/infra/http.ts';
@@ -60,6 +61,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/puntos', puntos);
   app.route('/api/indicadores', indicadores);
   app.route('/api/maestros', maestros);
+  app.route('/api/datos', datos);
   app.route('/api/ubicaciones', ubicaciones);
   app.route('/api/proveedores', proveedores);
   app.route('/api/almacen', almacen);

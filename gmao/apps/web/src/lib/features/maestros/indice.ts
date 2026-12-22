@@ -2,6 +2,7 @@
  * Índice de las tablas maestras (en grupos, con su icono y para qué sirve cada una) y el árbol de ubicaciones.
  */
 import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+import { contiene } from '#lib/ui/texto.ts';
 
 export type TablaSimple =
   | 'especialidades'
@@ -16,8 +17,15 @@ export type TablaSimple =
   | 'inspecciones'
   | 'unidades'
   | 'tipologias'
-  | 'niveles_organizacion';
+  | 'niveles_organizacion'
+  | 'modos'
+  | 'mecanismos'
+  | 'causas'
+  | 'deteccion';
 export type Tabla = 'ubicaciones' | 'almacenes' | TablaSimple;
+
+/** El grupo de la codificación: junta sus listas de códigos con las clases, subunidades y elementos. */
+export const GRUPO_CODIFICACION = 'Codificación de averías';
 
 export interface EntradaIndice {
   clave: Tabla;
@@ -138,9 +146,44 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
       },
     ],
   },
+  {
+    grupo: GRUPO_CODIFICACION,
+    tablas: [
+      { clave: 'modos', nombre: 'Modos de fallo', icono: 'tag', uso: 'Qué se nota cuando algo falla.' },
+      { clave: 'mecanismos', nombre: 'Mecanismos', icono: 'tag', uso: 'Qué le ha pasado a la pieza.' },
+      { clave: 'causas', nombre: 'Causas', icono: 'tag', uso: 'Por qué ha fallado.' },
+      { clave: 'deteccion', nombre: 'Métodos de detección', icono: 'search-check', uso: 'Cómo se descubrió el fallo.' },
+    ],
+  },
 ];
 
-export const entrada = (t: Tabla): EntradaIndice => INDICE.flatMap((g) => g.tablas).find((x) => x.clave === t)!;
+export const entrada = (t: string): EntradaIndice | undefined =>
+  INDICE.flatMap((g) => g.tablas).find((x) => x.clave === t);
+
+/** El icono de cada grupo de los datos del programa (los manda el servidor, según los permisos). */
+const ICONO_GRUPO: Readonly<Record<string, NombreIcono>> = {
+  Máquinas: 'activos',
+  [GRUPO_CODIFICACION]: 'tag',
+  'Repuestos y compras': 'repuestos',
+  Preventivo: 'planes',
+  'Órdenes de trabajo': 'ordenes',
+  'Calidad y mejora': 'calidad',
+  'Personas y permisos': 'personal',
+  'Organización y presupuesto': 'administracion',
+  'Documentos y registros': 'procedimientos',
+};
+export const iconoGrupo = (grupo: string): NombreIcono => ICONO_GRUPO[grupo] ?? 'table-2';
+
+/** Los grupos del índice en los que alguna tabla (o el propio grupo) coincide con lo buscado. */
+export function filtrarIndice<T extends { nombre: string }>(
+  grupos: readonly { grupo: string; tablas: readonly T[] }[],
+  buscar: string,
+): { grupo: string; tablas: readonly T[] }[] {
+  if (!buscar.trim()) return [...grupos];
+  return grupos
+    .map((g) => ({ ...g, tablas: g.tablas.filter((t) => contiene(`${g.grupo} ${t.nombre}`, buscar)) }))
+    .filter((g) => g.tablas.length > 0);
+}
 
 export interface UbicacionPlana {
   id: number;

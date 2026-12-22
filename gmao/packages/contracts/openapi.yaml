@@ -38,6 +38,8 @@ tags:
     description: 'Mantenimiento correctivo: historial de averías y panel'
   - name: maestros
     description: Tablas maestras sencillas editables por el administrador
+  - name: datos
+    description: Los datos del programa vistos desde las tablas maestras, según los permisos de cada persona
   - name: ubicaciones
     description: Tabla maestra de ubicaciones
   - name: proveedores
@@ -151,6 +153,10 @@ paths:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}~1{codigo}
+  /api/datos:
+    $ref: ./paths/datos.yaml#/~1api~1datos
+  /api/datos/{tabla}:
+    $ref: ./paths/datos.yaml#/~1api~1datos~1{tabla}
   /api/notificaciones:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
   /api/notificaciones/leidas:

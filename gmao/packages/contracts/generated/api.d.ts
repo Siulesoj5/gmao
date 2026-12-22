@@ -646,6 +646,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las tablas que puede ver la persona, por grupos y con cuántas filas ve en cada una
+         * @description Salen según sus permisos, los módulos activados y la organización en la que trabaja.
+         */
+        get: operations["getDatos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datos/{tabla}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las filas de una tabla, por páginas y con la pantalla donde se cambia cada una
+         * @description Las contraseñas, las sesiones y las credenciales no se enseñan a nadie. Los importes de las órdenes piden `costes.ver`.
+         */
+        get: operations["getDatosByTabla"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/delegaciones": {
         parameters: {
             query?: never;
@@ -4864,6 +4904,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Credencial"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        grupo: string;
+                        tablas: {
+                            clave: string;
+                            nombre: string;
+                            total: number;
+                            uso: string;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDatosByTabla: {
+        parameters: {
+            query?: {
+                buscar?: string;
+                pagina?: number;
+                por_pagina?: number;
+            };
+            header?: never;
+            path: {
+                tabla: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        columnas: {
+                            nombre: string;
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "importe" | "fecha" | "fecha_hora" | "si_no" | "accion" | "permisos";
+                        }[];
+                        filas: {
+                            /** @description Una por columna, en el mismo orden */
+                            celdas: (string | number | null)[];
+                            /** @description La pantalla donde se cambia esta fila, o null */
+                            enlace: string | null;
+                        }[];
+                        nombre: string;
+                        pagina: number;
+                        /** @description La pantalla del programa donde se añaden y se cambian estos datos */
+                        pantalla: string;
+                        por_pagina: number;
+                        total: number;
+                        uso: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -1,0 +1,146 @@
+# datos: Los datos del programa vistos desde las tablas maestras (solo lectura)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/datos:
+  get:
+    tags:
+      - datos
+    operationId: getDatos
+    summary: Las tablas que puede ver la persona, por grupos y con cuántas filas ve en cada una
+    description: Salen según sus permisos, los módulos activados y la organización en la que trabaja.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  grupo:
+                    type: string
+                  tablas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clave:
+                          type: string
+                        nombre:
+                          type: string
+                        uso:
+                          type: string
+                        total:
+                          type: integer
+                      required:
+                        - clave
+                        - nombre
+                        - uso
+                        - total
+                required:
+                  - grupo
+                  - tablas
+      default: &a1
+        $ref: ../components/responses/Error.yaml
+/api/datos/{tabla}:
+  get:
+    tags:
+      - datos
+    operationId: getDatosByTabla
+    summary: Las filas de una tabla, por páginas y con la pantalla donde se cambia cada una
+    description: Las contraseñas, las sesiones y las credenciales no se enseñan a nadie. Los importes de las órdenes piden `costes.ver`.
+    parameters:
+      - name: tabla
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: buscar
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      - name: pagina
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: por_pagina
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                uso:
+                  type: string
+                pantalla:
+                  type: string
+                  description: La pantalla del programa donde se añaden y se cambian estos datos
+                columnas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - texto
+                          - numero
+                          - importe
+                          - fecha
+                          - fecha_hora
+                          - si_no
+                          - accion
+                          - permisos
+                    required:
+                      - nombre
+                      - tipo
+                filas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      enlace:
+                        type:
+                          - string
+                          - 'null'
+                        description: La pantalla donde se cambia esta fila, o null
+                      celdas:
+                        type: array
+                        description: Una por columna, en el mismo orden
+                        items:
+                          type:
+                            - string
+                            - number
+                            - 'null'
+                    required:
+                      - enlace
+                      - celdas
+                total:
+                  type: integer
+                pagina:
+                  type: integer
+                por_pagina:
+                  type: integer
+              required:
+                - nombre
+                - uso
+                - pantalla
+                - columnas
+                - filas
+                - total
+                - pagina
+                - por_pagina
+      default: *a1

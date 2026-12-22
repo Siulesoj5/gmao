@@ -19,3 +19,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0012](0012-varias-organizaciones-en-una-instalacion.md)    | Varias organizaciones en una instalación, con permisos por ámbito                              |
 | [0013](0013-fundamentos-de-la-administracion.md)            | Fundamentos de la administración: ámbito central, auditoría inalterable y permisos explicables |
 | [0014](0014-identidad-relaciones-y-cuentas.md)              | Identidad: persona, relación con cada organización y cuenta                                    |
+| [0015](0015-todos-los-datos-desde-maestros.md)              | Todos los datos del programa se ven desde Maestros                                             |
