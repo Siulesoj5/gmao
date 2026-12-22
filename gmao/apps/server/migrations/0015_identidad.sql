@@ -27,7 +27,9 @@ INSERT INTO tipologias_usuario (codigo, nombre) VALUES
 -- responsable_id: quien responde de la cuenta (obligatorio para externos y cuentas técnicas).
 -- tecnica = 1: cuenta técnica (una integración, por ejemplo); no entra con contraseña, solo con su credencial.
 -- finalidad: para qué existe una cuenta técnica. baja: cuándo se dio de baja. preferencias: JSON con las permitidas.
-ALTER TABLE usuarios ADD COLUMN tipologia TEXT NOT NULL DEFAULT 'interno' REFERENCES tipologias_usuario(codigo);
+-- La tipología es un código de `tipologias_usuario`. Va sin REFERENCES porque SQLite no deja añadir a una tabla con filas
+-- una clave ajena con un valor por defecto: la comprueba el servidor.
+ALTER TABLE usuarios ADD COLUMN tipologia TEXT NOT NULL DEFAULT 'interno';
 ALTER TABLE usuarios ADD COLUMN estado_cuenta TEXT NOT NULL DEFAULT 'activa';
 ALTER TABLE usuarios ADD COLUMN vigente_hasta TEXT;
 ALTER TABLE usuarios ADD COLUMN responsable_id INTEGER REFERENCES usuarios(id);
