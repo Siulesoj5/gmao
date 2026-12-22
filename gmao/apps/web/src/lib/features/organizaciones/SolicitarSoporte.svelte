@@ -35,6 +35,7 @@
   <form class="fila" onsubmit={pedir}>
     <label class="campo">
       <span><Icono nombre="hash" tamano={16} />Código de la organización</span><input
+        data-solo="codigo"
         placeholder="Obligatorio"
         required
         bind:value={codigo}

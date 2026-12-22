@@ -152,6 +152,7 @@
   >
     {#snippet cabeza()}
       <input
+        data-solo="nombre"
         class="nombre-ficha"
         required
         maxlength="120"
@@ -201,6 +202,7 @@
       <span><Icono nombre="euro" tamano={16} />Coste por hora (€)</span><input
         placeholder="Añadir"
         type="number"
+        max="1000"
         min="0"
         step="0.01"
         bind:value={coste_hora}

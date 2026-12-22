@@ -55,7 +55,15 @@
   {:else}
     <label class="campo">
       <span><Icono nombre="timer" tamano={16} />Lectura del cuentahoras (h)</span>
-      <input placeholder="Obligatorio" type="number" min={horasActuales} step="0.1" required bind:value={lectura} />
+      <input
+        placeholder="Obligatorio"
+        type="number"
+        max="10000000"
+        min={horasActuales}
+        step="0.1"
+        required
+        bind:value={lectura}
+      />
     </label>
     <p class="muted">
       Apuntadas hasta ahora: {numero(horasActuales)} h.

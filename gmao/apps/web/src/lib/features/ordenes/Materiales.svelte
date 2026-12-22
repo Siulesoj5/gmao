@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -133,7 +134,14 @@
             </label>
             <label class="campo">
               <span><Icono nombre="boxes" tamano={16} />Cantidad{elegido ? ` (${elegido.unidad})` : ''}</span>
-              <input placeholder="Obligatorio" type="number" min="0.0001" step="any" required bind:value={cantidad} />
+              <input
+                placeholder="Obligatorio"
+                type="number"
+                {...cantidadDe(elegido?.unidad)}
+                max={elegido?.existencias}
+                required
+                bind:value={cantidad}
+              />
             </label>
           </div>
           {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -170,9 +178,8 @@
           <input
             placeholder="Obligatorio"
             type="number"
-            min="0.0001"
+            {...cantidadDe(elegido?.unidad)}
             max={elegido?.cantidad}
-            step="any"
             required
             bind:value={cantidad}
           />

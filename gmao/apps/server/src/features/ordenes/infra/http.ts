@@ -11,6 +11,7 @@ import {
   oneOf,
   optionalDate,
   optionalId,
+  optionalInteger,
   optionalNumber,
   optionalText,
   param,
@@ -119,7 +120,7 @@ ordenes.post('/', async (c) => {
   if (asignado) await comprobarAsignable(db, asignado, { org: orgDe(u), activoId: activo.id });
   const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
-  const prioridad = parada && !planifica ? 1 : (optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
+  const prioridad = parada && !planifica ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
   const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
   const gama = await comprobarGama(db, gamaId);
   const id = await crearOrden(db, {
@@ -378,7 +379,7 @@ ordenes.put('/:id/planificacion', async (c) => {
     );
   if (b.horas_estimadas !== undefined)
     poner('horas_estimadas', optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000));
-  if (b.prioridad !== undefined) poner('prioridad', optionalNumber(b.prioridad, 'Prioridad', 1, 4) ?? 3);
+  if (b.prioridad !== undefined) poner('prioridad', optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3);
   if (b.permiso !== undefined) {
     const permiso = b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '';
     if (permiso !== o.permiso) {

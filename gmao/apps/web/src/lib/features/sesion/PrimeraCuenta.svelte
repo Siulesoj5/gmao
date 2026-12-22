@@ -19,7 +19,7 @@
 
 <TarjetaAcceso titulo="Primer arranque" onsubmit={enviar}>
   <p class="muted">Crea la cuenta de administrador. Después podrás dar de alta al resto del equipo.</p>
-  <label class="campo"><span>Nombre</span><input required bind:value={nombre} /></label>
+  <label class="campo"><span>Nombre</span><input data-solo="nombre" required bind:value={nombre} /></label>
   <label class="campo">
     <span>Email</span><input type="email" autocomplete="username" required bind:value={email} />
   </label>

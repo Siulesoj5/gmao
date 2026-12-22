@@ -123,6 +123,7 @@
         <span><Icono nombre="package" tamano={16} />Piezas hechas</span><input
           placeholder="Obligatorio"
           type="number"
+          max="10000000"
           min="0"
           required
           bind:value={piezas}

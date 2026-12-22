@@ -16,6 +16,8 @@ export interface CampoTecnico<K extends string> {
   nombre: string;
   unidad: string;
   obligatorio?: boolean;
+  /** Se cuenta de uno en uno. */
+  entero?: boolean;
 }
 
 export const CAMPOS_RODAMIENTO = [
@@ -26,7 +28,7 @@ export const CAMPOS_RODAMIENTO = [
   { clave: 'carga_estatica', nombre: 'Carga estática C0', unidad: 'kN' },
   { clave: 'carga_fatiga', nombre: 'Límite de fatiga Cu', unidad: 'kN' },
   { clave: 'velocidad_limite', nombre: 'Velocidad límite', unidad: 'rpm' },
-  { clave: 'elementos', nombre: 'Elementos rodantes Z', unidad: '' },
+  { clave: 'elementos', nombre: 'Elementos rodantes Z', unidad: '', entero: true },
   { clave: 'diametro_elemento', nombre: 'Diámetro del elemento Dw', unidad: 'mm' },
   { clave: 'diametro_paso', nombre: 'Diámetro de paso Dpw', unidad: 'mm' },
   { clave: 'angulo_contacto', nombre: 'Ángulo de contacto', unidad: '°' },
@@ -38,7 +40,7 @@ export const CAMPOS_HUSILLO = [
   { clave: 'diametro_bola', nombre: 'Diámetro de las bolas', unidad: 'mm' },
   { clave: 'vueltas_cargadas', nombre: 'Vueltas cargadas', unidad: '' },
   { clave: 'longitud_roscada', nombre: 'Longitud roscada', unidad: 'mm' },
-  { clave: 'clase_tolerancia', nombre: 'Clase de tolerancia', unidad: 'ISO 3408-3' },
+  { clave: 'clase_tolerancia', nombre: 'Clase de tolerancia', unidad: 'ISO 3408-3', entero: true },
   { clave: 'carga_dinamica', nombre: 'Carga dinámica Ca', unidad: 'kN' },
   { clave: 'carga_estatica', nombre: 'Carga estática C0a', unidad: 'kN' },
   { clave: 'velocidad_limite', nombre: 'Velocidad límite', unidad: 'rpm' },

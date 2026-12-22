@@ -48,6 +48,7 @@
         <span><Icono nombre="timer" tamano={16} />Horas estimadas</span><input
           placeholder="Añadir"
           type="number"
+          max="1000"
           min="0"
           step="0.25"
           bind:value={horas_estimadas}

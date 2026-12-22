@@ -66,7 +66,7 @@
       const n = await api('POST', '/api/activos/{id}/modelo', { params: { id } });
       avisos.ok(
         n.repuestos || n.planes
-          ? `Añadidos: ${n.repuestos} repuestos y ${n.planes} planes`
+          ? `Repuestos añadidos: ${n.repuestos}. Planes añadidos: ${n.planes}.`
           : 'Ya tenía todo lo de su modelo',
       );
       version++;

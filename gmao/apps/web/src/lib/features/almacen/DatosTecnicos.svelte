@@ -115,7 +115,7 @@
           <input
             type="number"
             min="0"
-            step="any"
+            step={'entero' in c ? 1 : 'any'}
             required={obligatorio}
             placeholder={obligatorio ? 'Obligatorio' : 'Añadir'}
             bind:value={valores[c.clave]}

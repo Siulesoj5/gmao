@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -128,8 +129,8 @@
               <td class="num">
                 <input
                   type="number"
-                  min="0"
-                  step="any"
+                  {...cantidadDe(l.unidad, true)}
+                  max="1000000"
                   aria-label="Cantidad que llega de {l.repuesto_codigo}"
                   bind:value={cantidades[l.id]}
                 />

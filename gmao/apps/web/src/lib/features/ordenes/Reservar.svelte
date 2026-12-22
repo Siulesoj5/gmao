@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import { api, type Esquema, mensajeDeError } from '#lib/api/client.ts';
   import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -39,7 +40,12 @@
   </label>
   <label class="campo">
     <span>Cantidad</span>
-    <input type="number" min="0.001" step="any" bind:value={cantidad} />
+    <input
+      type="number"
+      {...cantidadDe(repuestos.find((r) => r.id === repuesto)?.unidad)}
+      max="100000"
+      bind:value={cantidad}
+    />
   </label>
   <button class="btn primario" type="button" disabled={!repuesto || !(cantidad > 0)} onclick={reservar}>
     Reservar

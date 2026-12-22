@@ -95,13 +95,13 @@
               turno:
                 type: string
               minutos_planificados:
-                type: number
+                type: integer
               minutos_parada:
-                type: number
+                type: integer
               piezas:
-                type: number
+                type: integer
               piezas_buenas:
-                type: number
+                type: integer
             required:
               - activo_id
               - fecha
