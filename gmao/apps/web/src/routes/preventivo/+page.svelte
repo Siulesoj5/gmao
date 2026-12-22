@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -21,6 +23,7 @@
     frecuenciaTexto,
   } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
@@ -118,9 +121,8 @@
     }
   }
 
-  const especialidades = api('GET', '/api/maestros/{lista}', { params: { lista: 'especialidades' } });
   let especialidad = $state('');
-  let nuevoPunto = $state(false);
+  const nuevoPunto = new PaginaAlta('punto');
 
   // Medida rápida desde la lista.
   let midiendo = $state(0);
@@ -141,7 +143,7 @@
     });
   }
 
-  let nuevo = $state(false);
+  const nuevo = new PaginaAlta('plan');
   let activo_id = $state(0);
   let titulo = $state('');
   let instrucciones = $state('');
@@ -165,7 +167,7 @@
         },
       });
       avisos.ok('Plan creado');
-      nuevo = false;
+      nuevo.cerrar();
       titulo = '';
       instrucciones = '';
       version++;
@@ -285,376 +287,396 @@
   }
 </script>
 
-<div class="cabecera">
-  <h1>Planes de mantenimiento</h1>
-  {#if pestana === 'sistematico'}
-    <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-  {/if}
-  <div class="herramientas">
-    <input type="search" placeholder="Buscar" aria-label="Buscar plan o máquina" bind:value={buscar} />
-    {#await activos then lista}
-      <select bind:value={maquina} aria-label="Máquina">
-        <option value={0}>Todas las máquinas</option>
-        {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-      </select>
-    {/await}
-    {#if gestiona}
-      <button class="btn" type="button" onclick={generar}>
-        <Icono nombre="refresh-cw" tamano={15} />Generar las que tocan
-      </button>
-      {#if pestana === 'sistematico'}
-        <button class="btn primario" type="button" onclick={() => (nuevo = !nuevo)}>
-          <Icono nombre="plus" tamano={15} />Nuevo plan
-        </button>
-      {:else if pestana === 'condicion'}
-        <button class="btn primario" type="button" onclick={() => (nuevoPunto = !nuevoPunto)}>
-          <Icono nombre="plus" tamano={15} />Nuevo punto de medida
-        </button>
-      {/if}
-    {/if}
-  </div>
-</div>
-
-<div class="pestanas" role="group" aria-label="Tipo de plan">
-  {#each PESTANAS as t (t.valor)}
-    <button type="button" aria-pressed={pestana === t.valor} onclick={() => (pestana = t.valor)}>
-      <Icono nombre={t.icono} tamano={15} />{t.nombre}
-    </button>
-  {/each}
-</div>
-
-{#snippet filaPlan(p: Plan)}
-  <tr class:parado={!p.activo} use:menuContextual={() => menuPlan(p)}>
-    <td class="titulo">
-      {p.titulo}
-      <span class="sub">
-        <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
-        {#if p.orden_abierta}
-          · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta} abierta</a>
-        {/if}
-      </span>
-    </td>
-    <td class="frecuencia">
-      <Icono nombre="repeat" tamano={14} />{frecuenciaTexto(p)}
-    </td>
-    <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
-    <td class:tarde={p.activo && p.vencido}>
-      {#if p.proxima_fecha}
-        {diaCorto(p.proxima_fecha)}<span class="sub">{relativo(p.proxima_fecha, hoy)}</span>
-      {:else}
-        a las {numero(p.proximas_horas)} h<span class="sub">ahora {numero(p.horas_uso)} h</span>
-      {/if}
-    </td>
-    <td>
-      {#if p.gama}<span class="etiqueta"><Icono nombre="list-checks" tamano={13} />{p.gama}</span>{:else}—{/if}
-    </td>
-    <td>
-      <Interruptor
-        marcado={Boolean(p.activo)}
-        etiqueta="En uso"
-        disabled={!gestiona}
-        cambiar={(v) => void enUso(p, v)}
+{#if nuevo.abierta}
+  <PaginaFormulario
+    icono="planes"
+    seccion="Planes de mantenimiento"
+    titulo="Nuevo plan"
+    accion="Crear plan"
+    ocupado={form.ocupado}
+    error={form.error}
+    onsubmit={crear}
+    alCancelar={() => nuevo.cerrar()}
+  >
+    {#snippet cabeza()}
+      <input
+        class="nombre-ficha"
+        required
+        maxlength="160"
+        placeholder="Qué hay que hacer"
+        aria-label="Qué hay que hacer"
+        bind:value={titulo}
       />
-    </td>
-  </tr>
-{/snippet}
-
-{#snippet tablaPlanes(lista: Plan[])}
-  <div class="tabla-ancha">
-    <table class="fija">
-      <colgroup>
-        <col /><col style:width="170px" /><col style:width="110px" /><col style:width="120px" /><col
-          style:width="150px"
-        /><col style:width="80px" />
-      </colgroup>
-      <thead>
-        <tr><th>Plan</th><th>Frecuencia</th><th>Última vez</th><th>Próxima</th><th>Gama</th><th>En uso</th></tr>
-      </thead>
-      <tbody>
-        {#each lista as p (p.id)}{@render filaPlan(p)}{/each}
-      </tbody>
-    </table>
-  </div>
-{/snippet}
-
-{#if pestana === 'sistematico'}
-  {#if nuevo}
-    <form class="panel plan" onsubmit={crear}>
-      <div class="rejilla">
+    {/snippet}
+    <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Trabajo</h2>
+    <label class="campo">
+      <span><Icono nombre="activos" tamano={16} />Máquina</span>
+      <select required bind:value={activo_id}>
+        <option value={0} disabled>Elige…</option>
+        {#await activos then lista}
+          {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+        {/await}
+      </select>
+    </label>
+    {#await gamas then lista}
+      {#if lista.length}
         <label class="campo">
-          <span>Máquina</span>
-          <select required bind:value={activo_id}>
-            <option value={0} disabled>Elige…</option>
-            {#await activos then lista}
-              {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-            {/await}
-          </select>
+          <span><Icono nombre="list-checks" tamano={16} />Gama</span>
+          <select bind:value={gama_id}>
+            <option value={0}>Sin gama</option>
+            {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
+          </select><small class="muted">Pone los pasos, las horas y los repuestos de cada orden.</small>
         </label>
-        <label class="campo"><span>Tarea</span><input required maxlength="160" bind:value={titulo} /></label>
-        <label class="campo">
-          <span>Cada</span>
+      {/if}
+    {/await}
+    <label class="campo">
+      <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
+      <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="list-checks" tamano={16} />Instrucciones</span><textarea
+        placeholder="Añadir"
+        bind:value={instrucciones}></textarea>
+    </label>
+    {#snippet lado()}
+      <h2 class="doc-seccion"><Icono nombre="calendar" tamano={17} />Cuándo</h2>
+      <div class="hoja-campos">
+        <div class="campo">
+          <span><Icono nombre="timer" tamano={16} />Cada</span>
           <span class="fila">
-            <input type="number" min="1" required bind:value={frecuencia_valor} />
-            <select bind:value={frecuencia_tipo}>
+            <input
+              aria-label="Cada cuánto"
+              placeholder="Cuánto"
+              type="number"
+              min="1"
+              required
+              bind:value={frecuencia_valor}
+            />
+            <select aria-label="Unidad de tiempo" bind:value={frecuencia_tipo}>
               <option value="dias">días</option>
               <option value="meses">meses</option>
               <option value="horas">horas de uso</option>
             </select>
           </span>
-        </label>
-        <label class="campo">
-          <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            <option value="">Cualquiera</option>
-            {#await especialidades then m}
-              {#each m.filas.filter((x) => x.activo) as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-            {/await}
-          </select>
-        </label>
+        </div>
       </div>
-      {#await gamas then lista}
-        {#if lista.length}
-          <label class="campo">
-            <span>Gama (checklist, horas y repuestos de cada orden)</span>
-            <select bind:value={gama_id}>
-              <option value={0}>Sin gama</option>
-              {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
-            </select>
-          </label>
-        {/if}
+    {/snippet}
+  </PaginaFormulario>
+{:else if nuevoPunto.abierta}
+  <FormPunto
+    alGuardar={(id) => goto(resolve('/preventivo/puntos/[id]', { id: String(id) }), { replace: true })}
+    alCancelar={() => nuevoPunto.cerrar()}
+  />
+{:else}
+  <div class="cabecera">
+    <h1>Planes de mantenimiento</h1>
+    {#if pestana === 'sistematico'}
+      <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+    {/if}
+    <div class="herramientas">
+      <input type="search" placeholder="Buscar" aria-label="Buscar plan o máquina" bind:value={buscar} />
+      {#await activos then lista}
+        <select bind:value={maquina} aria-label="Máquina">
+          <option value={0}>Todas las máquinas</option>
+          {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+        </select>
       {/await}
-      <label class="campo"><span>Instrucciones</span><textarea bind:value={instrucciones}></textarea></label>
-      {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-      <div><button class="btn primario" disabled={form.ocupado}>Crear plan</button></div>
-    </form>
-  {/if}
+      {#if gestiona}
+        <button class="btn" type="button" onclick={generar}>
+          <Icono nombre="refresh-cw" tamano={15} />Generar las que tocan
+        </button>
+        {#if pestana === 'sistematico'}
+          <button class="btn primario" type="button" onclick={() => nuevo.abrir()}>
+            <Icono nombre="plus" tamano={15} />Nuevo plan
+          </button>
+        {:else if pestana === 'condicion'}
+          <button class="btn primario" type="button" onclick={() => nuevoPunto.abrir()}>
+            <Icono nombre="plus" tamano={15} />Nuevo punto de medida
+          </button>
+        {/if}
+      {/if}
+    </div>
+  </div>
 
-  <Cargando promesa={planes}>
-    {#snippet children(todos)}
-      {@const lista = todos.filter((p) => pasa(p, p.titulo))}
-      {@const usados = todos.filter((p) => p.activo)}
-      <p class="resumen">
-        <span class:alerta={usados.some((p) => p.vencido)}>
-          <b>{usados.filter((p) => p.vencido).length}</b> vencidos
+  <div class="pestanas" role="group" aria-label="Tipo de plan">
+    {#each PESTANAS as t (t.valor)}
+      <button type="button" aria-pressed={pestana === t.valor} onclick={() => (pestana = t.valor)}>
+        <Icono nombre={t.icono} tamano={15} />{t.nombre}
+      </button>
+    {/each}
+  </div>
+
+  {#snippet filaPlan(p: Plan)}
+    <tr class:parado={!p.activo} use:menuContextual={() => menuPlan(p)}>
+      <td class="titulo">
+        {p.titulo}
+        <span class="sub">
+          <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
+          {#if p.orden_abierta}
+            · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta} abierta</a>
+          {/if}
         </span>
-        <span><b>{usados.filter((p) => grupoDe(p, hoy) === 'semana').length}</b> esta semana</span>
-        <span><b>{usados.length}</b> planes en uso</span>
-      </p>
-      {#if lista.length === 0}
-        <p class="muted vacio">{todos.length ? 'Ningún plan con estos filtros.' : 'No hay planes todavía.'}</p>
-      {:else if vista.valor === 'lista'}
-        {#each porVencimiento(lista, hoy) as g (g.clave)}
-          <Grupo
-            nombre={g.nombre}
-            n={g.planes.length}
-            plegado={plegados.plegado(g.clave)}
-            alternar={() => plegados.alternar(g.clave)}
-          >
-            {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
-            {@render tablaPlanes(g.planes)}
-          </Grupo>
-        {/each}
-      {:else if vista.valor === 'maquina'}
-        {#each porMaquina(lista) as grupo (grupo[0]!.activo_id)}
-          {@const a = grupo[0]!}
-          <Grupo
-            nombre="{a.activo_codigo} {a.activo_nombre}"
-            n={grupo.length}
-            plegado={plegados.plegado(`m${a.activo_id}`)}
-            alternar={() => plegados.alternar(`m${a.activo_id}`)}
-          >
-            {#snippet cabeza()}
-              <span class="maquina">
-                <span class="icono"><Icono nombre="activos" tamano={15} /></span>
-                <b>{a.activo_codigo}</b>
-                <span class="muted">{a.activo_nombre}</span>
-              </span>
-            {/snippet}
-            {@render tablaPlanes(grupo)}
-          </Grupo>
-        {/each}
-      {:else}
+      </td>
+      <td class="frecuencia">
+        <Icono nombre="repeat" tamano={14} />{frecuenciaTexto(p)}
+      </td>
+      <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
+      <td class:tarde={p.activo && p.vencido}>
+        {#if p.proxima_fecha}
+          {diaCorto(p.proxima_fecha)}<span class="sub">{relativo(p.proxima_fecha, hoy)}</span>
+        {:else}
+          a las {numero(p.proximas_horas)} h<span class="sub">ahora {numero(p.horas_uso)} h</span>
+        {/if}
+      </td>
+      <td>
+        {#if p.gama}<span class="etiqueta"><Icono nombre="list-checks" tamano={13} />{p.gama}</span>{:else}—{/if}
+      </td>
+      <td>
+        <Interruptor
+          marcado={Boolean(p.activo)}
+          etiqueta="En uso"
+          disabled={!gestiona}
+          cambiar={(v) => void enUso(p, v)}
+        />
+      </td>
+    </tr>
+  {/snippet}
+
+  {#snippet tablaPlanes(lista: Plan[])}
+    <div class="tabla-ancha">
+      <table class="fija">
+        <colgroup>
+          <col /><col style:width="170px" /><col style:width="110px" /><col style:width="120px" /><col
+            style:width="150px"
+          /><col style:width="80px" />
+        </colgroup>
+        <thead>
+          <tr><th>Plan</th><th>Frecuencia</th><th>Última vez</th><th>Próxima</th><th>Gama</th><th>En uso</th></tr>
+        </thead>
+        <tbody>
+          {#each lista as p (p.id)}{@render filaPlan(p)}{/each}
+        </tbody>
+      </table>
+    </div>
+  {/snippet}
+
+  {#if pestana === 'sistematico'}
+    <Cargando promesa={planes}>
+      {#snippet children(todos)}
+        {@const lista = todos.filter((p) => pasa(p, p.titulo))}
+        {@const usados = todos.filter((p) => p.activo)}
+        <p class="resumen">
+          <span class:alerta={usados.some((p) => p.vencido)}>
+            <b>{usados.filter((p) => p.vencido).length}</b> vencidos
+          </span>
+          <span><b>{usados.filter((p) => grupoDe(p, hoy) === 'semana').length}</b> esta semana</span>
+          <span><b>{usados.length}</b> planes en uso</span>
+        </p>
+        {#if lista.length === 0}
+          <p class="muted vacio">{todos.length ? 'Ningún plan con estos filtros.' : 'No hay planes todavía.'}</p>
+        {:else if vista.valor === 'lista'}
+          {#each porVencimiento(lista, hoy) as g (g.clave)}
+            <Grupo
+              nombre={g.nombre}
+              n={g.planes.length}
+              plegado={plegados.plegado(g.clave)}
+              alternar={() => plegados.alternar(g.clave)}
+            >
+              {#snippet cabeza()}<span class="chapa {g.tono}">{g.nombre}</span>{/snippet}
+              {@render tablaPlanes(g.planes)}
+            </Grupo>
+          {/each}
+        {:else if vista.valor === 'maquina'}
+          {#each porMaquina(lista) as grupo (grupo[0]!.activo_id)}
+            {@const a = grupo[0]!}
+            <Grupo
+              nombre="{a.activo_codigo} {a.activo_nombre}"
+              n={grupo.length}
+              plegado={plegados.plegado(`m${a.activo_id}`)}
+              alternar={() => plegados.alternar(`m${a.activo_id}`)}
+            >
+              {#snippet cabeza()}
+                <span class="maquina">
+                  <span class="icono"><Icono nombre="activos" tamano={15} /></span>
+                  <b>{a.activo_codigo}</b>
+                  <span class="muted">{a.activo_nombre}</span>
+                </span>
+              {/snippet}
+              {@render tablaPlanes(grupo)}
+            </Grupo>
+          {/each}
+        {:else}
+          <div class="tabla-ancha">
+            <table class="fija anual">
+              <colgroup>
+                <col />
+                {#each MESES as m (m)}<col style:width="58px" />{/each}
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Plan · {anio}</th>
+                  {#each MESES as m, i (m)}<th class="mes" class:actual={i === mesActual}>{m}</th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                {#each lista.filter((p) => p.activo) as p (p.id)}
+                  <tr>
+                    <td class="titulo">
+                      {p.titulo}
+                      <span class="sub">
+                        {p.activo_codigo} · {frecuenciaTexto(p)}
+                      </span>
+                    </td>
+                    {#each mesesDelAnio(p, anio, hoy) as m, i (i)}
+                      {@const veces = m.hechas + m.previstas + (m.vencida ? 1 : 0)}
+                      {@const tono = m.vencida ? 'vencido' : m.previstas ? 'previsto' : 'hecho'}
+                      <td class="mes" class:actual={i === mesActual}>
+                        {#if veces > 1}
+                          <span class="veces {tono}">×{veces}</span>
+                        {:else if veces === 1}
+                          <span
+                            class="punto {tono}"
+                            title={tono === 'hecho' ? 'Hecho' : tono === 'previsto' ? 'Previsto' : 'Vencido'}
+                          ></span>
+                        {/if}
+                      </td>
+                    {/each}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          <p class="leyenda">
+            <span><span class="punto hecho"></span>Hecho</span>
+            <span><span class="punto previsto"></span>Previsto</span>
+            <span><span class="punto vencido"></span>Vencido</span>
+            <span><span class="veces previsto">×4</span>Varias veces al mes</span>
+            <span class="muted">Los planes por horas de uso solo enseñan las veces hechas.</span>
+          </p>
+        {/if}
+      {/snippet}
+    </Cargando>
+  {:else if pestana === 'reglamentario'}
+    <Reglamentario {gestiona} {version} alCambiar={() => version++} />
+  {:else}
+    <Cargando promesa={puntos}>
+      {#snippet children(todos)}
+        {@const enUsoP = todos.filter((p) => p.activo)}
+        {@const lista = todos.filter((p) => pasa(p, p.nombre))}
+        <p class="resumen">
+          <span class:alerta={enUsoP.some((p) => p.nivel === 'alerta')}>
+            <b>{enUsoP.filter((p) => p.nivel === 'alerta').length}</b> en alerta
+          </span>
+          <span class:alerta={enUsoP.some((p) => p.nivel === 'alarma')}>
+            <b>{enUsoP.filter((p) => p.nivel === 'alarma').length}</b> en alarma
+          </span>
+          <span class:alerta={enUsoP.some((p) => p.fecha_alarma_prevista)}>
+            <b>{enUsoP.filter((p) => p.fecha_alarma_prevista).length}</b> con alarma prevista
+          </span>
+          <span><b>{enUsoP.filter((p) => p.toca_medir).length}</b> toca medir</span>
+        </p>
         <div class="tabla-ancha">
-          <table class="fija anual">
+          <table class="fija">
             <colgroup>
-              <col />
-              {#each MESES as m (m)}<col style:width="58px" />{/each}
+              <col /><col style:width="130px" /><col style:width="190px" /><col style:width="120px" /><col
+                style:width="130px"
+              /><col style:width="190px" />
             </colgroup>
             <thead>
               <tr>
-                <th>Plan · {anio}</th>
-                {#each MESES as m, i (m)}<th class="mes" class:actual={i === mesActual}>{m}</th>{/each}
+                <th>Punto de medida</th><th>Última medida</th><th>Tendencia</th><th>Estado</th><th>Alarma prevista</th>
+                <th>Próxima medida</th>
               </tr>
             </thead>
             <tbody>
-              {#each lista.filter((p) => p.activo) as p (p.id)}
-                <tr>
+              {#each lista as p (p.id)}
+                <tr class:parado={!p.activo} use:menuContextual={() => menuPunto(p)}>
                   <td class="titulo">
-                    {p.titulo}
+                    <a class="nombre" href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a>
                     <span class="sub">
-                      {p.activo_codigo} · {frecuenciaTexto(p)}
+                      {p.activo_codigo}{p.elemento ? ` · ${p.elemento}` : ''} ·
+                      {p.valor_alerta === null ? '' : `alerta ${numero(p.valor_alerta)} / `}alarma {numero(
+                        p.valor_alarma,
+                      )}
+                      {p.unidad}
                     </span>
                   </td>
-                  {#each mesesDelAnio(p, anio, hoy) as m, i (i)}
-                    {@const veces = m.hechas + m.previstas + (m.vencida ? 1 : 0)}
-                    {@const tono = m.vencida ? 'vencido' : m.previstas ? 'previsto' : 'hecho'}
-                    <td class="mes" class:actual={i === mesActual}>
-                      {#if veces > 1}
-                        <span class="veces {tono}">×{veces}</span>
-                      {:else if veces === 1}
-                        <span
-                          class="punto {tono}"
-                          title={tono === 'hecho' ? 'Hecho' : tono === 'previsto' ? 'Previsto' : 'Vencido'}
-                        ></span>
+                  <td>
+                    {#if p.ultimo_valor === null}—{:else}
+                      <b>{numero(p.ultimo_valor)}</b> <span class="muted">{p.unidad}</span>
+                      <span class="sub">{diaCorto(p.ultima_fecha)}</span>
+                    {/if}
+                  </td>
+                  <td>
+                    <Tendencia valores={p.ultimas_medidas ?? []} alerta={p.valor_alerta} alarma={p.valor_alarma} />
+                  </td>
+                  <td>
+                    <span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span>
+                    {#if p.orden_abierta}
+                      <span class="sub">
+                        <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta}</a>
+                      </span>
+                    {/if}
+                  </td>
+                  <td class:tarde={p.fecha_alarma_prevista && diasHasta(p.fecha_alarma_prevista, hoy) <= 90}>
+                    {p.fecha_alarma_prevista ? `≈ ${diaCorto(p.fecha_alarma_prevista)}` : '—'}
+                  </td>
+                  <td>
+                    <span class="fila medir">
+                      {#if p.toca_medir}<span class="chapa aviso">Toca</span>{:else}{diaCorto(p.proxima_medida)}{/if}
+                      {#if mide && p.activo}
+                        {#if midiendo === p.id}
+                          <form class="fila medida" onsubmit={(e) => medir(e, p.id)}>
+                            <input
+                              type="number"
+                              step="any"
+                              required
+                              aria-label="Valor en {p.unidad}"
+                              bind:value={valor}
+                            />
+                            <span class="muted">{p.unidad}</span>
+                            <button class="btn primario" disabled={formMedida.ocupado}>Guardar</button>
+                            <button class="btn sutil" type="button" onclick={() => (midiendo = 0)}>Cancelar</button>
+                          </form>
+                        {:else}
+                          <button
+                            class="btn sutil"
+                            type="button"
+                            onclick={() => {
+                              midiendo = p.id;
+                              valor = null;
+                            }}
+                          >
+                            Medir
+                          </button>
+                        {/if}
                       {/if}
-                    </td>
-                  {/each}
+                    </span>
+                  </td>
+                </tr>
+              {:else}
+                <tr>
+                  <td colspan="6" class="muted">
+                    {todos.length ? 'Ningún punto con estos filtros.' : 'No hay puntos de medida todavía.'}
+                  </td>
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
-        <p class="leyenda">
-          <span><span class="punto hecho"></span>Hecho</span>
-          <span><span class="punto previsto"></span>Previsto</span>
-          <span><span class="punto vencido"></span>Vencido</span>
-          <span><span class="veces previsto">×4</span>Varias veces al mes</span>
-          <span class="muted">Los planes por horas de uso solo enseñan las veces hechas.</span>
+        {#if formMedida.error}<p class="error" role="alert">{formMedida.error}</p>{/if}
+        <p class="muted nota">
+          Al pasar el umbral de alarma se crea una orden de preventivo condicional. Con tres medidas o más se ajusta una
+          recta por mínimos cuadrados (ISO 13381-1:2015, extrapolación de tendencia): si llegará a la alarma antes de la
+          antelación fijada, se crea una orden de preventivo predictivo. La tendencia enseña las seis últimas medidas
+          desde el último mantenimiento.
         </p>
-      {/if}
-    {/snippet}
-  </Cargando>
-{:else if pestana === 'reglamentario'}
-  <Reglamentario {gestiona} {version} alCambiar={() => version++} />
-{:else}
-  {#if nuevoPunto}
-    <FormPunto
-      alGuardar={(id) => goto(resolve('/preventivo/puntos/[id]', { id: String(id) }))}
-      alCancelar={() => (nuevoPunto = false)}
-    />
+      {/snippet}
+    </Cargando>
   {/if}
-  <Cargando promesa={puntos}>
-    {#snippet children(todos)}
-      {@const enUsoP = todos.filter((p) => p.activo)}
-      {@const lista = todos.filter((p) => pasa(p, p.nombre))}
-      <p class="resumen">
-        <span class:alerta={enUsoP.some((p) => p.nivel === 'alerta')}>
-          <b>{enUsoP.filter((p) => p.nivel === 'alerta').length}</b> en alerta
-        </span>
-        <span class:alerta={enUsoP.some((p) => p.nivel === 'alarma')}>
-          <b>{enUsoP.filter((p) => p.nivel === 'alarma').length}</b> en alarma
-        </span>
-        <span class:alerta={enUsoP.some((p) => p.fecha_alarma_prevista)}>
-          <b>{enUsoP.filter((p) => p.fecha_alarma_prevista).length}</b> con alarma prevista
-        </span>
-        <span><b>{enUsoP.filter((p) => p.toca_medir).length}</b> toca medir</span>
-      </p>
-      <div class="tabla-ancha">
-        <table class="fija">
-          <colgroup>
-            <col /><col style:width="130px" /><col style:width="190px" /><col style:width="120px" /><col
-              style:width="130px"
-            /><col style:width="190px" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Punto de medida</th><th>Última medida</th><th>Tendencia</th><th>Estado</th><th>Alarma prevista</th>
-              <th>Próxima medida</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each lista as p (p.id)}
-              <tr class:parado={!p.activo} use:menuContextual={() => menuPunto(p)}>
-                <td class="titulo">
-                  <a class="nombre" href={resolve('/preventivo/puntos/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                  <span class="sub">
-                    {p.activo_codigo}{p.elemento ? ` · ${p.elemento}` : ''} ·
-                    {p.valor_alerta === null ? '' : `alerta ${numero(p.valor_alerta)} / `}alarma {numero(
-                      p.valor_alarma,
-                    )}
-                    {p.unidad}
-                  </span>
-                </td>
-                <td>
-                  {#if p.ultimo_valor === null}—{:else}
-                    <b>{numero(p.ultimo_valor)}</b> <span class="muted">{p.unidad}</span>
-                    <span class="sub">{diaCorto(p.ultima_fecha)}</span>
-                  {/if}
-                </td>
-                <td>
-                  <Tendencia valores={p.ultimas_medidas ?? []} alerta={p.valor_alerta} alarma={p.valor_alarma} />
-                </td>
-                <td>
-                  <span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span>
-                  {#if p.orden_abierta}
-                    <span class="sub">
-                      <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta}</a>
-                    </span>
-                  {/if}
-                </td>
-                <td class:tarde={p.fecha_alarma_prevista && diasHasta(p.fecha_alarma_prevista, hoy) <= 90}>
-                  {p.fecha_alarma_prevista ? `≈ ${diaCorto(p.fecha_alarma_prevista)}` : '—'}
-                </td>
-                <td>
-                  <span class="fila medir">
-                    {#if p.toca_medir}<span class="chapa aviso">Toca</span>{:else}{diaCorto(p.proxima_medida)}{/if}
-                    {#if mide && p.activo}
-                      {#if midiendo === p.id}
-                        <form class="fila medida" onsubmit={(e) => medir(e, p.id)}>
-                          <input
-                            type="number"
-                            step="any"
-                            required
-                            aria-label="Valor en {p.unidad}"
-                            bind:value={valor}
-                          />
-                          <span class="muted">{p.unidad}</span>
-                          <button class="btn primario" disabled={formMedida.ocupado}>Guardar</button>
-                          <button class="btn sutil" type="button" onclick={() => (midiendo = 0)}>Cancelar</button>
-                        </form>
-                      {:else}
-                        <button
-                          class="btn sutil"
-                          type="button"
-                          onclick={() => {
-                            midiendo = p.id;
-                            valor = null;
-                          }}
-                        >
-                          Medir
-                        </button>
-                      {/if}
-                    {/if}
-                  </span>
-                </td>
-              </tr>
-            {:else}
-              <tr>
-                <td colspan="6" class="muted">
-                  {todos.length ? 'Ningún punto con estos filtros.' : 'No hay puntos de medida todavía.'}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-      {#if formMedida.error}<p class="error" role="alert">{formMedida.error}</p>{/if}
-      <p class="muted nota">
-        Al pasar el umbral de alarma se crea una orden de preventivo condicional. Con tres medidas o más se ajusta una
-        recta por mínimos cuadrados (ISO 13381-1:2015, extrapolación de tendencia): si llegará a la alarma antes de la
-        antelación fijada, se crea una orden de preventivo predictivo. La tendencia enseña las seis últimas medidas
-        desde el último mantenimiento.
-      </p>
-    {/snippet}
-  </Cargando>
 {/if}
 
 <style>
-  .plan {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
   .vacio {
     text-align: center;
     padding: 32px 0;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { ROLES, type Rol } from '#lib/features/usuarios/personas.ts';
@@ -60,18 +61,32 @@
   <code>Authorization: Bearer …</code>. Lo que hacen queda en la auditoría como hecho por una cuenta técnica.
 </p>
 
-<form class="panel" onsubmit={crear}>
+<form class="formulario" onsubmit={crear}>
   <div class="rejilla">
-    <label class="campo"><span>Nombre</span><input required maxlength="100" bind:value={nombre} /></label>
-    <label class="campo"><span>Finalidad</span><input required maxlength="300" bind:value={finalidad} /></label>
     <label class="campo">
-      <span>Rol</span>
+      <span><Icono nombre="tag" tamano={16} />Nombre</span><input
+        placeholder="Obligatorio"
+        required
+        maxlength="100"
+        bind:value={nombre}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="briefcase" tamano={16} />Finalidad</span><input
+        placeholder="Obligatorio"
+        required
+        maxlength="300"
+        bind:value={finalidad}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="shield" tamano={16} />Rol</span>
       <select bind:value={rol}>
         {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
     <label class="campo">
-      <span>Responsable</span>
+      <span><Icono nombre="user" tamano={16} />Responsable</span>
       <select required bind:value={responsable_id}>
         <option value={null}>—</option>
         {#await personas then l}

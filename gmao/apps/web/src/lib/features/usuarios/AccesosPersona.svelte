@@ -1,7 +1,9 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
+  import { contiene } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
@@ -11,9 +13,7 @@
   let { id }: { id: number } = $props();
   type Accesos = Respuesta<'/api/usuarios/{id}/accesos'>;
   let acc = $state<Accesos | null>(null);
-  const tipos = api('GET', '/api/maestros/{lista}', { params: { lista: 'habilitaciones' } })
-    .then((m) => m.filas.filter((f) => f.activo))
-    .catch(() => []);
+  let busca = $state('');
   const maquinas = api('GET', '/api/activos').catch(() => []);
   const cargar = async () => {
     acc = await api('GET', '/api/usuarios/{id}/accesos', { params: { id } }).catch(() => null);
@@ -88,12 +88,13 @@
         {/each}
       </ul>
       <div class="fila">
-        <select bind:value={nuevaTipo} aria-label="Habilitación">
-          <option value="">Añadir…</option>
-          {#await tipos then ts}
-            {#each ts as t (t.codigo)}<option value={t.codigo}>{t.nombre}</option>{/each}
-          {/await}
-        </select>
+        <SelectorMaestro
+          lista="habilitaciones"
+          etiqueta="Habilitación"
+          vacio="Añadir…"
+          quitar={acc.habilitaciones.map((h) => h.tipo)}
+          bind:valor={nuevaTipo}
+        />
         <CampoFecha aria-label="Caduca" bind:value={nuevaCaduca} />
         <button
           class="btn"
@@ -147,8 +148,12 @@
       <h3>Máquinas</h3>
       <p class="muted">Si marcas alguna, solo verá esas. Sin ninguna marcada, ve todas las de la organización.</p>
       {#await maquinas then ms}
+        {@const vistas = ms.filter((m) => contiene(`${m.codigo} ${m.nombre}`, busca))}
+        {#if ms.length > 8}
+          <input type="search" placeholder="Buscar una máquina…" aria-label="Buscar una máquina" bind:value={busca} />
+        {/if}
         <div class="maquinas">
-          {#each ms as m (m.id)}
+          {#each vistas as m (m.id)}
             <label class="fila">
               <input
                 type="checkbox"
@@ -157,6 +162,10 @@
               />
               <span>{m.codigo} · {m.nombre}</span>
             </label>
+          {:else}
+            <p class="muted">
+              {ms.length ? 'Ninguna máquina se llama así.' : 'Todavía no hay máquinas dadas de alta.'}
+            </p>
           {/each}
         </div>
       {/await}
@@ -170,6 +179,12 @@
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 24px;
     margin-top: 16px;
+  }
+  section {
+    min-width: 0;
+  }
+  section :global(select) {
+    max-width: 100%;
   }
   .maquinas {
     max-height: 240px;

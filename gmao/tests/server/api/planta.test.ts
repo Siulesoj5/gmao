@@ -94,7 +94,11 @@ describe('seguridad y permisos de trabajo', () => {
     await s.api('PUT', '/api/activos/{id}/seguridad', {
       as: jefe,
       params: { id: torno },
-      body: { riesgos: ['ELE', 'ATR'], consignacion: 'Seccionador general en OFF y candado personal', epis: 'Guantes' },
+      body: {
+        riesgos: ['ELE', 'ATR'],
+        consignacion: 'Seccionador general en OFF y candado personal',
+        epis: 'Guantes contra riesgos mecánicos',
+      },
     });
     const ficha = await s.api('GET', '/api/activos/{id}', { as: tec, params: { id: torno } });
     expect(ficha.data.riesgos.map((r) => r.codigo).sort()).toEqual(['ATR', 'ELE']);

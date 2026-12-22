@@ -11,6 +11,10 @@ export type TablaSimple =
   | 'monedas'
   | 'motivos_externalizacion'
   | 'habilitaciones'
+  | 'riesgos'
+  | 'epis'
+  | 'inspecciones'
+  | 'unidades'
   | 'tipologias'
   | 'niveles_organizacion';
 export type Tabla = 'ubicaciones' | 'almacenes' | TablaSimple;
@@ -71,6 +75,29 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
     ],
   },
   {
+    grupo: 'Seguridad',
+    tablas: [
+      {
+        clave: 'riesgos',
+        nombre: 'Riesgos de las máquinas',
+        icono: 'averias',
+        uso: 'Los peligros que se apuntan en la seguridad de cada máquina.',
+      },
+      {
+        clave: 'epis',
+        nombre: 'Equipos de protección (EPI)',
+        icono: 'shield-check',
+        uso: 'Lo que hay que llevar puesto para trabajar en una máquina, con su norma.',
+      },
+      {
+        clave: 'inspecciones',
+        nombre: 'Inspecciones obligatorias',
+        icono: 'clipboard-check',
+        uso: 'Las revisiones que exige la ley, con su norma. Se eligen en el preventivo reglamentario.',
+      },
+    ],
+  },
+  {
     grupo: 'Repuestos y medidas',
     tablas: [
       {
@@ -84,6 +111,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Magnitudes de medida',
         icono: 'ruler',
         uso: 'Lo que se mide en las rondas y los contadores, con su unidad.',
+      },
+      {
+        clave: 'unidades',
+        nombre: 'Unidades',
+        icono: 'ruler',
+        uso: 'Las unidades de los repuestos y de las medidas de las gamas, con su símbolo.',
       },
     ],
   },

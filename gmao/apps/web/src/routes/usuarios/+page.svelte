@@ -1,4 +1,7 @@
 <script lang="ts">
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -13,12 +16,14 @@
     type Rol,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
@@ -80,7 +85,7 @@
     return i < 0 ? 'gris' : TONOS_ESP[i % TONOS_ESP.length];
   };
 
-  let alta = $state(false);
+  const alta = new PaginaAlta('persona');
   let nombre = $state('');
   let email = $state('');
   let password = $state('');
@@ -92,9 +97,6 @@
   let tipologia = $state('interno');
   let vigente_hasta = $state('');
   let responsable_id = $state<number | null>(null);
-  const tipologias = api('GET', '/api/maestros/{lista}', { params: { lista: 'tipologias' } })
-    .then((m) => m.filas.filter((f) => f.activo && f.codigo !== 'tecnica'))
-    .catch(() => []);
   const form = new EstadoForm();
 
   function crear(e: SubmitEvent) {
@@ -121,7 +123,7 @@
       tipologia = 'interno';
       vigente_hasta = '';
       responsable_id = null;
-      alta = false;
+      alta.cerrar();
       version++;
     });
   }
@@ -137,271 +139,321 @@
   }
 </script>
 
-<div class="cabecera">
-  <h1>Personal y recursos</h1>
-  <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
-  <div class="herramientas">
-    <input type="search" placeholder="Nombre o puesto" aria-label="Buscar persona" bind:value={buscar} />
-    <select bind:value={filtroEsp} aria-label="Especialidad">
-      <option value="">Todas las especialidades</option>
-      {#each Object.entries(nombresEsp) as [c, n] (c)}<option value={c}>{n}</option>{/each}
-    </select>
-    <Interruptor bind:marcado={soloActivas} texto="Solo activas" borde />
-    <button class="btn primario" type="button" onclick={() => (alta = !alta)}>
-      <Icono nombre="plus" tamano={15} />Nueva persona
-    </button>
-  </div>
-</div>
-
-{#if alta}
-  <form class="panel alta" onsubmit={crear}>
-    <div class="rejilla">
-      <label class="campo"><span>Nombre</span><input required bind:value={nombre} /></label>
-      <label class="campo"><span>Email</span><input type="email" required bind:value={email} /></label>
-      <label class="campo">
-        <span>Contraseña inicial</span><input required minlength="10" bind:value={password} />
-      </label>
-      <label class="campo">
-        <span>Rol</span>
-        <select bind:value={rol}>
-          {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-        </select>
-      </label>
-      {#if llevaEspecialidad(rol)}
-        <label class="campo">
-          <span>Especialidad</span>
-          <select bind:value={especialidad}>
-            {#await especialidades then lista}
-              {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-            {/await}
-          </select>
-        </label>
-      {/if}
-      <label class="campo"><span>Puesto</span><input maxlength="80" bind:value={puesto} /></label>
-      <label class="campo"><span>Teléfono</span><input type="tel" maxlength="40" bind:value={telefono} /></label>
-      <label class="campo">
-        <span>Coste por hora (€)</span><input type="number" min="0" step="0.01" bind:value={coste_hora} />
-      </label>
-      <label class="campo">
-        <span>Tipología</span>
-        <select bind:value={tipologia}>
-          {#await tipologias then lista}
-            {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
-          {/await}
-        </select>
-      </label>
-      <label class="campo">
-        <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-        <input type="date" required={tipologia === 'externo'} bind:value={vigente_hasta} />
-      </label>
-      <label class="campo">
-        <span>Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-        <select bind:value={responsable_id} required={tipologia === 'externo'}>
-          <option value={null}>—</option>
-          {#await personas then l}
-            {#each l.filter((x) => x.estado_cuenta === 'activa' && !x.tecnica && x.relacion_estado === 'activa') as x (x.id)}
-              <option value={x.id}>{x.nombre}</option>
-            {/each}
-          {/await}
-        </select>
-      </label>
-    </div>
+{#if alta.abierta}
+  <PaginaFormulario
+    icono="personal"
+    seccion="Personal y recursos"
+    titulo="Nueva persona"
+    accion="Dar de alta"
+    ocupado={form.ocupado}
+    error={form.error}
+    onsubmit={crear}
+    alCancelar={() => alta.cerrar()}
+  >
+    {#snippet cabeza()}
+      <input
+        data-solo="nombre"
+        class="nombre-ficha"
+        required
+        maxlength="120"
+        placeholder="Nombre y apellidos"
+        aria-label="Nombre y apellidos"
+        bind:value={nombre}
+      />
+    {/snippet}
+    <h2 class="doc-seccion"><Icono nombre="mail" tamano={17} />Cuenta</h2>
+    <label class="campo">
+      <span><Icono nombre="mail" tamano={16} />Email</span><input
+        placeholder="Obligatorio"
+        type="email"
+        required
+        bind:value={email}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="lock" tamano={16} />Contraseña inicial</span><input
+        placeholder="Obligatorio"
+        required
+        minlength="10"
+        bind:value={password}
+      />
+    </label>
+    <h2 class="doc-seccion"><Icono nombre="briefcase" tamano={17} />Trabajo</h2>
+    <label class="campo">
+      <span><Icono nombre="briefcase" tamano={16} />Puesto</span>
+      {#await personas then l}
+        <CampoSugerido
+          placeholder="Añadir"
+          maxlength={80}
+          opciones={[...new Set(l.map((x) => x.puesto ?? '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))}
+          bind:valor={puesto}
+        />
+      {/await}
+    </label>
+    <label class="campo">
+      <span><Icono nombre="phone" tamano={16} />Teléfono</span><input
+        placeholder="Añadir"
+        type="tel"
+        maxlength="40"
+        bind:value={telefono}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="euro" tamano={16} />Coste por hora (€)</span><input
+        placeholder="Añadir"
+        type="number"
+        max="1000"
+        min="0"
+        step="0.01"
+        bind:value={coste_hora}
+      />
+    </label>
     <p class="muted">
       La tipología solo clasifica: no da permisos. El personal externo deja de poder entrar solo al llegar su fecha de
       fin. Para alguien de otra organización, usa una <a href={resolve('/invitaciones')}>invitación</a>.
     </p>
-    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    <div><button class="btn primario" disabled={form.ocupado}>Dar de alta</button></div>
-  </form>
-{/if}
-
-<Cargando promesa={Promise.all([personas, accesos, carga, tipos])}>
-  {#snippet children([todas, habs, cargas, tiposHab])}
-    {@const q = buscar.trim().toLowerCase()}
-    {@const lista = todas.filter(
-      (p) =>
-        !p.tecnica &&
-        (!soloActivas || (p.activo && p.relacion_estado === 'activa')) &&
-        (!filtroEsp || p.especialidad === filtroEsp) &&
-        (!q || `${p.nombre} ${p.puesto} ${p.email}`.toLowerCase().includes(q)),
-    )}
-    {@const todasHabs = lista.flatMap((p) => habs[p.id] ?? [])}
-    {@const caducadas = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'caducada').length}
-    {@const pronto = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'pronto').length}
-    <p class="resumen">
-      <span><b>{todas.filter((p) => p.activo).length}</b> personas activas</span>
-      <span><b>{todas.filter((p) => p.activo && p.rol === 'tecnico').length}</b> técnicos</span>
-      <span class:alerta={caducadas > 0}><b>{caducadas}</b> habilitaciones caducadas</span>
-      <span><b>{pronto}</b> caducan en 30 días</span>
-    </p>
-
-    {#if vista.valor === 'lista'}
-      {#each Object.keys(ROLES) as Rol[] as r (r)}
-        {@const delRol = lista.filter((p) => p.rol === r)}
-        {#if delRol.length}
-          <Grupo
-            nombre={ROLES_PLURAL[r]}
-            n={delRol.length}
-            plegado={plegados.plegado(r)}
-            alternar={() => plegados.alternar(r)}
-          >
-            <div class="tabla-ancha">
-              <table class="fija">
-                <colgroup>
-                  <col style:width="26%" /><col style:width="190px" /><col /><col style:width="170px" /><col
-                    style:width="140px"
-                  /><col style:width="70px" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>Persona</th><th>Especialidad</th><th>Habilitaciones</th><th>Carga</th><th>Última conexión</th>
-                    <th>Activa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each delRol as p (p.id)}
-                    {@const c = cargas[p.id]}
-                    <tr
-                      class="abrible"
-                      class:baja={!p.activo}
-                      use:menuContextual={() => menuPersona(p, quien, accPersona)}
-                    >
-                      <td>
-                        <span class="quien">
-                          <Avatar nombre={p.nombre} />
-                          <span>
-                            <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                            <span class="sub">
-                              {p.puesto || ROLES[p.rol]}
-                              {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
-                              {:else if p.estado_cuenta !== 'activa'}· cuenta {p.estado_cuenta}
-                              {:else if p.tipologia === 'externo'}· externa
-                              {/if}
-                              {#if !p.principal && p.relacion_estado === 'activa'}· de otra organización{/if}
-                            </span>
-                          </span>
-                        </span>
-                      </td>
-                      <td>
-                        {#if llevaEspecialidad(p.rol) && p.especialidad}
-                          <span class="chapa {tonoEsp(p.especialidad)}">
-                            {nombresEsp[p.especialidad] ?? p.especialidad}
-                          </span>
-                        {:else}<span class="muted">—</span>{/if}
-                      </td>
-                      <td class="habs">
-                        {#each habs[p.id] ?? [] as h (h.tipo)}
-                          {@const e = estadoHabilitacion(h.caduca, hoy)}
-                          <span class="etiqueta hab {e}">
-                            <Icono nombre="award" tamano={13} />{h.nombre}{e === 'caducada'
-                              ? ' · caducada'
-                              : e === 'pronto'
-                                ? ` · caduca ${diaCorto(h.caduca)}`
-                                : ''}
-                          </span>
-                        {:else}<span class="muted">—</span>{/each}
-                      </td>
-                      <td>
-                        {#if c === undefined}<span class="muted">—</span>
-                        {:else}
-                          <span class="carga">
-                            <span class="barra">
-                              <span
-                                class:lleno={c >= 0.8 && c <= 1}
-                                class:exceso={c > 1}
-                                style:width="{Math.min(c, 1) * 100}%"
-                              ></span>
-                            </span>
-                            {numero(c * 100, 0)} %
-                          </span>
-                        {/if}
-                      </td>
-                      <td class="muted">{conexionCorta(p.ultima_conexion)}</td>
-                      <td class="encima">
-                        <Interruptor
-                          marcado={Boolean(p.activo)}
-                          etiqueta="Activa"
-                          disabled={p.id === sesion.yo?.id || !p.principal || p.estado_cuenta === 'baja'}
-                          cambiar={(v) => void cambiar(p.id, { activo: v })}
-                        />
-                      </td>
-                    </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-          </Grupo>
+    {#snippet lado()}
+      <h2 class="doc-seccion"><Icono nombre="shield" tamano={17} />Qué puede hacer</h2>
+      <div class="hoja-campos">
+        <label class="campo">
+          <span><Icono nombre="shield" tamano={16} />Rol</span>
+          <select bind:value={rol}>
+            {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+          </select>
+        </label>
+        {#if llevaEspecialidad(rol)}
+          <label class="campo">
+            <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
+            <SelectorMaestro lista="especialidades" required bind:valor={especialidad} />
+          </label>
         {/if}
+      </div>
+      <h2 class="doc-seccion"><Icono nombre="clock" tamano={17} />Relación</h2>
+      <div class="hoja-campos">
+        <label class="campo">
+          <span><Icono nombre="shapes" tamano={16} />Tipología</span>
+          <SelectorMaestro lista="tipologias" quitar={['tecnica']} required bind:valor={tipologia} />
+        </label>
+        <label class="campo">
+          <span>
+            <Icono nombre="calendar" tamano={16} />Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}
+          </span>
+          <CampoFecha required={tipologia === 'externo'} bind:value={vigente_hasta} />
+        </label>
+        <label class="campo">
+          <span><Icono nombre="user" tamano={16} />Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+          <select bind:value={responsable_id} required={tipologia === 'externo'}>
+            <option value={null}>—</option>
+            {#await personas then l}
+              {#each l.filter((x) => x.estado_cuenta === 'activa' && !x.tecnica && x.relacion_estado === 'activa') as x (x.id)}
+                <option value={x.id}>{x.nombre}</option>
+              {/each}
+            {/await}
+          </select>
+        </label>
+      </div>
+    {/snippet}
+  </PaginaFormulario>
+{:else}
+  <div class="cabecera">
+    <h1>Personal y recursos</h1>
+    <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
+    <div class="herramientas">
+      <input type="search" placeholder="Nombre o puesto" aria-label="Buscar persona" bind:value={buscar} />
+      <select bind:value={filtroEsp} aria-label="Especialidad">
+        <option value="">Todas las especialidades</option>
+        {#each Object.entries(nombresEsp) as [c, n] (c)}<option value={c}>{n}</option>{/each}
+      </select>
+      <Interruptor bind:marcado={soloActivas} texto="Solo activas" borde />
+      <button class="btn primario" type="button" onclick={() => alta.abrir()}>
+        <Icono nombre="plus" tamano={15} />Nueva persona
+      </button>
+    </div>
+  </div>
+
+  <Cargando promesa={Promise.all([personas, accesos, carga, tipos])}>
+    {#snippet children([todas, habs, cargas, tiposHab])}
+      {@const q = buscar.trim().toLowerCase()}
+      {@const lista = todas.filter(
+        (p) =>
+          !p.tecnica &&
+          (!soloActivas || (p.activo && p.relacion_estado === 'activa')) &&
+          (!filtroEsp || p.especialidad === filtroEsp) &&
+          (!q || `${p.nombre} ${p.puesto} ${p.email}`.toLowerCase().includes(q)),
+      )}
+      {@const todasHabs = lista.flatMap((p) => habs[p.id] ?? [])}
+      {@const caducadas = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'caducada').length}
+      {@const pronto = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'pronto').length}
+      <p class="resumen">
+        <span><b>{todas.filter((p) => p.activo).length}</b> personas activas</span>
+        <span><b>{todas.filter((p) => p.activo && p.rol === 'tecnico').length}</b> técnicos</span>
+        <span class:alerta={caducadas > 0}><b>{caducadas}</b> habilitaciones caducadas</span>
+        <span><b>{pronto}</b> caducan en 30 días</span>
+      </p>
+
+      {#if vista.valor === 'lista'}
+        {#each Object.keys(ROLES) as Rol[] as r (r)}
+          {@const delRol = lista.filter((p) => p.rol === r)}
+          {#if delRol.length}
+            <Grupo
+              nombre={ROLES_PLURAL[r]}
+              n={delRol.length}
+              plegado={plegados.plegado(r)}
+              alternar={() => plegados.alternar(r)}
+            >
+              <div class="tabla-ancha">
+                <table class="fija">
+                  <colgroup>
+                    <col style:width="26%" /><col style:width="190px" /><col /><col style:width="170px" /><col
+                      style:width="140px"
+                    /><col style:width="70px" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Persona</th><th>Especialidad</th><th>Habilitaciones</th><th>Carga</th><th>Última conexión</th>
+                      <th>Activa</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {#each delRol as p (p.id)}
+                      {@const c = cargas[p.id]}
+                      <tr
+                        class="abrible"
+                        class:baja={!p.activo}
+                        use:menuContextual={() => menuPersona(p, quien, accPersona)}
+                      >
+                        <td>
+                          <span class="quien">
+                            <Avatar nombre={p.nombre} />
+                            <span>
+                              <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                              <span class="sub">
+                                {p.puesto || ROLES[p.rol]}
+                                {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
+                                {:else if p.estado_cuenta !== 'activa'}· cuenta {p.estado_cuenta}
+                                {:else if p.tipologia === 'externo'}· externa
+                                {/if}
+                                {#if !p.principal && p.relacion_estado === 'activa'}· de otra organización{/if}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td>
+                          {#if llevaEspecialidad(p.rol) && p.especialidad}
+                            <span class="chapa {tonoEsp(p.especialidad)}">
+                              {nombresEsp[p.especialidad] ?? p.especialidad}
+                            </span>
+                          {:else}<span class="muted">—</span>{/if}
+                        </td>
+                        <td class="habs">
+                          {#each habs[p.id] ?? [] as h (h.tipo)}
+                            {@const e = estadoHabilitacion(h.caduca, hoy)}
+                            <span class="etiqueta hab {e}">
+                              <Icono nombre="award" tamano={13} />{h.nombre}{e === 'caducada'
+                                ? ' · caducada'
+                                : e === 'pronto'
+                                  ? ` · caduca ${diaCorto(h.caduca)}`
+                                  : ''}
+                            </span>
+                          {:else}<span class="muted">—</span>{/each}
+                        </td>
+                        <td>
+                          {#if c === undefined}<span class="muted">—</span>
+                          {:else}
+                            <span class="carga">
+                              <span class="barra">
+                                <span
+                                  class:lleno={c >= 0.8 && c <= 1}
+                                  class:exceso={c > 1}
+                                  style:width="{Math.min(c, 1) * 100}%"
+                                ></span>
+                              </span>
+                              {numero(c * 100, 0)} %
+                            </span>
+                          {/if}
+                        </td>
+                        <td class="muted">{conexionCorta(p.ultima_conexion)}</td>
+                        <td class="encima">
+                          <Interruptor
+                            marcado={Boolean(p.activo)}
+                            etiqueta="Activa"
+                            disabled={p.id === sesion.yo?.id || !p.principal || p.estado_cuenta === 'baja'}
+                            cambiar={(v) => void cambiar(p.id, { activo: v })}
+                          />
+                        </td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            </Grupo>
+          {/if}
+        {:else}
+          <p class="muted vacio">Ninguna persona con estos filtros.</p>
+        {/each}
+        <p class="muted nota">La carga son las horas de sus órdenes sin terminar frente a sus horas por semana.</p>
       {:else}
-        <p class="muted vacio">Ninguna persona con estos filtros.</p>
-      {/each}
-      <p class="muted nota">La carga son las horas de sus órdenes sin terminar frente a sus horas por semana.</p>
-    {:else}
-      <div class="tabla-ancha">
-        <table class="matriz">
-          <thead>
-            <tr>
-              <th>Persona</th>
-              {#each tiposHab as t (t.codigo)}<th class="celda">{t.nombre}</th>{/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each lista as p (p.id)}
-              <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
-                <td>
-                  <span class="quien">
-                    <Avatar nombre={p.nombre} />
-                    <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
-                  </span>
-                </td>
+        <div class="tabla-ancha">
+          <table class="matriz">
+            <thead>
+              <tr>
+                <th>Persona</th>
+                {#each tiposHab as t (t.codigo)}<th class="celda">{t.nombre}</th>{/each}
+              </tr>
+            </thead>
+            <tbody>
+              {#each lista as p (p.id)}
+                <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
+                  <td>
+                    <span class="quien">
+                      <Avatar nombre={p.nombre} />
+                      <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                    </span>
+                  </td>
+                  {#each tiposHab as t (t.codigo)}
+                    {@const h = (habs[p.id] ?? []).find((x) => x.tipo === t.codigo)}
+                    <td class="celda">
+                      {#if h}
+                        {@const e = estadoHabilitacion(h.caduca, hoy)}
+                        <span class="estado {e}">
+                          <Icono
+                            nombre={e === 'caducada' ? 'octagon-x' : e === 'pronto' ? 'clock' : 'badge-check'}
+                            tamano={17}
+                          />
+                          <span>{h.caduca ? diaCorto(h.caduca) : 'sin caducidad'}</span>
+                        </span>
+                      {:else}<span class="nada">·</span>{/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td class="muted">Personas habilitadas</td>
                 {#each tiposHab as t (t.codigo)}
-                  {@const h = (habs[p.id] ?? []).find((x) => x.tipo === t.codigo)}
                   <td class="celda">
-                    {#if h}
-                      {@const e = estadoHabilitacion(h.caduca, hoy)}
-                      <span class="estado {e}">
-                        <Icono
-                          nombre={e === 'caducada' ? 'octagon-x' : e === 'pronto' ? 'clock' : 'badge-check'}
-                          tamano={17}
-                        />
-                        <span>{h.caduca ? diaCorto(h.caduca) : 'sin caducidad'}</span>
-                      </span>
-                    {:else}<span class="nada">·</span>{/if}
+                    {lista.filter((p) =>
+                      (habs[p.id] ?? []).some(
+                        (x) => x.tipo === t.codigo && estadoHabilitacion(x.caduca, hoy) !== 'caducada',
+                      ),
+                    ).length}
                   </td>
                 {/each}
               </tr>
-            {/each}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td class="muted">Personas habilitadas</td>
-              {#each tiposHab as t (t.codigo)}
-                <td class="celda">
-                  {lista.filter((p) =>
-                    (habs[p.id] ?? []).some(
-                      (x) => x.tipo === t.codigo && estadoHabilitacion(x.caduca, hoy) !== 'caducada',
-                    ),
-                  ).length}
-                </td>
-              {/each}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p class="muted nota">
-        Al asignar una orden de una máquina que pide una habilitación, se avisa si a la persona le falta o la tiene
-        caducada. Las habilitaciones se cambian en la ficha de cada persona.
-      </p>
-    {/if}
-  {/snippet}
-</Cargando>
+            </tfoot>
+          </table>
+        </div>
+        <p class="muted nota">
+          Al asignar una orden de una máquina que pide una habilitación, se avisa si a la persona le falta o la tiene
+          caducada. Las habilitaciones se cambian en la ficha de cada persona.
+        </p>
+      {/if}
+    {/snippet}
+  </Cargando>
+{/if}
 
 <style>
-  .alta {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
   .fija {
     table-layout: fixed;
   }

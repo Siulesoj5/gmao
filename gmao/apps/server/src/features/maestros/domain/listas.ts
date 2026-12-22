@@ -9,7 +9,7 @@ export interface Lista {
   tabla: string;
   nombre: string;
   /** El dato de más que lleva cada fila (columna y cómo se llama en pantalla), o null. */
-  detalle: { columna: string; nombre: string } | null;
+  detalle: { columna: string; nombre: string; opcional?: boolean } | null;
   /** Consultas que cuentan cuántas veces se usa un código (con un único `?`). */
   usos: readonly string[];
 }
@@ -71,6 +71,26 @@ export const LISTAS = {
     detalle: null,
     usos: ['SELECT COUNT(*) FROM activo_riesgos WHERE riesgo = ?'],
   },
+  epis: {
+    tabla: 'epis',
+    nombre: 'Equipos de protección (EPI)',
+    detalle: { columna: 'normativa', nombre: 'Norma', opcional: true },
+    // La máquina guarda los nombres separados por comas.
+    usos: [
+      `SELECT COUNT(*) FROM activos
+       WHERE instr(', ' || epis || ',', ', ' || (SELECT e.nombre FROM epis e WHERE e.codigo = ?) || ',') > 0`,
+    ],
+  },
+  unidades: {
+    tabla: 'unidades',
+    nombre: 'Unidades',
+    detalle: { columna: 'simbolo', nombre: 'Símbolo' },
+    // Se guarda el símbolo, no el código.
+    usos: [
+      'SELECT COUNT(*) FROM repuestos WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
+      'SELECT COUNT(*) FROM gama_tareas WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
+    ],
+  },
   inspecciones: {
     tabla: 'tipos_inspeccion',
     nombre: 'Inspecciones obligatorias',
@@ -98,7 +118,7 @@ export const LISTAS = {
   habilitaciones: {
     tabla: 'tipos_habilitacion',
     nombre: 'Habilitaciones del personal',
-    detalle: { columna: 'normativa', nombre: 'Norma' },
+    detalle: { columna: 'normativa', nombre: 'Norma', opcional: true },
     usos: [
       'SELECT COUNT(*) FROM usuario_habilitaciones WHERE tipo = ?',
       'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',

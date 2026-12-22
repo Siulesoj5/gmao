@@ -8,7 +8,9 @@ import {
   flag,
   oneOf,
   optionalDate,
-  optionalNumber,
+  optionalEmail,
+  optionalInteger,
+  optionalPhone,
   optionalText,
   param,
   text,
@@ -112,8 +114,7 @@ function comprobarNif(v: string): string {
 }
 
 function campos(b: Record<string, unknown>) {
-  const email = optionalText(b.email, 120);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'El email no es válido');
+  const email = optionalEmail(b.email, 120);
   const web = optionalText(b.web, 200);
   if (web && !/^https?:\/\/\S+$/.test(web)) fail(400, 'La web tiene que empezar por http:// o https://');
   return {
@@ -122,11 +123,11 @@ function campos(b: Record<string, unknown>) {
     nif: comprobarNif(optionalText(b.nif, 20)),
     tipo: oneOf(b.tipo ?? 'repuestos', TIPOS_PROVEEDOR, 'Tipo de proveedor'),
     contacto: optionalText(b.contacto, 120),
-    telefono: optionalText(b.telefono, 40),
+    telefono: optionalPhone(b.telefono),
     email,
     web,
     direccion: optionalText(b.direccion, 300),
-    plazo_entrega_dias: optionalNumber(b.plazo_entrega_dias, 'Plazo de entrega', 0, 365),
+    plazo_entrega_dias: optionalInteger(b.plazo_entrega_dias, 'Plazo de entrega', 0, 365),
     homologado: flag(b.homologado, true),
     homologado_hasta: optionalDate(b.homologado_hasta, 'Homologado hasta'),
     alcance_homologacion: optionalText(b.alcance_homologacion, 300),

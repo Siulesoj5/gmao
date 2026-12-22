@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Esquema } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -125,28 +127,75 @@
     {/if}
     <div class="rejilla">
       <label class="campo">
-        <span>Nombre</span><input required maxlength="120" disabled={!principal} bind:value={nombre} />
+        <span><Icono nombre="tag" tamano={16} />Nombre</span><input
+          data-solo={p.tecnica ? undefined : 'nombre'}
+          placeholder="Obligatorio"
+          required
+          maxlength="120"
+          disabled={!principal}
+          bind:value={nombre}
+        />
       </label>
       <label class="campo">
-        <span>Email para entrar</span>
-        <input type="email" required disabled={!principal || Boolean(p.tecnica)} bind:value={email} />
-      </label>
-      <label class="campo"><span>Teléfono aquí</span><input type="tel" maxlength="40" bind:value={telefono} /></label>
-      <label class="campo"><span>Puesto aquí</span><input maxlength="120" bind:value={puesto} /></label>
-      <label class="campo">
-        <span>Email de contacto aquí</span><input type="email" maxlength="200" bind:value={email_contacto} />
-      </label>
-      <label class="campo">
-        <span>Coste por hora (€)</span>
-        <input type="number" min="0" step="0.01" disabled={!principal} bind:value={coste_hora} />
+        <span><Icono nombre="mail" tamano={16} />Email para entrar</span>
+        <input
+          placeholder="Obligatorio"
+          type="email"
+          required
+          disabled={!principal || Boolean(p.tecnica)}
+          bind:value={email}
+        />
       </label>
       <label class="campo">
-        <span>Horas a la semana para mantenimiento</span>
-        <input type="number" min="0" max="80" step="0.5" disabled={!principal} bind:value={horas_semana} />
+        <span><Icono nombre="phone" tamano={16} />Teléfono aquí</span><input
+          placeholder="Añadir"
+          type="tel"
+          maxlength="40"
+          bind:value={telefono}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="briefcase" tamano={16} />Puesto aquí</span><input
+          placeholder="Añadir"
+          maxlength="120"
+          bind:value={puesto}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="mail" tamano={16} />Email de contacto aquí</span><input
+          placeholder="Añadir"
+          type="email"
+          maxlength="200"
+          bind:value={email_contacto}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="euro" tamano={16} />Coste por hora (€)</span>
+        <input
+          placeholder="Añadir"
+          type="number"
+          max="1000"
+          min="0"
+          step="0.01"
+          disabled={!principal}
+          bind:value={coste_hora}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="timer" tamano={16} />Horas a la semana</span>
+        <input
+          placeholder="Añadir"
+          type="number"
+          min="0"
+          max="80"
+          step="0.5"
+          disabled={!principal}
+          bind:value={horas_semana}
+        /><small class="muted">Las que dedica a mantenimiento.</small>
       </label>
       {#if principal && !p.tecnica}
         <label class="campo">
-          <span>Tipología</span>
+          <span><Icono nombre="shapes" tamano={16} />Tipología</span>
           <select bind:value={tipologia}>
             {#await tipologias then lista}
               {#each lista.filter((x) => x.codigo !== 'tecnica') as x (x.codigo)}
@@ -156,11 +205,13 @@
           </select>
         </label>
         <label class="campo">
-          <span>Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
-          <input type="date" required={tipologia === 'externo'} bind:value={vigente_hasta} />
+          <span>
+            <Icono nombre="calendar" tamano={16} />Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}
+          </span>
+          <CampoFecha required={tipologia === 'externo'} bind:value={vigente_hasta} />
         </label>
         <label class="campo">
-          <span>Responsable de la cuenta</span>
+          <span><Icono nombre="user" tamano={16} />Responsable de la cuenta</span>
           <select bind:value={responsable_id} required={tipologia === 'externo'}>
             <option value={null}>—</option>
             {#await companeros then l}
@@ -170,15 +221,23 @@
         </label>
       {:else if !principal}
         <label class="campo">
-          <span>Fin de la relación con esta organización (opcional)</span>
-          <input type="date" bind:value={relacion_hasta} />
+          <span><Icono nombre="calendar" tamano={16} />Fin de la relación</span>
+          <CampoFecha bind:value={relacion_hasta} /><small class="muted">
+            Cuándo deja de trabajar en esta organización, si se sabe.
+          </small>
         </label>
       {/if}
     </div>
     <label class="campo">
-      <span>Funciones aquí</span><textarea maxlength="1000" bind:value={funciones}></textarea>
+      <span><Icono nombre="briefcase" tamano={16} />Funciones aquí</span><textarea
+        placeholder="Añadir"
+        maxlength="1000"
+        bind:value={funciones}></textarea>
     </label>
-    <label class="campo"><span>Notas</span><textarea bind:value={notas}></textarea></label>
+    <label class="campo">
+      <span><Icono nombre="file-text" tamano={16} />Notas</span><textarea placeholder="Añadir" bind:value={notas}
+      ></textarea>
+    </label>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div class="fila">
       <button class="btn primario" disabled={form.ocupado}>Guardar</button>
@@ -187,13 +246,21 @@
   </form>
 
   {#if principal && !p.tecnica}
-    <form class="fila clave" onsubmit={ponerClave}>
+    <form class="formulario" onsubmit={ponerClave}>
       <label class="campo">
-        <span>Contraseña temporal (si la ha olvidado)</span>
-        <input required minlength="10" autocomplete="new-password" bind:value={temporal} />
+        <span><Icono nombre="lock" tamano={16} />Contraseña temporal</span>
+        <input
+          placeholder="Obligatorio"
+          required
+          minlength="10"
+          autocomplete="new-password"
+          bind:value={temporal}
+        /><small class="muted">Por si la ha olvidado.</small>
       </label>
-      <button class="btn" disabled={formClave.ocupado}>Poner</button>
-      <button class="btn" type="button" onclick={cerrarSesiones}>Cerrar todas sus sesiones</button>
+      <div class="fila">
+        <button class="btn" disabled={formClave.ocupado}>Poner la contraseña</button>
+        <button class="btn" type="button" onclick={cerrarSesiones}>Cerrar todas sus sesiones</button>
+      </div>
     </form>
     {#if formClave.error}<p class="error" role="alert">{formClave.error}</p>{/if}
   {/if}
@@ -228,17 +295,23 @@
           organizaciones no cambian.
         {/if}
       </p>
-      <div class="rejilla">
-        <label class="campo"><span>Motivo</span><input maxlength="300" bind:value={motivo} /></label>
+      <div class="formulario">
+        <label class="campo">
+          <span><Icono nombre="message-square" tamano={16} />Motivo</span><input
+            placeholder="Añadir"
+            maxlength="300"
+            bind:value={motivo}
+          />
+        </label>
         {#if principal}
           <label class="campo">
-            <span>Al darla de baja, sus órdenes abiertas y lo que tiene a su cargo pasan a</span>
+            <span><Icono nombre="arrow-left-right" tamano={16} />Su trabajo pasa a</span>
             <select bind:value={reasignar}>
               <option value={null}>—</option>
               {#await companeros then l}
                 {#each l as x (x.id)}<option value={x.id}>{x.nombre}</option>{/each}
               {/await}
-            </select>
+            </select><small class="muted">Sus órdenes abiertas y lo que tiene a su cargo, al darla de baja.</small>
           </label>
         {/if}
       </div>
@@ -276,10 +349,7 @@
   .ficha {
     display: grid;
     gap: 16px;
-    padding: 8px 0 16px;
-  }
-  .clave {
-    align-items: end;
+    padding: 0 0 16px;
   }
   .cuenta {
     display: grid;

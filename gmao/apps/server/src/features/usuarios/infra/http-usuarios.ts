@@ -9,12 +9,15 @@ import {
   caducidad,
   nowStamp,
   optionalDate,
+  optionalEmail,
   optionalId,
   oneOf,
   optionalNumber,
+  optionalPhone,
   optionalText,
   param,
   text,
+  nombrePersona,
 } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
@@ -51,9 +54,9 @@ const parametros = (b: Record<string, unknown>) => ({
 
 /** La ficha profesional en la organización en la que se trabaja: no toca la de sus otras organizaciones. */
 const ficha = (b: Record<string, unknown>) => ({
-  telefono: optionalText(b.telefono, 40),
+  telefono: optionalPhone(b.telefono),
   puesto: optionalText(b.puesto, 120),
-  email_contacto: optionalText(b.email_contacto, 200),
+  email_contacto: optionalEmail(b.email_contacto, 200, 'El email de contacto'),
   funciones: optionalText(b.funciones, 1000),
   notas: optionalText(b.notas, 2000),
 });
@@ -104,7 +107,7 @@ usuarios.post('/', async (c) => {
   const f = ficha(b);
   const id = await crearPersona(db, {
     organizacion_id: org,
-    nombre: text(b.nombre, 'el nombre', 100),
+    nombre: nombrePersona(b.nombre),
     email: checkEmail(b.email),
     password: checkPassword(b.password),
     rol,
@@ -152,7 +155,11 @@ usuarios.patch('/:id', async (c) => {
   const deCuentaNuevos = ['tipologia', 'vigente_hasta', 'responsable_id'];
   if (!principal && [...deCuenta, ...deCuentaNuevos].some((k) => (b as Record<string, unknown>)[k] !== undefined))
     fail(403, SOLO_PRINCIPAL);
-  if (b.nombre !== undefined) cuenta.nombre = text(b.nombre, 'el nombre', 100);
+  if (b.nombre !== undefined) {
+    // El que ya estaba guardado se respeta, y el de una cuenta técnica puede llevar números.
+    const libre = actual.tecnica || b.nombre === actual.nombre;
+    cuenta.nombre = libre ? text(b.nombre, 'el nombre', 100) : nombrePersona(b.nombre);
+  }
   if (b.email !== undefined) {
     const email = checkEmail(b.email);
     if (await db.prepare('SELECT 1 FROM usuarios WHERE lower(email) = ? AND id != ?').bind(email, id).first()) {

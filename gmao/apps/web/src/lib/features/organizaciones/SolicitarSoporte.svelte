@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -32,9 +33,31 @@
 <section class="formulario">
   <h2>Acceso de soporte</h2>
   <form class="fila" onsubmit={pedir}>
-    <label class="campo"><span>Código de la organización</span><input required bind:value={codigo} /></label>
-    <label class="campo"><span>Motivo</span><input required maxlength="500" bind:value={motivo} /></label>
-    <label class="campo"><span>Horas</span><input type="number" min="1" max="72" bind:value={horas} /></label>
+    <label class="campo">
+      <span><Icono nombre="hash" tamano={16} />Código de la organización</span><input
+        data-solo="codigo"
+        placeholder="Obligatorio"
+        required
+        bind:value={codigo}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="message-square" tamano={16} />Motivo</span><input
+        placeholder="Obligatorio"
+        required
+        maxlength="500"
+        bind:value={motivo}
+      />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="timer" tamano={16} />Horas</span><input
+        placeholder="Añadir"
+        type="number"
+        min="1"
+        max="72"
+        bind:value={horas}
+      />
+    </label>
     <button class="btn primario" disabled={form.ocupado}>Pedir acceso</button>
   </form>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}

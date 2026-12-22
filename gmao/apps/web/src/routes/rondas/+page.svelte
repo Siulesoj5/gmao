@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Interruptor from '#lib/ui/Interruptor.svelte';
+  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -57,19 +60,41 @@
   }
 </script>
 
-<div class="fila cabeza">
-  <h1>Rondas de medida</h1>
-  {#if gestiona && editando === null}
-    <button class="btn primario" type="button" onclick={() => abrir('nueva')}>Nueva ronda</button>
-  {/if}
-</div>
-
 {#if editando !== null}
-  <form class="formulario ronda" onsubmit={guardar}>
-    <label class="campo"><span>Nombre</span><input required maxlength="120" bind:value={nombre} /></label>
+  <PaginaFormulario
+    icono="route"
+    seccion="Rondas de medida"
+    titulo={editando === 'nueva' ? 'Nueva ronda' : 'Cambiar la ronda'}
+    accion="Guardar"
+    ocupado={form.ocupado}
+    error={form.error}
+    onsubmit={guardar}
+    alCancelar={() => (editando = null)}
+  >
+    {#snippet cabeza()}
+      <input
+        class="nombre-ficha"
+        required
+        maxlength="120"
+        placeholder="Nombre de la ronda"
+        aria-label="Nombre de la ronda"
+        bind:value={nombre}
+      />
+    {/snippet}
     <label class="campo">
-      <span>Descripción (por dónde empezar, qué llevar…)</span><textarea bind:value={descripcion}></textarea>
+      <span><Icono nombre="file-text" tamano={16} />Descripción</span><textarea
+        placeholder="Añadir"
+        bind:value={descripcion}></textarea><small class="muted">Por dónde empezar, qué llevar…</small>
     </label>
+    {#if editando !== 'nueva'}
+      <div class="campo">
+        <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
+          bind:marcado={activo}
+          texto={activo ? 'Sí' : 'No'}
+          etiqueta="En uso"
+        />
+      </div>
+    {/if}
     {#await puntos then lista}
       <div class="dos">
         <div>
@@ -98,49 +123,48 @@
         </div>
       </div>
     {/await}
-    {#if editando !== 'nueva'}<label class="fila"><input type="checkbox" bind:checked={activo} /> En uso</label>{/if}
-    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    <div class="fila">
-      <button class="btn primario" disabled={form.ocupado}>Guardar</button>
-      <button class="btn sutil" type="button" onclick={() => (editando = null)}>Cancelar</button>
-    </div>
-  </form>
-{/if}
+  </PaginaFormulario>
+{:else}
+  <div class="fila cabeza">
+    <h1>Rondas de medida</h1>
+    {#if gestiona}
+      <button class="btn primario" type="button" onclick={() => abrir('nueva')}>Nueva ronda</button>
+    {/if}
+  </div>
 
-<Cargando promesa={rondas}>
-  {#snippet children(lista)}
-    <ul class="rondas">
-      {#each lista as r (r.id)}
-        <li class:inactiva={!r.activo}>
-          <div>
-            <strong>{r.nombre}</strong>
-            <div class="muted">{r.puntos} puntos{r.descripcion ? ` · ${r.descripcion}` : ''}</div>
-          </div>
-          <span class="fila">
-            {#if r.toca_medir}<span class="chapa aviso">{r.toca_medir} toca medir</span>{:else}<span class="chapa bien">
-                Al día
-              </span>{/if}
-            <a class="btn primario" href={resolve('/rondas/[id]', { id: String(r.id) })}>Hacer la ronda</a>
-            {#if gestiona}<button class="btn sutil" type="button" onclick={() => abrir(r.id)}>Editar</button>{/if}
-          </span>
-        </li>
-      {:else}
-        <li class="vacia muted">No hay rondas todavía.</li>
-      {/each}
-    </ul>
-  {/snippet}
-</Cargando>
+  <Cargando promesa={rondas}>
+    {#snippet children(lista)}
+      <ul class="rondas">
+        {#each lista as r (r.id)}
+          <li class:inactiva={!r.activo}>
+            <div>
+              <strong>{r.nombre}</strong>
+              <div class="muted">{r.puntos} puntos{r.descripcion ? ` · ${r.descripcion}` : ''}</div>
+            </div>
+            <span class="fila">
+              {#if r.toca_medir}<span class="chapa aviso">{r.toca_medir} toca medir</span>{:else}<span
+                  class="chapa bien"
+                >
+                  Al día
+                </span>{/if}
+              <a class="btn primario" href={resolve('/rondas/[id]', { id: String(r.id) })}>Hacer la ronda</a>
+              {#if gestiona}<button class="btn sutil" type="button" onclick={() => abrir(r.id)}>Editar</button>{/if}
+            </span>
+          </li>
+        {:else}
+          <li class="vacia muted">No hay rondas todavía.</li>
+        {/each}
+      </ul>
+    {/snippet}
+  </Cargando>
+{/if}
 
 <style>
   .cabeza {
     justify-content: space-between;
   }
-  .ronda {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
   .dos {
+    margin-top: 20px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 24px;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
   import { api, type Respuesta } from '#lib/api/client.ts';
@@ -40,18 +41,27 @@
   <summary>Planificación{orden.fecha_programada ? '' : ' (sin programar)'}</summary>
   <form class="formulario" onsubmit={guardar}>
     <div class="rejilla">
-      <label class="campo"><span>Día programado</span><CampoFecha bind:value={fecha_programada} /></label>
       <label class="campo">
-        <span>Horas estimadas</span><input type="number" min="0" step="0.25" bind:value={horas_estimadas} />
+        <span><Icono nombre="calendar" tamano={16} />Día programado</span><CampoFecha bind:value={fecha_programada} />
       </label>
       <label class="campo">
-        <span>Prioridad</span>
+        <span><Icono nombre="timer" tamano={16} />Horas estimadas</span><input
+          placeholder="Añadir"
+          type="number"
+          max="1000"
+          min="0"
+          step="0.25"
+          bind:value={horas_estimadas}
+        />
+      </label>
+      <label class="campo">
+        <span><Icono nombre="gauge" tamano={16} />Prioridad</span>
         <select bind:value={prioridad}>
           {#each Object.entries(PRIORIDADES) as [v, n] (v)}<option value={Number(v)}>{n}</option>{/each}
         </select>
       </label>
       <label class="campo">
-        <span>Permiso de trabajo</span>
+        <span><Icono nombre="shield" tamano={16} />Permiso de trabajo</span>
         <select bind:value={permiso}>
           {#each Object.entries(PERMISOS_TRABAJO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
         </select>

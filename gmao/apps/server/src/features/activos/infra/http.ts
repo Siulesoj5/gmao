@@ -4,6 +4,7 @@ import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
+import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
 import type { SessionUser } from '../../../shared/user.ts';
@@ -82,10 +83,11 @@ activos.put('/:id/seguridad', async (c) => {
     if (!(await db.prepare('SELECT 1 FROM riesgos WHERE codigo = ?').bind(r).first()))
       fail(400, `El riesgo ${r} no existe`);
   }
+  const epis = await episDeLista(db, b.epis, a.epis);
   await db.batch([
     db
       .prepare('UPDATE activos SET consignacion = ?, epis = ? WHERE id = ?')
-      .bind(optionalText(b.consignacion, 4000), optionalText(b.epis, 1000), a.id),
+      .bind(optionalText(b.consignacion, 4000), epis, a.id),
     db.prepare('DELETE FROM activo_riesgos WHERE activo_id = ?').bind(a.id),
     ...riesgos.map((r) => db.prepare('INSERT INTO activo_riesgos (activo_id, riesgo) VALUES (?, ?)').bind(a.id, r)),
   ]);

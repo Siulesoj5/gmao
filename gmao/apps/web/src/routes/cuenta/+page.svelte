@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icono from '#lib/features/marco/Icono.svelte';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
@@ -73,9 +75,9 @@
 
 <section class="panel">
   <h2>Preferencias</h2>
-  <div class="rejilla">
+  <div class="formulario">
     <label class="campo">
-      <span>Tema</span>
+      <span><Icono nombre="eye" tamano={16} />Tema</span>
       <select bind:value={tema}>
         <option value="sistema">Como el dispositivo</option>
         <option value="claro">Claro</option>
@@ -83,7 +85,7 @@
       </select>
     </label>
     <label class="campo">
-      <span>Densidad</span>
+      <span><Icono nombre="list" tamano={16} />Densidad</span>
       <select bind:value={densidad}>
         <option value="normal">Normal</option>
         <option value="compacta">Compacta</option>
@@ -101,10 +103,10 @@
   </p>
   {#await delegables then puede}
     {#if puede.length}
-      <form class="delegar" onsubmit={delegar}>
+      <form class="formulario" onsubmit={delegar}>
         <div class="rejilla">
           <label class="campo">
-            <span>En quién</span>
+            <span><Icono nombre="user" tamano={16} />En quién</span>
             <select required bind:value={beneficiario}>
               <option value={null}>—</option>
               {#await personas then l}
@@ -112,8 +114,17 @@
               {/await}
             </select>
           </label>
-          <label class="campo"><span>Hasta</span><input type="date" required bind:value={hasta} /></label>
-          <label class="campo"><span>Motivo</span><input required maxlength="300" bind:value={motivo} /></label>
+          <label class="campo">
+            <span><Icono nombre="calendar" tamano={16} />Hasta</span><CampoFecha required bind:value={hasta} />
+          </label>
+          <label class="campo">
+            <span><Icono nombre="message-square" tamano={16} />Motivo</span><input
+              placeholder="Obligatorio"
+              required
+              maxlength="300"
+              bind:value={motivo}
+            />
+          </label>
         </div>
         <fieldset>
           <legend>Qué delegas</legend>
@@ -165,10 +176,6 @@
     display: grid;
     gap: 12px;
     margin: 12px 0 24px;
-  }
-  .delegar {
-    display: grid;
-    gap: 12px;
   }
   fieldset {
     display: flex;

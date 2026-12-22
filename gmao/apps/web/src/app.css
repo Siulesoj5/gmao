@@ -14,6 +14,8 @@
   --border: #e2e8f0;
   /* Línea de los campos: algo más marcada que las separaciones, para que se vea dónde escribir. */
   --linea: #94a3b8;
+  /* Borde de un campo suelto. */
+  --campo: #cbd5e1;
   --accent: #2563eb;
   --accent-text: #ffffff;
   --accent-soft: #dbeafe;
@@ -48,6 +50,7 @@
   --muted: #cbd5e1;
   --border: #334155;
   --linea: #64748b;
+  --campo: #475569;
   --accent: #60a5fa;
   --accent-text: #0b1220;
   --accent-soft: #1e3a5f;
@@ -131,7 +134,7 @@ main > div > h2 {
   color: var(--danger);
 }
 
-/* Campos: etiqueta pequeña encima y una línea debajo para escribir. */
+/* Campos sueltos (filtros, altas de una línea): etiqueta pequeña encima. En un formulario van en filas (.formulario). */
 .campo {
   display: grid;
   gap: 2px;
@@ -146,23 +149,32 @@ main > div > h2 {
   font-size: 13px;
   color: var(--muted);
 }
+.campo > span:has(> svg) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 input,
 select,
 textarea {
   font: inherit;
   color: inherit;
   background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--linea);
-  border-radius: 0;
-  padding: 6px 0 5px;
+  background-color: var(--hoja);
+  border: 1px solid var(--campo);
+  border-radius: 7px;
+  padding: 5px 9px;
 }
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 4px;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
 }
 input[type='checkbox'],
 input[type='radio'] {
@@ -183,9 +195,9 @@ input.campo-fecha {
   appearance: none;
   -webkit-appearance: none;
   background-repeat: no-repeat;
-  background-position: right 2px center;
-  background-size: 16px;
-  padding-right: 24px;
+  background-position: right 9px center;
+  background-size: 15px;
+  padding-right: 30px;
   cursor: pointer;
 }
 select:not([multiple]) {
@@ -578,14 +590,190 @@ td[colspan].muted {
   padding: 10px 0 7px;
 }
 
-/* Formularios desplegados en una página: separados del resto con espacio. */
+/*
+ * Formularios: la misma forma que una ficha, pero rellenable. Una fila por dato (icono, nombre y valor) separada por una
+ * línea; el valor se lee como texto y al pasar por encima o pulsarlo se ve el campo. Los formularios que ocupan la página
+ * añaden cabecera y panel derecho (lib/ui/PaginaFormulario.svelte).
+ */
 .formulario {
   display: grid;
-  gap: 12px;
   margin: 0 0 24px;
 }
-.formulario h2 {
-  margin: 0;
+.formulario:not(.pagina-formulario) {
+  max-width: 760px;
+}
+.formulario h2,
+.formulario h3 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.formulario .doc-seccion {
+  margin: 26px 0 4px;
+}
+.formulario .doc-seccion:first-child {
+  margin-top: 0;
+}
+.formulario .rejilla {
+  display: block;
+}
+.formulario .campo {
+  grid-template-columns: 210px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 0 12px;
+  min-height: 43px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+.formulario .campo > :is(span, label):first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.formulario .campo > :first-child > svg {
+  flex: none;
+}
+.formulario .campo:has(> textarea),
+.formulario .campo:has(> small > *) {
+  align-items: start;
+}
+.formulario .campo:has(> textarea) > :first-child,
+.formulario .campo:has(> small > *) > :first-child {
+  min-height: 34px;
+}
+.formulario .campo > small {
+  grid-column: 2;
+  padding: 0 10px 4px;
+  font-size: 12.5px;
+}
+.formulario .campo > span:not(:first-child) {
+  font-size: inherit;
+  color: inherit;
+}
+.formulario .campo :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  font-size: 15px;
+}
+.formulario
+  .campo
+  :is(input:not([type='checkbox'], [type='radio'], [type='number']), select, textarea):not(:focus, :hover) {
+  border-color: transparent;
+  background-color: transparent;
+}
+/* Los números, con poco peso, para que mande el estilo de los números si lo hay. */
+:where(.formulario .campo) input[type='number']:not(:focus, :hover, :disabled) {
+  border-color: transparent;
+  background-color: transparent;
+}
+.formulario .campo > input[type='number'] {
+  max-width: 180px;
+}
+.formulario .campo select {
+  text-overflow: ellipsis;
+}
+/* Sin elegir todavía: en gris, como un texto de ejemplo. */
+.formulario .campo select:has(> option:is([value=''], [value='0']):checked) {
+  color: var(--muted);
+}
+.formulario .campo textarea {
+  min-height: 34px;
+  field-sizing: content;
+}
+/* Un interruptor o un botón empiezan donde empieza el texto de los demás. */
+.formulario .campo > :is(.interruptor, .fila:not(:has(input, select))) {
+  padding-left: 9px;
+}
+/* Dos campos en el mismo dato (cada 3 meses): el número corto y el desplegable, en una línea. */
+.formulario .campo > .fila:has(> input + select) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.formulario .campo > .fila > input[type='number'] {
+  width: 110px;
+}
+.formulario .campo > .fila > select {
+  flex: 1;
+  min-width: 0;
+}
+.formulario aside > textarea {
+  width: 100%;
+  font-size: 15px;
+  field-sizing: content;
+  min-height: 84px;
+}
+.formulario > .fila,
+.formulario > div:has(> .btn),
+.formulario > p,
+.formulario > fieldset,
+.formulario > table {
+  margin: 14px 0 0;
+}
+/* La hoja de la derecha, igual que las propiedades de una ficha. */
+.formulario aside .hoja-campos {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--hoja);
+  padding: 4px 10px 4px 16px;
+  margin: 0 0 18px;
+}
+.formulario aside .campo {
+  grid-template-columns: 145px minmax(0, 1fr);
+}
+.formulario aside .campo:last-child {
+  border-bottom: 0;
+}
+/* El nombre, escrito en el sitio del título, y debajo el código. */
+.formulario input.nombre-ficha {
+  width: 100%;
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  padding: 1px 9px;
+}
+.formulario input.nombre-ficha:not(:focus, :hover) {
+  border-color: transparent;
+  background-color: transparent;
+}
+.formulario input.nombre-ficha::placeholder {
+  font-weight: 550;
+}
+.formulario .nombre-ficha + .campo {
+  grid-template-columns: auto minmax(0, 220px) minmax(0, 1fr);
+  border: 0;
+  min-height: 0;
+  padding: 0 0 0 10px;
+  align-items: center;
+}
+.formulario .nombre-ficha + .campo > :first-child {
+  min-height: 0;
+}
+.formulario .nombre-ficha + .campo > small {
+  grid-column: auto;
+  padding: 0;
+}
+@media (max-width: 1100px) {
+  .formulario aside .doc-seccion:first-child {
+    margin-top: 26px;
+  }
+}
+@media (max-width: 720px) {
+  .formulario input.nombre-ficha {
+    font-size: 20px;
+  }
+  .formulario .campo,
+  .formulario aside .campo {
+    grid-template-columns: minmax(110px, 38%) minmax(0, 1fr);
+    gap: 0 6px;
+  }
+  .formulario .nombre-ficha + .campo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .formulario .nombre-ficha + .campo > small {
+    grid-column: 1 / -1;
+  }
 }
 .cabeza {
   justify-content: space-between;
@@ -798,4 +986,23 @@ dl.datos dd {
   .menu-propio button {
     padding-block: 10px !important;
   }
+}
+
+/* Por qué un campo no ha admitido lo escrito (lib/ui/valores-campo.ts). */
+.nota-campo {
+  position: fixed;
+  z-index: 100;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--hoja);
+  box-shadow: var(--shadow-lg);
+  color: var(--danger);
+  font-size: 13px;
+  pointer-events: none;
+}
+input[data-mal],
+.formulario .campo input[data-mal] {
+  border-color: var(--danger);
 }
