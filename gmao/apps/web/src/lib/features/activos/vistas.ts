@@ -67,11 +67,12 @@ export function porUbicacion<T extends { ubicacion: string; codigo: string }>(li
 }
 
 /**
- * Ordena las máquinas como un árbol (línea › máquina › conjunto): cada una debajo de la suya, por código, con su
- * profundidad. Las que cuelgan de una máquina que no está en la lista (filtrada) salen como raíz.
+ * Ordena las máquinas como un árbol (línea › máquina › conjunto): cada una debajo de la suya, con su profundidad. Las
+ * que cuelgan de la misma van por `comparar` y, a igualdad, por código. Las que cuelgan de una máquina que no está en la lista (filtrada) salen como raíz.
  */
 export function enArbol<T extends { id: number; padre_id: number | null; codigo: string }>(
   lista: readonly T[],
+  comparar: (a: T, b: T) => number = () => 0,
 ): (T & { nivel: number })[] {
   const ids = new Set(lista.map((a) => a.id));
   const hijos = new Map<number | null, T[]>();
@@ -82,7 +83,9 @@ export function enArbol<T extends { id: number; padre_id: number | null; codigo:
   const out: (T & { nivel: number })[] = [];
   const vistos = new Set<number>();
   const bajar = (padre: number | null, nivel: number) => {
-    for (const a of (hijos.get(padre) ?? []).toSorted((x, y) => x.codigo.localeCompare(y.codigo, 'es'))) {
+    for (const a of (hijos.get(padre) ?? []).toSorted(
+      (x, y) => comparar(x, y) || x.codigo.localeCompare(y.codigo, 'es'),
+    )) {
       if (vistos.has(a.id)) continue;
       vistos.add(a.id);
       out.push({ ...a, nivel });

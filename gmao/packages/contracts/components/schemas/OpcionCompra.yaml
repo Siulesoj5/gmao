@@ -1,0 +1,65 @@
+type: object
+description: >-
+  Un proveedor al que se le puede comprar un repuesto, con la marca y la referencia que sirve, su precio, su plazo y el
+  lote en que lo vende.
+properties:
+  id:
+    type: integer
+  proveedor_id:
+    type: integer
+  proveedor:
+    type: string
+  marca:
+    type: string
+  referencia_fabricante:
+    type: string
+  referencia_proveedor:
+    type: string
+  precio:
+    type:
+      - number
+      - 'null'
+    description: Pactado o de tarifa; null si no se sabe
+  plazo_dias:
+    type:
+      - integer
+      - 'null'
+    description: El de esta opción o, si no tiene, el pactado con el proveedor
+  plazo_propio:
+    type:
+      - integer
+      - 'null'
+    description: El apuntado en esta opción (null si se usa el del proveedor)
+  lote:
+    type: number
+  habitual:
+    type: boolean
+  a_tiempo_pct:
+    type:
+      - number
+      - 'null'
+    description: Porcentaje de pedidos de este proveedor que llegaron en fecha
+  ultimo_precio:
+    type:
+      - number
+      - 'null'
+    description: Lo que se le pagó la última vez por este repuesto
+  ultima_compra:
+    type:
+      - string
+      - 'null'
+required:
+  - id
+  - proveedor_id
+  - proveedor
+  - marca
+  - referencia_fabricante
+  - referencia_proveedor
+  - precio
+  - plazo_dias
+  - plazo_propio
+  - lote
+  - habitual
+  - a_tiempo_pct
+  - ultimo_precio
+  - ultima_compra

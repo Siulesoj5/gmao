@@ -59,6 +59,65 @@ function buildUrl(path: string, params?: Record<string, string | number>, query?
   return qs ? `${resolved}?${qs}` : resolved;
 }
 
+/** Cuánto vale una respuesta ya pedida al volver a una pantalla. */
+const VALIDEZ = 30_000;
+type Recibida = { ok: boolean; status: number; texto: string };
+const guardadas = new Map<string, { hasta: number; respuesta: Promise<Recibida> }>();
+let enVuelo = 0;
+
+async function pedir(fetcher: typeof fetch, url: string, init: RequestInit): Promise<Recibida> {
+  enVuelo++;
+  try {
+    const res = await fetcher(url, init);
+    return { ok: res.ok, status: res.status, texto: await res.text() };
+  } finally {
+    enVuelo--;
+  }
+}
+
+/**
+ * Las consultas se recuerdan unos segundos: al volver a una pantalla sale al momento, sin esperar al servidor. Se guarda
+ * el texto y no el objeto, para que nadie cambie sin querer lo que verá la siguiente pantalla. Los errores no se guardan.
+ */
+function consultar(url: string, init: RequestInit): Promise<Recibida> {
+  const ahora = Date.now();
+  const previa = guardadas.get(url);
+  if (previa && previa.hasta > ahora) return previa.respuesta;
+  for (const [k, g] of guardadas) if (g.hasta <= ahora) guardadas.delete(k);
+  const respuesta = pedir(fetch, url, init);
+  guardadas.set(url, { hasta: ahora + VALIDEZ, respuesta });
+  const quitar = () => {
+    if (guardadas.get(url)?.respuesta === respuesta) guardadas.delete(url);
+  };
+  respuesta.then((r) => r.ok || quitar(), quitar);
+  return respuesta;
+}
+
+/** Cualquier escritura puede cambiar lo que se ve en otra pantalla: se olvida todo lo consultado, antes y después. */
+async function escribir(fetcher: typeof fetch, url: string, init: RequestInit): Promise<Recibida> {
+  guardadas.clear();
+  try {
+    return await pedir(fetcher, url, init);
+  } finally {
+    guardadas.clear();
+  }
+}
+
+/** Espera a que no quede ninguna petición en marcha, tampoco las que se encadenan al llegar otra. */
+export async function datosListos(): Promise<void> {
+  const respiro = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  await respiro(0);
+  while (enVuelo > 0) await respiro(10);
+}
+
+function leerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Llama a la API del servidor con rutas, parámetros, cuerpo y respuesta tipados desde `@gmao/contracts`.
  * Lanza `ApiError` con el mensaje del servidor si la respuesta no es correcta.
@@ -76,14 +135,19 @@ export async function api<M extends Method, P extends PathsFor<Lowercase<M>>>(
     body?: unknown;
     fetcher?: typeof fetch;
   };
-  const fetcher = options.fetcher ?? fetch;
   const init: RequestInit = { method, headers: { accept: 'application/json' } };
   if (options.body !== undefined) {
     init.headers = { ...init.headers, 'content-type': 'application/json' };
     init.body = JSON.stringify(options.body);
   }
-  const res = await fetcher(buildUrl(String(path), options.params, options.query), init);
-  const data: unknown = await res.json().catch(() => null);
+  const url = buildUrl(String(path), options.params, options.query);
+  // Con un `fetcher` propio (la sesión, las pruebas) se pregunta siempre al servidor.
+  const res = await (method !== 'GET'
+    ? escribir(options.fetcher ?? fetch, url, init)
+    : options.fetcher
+      ? pedir(options.fetcher, url, init)
+      : consultar(url, init));
+  const data = leerJson(res.texto);
   if (!res.ok) {
     const message =
       data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'

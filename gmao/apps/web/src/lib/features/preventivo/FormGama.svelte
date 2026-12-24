@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -44,6 +45,18 @@
   let tareas = $state<Tarea[]>([]);
   let lineas = $state<Linea[]>([]);
   const form = new EstadoForm();
+  const cuerpo = () => ({
+    codigo: codigo.trim(),
+    nombre: nombre.trim(),
+    descripcion,
+    horas_estimadas: horas,
+    especialidad,
+    activo,
+    tareas: $state.snapshot(tareas).filter((t) => t.texto.trim()),
+    repuestos: $state.snapshot(lineas).filter((l) => l.repuesto_id),
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  let antes = cuerpo();
 
   const vacia = (): Tarea => ({ texto: '', tipo: 'check', unidad: '', minimo: null, maximo: null });
 
@@ -67,11 +80,14 @@
       lineas = g.repuestos.map((r) => ({ repuesto_id: r.repuesto_id, cantidad: r.cantidad }));
     }
     codigoActual = codigo;
+    antes = cuerpo();
     listo = true;
   }
   let listo = $state(false);
   $effect(() => {
-    void abrir(id);
+    const cual = id;
+    // Lo que se lee al rellenar el formulario no tiene que volver a abrirlo.
+    untrack(() => void abrir(cual));
   });
 
   function mover(i: number, d: -1 | 1) {
@@ -83,24 +99,23 @@
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      const body = {
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        descripcion,
-        horas_estimadas: horas,
-        especialidad,
-        activo,
-        tareas: tareas.filter((t) => t.texto.trim()),
-        repuestos: lineas.filter((l) => l.repuesto_id),
-      };
-      let guardada: number;
-      if (id === 'nueva') guardada = (await api('POST', '/api/gamas', { body })).id;
-      else {
-        await api('PUT', '/api/gamas/{id}', { params: { id }, body });
-        guardada = id;
+      const body = cuerpo();
+      if (id === 'nueva') {
+        const { id: nueva } = await api('POST', '/api/gamas', { body });
+        avisos.ok('Gama guardada');
+        alGuardar(nueva);
+        return;
       }
-      avisos.ok('Gama guardada');
-      alGuardar(guardada);
+      const params = { id };
+      const previo = antes;
+      const recargar = alGuardar;
+      await api('PUT', '/api/gamas/{id}', { params, body });
+      avisos.hecho(
+        'Gama guardada',
+        () => api('PUT', '/api/gamas/{id}', { params, body: previo }),
+        () => recargar(params.id),
+      );
+      recargar(params.id);
     });
   }
 </script>

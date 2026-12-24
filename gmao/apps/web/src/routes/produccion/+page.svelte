@@ -8,6 +8,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Producción de cada turno (tiempo planificado, paradas, piezas y piezas buenas) y el OEE que sale de ella, según
@@ -62,9 +63,16 @@
       version++;
     });
   }
-  function borrar(id: number) {
+  function borrar(r: Awaited<typeof registros>[number]) {
+    const { activo_id, fecha, turno, minutos_planificados, minutos_parada, piezas, piezas_buenas } = r;
+    const antes = { activo_id, fecha, turno, minutos_planificados, minutos_parada, piezas, piezas_buenas };
     void form.run(async () => {
-      await api('DELETE', '/api/produccion/{id}', { params: { id } });
+      await api('DELETE', '/api/produccion/{id}', { params: { id: r.id } });
+      avisos.hecho(
+        'Turno borrado',
+        () => api('POST', '/api/produccion', { body: antes }),
+        () => version++,
+      );
       version++;
     });
   }
@@ -228,10 +236,10 @@
               <td class="num">{numero(r.minutos_parada, 0)} min</td>
               <td class="num">{numero(r.piezas, 0)}</td>
               <td class="num">{numero(r.piezas_buenas, 0)}</td>
-              <td>{r.usuario ?? '—'}</td>
+              <td><span {...conFicha(r.usuario_id, r.usuario)}>{r.usuario ?? '—'}</span></td>
               <td>
                 {#if registra && (planifica || r.usuario_id === yo)}
-                  <button class="btn sutil" type="button" onclick={() => borrar(r.id)}>Borrar</button>
+                  <button class="btn sutil" type="button" onclick={() => borrar(r)}>Borrar</button>
                 {/if}
               </td>
             </tr>

@@ -1,6 +1,6 @@
 import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '../domain/condicion.ts';
 import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
-import { crearOrden } from '../../ordenes/infra/crear.ts';
+import { crearOrden, sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
 
 /** Solo se generan órdenes en las organizaciones en uso (en prueba o activas), no en las suspendidas o de baja. */
@@ -43,9 +43,9 @@ export async function generarPreventivas(
     .bind(org ?? null, org ?? null, solo?.plan ?? null, solo?.plan ?? null)
     .all<PlanParaGenerar>();
   const toca = results.filter((p) => solo?.aunqueNoToque || vencido(p, p.horas_uso, hoy));
-  // Una a una: cada orden copia las tareas y los repuestos de su gama.
-  for (const p of toca) {
-    await crearOrden(db, {
+  // Todas en un lote: cada orden copia las tareas y los repuestos de su gama, y o se crean todas o ninguna.
+  const stmts = toca.flatMap((p) =>
+    sentenciasCrearOrden(db, {
       activo_id: p.activo_id,
       plan_id: p.id,
       tipo: 'preventiva',
@@ -58,8 +58,9 @@ export async function generarPreventivas(
       gama_id: p.gama_id,
       horas_estimadas: p.horas_gama,
       comentario: p.tipo_inspeccion ? 'Generada por la inspección obligatoria' : 'Generada por el plan preventivo',
-    });
-  }
+    }),
+  );
+  if (stmts.length) await db.batch(stmts);
   return toca.length;
 }
 
@@ -78,15 +79,32 @@ export interface PuntoParaGenerar extends PuntoCondicion {
  * terminada o cerrada), porque el mantenimiento devuelve el estado a su origen. Como mucho, las 20 últimas.
  */
 export async function lecturasVigentes(db: D1Database, puntoId: number): Promise<Lectura[]> {
+  return (await lecturasVigentesDe(db, [puntoId])).get(puntoId) ?? [];
+}
+
+/**
+ * Lo mismo para varios puntos, en una sola consulta: D1 limita las consultas de cada petición (50 en el
+ * plan gratuito), así que con una por punto un taller con muchos puntos podría quedarse sin ver la lista.
+ */
+export async function lecturasVigentesDe(db: D1Database, puntos: readonly number[]): Promise<Map<number, Lectura[]>> {
+  if (!puntos.length) return new Map();
   const { results } = await db
     .prepare(
-      `SELECT fecha, valor FROM lecturas WHERE punto_id = ? AND fecha >= COALESCE((
-         SELECT substr(MAX(o.fin), 1, 10) FROM ordenes o WHERE o.punto_id = ? AND o.estado IN ('terminada', 'cerrada')
-       ), '0000-00-00') ORDER BY fecha DESC, id DESC LIMIT 20`,
+      `SELECT p.id, (SELECT json_group_array(json_array(x.fecha, x.valor)) FROM (
+           SELECT l.fecha, l.valor FROM lecturas l WHERE l.punto_id = p.id AND l.fecha >= COALESCE((
+             SELECT substr(MAX(o.fin), 1, 10) FROM ordenes o
+             WHERE o.punto_id = p.id AND o.estado IN ('terminada', 'cerrada')
+           ), '0000-00-00') ORDER BY l.fecha DESC, l.id DESC LIMIT 20) x) AS lecturas
+       FROM puntos_medida p WHERE p.id IN (SELECT value FROM json_each(?))`,
     )
-    .bind(puntoId, puntoId)
-    .all<Lectura>();
-  return results.reverse();
+    .bind(JSON.stringify(puntos))
+    .all<{ id: number; lecturas: string }>();
+  return new Map(
+    results.map((r) => [
+      r.id,
+      (JSON.parse(r.lecturas) as [string, number][]).map(([fecha, valor]) => ({ fecha, valor })).reverse(),
+    ]),
+  );
 }
 
 const COLUMNAS_PUNTO = `p.id, p.activo_id, a.organizacion_id, p.nombre, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
@@ -112,9 +130,13 @@ export async function generarCondicionales(
     )
     .bind(soloPunto ?? null, soloPunto ?? null, org ?? null, org ?? null)
     .all<PuntoParaGenerar>();
+  const lecturas = await lecturasVigentesDe(
+    db,
+    results.map((p) => p.id),
+  );
   let creadas = 0;
   for (const p of results) {
-    const e = estadoPunto(p, await lecturasVigentes(db, p.id), hoy);
+    const e = estadoPunto(p, lecturas.get(p.id) ?? [], hoy);
     const modalidad = ordenNecesaria(p, e, hoy);
     if (!modalidad) continue;
     const medida = `${e.ultimo_valor} ${p.unidad} el ${e.ultima_fecha} (alarma: ${p.valor_alarma} ${p.unidad})`;

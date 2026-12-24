@@ -1,0 +1,28 @@
+type: object
+properties:
+  tipo:
+    $ref: ./TipoResultado.yaml
+  id:
+    type: integer
+  codigo:
+    type: string
+    description: Su código o su número; vacío si no tiene.
+  titulo:
+    type: string
+  detalle:
+    type: string
+    description: 'Lo que ayuda a distinguirlo: la máquina de una orden, la ubicación de una máquina…'
+  estado:
+    type: string
+    description: Su estado («en_curso», «parada», «baja»…); vacío si no hay nada que decir.
+  enlace:
+    type: string
+    description: La pantalla que lo abre, sin la base de la aplicación.
+required:
+  - tipo
+  - id
+  - codigo
+  - titulo
+  - detalle
+  - estado
+  - enlace

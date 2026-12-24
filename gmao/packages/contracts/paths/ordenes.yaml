@@ -195,12 +195,17 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                         required:
                           - de
                           - a
                           - comentario
                           - creado
                           - usuario
+                          - usuario_id
                     acciones:
                       type: array
                       items:
@@ -289,6 +294,10 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                           hecho:
                             type:
                               - string
@@ -305,6 +314,7 @@
                           - valor
                           - comentario
                           - usuario
+                          - usuario_id
                           - hecho
                     partes:
                       type: array
@@ -389,16 +399,26 @@
                           type:
                             - string
                             - 'null'
+                        confirmada_por_id:
+                          type:
+                            - integer
+                            - 'null'
                         permiso_autorizado_por:
                           type:
                             - string
+                            - 'null'
+                        permiso_autorizado_por_id:
+                          type:
+                            - integer
                             - 'null'
                       required:
                         - riesgos
                         - consignacion
                         - epis
                         - confirmada_por
+                        - confirmada_por_id
                         - permiso_autorizado_por
+                        - permiso_autorizado_por_id
                     pide_seguridad:
                       type: boolean
                       description: Hay que confirmar la consignación y los EPI antes de empezar
@@ -495,6 +515,45 @@
                   - desfavorable
             required:
               - accion
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - aviso
+                    - pendiente
+                    - asignada
+                    - en_curso
+                    - en_espera
+                    - terminada
+                    - cerrada
+                    - cancelada
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/deshacer:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdDeshacer
+    summary: Deshacer el último cambio de estado de una orden
+    description: Solo quien lo ha hecho y durante los dos minutos siguientes. No se deshacen «terminar» ni «cerrar». Queda apuntado en el historial de la orden.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto

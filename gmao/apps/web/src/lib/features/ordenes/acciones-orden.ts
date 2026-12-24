@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import { api, mensajeDeError } from '#lib/api/client.ts';
 import { copiar } from '#lib/ui/portapapeles.ts';
 import { avisos } from '#lib/ui/toast.svelte.ts';
+import { avisarCambioDeEstado } from './deshacer.ts';
 import type { AccionesOrden } from './menu-orden.ts';
 
 /**
@@ -16,10 +17,10 @@ export function accionesOrden(planifica: boolean, alCambiar: () => void): Accion
     abrir: ir,
     abrirAparte: (id) => window.open(resolve('/ordenes/[id]', { id: String(id) }), '_blank', 'noopener'),
     copiar: (t, h) => void copiar(t, h),
-    accion: (id, accion, extra = {}) =>
+    accion: ({ id, asignado_id }, accion, extra = {}) =>
       void api('POST', '/api/ordenes/{id}/acciones', { params: { id }, body: { accion, ...extra } }).then(
-        () => {
-          avisos.ok('Hecho');
+        ({ estado }) => {
+          avisarCambioDeEstado(id, accion, estado, alCambiar, asignado_id);
           alCambiar();
         },
         (e: unknown) => {
@@ -27,11 +28,15 @@ export function accionesOrden(planifica: boolean, alCambiar: () => void): Accion
           if (accion === 'iniciar') ir(id);
         },
       ),
-    prioridad: (id, prioridad) =>
-      void api('PUT', '/api/ordenes/{id}/planificacion', { params: { id }, body: { prioridad } }).then(() => {
-        avisos.ok('Prioridad cambiada');
+    prioridad: (o, prioridad) => {
+      const poner = (p: number) =>
+        api('PUT', '/api/ordenes/{id}/planificacion', { params: { id: o.id }, body: { prioridad: p } });
+      const antes = o.prioridad;
+      void poner(prioridad).then(() => {
+        avisos.hecho('Prioridad cambiada', () => poner(antes), alCambiar);
         alCambiar();
-      }, mal),
+      }, mal);
+    },
     duplicar: (o) =>
       void api('POST', '/api/ordenes', {
         body: {

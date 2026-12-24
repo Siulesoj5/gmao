@@ -288,13 +288,22 @@
                     type: object
                     properties:
                       clave:
+                        $ref: ../components/schemas/ClaveAjuste.yaml
+                      categoria:
                         type: string
                         enum:
-                          - moneda
-                          - dias_aviso_caducidad
-                          - umbral_aprobacion_gasto
-                          - sugerencias_anonimas
-                          - umbral_doble_aprobacion
+                          - tecnico
+                          - funcional
+                          - organizativo
+                          - operativo
+                          - presentacion
+                        description: Los técnicos solo se cambian desde la organización central
+                      riesgo:
+                        type: string
+                        enum:
+                          - normal
+                          - alto
+                        description: Un cambio de riesgo alto pide motivo y puede necesitar aprobación
                       nombre:
                         type: string
                       ayuda:
@@ -357,6 +366,8 @@
                       - nombre
                       - ayuda
                       - tipo
+                      - categoria
+                      - riesgo
                       - min
                       - max
                       - unidad
@@ -366,7 +377,15 @@
                       - heredado_de
                       - obligatorio
                       - impuesto_por
+                version:
+                  type: integer
+                  description: Número de la última versión de la configuración (0 si aún no hay ninguna)
+                aprobar_cambios_de_riesgo:
+                  type: boolean
+                  description: Si los cambios de riesgo quedan pendientes hasta que los apruebe otra persona
               required:
+                - version
+                - aprobar_cambios_de_riesgo
                 - modulos
                 - ajustes
       default:
@@ -404,13 +423,7 @@
               ajustes:
                 type: object
                 propertyNames:
-                  type: string
-                  enum:
-                    - moneda
-                    - dias_aviso_caducidad
-                    - umbral_aprobacion_gasto
-                    - sugerencias_anonimas
-                    - umbral_doble_aprobacion
+                  $ref: ../components/schemas/ClaveAjuste.yaml
                 additionalProperties:
                   type:
                     - string
@@ -421,6 +434,538 @@
                 description: Módulo o clave de ajuste → si lo puesto aquí es obligatorio para las de debajo
                 additionalProperties:
                   type: boolean
+              motivo:
+                type: string
+                description: Obligatorio en los cambios de riesgo y en los programados
+              efectivo_desde:
+                type:
+                  - string
+                  - 'null'
+                format: date
+                description: Fecha a partir de la cual se aplica (lo aplica la tarea programada)
+              version_esperada:
+                type: integer
+                description: La versión que se tenía al abrir la configuración; si ha cambiado, 409
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ResultadoCambioConfiguracion.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/versiones:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracionVersiones
+    summary: Versiones de la configuración, de la más reciente a la más antigua
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  numero:
+                    type: integer
+                  creada:
+                    type: string
+                  autor:
+                    type:
+                      - string
+                      - 'null'
+                  origen:
+                    type: string
+                    enum:
+                      - cambio
+                      - restauracion
+                      - plantilla
+                      - programado
+                      - inicial
+                  motivo:
+                    type: string
+                  cambios:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/DiferenciaConfiguracion.yaml
+                required:
+                  - numero
+                  - creada
+                  - autor
+                  - origen
+                  - motivo
+                  - cambios
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/versiones/comparar:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracionVersionesComparar
+    summary: Lo que cambia entre dos versiones, o entre una y cómo está ahora
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: desde
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Sin ella, de cómo está ahora a la versión `desde` (lo que haría restaurarla)
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                diferencias:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/DiferenciaConfiguracion.yaml
+              required:
+                - diferencias
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/versiones/{numero}/restaurar:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionVersionesByNumeroRestaurar
+    summary: Volver a poner la configuración de una versión (crea una versión nueva)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              version_esperada:
+                type: integer
+
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ResultadoCambioConfiguracion.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/cambios:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracionCambios
+    summary: Cambios de la configuración que esperan aprobación o su fecha, y los ya resueltos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  solicitante:
+                    type: string
+                  solicitado:
+                    type: string
+                  motivo:
+                    type: string
+                  resumen:
+                    type: string
+                    description: Lo que cambia, antes → después
+                  origen:
+                    type: string
+                    enum:
+                      - cambio
+                      - restauracion
+                      - plantilla
+                  requiere_aprobacion:
+                    type: boolean
+                  efectivo_desde:
+                    type:
+                      - string
+                      - 'null'
+                  estado:
+                    type: string
+                    enum:
+                      - pendiente
+                      - aprobado
+                      - aplicado
+                      - rechazado
+                      - anulado
+                      - fallido
+                  revisor:
+                    type:
+                      - string
+                      - 'null'
+                  revisado:
+                    type:
+                      - string
+                      - 'null'
+                  nota:
+                    type: string
+                    description: La nota de quien lo revisó, o por qué no se pudo aplicar
+                  aplicado:
+                    type:
+                      - string
+                      - 'null'
+                  propio:
+                    type: boolean
+                    description: Lo pidió quien consulta (entonces lo anula, no lo aprueba)
+                required:
+                  - id
+                  - solicitante
+                  - solicitado
+                  - motivo
+                  - resumen
+                  - origen
+                  - requiere_aprobacion
+                  - efectivo_desde
+                  - estado
+                  - revisor
+                  - revisado
+                  - nota
+                  - aplicado
+                  - propio
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/cambios/{cambio}/aprobar:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionCambiosByCambioAprobar
+    summary: Aprobar un cambio de riesgo (lo aprueba otra persona distinta de quien lo pidió)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: cambio
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nota:
+                type: string
+
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - aprobado
+                    - aplicado
+                version:
+                  type:
+                    - integer
+                    - 'null'
+              required:
+                - ok
+                - estado
+                - version
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/cambios/{cambio}/rechazar:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionCambiosByCambioRechazar
+    summary: Rechazar un cambio guardado (otra persona) o anularlo (quien lo pidió)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: cambio
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - rechazado
+                    - anulado
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/plantillas:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracionPlantillas
+    summary: Plantillas de configuración que se pueden usar en la organización (las suyas y las de arriba)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  descripcion:
+                    type: string
+                  de:
+                    type: string
+                    description: La organización que la guardó
+                  propia:
+                    type: boolean
+                  autor:
+                    type:
+                      - string
+                      - 'null'
+                  creada:
+                    type: string
+                  elementos:
+                    type: integer
+                    description: Cuántos módulos y ajustes trae
+                required:
+                  - id
+                  - nombre
+                  - descripcion
+                  - de
+                  - propia
+                  - autor
+                  - creada
+                  - elementos
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionPlantillas
+    summary: Guardar lo puesto en la organización como plantilla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              descripcion:
+                type: string
+
+            required:
+              - nombre
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/diferencias:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdConfiguracionPlantillasByPlantillaDiferencias
+    summary: Lo que cambiaría al aplicar la plantilla, y lo que se deja fuera porque lo impone una de arriba
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: plantilla
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                diferencias:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/DiferenciaConfiguracion.yaml
+                omitidos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      motivo:
+                        type: string
+                    required:
+                      - clave
+                      - nombre
+                      - motivo
+              required:
+                - diferencias
+                - omitidos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/aplicar:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionPlantillasByPlantillaAplicar
+    summary: Aplicar una plantilla en la organización (crea una versión nueva)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: plantilla
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              version_esperada:
+                type: integer
+
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ResultadoCambioConfiguracion.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdConfiguracionPlantillasByPlantillaArchivar
+    summary: Archivar una plantilla (deja de ofrecerse; no se borra)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: plantilla
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto
@@ -673,6 +1218,10 @@
                     type:
                       - string
                       - 'null'
+                  actuando_por_id:
+                    type:
+                      - integer
+                      - 'null'
                   correlacion:
                     type: string
                   entorno:
@@ -690,6 +1239,7 @@
                   - motivo
                   - iniciador
                   - actuando_por
+                  - actuando_por_id
                   - correlacion
                   - entorno
       default:

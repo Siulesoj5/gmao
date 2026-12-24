@@ -28,7 +28,7 @@
         <Icono nombre="printer" tamano={15} />Imprimir
       </button>
     </div>
-    <article class="etiqueta">
+    <article class="etiqueta etiqueta-qr">
       <svg
         viewBox="0 0 {qr.lado} {qr.lado}"
         shape-rendering="crispEdges"
@@ -49,6 +49,11 @@
 </Cargando>
 
 <style>
+  @page etiqueta {
+    @bottom-right {
+      content: none;
+    }
+  }
   .barra {
     display: flex;
     align-items: center;
@@ -97,7 +102,18 @@
     word-break: break-all;
   }
   @media print {
+    /* La etiqueta sale a su tamaño real (90 mm), sin pie ni número de página. */
+    :global(main:has(.etiqueta-qr)) {
+      zoom: 1 !important;
+    }
+    :global(body:has(.etiqueta-qr)) {
+      page: etiqueta;
+    }
+    :global(body:has(.etiqueta-qr) .pie-impreso) {
+      display: none;
+    }
     .etiqueta {
+      break-inside: avoid;
       border-style: solid;
       border-color: #999;
     }

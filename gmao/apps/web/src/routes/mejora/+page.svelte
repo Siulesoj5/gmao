@@ -30,6 +30,8 @@
   import Kanban from '#lib/ui/Kanban.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
    * Causa raíz y mejora: las averías que se repiten sin analizar, los análisis abiertos y cerrados (5 porqués o causa y
@@ -108,15 +110,21 @@
       version++;
     });
   }
-  function cambiarAccion(id: number, body: { estado?: Accion['estado']; eficacia?: Accion['eficacia'] }) {
+  function cambiarAccion(x: Accion, body: { estado?: Accion['estado']; eficacia?: Accion['eficacia'] }) {
+    const antes = { estado: x.estado, eficacia: x.eficacia };
     void form.run(async () => {
-      await api('PUT', '/api/acciones/{id}', { params: { id }, body });
+      await api('PUT', '/api/acciones/{id}', { params: { id: x.id }, body });
+      avisos.hecho(
+        body.eficacia ? 'Eficacia valorada' : 'Acción cambiada',
+        () => api('PUT', '/api/acciones/{id}', { params: { id: x.id }, body: antes }),
+        () => version++,
+      );
       version++;
     });
   }
   const puedeCambiar = (x: Accion) => planifica || x.responsable_id === yo;
   const marcar = (x: Accion) =>
-    cambiarAccion(x.id, x.estado === 'hecha' ? { estado: 'pendiente', eficacia: '' } : { estado: 'hecha' });
+    cambiarAccion(x, x.estado === 'hecha' ? { estado: 'pendiente', eficacia: '' } : { estado: 'hecha' });
 
   const ESTADOS_MENU: Record<Accion['estado'], string> = {
     pendiente: 'Pendiente',
@@ -134,7 +142,7 @@
         texto: ESTADOS_MENU[e],
         marcada: e === x.estado,
         hacer: () =>
-          e === x.estado ? undefined : cambiarAccion(x.id, e === 'hecha' ? { estado: e } : { estado: e, eficacia: '' }),
+          e === x.estado ? undefined : cambiarAccion(x, e === 'hecha' ? { estado: e } : { estado: e, eficacia: '' }),
       })),
     },
     puedeCambiar(x) &&
@@ -145,12 +153,12 @@
           {
             texto: 'Sí, es eficaz',
             marcada: x.eficacia === 'eficaz',
-            hacer: () => cambiarAccion(x.id, { eficacia: 'eficaz' }),
+            hacer: () => cambiarAccion(x, { eficacia: 'eficaz' }),
           },
           {
             texto: 'No, se repite',
             marcada: x.eficacia === 'no_eficaz',
-            hacer: () => cambiarAccion(x.id, { eficacia: 'no_eficaz' }),
+            hacer: () => cambiarAccion(x, { eficacia: 'no_eficaz' }),
           },
         ],
       },
@@ -173,12 +181,14 @@
       aria-label="Buscar"
       bind:value={buscar}
     />
-    {#await datos then [analisis, candidatos]}
-      <select aria-label="Máquina" bind:value={maquina}>
-        <option value={0}>Todas las máquinas</option>
-        {#each maquinasDe(analisis, candidatos) as [id, n] (id)}<option value={id}>{n}</option>{/each}
-      </select>
-    {/await}
+    <Cargando promesa={datos} callado>
+      {#snippet children([analisis, candidatos])}
+        <select aria-label="Máquina" bind:value={maquina}>
+          <option value={0}>Todas las máquinas</option>
+          {#each maquinasDe(analisis, candidatos) as [id, n] (id)}<option value={id}>{n}</option>{/each}
+        </select>
+      {/snippet}
+    </Cargando>
     {#if pestana === 'acciones'}
       <label class="mias"><input type="checkbox" bind:checked={soloMias} /> Solo las mías</label>
       {#if planifica}
@@ -194,12 +204,10 @@
   {/snippet}
 </CabeceraCalidad>
 
-{#snippet responsable(nombre: string | null)}
-  {#if nombre}<span class="persona"><Avatar {nombre} tamano={20} />{nombreCorto(nombre)}</span>{:else}<span
-      class="muted"
-    >
-      —
-    </span>{/if}
+{#snippet responsable(id: number | null, nombre: string | null)}
+  {#if nombre}<span class="persona" {...conFicha(id, nombre)}>
+      <Avatar {nombre} tamano={20} />{nombreCorto(nombre)}
+    </span>{:else}<span class="muted"> — </span>{/if}
 {/snippet}
 
 {#snippet progreso(a: Analisis)}
@@ -235,10 +243,10 @@
 {#snippet eficacia(x: Accion)}
   {#if x.estado === 'hecha' && !x.eficacia && puedeCambiar(x)}
     <span class="fila valorar">
-      <button class="btn peq" type="button" onclick={() => cambiarAccion(x.id, { eficacia: 'eficaz' })}>
+      <button class="btn peq" type="button" onclick={() => cambiarAccion(x, { eficacia: 'eficaz' })}>
         <Icono nombre="check" tamano={13} />Sí
       </button>
-      <button class="btn peq" type="button" onclick={() => cambiarAccion(x.id, { eficacia: 'no_eficaz' })}>
+      <button class="btn peq" type="button" onclick={() => cambiarAccion(x, { eficacia: 'no_eficaz' })}>
         <Icono nombre="x" tamano={13} />Se repite
       </button>
     </span>
@@ -343,7 +351,7 @@
               <a class="tarjeta-titulo" href={resolve('/mejora/[id]', { id: String(e.a.id) })}>{e.a.titulo}</a>
               {@render progreso(e.a)}
               <div class="pie">
-                {@render responsable(e.a.responsable)}
+                {@render responsable(e.a.responsable_id, e.a.responsable)}
                 <span class="muted">{diaMes(e.a.creado)}</span>
               </div>
             {/if}
@@ -423,7 +431,7 @@
                         </td>
                         <td><span class="etiqueta">{NOMBRE_METODO[a.metodo]}</span></td>
                         <td>{@render progreso(a)}</td>
-                        <td>{@render responsable(a.responsable)}</td>
+                        <td>{@render responsable(a.responsable_id, a.responsable)}</td>
                         <td class="muted">{diaMes(a.creado)}</td>
                       </tr>
                     {/each}
@@ -503,7 +511,7 @@
               </div>
             </div>
             <div class="pie">
-              {@render responsable(x.responsable)}
+              {@render responsable(x.responsable_id, x.responsable)}
               {#if x.fecha_limite}
                 <span class="muted" class:tarde={grupoAccion(x, hoy) === 'vencida'}>{diaMes(x.fecha_limite)}</span>
               {/if}
@@ -545,7 +553,7 @@
                             {#if x.estado === 'en_curso'}<span class="chapa aviso">En curso</span>{/if}
                           </td>
                           <td class="recorta">{@render enlaceAnalisis(x)}</td>
-                          <td>{@render responsable(x.responsable)}</td>
+                          <td>{@render responsable(x.responsable_id, x.responsable)}</td>
                           <td class:tarde={g.clave === 'vencida'} class:muted={g.clave !== 'vencida'}>
                             {x.fecha_limite ? diaMes(x.fecha_limite) : '—'}
                           </td>

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
 import { adjuntos } from './features/adjuntos/infra/http.ts';
+import { busqueda } from './features/busqueda/infra/http.ts';
 import { costes } from './features/costes/infra/http.ts';
 import { gamas } from './features/gamas/infra/http.ts';
 import { importar } from './features/importar/infra/http.ts';
@@ -27,9 +28,11 @@ import { salud } from './features/salud/infra/http.ts';
 import { sesion } from './features/sesion/infra/http.ts';
 import { requireSession } from './features/sesion/infra/sesion.ts';
 import { taxonomia } from './features/taxonomia/infra/http.ts';
+import { personas } from './features/usuarios/infra/http-personas.ts';
 import { asignables } from './features/usuarios/infra/http-asignables.ts';
 import { usuarios } from './features/usuarios/infra/http-usuarios.ts';
 import { yo } from './features/usuarios/infra/http-yo.ts';
+import { configuracion } from './features/organizaciones/infra/configuracion.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { panel } from './features/panel/infra/http.ts';
 import { soporte } from './features/soporte/infra/http.ts';
@@ -55,6 +58,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/usuarios', usuarios);
   app.route('/api', identidad);
   app.route('/api/asignables', asignables);
+  app.route('/api/personas', personas);
   app.route('/api/ajustes', ajustes);
   app.route('/api/taxonomia', taxonomia);
   app.route('/api/activos', activos);
@@ -79,11 +83,13 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', mejora);
   app.route('/api', produccion);
   app.route('/api/importar', importar);
+  app.route('/api/organizaciones', configuracion);
   app.route('/api/organizaciones', organizaciones);
   app.route('/api/organizacion-activa', organizacionActiva);
   app.route('/api/soporte', soporte);
   app.route('/api/sugerencias', sugerencias);
   app.route('/api/panel', panel);
+  app.route('/api/busqueda', busqueda);
 
   app.all('/api/*', notFound);
   app.onError((err, c) => {

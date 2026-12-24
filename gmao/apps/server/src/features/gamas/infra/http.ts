@@ -4,7 +4,7 @@ import { conPermiso, requireCatalogoComun, requirePermiso } from '../../../share
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
-import { comprobarEspecialidad, unidadDeLista } from '../../maestros/infra/http.ts';
+import { comprobarEspecialidad, elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 
 /**
  * Gamas de mantenimiento: el procedimiento de un trabajo preventivo, con su checklist (tareas que se marcan o miden),
@@ -90,7 +90,10 @@ async function leerGama(
     };
   });
   if (tareas.length > 100) fail(400, 'Como mucho, 100 tareas por gama');
-  for (const t of tareas) t.unidad = await unidadDeLista(db, t.unidad, unidades);
+  if (tareas.some((t) => t.unidad)) {
+    const lista = await leerUnidades(db);
+    for (const t of tareas) t.unidad = elegirUnidad(lista, t.unidad, unidades);
+  }
   const repuestos = (Array.isArray(b.repuestos) ? b.repuestos : []).map((r: Record<string, unknown>) => ({
     repuesto_id: Number(r.repuesto_id),
     cantidad: optionalNumber(r.cantidad, 'Cantidad del repuesto', 0.001, 100_000) ?? 1,

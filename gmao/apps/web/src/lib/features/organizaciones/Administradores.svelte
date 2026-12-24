@@ -9,6 +9,7 @@
   import { accionesPersona } from '#lib/features/usuarios/acciones-persona.ts';
   import { menuPersona } from '#lib/features/usuarios/menu-persona.ts';
   import { PERMISOS_ADMINISTRACION } from './etiquetas.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Administradores con alcance: personas que administran esta organización (y las que cuelgan de ella) con unos
@@ -31,12 +32,15 @@
   });
 
   async function guardar(lista: { usuario_id: number; permisos: Permiso[] }[]) {
+    const params = { id };
+    const antes = actual();
     try {
-      await api('PUT', '/api/organizaciones/{id}/administradores', {
-        params: { id },
-        body: { administradores: lista },
-      });
-      avisos.ok('Guardado');
+      await api('PUT', '/api/organizaciones/{id}/administradores', { params, body: { administradores: lista } });
+      avisos.hecho(
+        'Guardado',
+        () => api('PUT', '/api/organizaciones/{id}/administradores', { params, body: { administradores: antes } }),
+        cargar,
+      );
       await cargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -68,7 +72,7 @@
             menuPersona({ id: a.usuario_id, nombre: a.nombre, email: a.email }, quien, accPersona)}
         >
           <td>
-            <span class="persona">
+            <span class="persona" {...conFicha(a.usuario_id, a.nombre)}>
               <Avatar nombre={a.nombre} tamano={28} />
               <span><span class="nombre">{a.nombre}</span><span class="muted correo">{a.email}</span></span>
             </span>

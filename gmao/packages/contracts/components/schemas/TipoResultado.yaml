@@ -1,0 +1,16 @@
+type: string
+enum:
+  - maquina
+  - orden
+  - repuesto
+  - pedido
+  - proveedor
+  - plan
+  - gama
+  - punto
+  - ronda
+  - persona
+  - analisis
+  - sugerencia
+  - documento
+description: Lo que encuentra la búsqueda general.

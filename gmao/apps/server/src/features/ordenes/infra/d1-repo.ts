@@ -18,7 +18,8 @@ const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
   o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
   o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion, o.ejecucion, o.motivo_externalizacion,
   o.presupuesto_externo, o.gasto_aprobado, ga.nombre AS gasto_aprobado_por,
-  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazo_motivo,
+  o.gasto_aprobado_por AS gasto_aprobado_por_id,
+  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazado_por AS gasto_rechazado_por_id, o.gasto_rechazo_motivo,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id) AS tareas_total,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id AND t.resultado <> '') AS tareas_hechas`;
 
@@ -41,6 +42,9 @@ export interface Filtro {
   desde?: string;
   hasta?: string;
 }
+
+/** Como mucho, las que devuelve la lista. La pantalla avisa al llegar al tope. */
+export const MAX_ORDENES = 500;
 
 const like = (t: string) => t.replace(/[\\%_]/g, (m) => `\\${m}`);
 
@@ -70,8 +74,12 @@ export async function listarOrdenes(db: D1Database, f: Filtro, u: Ambito): Promi
   if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
   if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
   if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
+  // Con el tope de 500, primero lo abierto (por prioridad) y después lo acabado más reciente: si se ordenara todo por
+  // prioridad, las órdenes abiertas de prioridad baja se quedarían fuera detrás de cientos de cerradas.
   const sql = `SELECT ${COLUMNAS} ${DESDE} WHERE ${where.join(' AND ')}
-    ORDER BY o.prioridad, o.creada DESC LIMIT 500`;
+    ORDER BY o.estado IN ('cerrada', 'cancelada'),
+      CASE WHEN o.estado IN ('cerrada', 'cancelada') THEN 0 ELSE o.prioridad END, o.creada DESC
+    LIMIT ${MAX_ORDENES}`;
   return (
     await db
       .prepare(sql)
@@ -93,13 +101,23 @@ export async function buscarOrden(db: D1Database, id: number, u: Ambito): Promis
 export async function historial(db: D1Database, id: number) {
   const { results } = await db
     .prepare(
-      `SELECT h.de, h.a, h.comentario, h.creado, u.nombre AS usuario FROM ordenes_historial h
+      `SELECT h.de, h.a, h.comentario, h.creado, u.nombre AS usuario, h.usuario_id FROM ordenes_historial h
        LEFT JOIN usuarios u ON u.id = h.usuario_id WHERE h.orden_id = ? ORDER BY h.id`,
     )
     .bind(id)
     .all<OpResponse<'getOrdenesById'>['historial'][number]>();
   return results;
 }
+
+/** El último apunte del historial de la orden y los segundos que hace. */
+export const ultimoCambio = (db: D1Database, ordenId: number) =>
+  db
+    .prepare(
+      `SELECT de, a, usuario_id, creado, unixepoch('now') - unixepoch(creado) AS hace FROM ordenes_historial
+       WHERE orden_id = ? ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(ordenId)
+    .first<{ de: Estado | null; a: Estado; usuario_id: number | null; creado: string; hace: number }>();
 
 export const apunteHistorial = (
   db: D1Database,
@@ -196,7 +214,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
     db
       .prepare(
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
-           u.nombre AS usuario, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
+           u.nombre AS usuario, t.usuario_id, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
@@ -236,13 +254,12 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .bind(o.activo_id)
       .first<{ consignacion: string; epis: string }>(),
   ]);
-  const quien = async (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
-    (
-      await db
-        .prepare(`SELECT u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.${col} WHERE o.id = ?`)
-        .bind(o.id)
-        .first<{ nombre: string }>()
-    )?.nombre ?? null;
+  const quien = (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
+    db
+      .prepare(`SELECT u.id, u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.${col} WHERE o.id = ?`)
+      .bind(o.id)
+      .first<{ id: number; nombre: string }>();
+  const [confirmo, autorizo] = await Promise.all([quien('seguridad_confirmada_por'), quien('permiso_autorizado_por')]);
   return {
     tareas: tareas.results,
     partes: partes.results,
@@ -252,8 +269,10 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       riesgos: riesgos.results,
       consignacion: activo?.consignacion ?? '',
       epis: activo?.epis ?? '',
-      confirmada_por: await quien('seguridad_confirmada_por'),
-      permiso_autorizado_por: await quien('permiso_autorizado_por'),
+      confirmada_por: confirmo?.nombre ?? null,
+      confirmada_por_id: confirmo?.id ?? null,
+      permiso_autorizado_por: autorizo?.nombre ?? null,
+      permiso_autorizado_por_id: autorizo?.id ?? null,
     },
   };
 }

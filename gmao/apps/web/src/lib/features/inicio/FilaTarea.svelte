@@ -6,6 +6,7 @@
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { haceCuanto, TONO_PRIORIDAD, type TipoTarea } from './resumen.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Una fila de «Por hacer»: una etiqueta con lo que toca (revisar un aviso, asignar, validar un parte…), la máquina y
@@ -30,11 +31,17 @@
               ? { texto: 'Para ti', tono: 'info' }
               : { texto: ESTADOS[o.estado], tono: '' },
   );
+  /** De quién es lo que hay que hacer: quien avisó o quien hizo el parte. */
+  const quien = $derived(
+    tipo === 'aviso' && o.solicitante
+      ? { antes: 'Avisó', id: o.solicitante_id, nombre: o.solicitante }
+      : tipo === 'validar'
+        ? { antes: 'Parte de', id: o.asignado_id, nombre: o.asignado ?? 'sin nombre' }
+        : null,
+  );
   const detalle = $derived(
     [
-      tipo === 'aviso' && o.solicitante ? `Avisó ${o.solicitante}` : null,
       tipo === 'sin_asignar' ? 'Sin asignar' : null,
-      tipo === 'validar' ? `Parte de ${o.asignado ?? 'sin nombre'}` : null,
       tipo === 'validar' && o.horas_trabajo ? `${o.horas_trabajo.toLocaleString('es-ES')} h` : null,
       tipo !== 'validar' ? prioridad : null,
       o.maquina_parada ? 'máquina parada' : null,
@@ -62,7 +69,9 @@
     <span class="titulo"><span class="codigo">{o.activo_codigo}</span> {o.titulo}</span>
     <span class="detalle">
       <span class="chapa {TONO_CHAPA[etiqueta.tono] ?? 'gris'}">{etiqueta.texto}</span>
-      {detalle}
+      {#if quien}<span>
+          {quien.antes} <span {...conFicha(quien.id, quien.nombre)}>{quien.nombre}</span>
+        </span>{/if}{quien && detalle ? ' · ' : ''}{detalle}
     </span>
   </a>
   <span class="cuando">{haceCuanto(o.creada)}</span>

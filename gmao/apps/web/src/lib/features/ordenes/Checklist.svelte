@@ -4,8 +4,10 @@
 
 <script lang="ts">
   import { api, type Respuesta } from '#lib/api/client.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
 
   type Tarea = Respuesta<'/api/ordenes/{id}'>['tareas'][number];
 
@@ -23,9 +25,20 @@
   const valores = $state<Record<number, number | null>>({});
 
   function marcar(t: Tarea, body: { resultado?: '' | 'ok' | 'mal' | 'na'; valor?: number | null }) {
+    const params = { id: ordenId, tarea: t.id };
+    const antes = { resultado: t.resultado, valor: t.valor };
+    const recargar = alCambiar;
     void form.run(async () => {
-      await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params: { id: ordenId, tarea: t.id }, body });
-      alCambiar();
+      const r = await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body });
+      avisos.hecho(
+        r.resultado ? `Tarea marcada: ${ETIQUETA[r.resultado].toLowerCase()}` : 'Tarea sin marcar',
+        async () => {
+          await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body: antes });
+          delete valores[t.id];
+        },
+        recargar,
+      );
+      recargar();
     });
   }
   const limites = (t: Tarea) =>
@@ -50,7 +63,9 @@
         <div class="texto">
           {t.texto}
           {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
-          {#if t.resultado && t.usuario}<div class="muted pequeno">{t.usuario}</div>{/if}
+          {#if t.resultado && t.usuario}<div class="muted pequeno">
+              <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>
+            </div>{/if}
         </div>
         {#if t.tipo === 'medida'}
           <span class="fila">

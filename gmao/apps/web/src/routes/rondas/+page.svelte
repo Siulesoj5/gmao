@@ -28,6 +28,9 @@
   let activo = $state(true);
   let elegidos = $state<number[]>([]);
   const form = new EstadoForm();
+  const cuerpo = () => ({ nombre: nombre.trim(), descripcion, activo, puntos: [...elegidos] });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  let antes = cuerpo();
 
   async function abrir(id: number | 'nueva') {
     if (id === 'nueva') [nombre, descripcion, activo, elegidos] = ['', '', true, []];
@@ -35,6 +38,7 @@
       const r = await api('GET', '/api/rondas/{id}', { params: { id } });
       [nombre, descripcion, activo, elegidos] = [r.nombre, r.descripcion, Boolean(r.activo), r.puntos.map((p) => p.id)];
     }
+    antes = cuerpo();
     editando = id;
   }
   function alternar(id: number) {
@@ -50,10 +54,20 @@
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      const body = { nombre: nombre.trim(), descripcion, activo, puntos: elegidos };
-      if (editando === 'nueva') await api('POST', '/api/rondas', { body });
-      else if (editando !== null) await api('PUT', '/api/rondas/{id}', { params: { id: editando }, body });
-      avisos.ok('Ronda guardada');
+      const body = cuerpo();
+      if (editando === 'nueva') {
+        await api('POST', '/api/rondas', { body });
+        avisos.ok('Ronda guardada');
+      } else if (editando !== null) {
+        const params = { id: editando };
+        const previo = antes;
+        await api('PUT', '/api/rondas/{id}', { params, body });
+        avisos.hecho(
+          'Ronda guardada',
+          () => api('PUT', '/api/rondas/{id}', { params, body: previo }),
+          () => version++,
+        );
+      }
       editando = null;
       version++;
     });

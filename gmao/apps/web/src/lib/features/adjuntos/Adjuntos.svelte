@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { api } from '#lib/api/client.ts';
+  import { api, mensajeDeError } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { separar } from './elegidos.ts';
   import { subirArchivo } from './subir.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
+  import ZonaSoltar from './ZonaSoltar.svelte';
 
-  /** Fotos y documentos de una orden o una máquina: verlos, añadir (desde la cámara del móvil) y borrar. */
+  /** Fotos y documentos de una orden o una máquina: verlos, añadir (con la cámara del móvil o arrastrándolos) y borrar. */
   let {
     entidad,
     id,
@@ -33,10 +36,29 @@
     const input = e.currentTarget as HTMLInputElement;
     const archivos = [...(input.files ?? [])];
     input.value = '';
+    subir(archivos);
+  }
+
+  /** Sube uno a uno; si alguno falla, los demás se suben igual y se dice cuál no y por qué. */
+  function subir(archivos: File[]) {
+    if (!archivos.length) return;
     void form.run(async () => {
-      for (const a of archivos) await subirArchivo(entidad, id, a);
-      avisos.ok(archivos.length === 1 ? 'Archivo añadido' : `${archivos.length} archivos añadidos`);
-      await recargar();
+      const { validos, rechazados } = separar(archivos, true);
+      const fallos = rechazados.map((a) => `«${a.name}»: solo se pueden subir fotos o PDF`);
+      let subidos = 0;
+      for (const a of validos) {
+        try {
+          await subirArchivo(entidad, id, a);
+          subidos++;
+        } catch (e) {
+          fallos.push(`«${a.name}»: ${mensajeDeError(e)}`);
+        }
+      }
+      if (subidos) {
+        avisos.ok(subidos === 1 ? 'Archivo añadido' : `${subidos} archivos añadidos`);
+        await recargar();
+      }
+      form.error = fallos.join(' · ');
     });
   }
 
@@ -50,45 +72,67 @@
   const url = (a: { id: number }) => `/api/adjuntos/${a.id}`;
 </script>
 
-<section class="adjuntos">
-  <div class="fila cabeza">
-    <h3>Fotos y documentos</h3>
-    {#if puedeSubir}
-      <label class="btn">
-        {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
-        <input type="file" accept="image/*,application/pdf" multiple hidden onchange={elegir} disabled={form.ocupado} />
-      </label>
-    {/if}
-  </div>
-  {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  {#if lista.length === 0}
-    <p class="muted">
-      Sin fotos ni documentos.{entidad === 'activo'
-        ? ' Aquí van el manual, los esquemas, la placa de características o el certificado CE.'
-        : ''}
-    </p>
-  {:else}
-    <ul>
-      {#each lista as a (a.id)}
-        <li>
-          {#if a.tipo.startsWith('image/')}
-            <button type="button" class="miniatura" onclick={() => (ampliada = a.id)} aria-label={`Ver ${a.nombre}`}>
-              <img src={url(a)} alt={a.nombre} loading="lazy" />
-            </button>
-          {:else}
-            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- es un archivo de la API, no una pantalla -->
-            <a class="pdf" href={url(a)} target="_blank" rel="noopener">PDF</a>
-          {/if}
-          <span class="pie">
-            <span>{a.nombre}</span>
-            <span class="muted">{a.subido_por ?? '—'} · {fechaHora(a.creado)}</span>
-            {#if puedeBorrarTodo || a.subido_por_id === yo}
-              <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
+<section class="adjuntos" class:no-imprimir={lista.length === 0}>
+  {#snippet contenido()}
+    <div class="fila cabeza">
+      <h3>Fotos y documentos</h3>
+      {#if puedeSubir}
+        <label class="btn">
+          {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            multiple
+            hidden
+            onchange={elegir}
+            disabled={form.ocupado}
+          />
+        </label>
+      {/if}
+    </div>
+    {#if puedeSubir}<p class="muted solo-raton">También puedes arrastrar aquí las fotos o los PDF.</p>{/if}
+    {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    {#if lista.length === 0}
+      <p class="muted">
+        Sin fotos ni documentos.{entidad === 'activo'
+          ? ' Aquí van el manual, los esquemas, la placa de características o el certificado CE.'
+          : ''}
+      </p>
+    {:else}
+      <ul>
+        {#each lista as a (a.id)}
+          <li>
+            {#if a.tipo.startsWith('image/')}
+              <button
+                type="button"
+                class="miniatura si-imprimir"
+                onclick={() => (ampliada = a.id)}
+                aria-label={`Ver ${a.nombre}`}
+              >
+                <img src={url(a)} alt={a.nombre} loading="lazy" />
+              </button>
+            {:else}
+              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- es un archivo de la API, no una pantalla -->
+              <a class="pdf" href={url(a)} target="_blank" rel="noopener">PDF</a>
             {/if}
-          </span>
-        </li>
-      {/each}
-    </ul>
+            <span class="pie">
+              <span>{a.nombre}</span>
+              <span class="muted">
+                <span {...conFicha(a.subido_por_id, a.subido_por)}>{a.subido_por ?? '—'}</span> · {fechaHora(a.creado)}
+              </span>
+              {#if puedeBorrarTodo || a.subido_por_id === yo}
+                <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
+              {/if}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/snippet}
+  {#if puedeSubir}
+    <ZonaSoltar activa={!form.ocupado} alSoltar={subir}>{@render contenido()}</ZonaSoltar>
+  {:else}
+    {@render contenido()}
   {/if}
 </section>
 
@@ -106,6 +150,11 @@
 {/if}
 
 <style>
+  @media print {
+    .adjuntos {
+      margin-top: 24px;
+    }
+  }
   .cabeza {
     justify-content: space-between;
   }

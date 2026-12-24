@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   chapaOrigen,
   errorAjuste,
+  mensajeCambio,
+  textoPuesto,
   filasOrganizaciones,
   moduloApunte,
   porDia,
@@ -138,5 +140,25 @@ describe('comprobar un ajuste antes de guardarlo', () => {
     expect(errorAjuste(importe, '12.345')).toMatch(/dos decimales/);
     expect(errorAjuste(importe, '2000000000')).toMatch(/Como mucho/);
     expect(errorAjuste(moneda, 'XYZ')).toMatch(/lista/);
+  });
+});
+
+describe('versiones y cambios de la configuración en la pantalla', () => {
+  it('cada valor puesto se dice con palabras, y lo que no está puesto se hereda', () => {
+    expect(textoPuesto(null)).toBe('Heredado');
+    expect(textoPuesto({ valor: false, obligatorio: false })).toBe('No');
+    expect(textoPuesto({ valor: true, obligatorio: true })).toBe('Sí, obligatorio abajo');
+    expect(textoPuesto({ valor: 'USD', obligatorio: false })).toBe('USD');
+    expect(textoPuesto({ valor: '1', obligatorio: false }, 'si_no')).toBe('Sí');
+    expect(textoPuesto({ valor: '0', obligatorio: false }, 'si_no')).toBe('No');
+    expect(textoPuesto({ valor: '1', obligatorio: false }, 'entero')).toBe('1');
+  });
+
+  it('al guardar se dice si se aplicó, si espera aprobación o si va programado', () => {
+    expect(mensajeCambio({ version: 4, pendiente: null }, null)).toBe('Guardado (versión 4)');
+    expect(mensajeCambio({ version: null, pendiente: { estado: 'pendiente' } }, null)).toMatch(/otra persona/);
+    expect(mensajeCambio({ version: null, pendiente: { estado: 'aprobado' } }, '02/01/2027')).toBe(
+      'Programado: se aplicará el 02/01/2027',
+    );
   });
 });

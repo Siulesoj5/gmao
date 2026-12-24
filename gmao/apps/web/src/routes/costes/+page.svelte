@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
+  import CostesAcumulado from '#lib/features/costes/CostesAcumulado.svelte';
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
   import {
     fraccionAnio,
@@ -66,6 +67,7 @@
     'diciembre',
   ];
   const pct = (v: number) => `${numero(v * 100, 0)} %`;
+  const conSignoPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${numero(Math.abs(v) * 100, 0)} %`;
   const conSigno = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${euros(Math.abs(v))}`;
 
   // ─── Reparto del presupuesto ───
@@ -98,7 +100,8 @@
     cambios = { ...cambios, [clave(activo)]: { importe, notas } };
   }
 
-  function guardar(pres: readonly { id: number; activo_id: number | null }[]) {
+  function guardar(pres: readonly { id: number; activo_id: number | null; importe: number; notas: string }[]) {
+    const deAnio = anio;
     void form.run(async () => {
       for (const [k, v] of Object.entries(cambios)) {
         const activo_id = k === 'planta' ? null : Number(k);
@@ -111,7 +114,22 @@
           });
         }
       }
-      avisos.ok('Presupuesto guardado');
+      const tocados = Object.keys(cambios).map((k) => (k === 'planta' ? null : Number(k)));
+      avisos.hecho(
+        'Presupuesto guardado',
+        async () => {
+          const ahora = await api('GET', '/api/costes/presupuestos', { query: { anio: deAnio } });
+          for (const activo_id of tocados) {
+            const antes = pres.find((p) => p.activo_id === activo_id);
+            const nuevo = ahora.find((p) => p.activo_id === activo_id);
+            if (antes) {
+              const { importe, notas } = antes;
+              await api('PUT', '/api/costes/presupuestos', { body: { anio: deAnio, activo_id, importe, notas } });
+            } else if (nuevo) await api('DELETE', '/api/costes/presupuestos/{id}', { params: { id: nuevo.id } });
+          }
+        },
+        () => version++,
+      );
       cambios = {};
       cambiandoTotal = false;
       version++;
@@ -137,28 +155,30 @@
     </button>
   </span>
   <div class="herramientas">
-    {#await costes then c}
-      <button
-        class="btn"
-        type="button"
-        onclick={() =>
-          descargarCsv(
-            `costes-${anio}.csv`,
-            ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
-            c.por_mes.map((m, i) => [
-              NOMBRES[i]!,
-              m.mano_obra,
-              m.repuestos,
-              m.otros_materiales,
-              m.externo,
-              m.total,
-              m.presupuesto,
-            ]),
-          )}
-      >
-        <Icono nombre="download" tamano={15} />Exportar
-      </button>
-    {/await}
+    <Cargando promesa={costes} callado>
+      {#snippet children(c)}
+        <button
+          class="btn"
+          type="button"
+          onclick={() =>
+            descargarCsv(
+              `costes-${anio}.csv`,
+              ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
+              c.por_mes.map((m, i) => [
+                NOMBRES[i]!,
+                m.mano_obra,
+                m.repuestos,
+                m.otros_materiales,
+                m.externo,
+                m.total,
+                m.presupuesto,
+              ]),
+            )}
+        >
+          <Icono nombre="download" tamano={15} />Exportar
+        </button>
+      {/snippet}
+    </Cargando>
   </div>
 </div>
 
@@ -192,28 +212,65 @@
       {@const maximo = Math.max(1, ...tipos.map(([, t]) => t.total))}
       <div class="cifras">
         <div><span class="grande">{euros(c.real)}</span> gastado en {anio}</div>
-        <div>
-          <span class="grande">{c.presupuesto ? euros(c.presupuesto) : '—'}</span>
-          {c.presupuesto ? 'presupuesto del año' : 'sin presupuesto'}
-        </div>
-        <div>
-          <span class="grande" class:alerta={!!c.presupuesto && c.real > c.presupuesto}>
-            {c.presupuesto ? pct(c.real / c.presupuesto) : '—'}
-          </span>
-          consumido{#await anterior then a}{a.real ? ` · ${pct(c.real / a.real)} del año pasado` : ''}{/await}
-        </div>
+        {#if c.presupuesto}
+          <div>
+            <span class="grande" class:alerta={c.real > c.presupuesto}>{pct(c.real / c.presupuesto)}</span>
+            de los {euros(c.presupuesto)} del presupuesto
+          </div>
+        {:else}
+          <div>
+            <span class="grande vacia">Sin presupuesto</span>
+            {#if gestiona}
+              <button class="enlace" type="button" onclick={() => pestana.poner('presupuesto')}>
+                Poner el presupuesto del año
+              </button>
+            {:else}
+              para {anio}
+            {/if}
+          </div>
+        {/if}
         {#if prevision !== null}
           <div>
             <span class="grande" class:alerta={!!c.presupuesto && prevision > c.presupuesto}>{euros(prevision)}</span>
             previsión al cierre{c.presupuesto
-              ? ` · ${prevision > c.presupuesto ? '+' : '−'}${numero(Math.abs((prevision - c.presupuesto) / c.presupuesto) * 100, 0)} %`
+              ? ` · ${prevision > c.presupuesto ? '+' : '−'}${numero(Math.abs((prevision - c.presupuesto) / c.presupuesto) * 100, 0)} % del presupuesto`
               : ''}
           </div>
         {/if}
+        <Cargando promesa={anterior} callado>
+          {#snippet children(a)}
+            {#if a.real > 0}
+              <div>
+                <span class="grande">{conSignoPct(c.real / a.real - 1)}</span>
+                frente a {anio - 1} ({euros(a.real)})
+              </div>
+            {/if}
+          {/snippet}
+        </Cargando>
       </div>
 
-      <section class="hoja">
-        <CostesMes meses={c.por_mes} {mesActual} />
+      <section class="hoja graficas">
+        {#await anterior}
+          <CostesAcumulado
+            {anio}
+            meses={c.por_mes.map((m) => m.total)}
+            presupuesto={c.presupuesto}
+            {prevision}
+            {mesActual}
+          />
+        {:then a}
+          <CostesAcumulado
+            {anio}
+            meses={c.por_mes.map((m) => m.total)}
+            anteriores={a.real > 0 ? a.por_mes.map((m) => m.total) : null}
+            presupuesto={c.presupuesto}
+            {prevision}
+            {mesActual}
+          />
+        {/await}
+        <div class="cada-mes">
+          <CostesMes meses={c.por_mes} {mesActual} titulo="Cada mes" alto={130} />
+        </div>
       </section>
 
       <div class="dos">
@@ -244,7 +301,7 @@
         <section class="hoja">
           <h2 class="doc-seccion">
             <Icono nombre="activos" tamano={17} />Las cinco máquinas que más cuestan
-            <button class="btn sutil peq" type="button" onclick={() => pestana.poner('maquinas')}>ver todas</button>
+            <button class="enlace" type="button" onclick={() => pestana.poner('maquinas')}>Ver todas</button>
           </h2>
           <table class="lineas">
             <tbody>
@@ -571,6 +628,7 @@
   }
   .dos {
     display: grid;
+    align-items: start;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 16px;
   }
@@ -579,8 +637,30 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .doc-seccion .btn {
+  .doc-seccion .enlace {
     margin-left: auto;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .enlace {
+    font: inherit;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--link);
+    cursor: pointer;
+    display: block;
+  }
+  .enlace:hover {
+    text-decoration: underline;
+  }
+  .graficas {
+    display: grid;
+    gap: 16px;
+  }
+  .cada-mes {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
   }
   .lineas {
     border: 0;
@@ -588,6 +668,19 @@
   }
   .lineas td {
     padding-left: 2px;
+  }
+  .lineas {
+    width: 100%;
+  }
+  .lineas td:first-child {
+    white-space: normal;
+  }
+  .lineas td.num {
+    white-space: nowrap;
+    padding-left: 12px;
+  }
+  .doc-seccion .enlace {
+    white-space: nowrap;
   }
   .tipos td:nth-child(2) {
     width: 60%;

@@ -58,6 +58,27 @@ describe('historial de averías', () => {
     expect(fechas.data.filas.map((f) => f.activo_id)).toEqual([otro]);
   });
 
+  it('con un elemento elegido, el tiempo entre fallos es el de ese elemento', async () => {
+    const s = createTestServer();
+    const jefe = await s.persona({ rol: 'responsable' });
+    const torno = await s.maquina();
+    const otro = await s.maquina();
+    const a = { activo: torno, parada: 1 };
+    await averia(s, { ...a, creada: '2026-01-10 08:00:00', horas: 1000, elemento: 'ROD' });
+    await averia(s, { ...a, creada: '2026-02-10 08:00:00', horas: 1150, elemento: 'MOT' });
+    await averia(s, { activo: otro, parada: 1, creada: '2026-02-20 08:00:00', horas: 900, elemento: 'ROD' });
+    await averia(s, { ...a, creada: '2026-03-10 08:00:00', horas: 1240, elemento: 'ROD' });
+    const todas = await s.api('GET', '/api/averias', { as: jefe, query: { activo_id: torno } });
+    // De la máquina: 1240 − 1150 = 90 h y 1150 − 1000 = 150 h; media, 120 h.
+    expect(todas.data.filas.map((f) => f.tbf_horas)).toEqual([90, 150, null]);
+    expect(todas.data.resumen.tbf_medio_horas).toBe(120);
+    const elemento_id = todas.data.filas[0]!.elemento_id!;
+    const solo = await s.api('GET', '/api/averias', { as: jefe, query: { activo_id: torno, elemento_id } });
+    // Del elemento: 1240 − 1000 = 240 h.
+    expect(solo.data.filas.map((f) => f.tbf_horas)).toEqual([240, null]);
+    expect(solo.data.resumen.tbf_medio_horas).toBe(240);
+  });
+
   it('el operador no ve el historial', async () => {
     const s = createTestServer();
     const op = await s.persona({ rol: 'operador' });

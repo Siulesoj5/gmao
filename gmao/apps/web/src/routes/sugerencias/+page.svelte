@@ -7,6 +7,7 @@
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import { diaMes } from '#lib/features/almacen/vistas.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -23,6 +24,7 @@
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Buzón de sugerencias: cualquiera propone una mejora; quien gestiona la estudia, la contesta y, si sale adelante,
@@ -44,12 +46,17 @@
   let lista = $state(api('GET', '/api/sugerencias'));
   const maquinas = api('GET', '/api/activos').catch(() => []);
   const recargar = () => (lista = api('GET', '/api/sugerencias'));
-  let buscar = $state('');
+  // La búsqueda general llega con ?buscar=<texto> (aunque esté rechazada) o con ?nueva=1 para proponer.
+  const buscado = page.url.searchParams.get('buscar') ?? '';
+  let buscar = $state(buscado);
   let maquina = $state(0);
-  let verRechazadas = $state(false);
+  let verRechazadas = $state(Boolean(buscado));
 
   // Proponer.
-  const proponiendo = new PaginaAlta('sugerencia');
+  const proponiendo = new PaginaAlta(
+    'sugerencia',
+    page.url.searchParams.get('nueva') === '1' && sesion.puede('sugerencias.enviar'),
+  );
   let categoria = $state<Categoria>('mejora');
   let texto = $state('');
   let activo = $state('');
@@ -82,9 +89,14 @@
     estado = s.estado;
   }
   async function guardar(s: Sugerencia) {
+    const antes = { estado: s.estado, respuesta: s.respuesta };
     try {
       await api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: { estado, respuesta } });
-      avisos.ok('Guardado');
+      avisos.hecho(
+        'Guardado',
+        () => api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: antes }),
+        recargar,
+      );
       elegida = null;
       recargar();
     } catch (e) {
@@ -100,12 +112,17 @@
     }
   }
   async function ponerEstado(s: Sugerencia, nuevo: EstadoSugerencia) {
+    const antes = { estado: s.estado, respuesta: s.respuesta };
     try {
       await api('PUT', '/api/sugerencias/{id}', {
         params: { id: s.id },
         body: { estado: nuevo, respuesta: s.respuesta },
       });
-      avisos.ok(`Pasa a «${ESTADOS[nuevo]}»`);
+      avisos.hecho(
+        `Pasa a «${ESTADOS[nuevo]}»`,
+        () => api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: antes }),
+        recargar,
+      );
       recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -211,7 +228,11 @@
       <div class="fila cabeza-hoja">
         <span class="chapa {TONO_CATEGORIA[s.categoria]}">{CATEGORIAS[s.categoria]}</span>
         {#if s.activo_codigo}<span class="codigo">{s.activo_codigo}</span>{/if}
-        <span class="muted">{s.anonima ? 'Anónima' : (s.autor ?? '—')} · {diaMes(s.creado)}</span>
+        <span class="muted">
+          <span {...conFicha(s.autor_id, s.autor)}>{s.anonima ? 'Anónima' : (s.autor ?? '—')}</span> · {diaMes(
+            s.creado,
+          )}
+        </span>
         <span class="espacio"></span>
         <button class="btn sutil" type="button" aria-label="Cerrar" onclick={() => (elegida = null)}>
           <Icono nombre="x" tamano={15} />
@@ -270,7 +291,11 @@
     {/if}
     {#if s.respuesta}<p class="respuesta">{s.respuesta}</p>{/if}
     <div class="pie">
-      {#if autor(s)}<Avatar nombre={autor(s)} tamano={22} />{:else}<span class="muted">Anónima</span>{/if}
+      {#if autor(s)}<span {...conFicha(s.autor_id, s.autor)}><Avatar nombre={autor(s)} tamano={22} /></span>{:else}<span
+          class="muted"
+        >
+          Anónima
+        </span>{/if}
       {#if s.orden_id}<span class="muted con-icono"><Icono nombre="ordenes" tamano={13} />OT {s.orden_id}</span>{/if}
       <span class="espacio"></span>
       <span class="muted">{haceCuanto(s.creado, hoy)}</span>
@@ -361,7 +386,9 @@
                           {#if s.activo_codigo}<span class="codigo">{s.activo_codigo}</span>{:else}—{/if}
                         </td>
                         <td>
-                          {#if autor(s)}<span class="persona"><Avatar nombre={autor(s)} tamano={20} />{autor(s)}</span>
+                          {#if autor(s)}<span class="persona" {...conFicha(s.autor_id, s.autor)}>
+                              <Avatar nombre={autor(s)} tamano={20} />{autor(s)}
+                            </span>
                           {:else}<span class="muted">Anónima</span>{/if}
                         </td>
                         <td class="muted">{haceCuanto(s.creado, hoy)}</td>

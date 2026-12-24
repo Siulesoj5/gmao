@@ -47,7 +47,7 @@ rondas.get('/:id', async (c) => {
     )
     .bind(r.id)
     .all<PuntoBase>();
-  return reply<'getRondasById'>(c, { ...r, puntos: await Promise.all(results.map((p) => conEstado(db, p))) });
+  return reply<'getRondasById'>(c, { ...r, puntos: await conEstado(db, results) });
 });
 
 async function campos(db: D1Database, b: Record<string, unknown>, u: SessionUser) {

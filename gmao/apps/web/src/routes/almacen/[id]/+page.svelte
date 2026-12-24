@@ -5,6 +5,8 @@
   import { api } from '#lib/api/client.ts';
   import { goto } from '$app/navigation';
   import DatosTecnicos from '#lib/features/almacen/DatosTecnicos.svelte';
+  import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
+  import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
   import GraficoExistencias from '#lib/features/almacen/GraficoExistencias.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
@@ -25,6 +27,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Ficha de un repuesto, que se lee como un documento: sus cifras, cómo han ido sus existencias el último año y los
@@ -92,14 +95,22 @@
   let maquinas = $state<{ activo_id: number; cantidad: number }[]>([]);
   let nuevaMaquina = $state(0);
   const formMaq = new EstadoForm();
+  /** Las que había al empezar a cambiarlas, para poder deshacer. */
+  let maquinasAntes: { activo_id: number; cantidad: number }[] = [];
 
   function guardarMaquinas() {
     void formMaq.run(async () => {
+      const params = { id };
+      const antes = maquinasAntes;
       await api('PUT', '/api/almacen/repuestos/{id}/maquinas', {
-        params: { id },
+        params,
         body: { maquinas: maquinas.filter((m) => m.cantidad > 0) },
       });
-      avisos.ok('Máquinas guardadas');
+      avisos.hecho(
+        'Máquinas guardadas',
+        () => api('PUT', '/api/almacen/repuestos/{id}/maquinas', { params, body: { maquinas: antes } }),
+        () => version++,
+      );
       editandoMaquinas = false;
       version++;
     });
@@ -282,6 +293,9 @@
             apuntan la diferencia con lo que había).
           </p>
 
+          <DondeSeCompra repuestoId={r.id} unidad={r.unidad} puedeCambiar={gestiona} />
+          <Equivalentes repuestoId={r.id} puedeCambiar={gestiona} />
+
           <h2 class="doc-seccion">
             <Icono nombre="arrow-left-right" tamano={17} />Últimos movimientos
             <span class="n">{r.movimientos.length}</span>
@@ -307,7 +321,9 @@
                     </td>
                     <td class="muted">{m.almacen}</td>
                     <td class="num cantidad {t.tono}">{conSigno(m.cantidad)}</td>
-                    <td class="muted" title={m.usuario ?? ''}>{m.usuario ? nombreCorto(m.usuario) : '—'}</td>
+                    <td class="muted">
+                      <span {...conFicha(m.usuario_id, m.usuario)}>{m.usuario ? nombreCorto(m.usuario) : '—'}</span>
+                    </td>
                   </tr>
                 {/each}
               </tbody>
@@ -420,6 +436,7 @@
                 type="button"
                 onclick={() => {
                   maquinas = r.maquinas.map((m) => ({ activo_id: m.activo_id, cantidad: m.cantidad }));
+                  maquinasAntes = r.maquinas.map((m) => ({ activo_id: m.activo_id, cantidad: m.cantidad }));
                   editandoMaquinas = true;
                 }}
               >

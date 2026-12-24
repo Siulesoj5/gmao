@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { tiene } from '../../../shared/acceso.ts';
-import { apunteDesde, sentenciaAuditoria, sentenciaAuditoriaSiCambio } from '../../../shared/auditoria.ts';
+import { sentenciaAuditoriaSiCambio } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
@@ -27,40 +27,14 @@ import {
   ROL_NOMBRES,
 } from '../../usuarios/domain/roles.ts';
 import { ponerCookieOrganizacion } from '../../sesion/infra/sesion.ts';
-import { cadena, comprobarPadre, dentroDe, ruta } from '../domain/arbol.ts';
+import { comprobarPadre, dentroDe, ruta } from '../domain/arbol.ts';
 import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
 import { comprobarPaso, comprobarRequisitos, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
-import {
-  AJUSTES,
-  type ClaveAjuste,
-  CLAVES_AJUSTE,
-  comprobarDependencias,
-  type DefinicionAjuste,
-  IMPORTE_MAXIMO,
-  comprobarNoImpuesto,
-  esClaveAjuste,
-  esModulo,
-  type Modulo,
-  MODULOS,
-  NOMBRES_MODULOS,
-  requiere,
-  resolverAjustes,
-  resolverModulos,
-  type ValorPuesto,
-  valorAjuste,
-} from '../domain/herencia.ts';
-import { leerAjustes, leerModulos, leerPermisos, type FilaOrganizacion, simularPermisos } from './contexto.ts';
+import { leerPermisos, simularPermisos } from './contexto.ts';
+import { administrada, apunte, auditar, type Fila, todas } from './comun.ts';
 import { copiarAPrueba } from './copia.ts';
 
 type C = Context<AppEnv>;
-type Fila = FilaOrganizacion & {
-  nivel: string;
-  estado_desde: string;
-  copiado: string | null;
-  notas: string;
-  responsable_id: number | null;
-  version: number;
-};
 
 /**
  * Administración de las organizaciones: el árbol (grupo › empresa › centro…), sus estados, los módulos y ajustes de
@@ -68,39 +42,6 @@ type Fila = FilaOrganizacion & {
  * que quien llama tiene `organizaciones.gestionar` en la organización que toca. Se monta en /api/organizaciones.
  */
 export const organizaciones = new Hono<AppEnv>();
-
-async function todas(db: D1Database): Promise<Fila[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT id, codigo, nombre, nivel, padre_id, estado, estado_desde, entorno, origen_id, copiado, notas,
-         responsable_id, version
-       FROM organizaciones ORDER BY nombre`,
-    )
-    .all<Fila>();
-  return results;
-}
-
-/** La organización, si quien llama la administra; si no, 404 (como si no existiera). */
-async function administrada(c: C, id = param(c)): Promise<{ org: Fila; filas: Fila[] }> {
-  const filas = await todas(c.env.DB);
-  const org = filas.find((o) => o.id === id);
-  if (!org || !c.get('user').administra.includes(id)) fail(404, 'Esa organización no existe');
-  return { org, filas };
-}
-
-/** Apunte de auditoría de algo hecho sobre una organización (que no tiene por qué ser en la que se trabaja). */
-const apunte = (c: C, org: Pick<Fila, 'id' | 'entorno'>, accion: string, detalle: string, motivo = '') =>
-  apunteDesde(c, {
-    organizacion_id: org.id,
-    accion,
-    detalle,
-    motivo,
-    modulo: 'organizaciones',
-    objeto: `organizacion:${org.id}`,
-    entorno: org.entorno,
-  });
-const auditar = (c: C, org: Pick<Fila, 'id' | 'entorno'>, accion: string, detalle: string, motivo = '') =>
-  sentenciaAuditoria(c.env.DB, apunte(c, org, accion, detalle, motivo));
 
 /** Las organizaciones que administra quien llama, con su ruta y los estados a los que pueden pasar. */
 organizaciones.get('/', async (c) => {
@@ -291,182 +232,6 @@ organizaciones.post('/:id/estado', async (c) => {
   return reply<'postOrganizacionesByIdEstado'>(c, { ok: true, estado });
 });
 
-type Configuracion = OpResponse<'getOrganizacionesByIdConfiguracion'>;
-
-/**
- * Cómo se pide un ajuste en la pantalla: su tipo, sus límites y su unidad. Los importes van en la moneda que vale en
- * la organización, y la moneda se elige de la tabla de monedas.
- */
-function definicionAjuste(k: ClaveAjuste, moneda: string, opcionesMoneda: { valor: string; nombre: string }[]) {
-  const d: DefinicionAjuste = AJUSTES[k];
-  return {
-    nombre: d.nombre,
-    ayuda: d.ayuda ?? null,
-    tipo: d.tipo,
-    min: d.tipo === 'entero' || d.tipo === 'importe' ? (d.min ?? 0) : null,
-    max: d.tipo === 'importe' ? IMPORTE_MAXIMO : (d.max ?? null),
-    unidad: d.tipo === 'importe' ? moneda : (d.unidad ?? null),
-    opciones: d.tipo === 'moneda' ? opcionesMoneda : null,
-  };
-}
-
-/** Lo puesto en todas las organizaciones (módulos y ajustes) y cómo queda resuelto en la cadena de una. */
-async function configuracionDe(db: D1Database, filas: Fila[], id: number) {
-  const ids = cadena(filas, id).map((o) => o.id);
-  const [modulos, ajustes] = await db.batch([
-    db.prepare('SELECT organizacion_id, modulo, activo, obligatorio FROM organizacion_modulos'),
-    db.prepare('SELECT organizacion_id, clave, valor, obligatorio FROM organizacion_ajustes'),
-  ]);
-  const puestosModulos = leerModulos(modulos?.results ?? []);
-  const puestosAjustes = leerAjustes(ajustes?.results ?? []);
-  return {
-    ids,
-    puestosModulos,
-    puestosAjustes,
-    mods: resolverModulos(ids, puestosModulos),
-    ajs: resolverAjustes(ids, puestosAjustes),
-  };
-}
-
-/**
- * Módulos y ajustes de la organización: lo que vale, si es suyo o heredado, de quién lo hereda, si es obligatorio
- * para las de debajo y si lo impone una de arriba (entonces aquí no se puede cambiar).
- */
-organizaciones.get('/:id/configuracion', async (c) => {
-  const { org, filas } = await administrada(c);
-  const { mods, ajs } = await configuracionDe(c.env.DB, filas, org.id);
-  const nombreDe = (id: number | null) => (id === null ? null : (filas.find((o) => o.id === id)?.nombre ?? null));
-  const monedas = await c.env.DB.prepare(
-    'SELECT codigo, nombre FROM monedas WHERE activo = 1 OR codigo = ? ORDER BY codigo',
-  )
-    .bind(ajs.moneda.valor)
-    .all<{ codigo: string; nombre: string }>();
-  const opcionesMoneda = monedas.results.map((m) => ({ valor: m.codigo, nombre: `${m.codigo} · ${m.nombre}` }));
-  const out: Configuracion = {
-    modulos: NOMBRES_MODULOS.map((m) => ({
-      modulo: m,
-      nombre: MODULOS[m].nombre,
-      activo: mods[m].valor,
-      propio: mods[m].propio,
-      heredado_de: mods[m].propio ? null : nombreDe(mods[m].origen_id),
-      obligatorio: mods[m].obligatorio,
-      impuesto_por: nombreDe(mods[m].impuesto_por),
-      requiere: [...requiere(m)],
-    })),
-    ajustes: CLAVES_AJUSTE.map((k) => ({
-      clave: k,
-      ...definicionAjuste(k, ajs.moneda.valor, opcionesMoneda),
-      valor: ajs[k].valor,
-      propio: ajs[k].propio,
-      heredado_de: ajs[k].propio ? null : nombreDe(ajs[k].origen_id),
-      obligatorio: ajs[k].obligatorio,
-      impuesto_por: nombreDe(ajs[k].impuesto_por),
-    })),
-  };
-  return reply<'getOrganizacionesByIdConfiguracion'>(c, out);
-});
-
-/**
- * Cambia módulos y ajustes de la organización. Un valor `null` quita el propio y vuelve a heredar. Con
- * `obligatorios`, lo puesto aquí se impone (o deja de imponerse) a las organizaciones de debajo.
- * - Lo que impone una organización de arriba no se puede cambiar aquí (409, diciendo quién lo impone).
- * - No se deja un módulo activado sin otro que necesita (409, diciendo cuál). Apagar un módulo no borra datos.
- */
-organizaciones.put('/:id/configuracion', async (c) => {
-  const db = c.env.DB;
-  const { org, filas } = await administrada(c);
-  const b = await readOpBody<'putOrganizacionesByIdConfiguracion'>(c);
-  const actual = await configuracionDe(db, filas, org.id);
-  const nombreDe = (id: number | null) => (id === null ? null : (filas.find((o) => o.id === id)?.nombre ?? null));
-  const obligatorios = b.obligatorios ?? {};
-  for (const [k, v] of Object.entries(obligatorios))
-    if ((!esModulo(k) && !esClaveAjuste(k)) || typeof v !== 'boolean')
-      fail(400, `No se puede hacer obligatorio «${k}»`);
-  const stmts: D1PreparedStatement[] = [];
-  const cambios: string[] = [];
-  // Cómo quedarían los módulos puestos en esta organización, para comprobar las dependencias.
-  const puestosModulos: ValorPuesto<Modulo, boolean>[] = actual.puestosModulos.filter(
-    (m) => m.organizacion_id !== org.id || !(m.clave in (b.modulos ?? {})),
-  );
-  for (const [m, v] of Object.entries(b.modulos ?? {})) {
-    if (!esModulo(m)) fail(400, `El módulo ${m} no existe`);
-    comprobarNoImpuesto(MODULOS[m].nombre, actual.mods[m], nombreDe(actual.mods[m].impuesto_por));
-    const obligatorio = obligatorios[m] ?? (actual.mods[m].propio && actual.mods[m].obligatorio);
-    if (v === null) {
-      stmts.push(
-        db.prepare('DELETE FROM organizacion_modulos WHERE organizacion_id = ? AND modulo = ?').bind(org.id, m),
-      );
-    } else {
-      puestosModulos.push({ organizacion_id: org.id, clave: m, valor: Boolean(v), obligatorio });
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO organizacion_modulos (organizacion_id, modulo, activo, obligatorio) VALUES (?, ?, ?, ?)
-             ON CONFLICT (organizacion_id, modulo) DO UPDATE SET activo = excluded.activo,
-               obligatorio = excluded.obligatorio`,
-          )
-          .bind(org.id, m, v ? 1 : 0, obligatorio ? 1 : 0),
-      );
-    }
-    cambios.push(
-      `${m}=${v === null ? 'heredado' : v ? 'sí' : 'no'}${obligatorio && v !== null ? ' (obligatorio)' : ''}`,
-    );
-  }
-  for (const [k, v] of Object.entries(b.ajustes ?? {})) {
-    if (!esClaveAjuste(k)) fail(400, `El ajuste ${k} no existe`);
-    comprobarNoImpuesto(AJUSTES[k].nombre, actual.ajs[k], nombreDe(actual.ajs[k].impuesto_por));
-    const obligatorio = obligatorios[k] ?? (actual.ajs[k].propio && actual.ajs[k].obligatorio);
-    if (v === null) {
-      stmts.push(
-        db.prepare('DELETE FROM organizacion_ajustes WHERE organizacion_id = ? AND clave = ?').bind(org.id, k),
-      );
-    } else {
-      const valor = valorAjuste(k, v);
-      if (
-        k === 'moneda' &&
-        !(await db.prepare('SELECT 1 FROM monedas WHERE codigo = ? AND activo = 1').bind(valor).first())
-      )
-        fail(400, 'Esa moneda no está en la tabla de monedas');
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO organizacion_ajustes (organizacion_id, clave, valor, obligatorio) VALUES (?, ?, ?, ?)
-             ON CONFLICT (organizacion_id, clave) DO UPDATE SET valor = excluded.valor,
-               obligatorio = excluded.obligatorio`,
-          )
-          .bind(org.id, k, valor, obligatorio ? 1 : 0),
-      );
-    }
-    cambios.push(`${k}=${v === null ? 'heredado' : String(v)}${obligatorio && v !== null ? ' (obligatorio)' : ''}`);
-  }
-  // Marcar o desmarcar como obligatorio lo que ya está puesto aquí, sin cambiar el valor.
-  for (const [k, v] of Object.entries(obligatorios)) {
-    if (k in (b.modulos ?? {}) || k in (b.ajustes ?? {})) continue;
-    const r = esModulo(k) ? actual.mods[k] : actual.ajs[k as keyof typeof actual.ajs];
-    if (!r.propio) fail(409, `Para hacer obligatorio «${k}», pon antes su valor en esta organización`);
-    const tabla = esModulo(k) ? 'organizacion_modulos' : 'organizacion_ajustes';
-    const columna = esModulo(k) ? 'modulo' : 'clave';
-    stmts.push(
-      db
-        .prepare(`UPDATE ${tabla} SET obligatorio = ? WHERE organizacion_id = ? AND ${columna} = ?`)
-        .bind(v ? 1 : 0, org.id, k),
-    );
-    if (esModulo(k)) {
-      const i = puestosModulos.findIndex((m) => m.organizacion_id === org.id && m.clave === k);
-      if (i >= 0) puestosModulos[i] = { ...puestosModulos[i]!, obligatorio: v };
-    }
-    cambios.push(`${k} ${v ? 'obligatorio' : 'ya no obligatorio'}`);
-  }
-  if (!stmts.length) fail(400, 'No hay nada que cambiar');
-  const quedan = resolverModulos(actual.ids, puestosModulos);
-  comprobarDependencias(
-    Object.fromEntries(NOMBRES_MODULOS.map((m) => [m, quedan[m].valor])) as Record<Modulo, boolean>,
-  );
-  stmts.push(auditar(c, org, 'organizacion.configuracion', cambios.join(', ')));
-  await db.batch(stmts);
-  return reply<'putOrganizacionesByIdConfiguracion'>(c, { ok: true });
-});
-
 /** Quién administra la organización y con qué permisos (los alcances puestos en ella misma). */
 organizaciones.get('/:id/administradores', async (c) => {
   const { org } = await administrada(c);
@@ -616,7 +381,7 @@ organizaciones.get('/:id/auditoria', async (c) => {
   const limite = Math.round(optionalNumber(q.limite, 'Límite', 1, 500) ?? 200);
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.creado, a.accion, a.detalle, u.nombre AS usuario, a.usuario_id, a.modulo, a.objeto, a.resultado,
-       a.motivo, a.iniciador, v.nombre AS actuando_por, a.correlacion, a.entorno
+       a.motivo, a.iniciador, v.nombre AS actuando_por, a.actuando_por AS actuando_por_id, a.correlacion, a.entorno
      FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id LEFT JOIN usuarios v ON v.id = a.actuando_por
      WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${limite}`,
   )

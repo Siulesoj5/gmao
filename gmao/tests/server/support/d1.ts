@@ -1,11 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { recorridosRepetidos } from './lecturas.ts';
 
 /**
  * Una base de datos D1 para las pruebas: SQLite en memoria (node:sqlite) con todas las migraciones de
  * apps/server/migrations aplicadas, detrás de la misma API que da Cloudflare (prepare, bind, first, all, run, batch,
  * exec). D1 es SQLite, así que las consultas se comportan igual; cada prueba crea la suya y empieza vacía.
+ *
+ * Además vigila lo que con pocos datos no se nota: una consulta que recorrería una tabla grande una vez por cada fila
+ * de otra hace fallar la prueba, y `consultasHechas` cuenta los viajes a la base de datos (un lote es uno).
  */
 
 const MIGRATIONS = fileURLToPath(new URL('../../../apps/server/migrations/', import.meta.url));
@@ -24,6 +28,24 @@ function toSql(v: Value | undefined): SQLInputValue {
   return v;
 }
 
+/** Las consultas ya miradas: su plan no cambia, porque todas las bases de las pruebas tienen las mismas tablas. */
+const revisadas = new Set<string>();
+
+function revisar(db: DatabaseSync, sql: string): void {
+  if (revisadas.has(sql)) return;
+  const malas = recorridosRepetidos(db, sql);
+  if (malas.length)
+    throw new Error(
+      `Esta consulta lee ${malas.join(', ')} de principio a fin una vez por cada fila de otra tabla y agotaría el cupo ` +
+        `de D1. Falta un índice (ver tests/server/support/lecturas.ts):\n${sql}`,
+    );
+  revisadas.add(sql);
+}
+
+const viajes = new WeakMap<object, number>();
+/** Cuántos viajes a la base de datos se han hecho desde que se creó. */
+export const consultasHechas = (db: D1Database): number => viajes.get(db) ?? 0;
+
 const plain = (row: object) => ({ ...row }) as Record<string, unknown>;
 
 class TestStatement {
@@ -31,14 +53,16 @@ class TestStatement {
     private readonly db: DatabaseSync,
     private readonly sql: string,
     private readonly params: SQLInputValue[] = [],
+    private readonly contar: () => void = () => {},
   ) {}
 
   bind(...values: Value[]): TestStatement {
-    return new TestStatement(this.db, this.sql, values.map(toSql));
+    return new TestStatement(this.db, this.sql, values.map(toSql), this.contar);
   }
 
   /** Ejecuta y devuelve las filas y los datos que da D1 en `meta`. */
   execute() {
+    revisar(this.db, this.sql);
     const rows = this.db
       .prepare(this.sql)
       .all(...this.params)
@@ -51,20 +75,24 @@ class TestStatement {
   }
 
   async first<T>(column?: string): Promise<T | null> {
+    this.contar();
     const row = this.execute().results[0];
     if (!row) return null;
     return (column ? row[column] : row) as T;
   }
 
   async all<T>() {
+    this.contar();
     return this.execute() as unknown as D1Result<T>;
   }
 
   async run<T>() {
+    this.contar();
     return this.execute() as unknown as D1Result<T>;
   }
 
   async raw<T>(): Promise<T[]> {
+    this.contar();
     return this.execute().results.map((r) => Object.values(r)) as T[];
   }
 }
@@ -73,10 +101,12 @@ export function createTestDb(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
   for (const sql of migrationSql) db.exec(sql);
+  const contar = () => void viajes.set(d1, (viajes.get(d1) ?? 0) + 1);
   const d1 = {
-    prepare: (sql: string) => new TestStatement(db, sql),
+    prepare: (sql: string) => new TestStatement(db, sql, [], contar),
     /** Como en D1, todo o nada: si una falla, no se queda ninguna. */
     async batch(statements: TestStatement[]) {
+      contar();
       db.exec('BEGIN');
       try {
         const results = statements.map((s) => s.execute());

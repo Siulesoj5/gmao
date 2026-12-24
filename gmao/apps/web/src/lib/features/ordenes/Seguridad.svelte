@@ -4,6 +4,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { PERMISOS_TRABAJO, type Orden } from './etiquetas.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Detalle = Respuesta<'/api/ordenes/{id}'>;
 
@@ -51,7 +52,11 @@
           {#if orden.permiso_autorizado}
             <span class="chapa bien">Autorizado</span>
             <span class="muted">
-              por {orden.seguridad.permiso_autorizado_por ?? '—'}, {fechaHora(orden.permiso_autorizado)}
+              por <span
+                {...conFicha(orden.seguridad.permiso_autorizado_por_id, orden.seguridad.permiso_autorizado_por)}
+              >
+                {orden.seguridad.permiso_autorizado_por ?? '—'}
+              </span>, {fechaHora(orden.permiso_autorizado)}
             </span>
           {:else}
             <span class="chapa alerta">Sin autorizar</span>
@@ -65,7 +70,11 @@
       {/if}
       {#if orden.seguridad_confirmada}
         <dt>Consignación confirmada</dt>
-        <dd>{orden.seguridad.confirmada_por ?? '—'}, {fechaHora(orden.seguridad_confirmada)}</dd>
+        <dd>
+          <span {...conFicha(orden.seguridad.confirmada_por_id, orden.seguridad.confirmada_por)}>
+            {orden.seguridad.confirmada_por ?? '—'}
+          </span>, {fechaHora(orden.seguridad_confirmada)}
+        </dd>
       {/if}
     </dl>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}

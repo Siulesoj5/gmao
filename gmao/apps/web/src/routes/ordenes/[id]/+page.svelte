@@ -23,12 +23,14 @@
     TIPOS,
     type Accion,
   } from '#lib/features/ordenes/etiquetas.ts';
+  import { avisarCambioDeEstado } from '#lib/features/ordenes/deshacer.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /** Estados en los que se pueden sacar repuestos para la orden. */
   const CON_MATERIALES = ['asignada', 'en_curso', 'en_espera'];
@@ -55,11 +57,12 @@
   const planifica = $derived(sesion.puede('ordenes.planificar'));
 
   async function hacer(accion: Accion, extra: Record<string, unknown> = {}) {
+    const antes = (await datos).orden.asignado_id;
     const r = await api('POST', '/api/ordenes/{id}/acciones', {
       params: { id },
       body: { accion, ...(comentario.trim() ? { comentario: comentario.trim() } : {}), ...extra },
     });
-    avisos.ok(`Orden ${ESTADOS[r.estado].toLowerCase()}`);
+    avisarCambioDeEstado(id, accion, r.estado, () => version++, antes);
     comentario = '';
     cerrando = false;
     version++;
@@ -68,6 +71,20 @@
   /** ¿Trabaja esta persona en la orden? Quien planifica, quien la tiene asignada o quien ayuda. */
   const trabaja = (o: { asignado_id: number | null; ayudantes: { id: number }[] }) =>
     planifica || o.asignado_id === yo || o.ayudantes.some((a) => a.id === yo);
+
+  function quitarReserva(o: { id: number }, r: { repuesto_id: number; cantidad: number }) {
+    const params = { id: o.id };
+    const { repuesto_id, cantidad } = r;
+    void form.run(async () => {
+      await api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', { params: { ...params, repuesto: repuesto_id } });
+      avisos.hecho(
+        'Reserva quitada',
+        () => api('POST', '/api/ordenes/{id}/reservas', { params, body: { repuesto_id, cantidad } }),
+        () => version++,
+      );
+      version++;
+    });
+  }
 
   function pulsar(accion: Accion, pideSeguridad: boolean) {
     if (accion === 'terminar') {
@@ -113,12 +130,19 @@
       </div>
       <div class="panel">
         <div class="muted">{o.solicitante ? 'Avisó' : 'Creada'}</div>
-        {o.solicitante ?? (o.plan_id ? 'Plan preventivo' : '—')} · {fechaCorta(o.creada)}
+        <span {...conFicha(o.solicitante_id, o.solicitante)}>
+          {o.solicitante ?? (o.plan_id ? 'Plan preventivo' : '—')}
+        </span>
+        · {fechaCorta(o.creada)}
       </div>
       <div class="panel">
         <div class="muted">Asignada a</div>
-        {o.asignado ?? 'Nadie todavía'}
-        {#if o.ayudantes.length}<div class="muted">Con {o.ayudantes.map((a) => a.nombre).join(', ')}</div>{/if}
+        <span {...conFicha(o.asignado_id, o.asignado)}>{o.asignado ?? 'Nadie todavía'}</span>
+        {#if o.ayudantes.length}<div class="muted">
+            Con {#each o.ayudantes as a, i (a.id)}{i ? ', ' : ''}<span {...conFicha(a.id, a.nombre)}>
+                {a.nombre}
+              </span>{/each}
+          </div>{/if}
       </div>
       {#if o.fecha_programada || o.horas_estimadas !== null}
         <div class="panel">
@@ -144,7 +168,7 @@
       {/await}
     {/if}
 
-    {#key version}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
+    {#key o}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
 
     <Seguridad orden={o} {planifica} alCambiar={() => version++} />
 
@@ -203,21 +227,12 @@
                   (sacado {numero(r.sacada)})
                 </span>{/if}
               {#if puedeReservar && r.sacada === 0}
-                <button
-                  class="btn sutil"
-                  type="button"
-                  onclick={() =>
-                    api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', {
-                      params: { id: o.id, repuesto: r.repuesto_id },
-                    }).then(() => version++)}
-                >
-                  Quitar
-                </button>
+                <button class="btn sutil" type="button" onclick={() => quitarReserva(o, r)}>Quitar</button>
               {/if}
             </li>
           {/each}
         </ul>
-        {#if puedeReservar}<Reservar ordenId={o.id} alCambiar={() => version++} />{/if}
+        {#if puedeReservar}<Reservar ordenId={o.id} reservas={o.reservas} alCambiar={() => version++} />{/if}
       </section>
     {/if}
 
@@ -332,7 +347,8 @@
     <ol class="historial">
       {#each o.historial as h, i (i)}
         <li>
-          <span class="muted">{fechaCorta(h.creado)}</span> · {h.usuario ?? '—'}:
+          <span class="muted">{fechaCorta(h.creado)}</span> ·
+          <span {...conFicha(h.usuario_id, h.usuario)}>{h.usuario ?? '—'}</span>:
           {h.de ? `${ESTADOS[h.de as keyof typeof ESTADOS]} → ` : ''}<strong>
             {ESTADOS[h.a as keyof typeof ESTADOS]}
           </strong>

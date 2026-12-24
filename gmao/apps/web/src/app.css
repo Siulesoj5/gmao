@@ -176,11 +176,143 @@ textarea:focus {
   color: var(--muted);
   opacity: 0.75;
 }
-input[type='checkbox'],
-input[type='radio'] {
-  border: 0;
+/*
+ * Casillas de la aplicación: un cuadro de línea que, al marcarlo, se rellena de azul con la marca de línea. Los
+ * interruptores (role="switch", ver Interruptor.svelte) llevan su propio dibujo.
+ */
+input[type='checkbox']:not([role='switch']) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
   padding: 0;
-  accent-color: var(--accent);
+  border: 1.5px solid var(--linea);
+  border-radius: 4px;
+  background: var(--hoja) no-repeat center / 12px;
+  cursor: pointer;
+  vertical-align: -3px;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+/* Casilla con su texto al lado: el mismo hueco en todas. */
+label:has(> input[type='checkbox']:not([role='switch'])) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+input[type='checkbox']:not([role='switch']):hover {
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):checked {
+  background-color: var(--accent);
+  background-image: var(--icono-marca);
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):indeterminate {
+  background-color: var(--accent);
+  background-image: var(--icono-raya);
+  border-color: var(--accent);
+}
+input[type='checkbox']:not([role='switch']):focus,
+input[type='checkbox']:not([role='switch']):focus-visible {
+  outline: none;
+  padding: 0;
+  border-bottom-width: 1.5px;
+}
+input[type='checkbox']:not([role='switch']):focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[type='checkbox']:not([role='switch']):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/*
+ * Elegir una opción: botones unidos en una tira con borde fino y la elegida resaltada. El círculo del navegador se
+ * esconde (sigue ahí para el teclado y el lector de pantalla); la etiqueta que lo lleva es el botón.
+ */
+input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+/* La tira que agrupa las opciones; sin peso, para que un grupo con estilo propio (una lista de tarjetas) lo mande. */
+:where(:is(div, span, p):has(> label > input[type='radio'])) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hoja);
+  justify-self: start;
+}
+label:has(> input[type='radio']) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+label:has(> input[type='radio']):hover {
+  color: var(--text);
+}
+label:has(> input[type='radio']:checked) {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+label:has(> input[type='radio']:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * Números: el campo con un botón − a la izquierda y otro + a la derecha, sin las flechas del navegador. Los botones
+ * se dibujan como fondo y las pulsaciones las atiende lib/ui/campos-numero.ts; en medio se escribe a mano.
+ */
+/* Ancho de una cifra suelta; dentro de un campo con etiqueta (.campo) ocupa la columna, como los demás. */
+:where(input[type='number']) {
+  width: 132px;
+}
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  min-width: 112px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  padding: 5px 32px;
+  background:
+    var(--icono-menos) left 8px center / 14px no-repeat,
+    var(--icono-mas) right 8px center / 14px no-repeat,
+    linear-gradient(var(--border), var(--border)) left 30px top 0 / 1px 100% no-repeat,
+    linear-gradient(var(--border), var(--border)) right 30px top 0 / 1px 100% no-repeat,
+    var(--hoja);
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number']:focus {
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  padding-bottom: 5px;
+}
+input[type='number']:disabled {
+  opacity: 0.6;
 }
 select option {
   background: var(--bg);
@@ -218,10 +350,18 @@ input[type='date']::-webkit-calendar-picker-indicator {
 :root {
   --icono-desplegable: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --icono-fecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  --icono-menos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  --icono-mas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  --icono-marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --icono-raya: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
 }
 :root[data-theme='dark'] {
   --icono-desplegable: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --icono-fecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  --icono-menos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  --icono-mas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  --icono-marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --icono-raya: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
 }
 textarea {
   min-height: 72px;
@@ -591,6 +731,58 @@ td[colspan].muted {
 }
 
 /*
+ * Campos en una fila (una alta rápida: qué y cuánto, y el botón): cada campo con su etiqueta encima y el botón
+ * alineado con la línea de escribir. Los textos se estiran, las cantidades no.
+ */
+.fila-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.fila-campos > .campo {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+.fila-campos > .campo.corto {
+  flex: 0 0 120px;
+}
+
+/* Elegir una opción entre pocas, dentro de un formulario: botones unidos y la elegida resaltada. */
+.segmentos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hoja);
+  justify-self: start;
+}
+.segmentos button {
+  font: inherit;
+  font-size: 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.segmentos button:hover {
+  color: var(--text);
+}
+.segmentos button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.segmentos button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
  * Formularios: la misma forma que una ficha, pero rellenable. Una fila por dato (icono, nombre y valor) separada por una
  * línea; el valor se lee como texto y al pasar por encima o pulsarlo se ve el campo. Los formularios que ocupan la página
  * añaden cabecera y panel derecho (lib/ui/PaginaFormulario.svelte).
@@ -883,33 +1075,223 @@ dl.datos dd {
 }
 @media (max-width: 1000px) {
   .documento {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Impresión: papel blanco, tinta negra y fuera los botones y los controles de pantalla. */
+/*
+ * Impresión y PDF. El margen lo pone el contenido (.cuerpo, en Marco.svelte) y no @page, porque el navegador guarda
+ * la opción «Márgenes: ninguno» de la última vez y con ella no hace caso del margen de @page. `box-decoration-break:
+ * clone` repite ese margen en cada página. Los números de página van en una caja de margen subida sobre el pie.
+ */
+@page {
+  size: A4;
+  margin: 0;
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    width: 40mm;
+    height: 5mm;
+    margin: -12.3mm 16mm 0 0;
+    text-align: right;
+    vertical-align: top;
+    font:
+      8pt/5mm 'Inter Variable',
+      system-ui,
+      sans-serif;
+    color: #475569;
+  }
+}
+@page apaisada {
+  size: A4 landscape;
+}
+.solo-impreso {
+  display: none;
+}
 @media print {
+  /* Una lista de seis columnas o más no cabe bien de pie: la hoja se pone apaisada. */
+  body:has(.tabla-ancha > table th:nth-child(6)) {
+    page: apaisada;
+  }
+  /* Siempre los colores claros, aunque la pantalla esté en oscuro, y la hoja en blanco. */
   :root,
   :root[data-theme='dark'] {
+    color-scheme: light;
+    /* El navegador quita los fondos al imprimir, y con ellos las barras de las gráficas y las pastillas. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
     --bg: #fff;
     --panel: #fff;
-    --panel-2: #f4f4f4;
-    --text: #111;
-    --muted: #555;
-    --linea: #ccc;
+    --panel-2: #f1f5f9;
+    --hover: transparent;
+    --hoja: #fff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --campo: #cbd5e1;
+    --linea: #94a3b8;
+    --accent: #2563eb;
+    --accent-text: #fff;
+    --accent-soft: #dbeafe;
+    --link: #1d4ed8;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --warn: #a16207;
+    --warn-soft: #fef3c7;
+    --violeta: #7c3aed;
+    --violeta-soft: #ede9fe;
+    --serie-1: #257de0;
+    --serie-2: #f47230;
+    --serie-3: #9cc6f5;
+    --shadow: none;
+    --shadow-lg: none;
   }
-  body {
+  :root[data-theme] body {
     background: #fff;
-    color: #111;
+    font-weight: 400;
   }
+  .solo-impreso {
+    display: block;
+  }
+  /* Fuera lo que solo sirve en la pantalla: botones, buscadores, filtros, formularios, pestañas y el enlace para
+     volver. Un botón que lleva contenido (el nombre de un grupo, una foto) se queda con la clase si-imprimir. */
   .no-imprimir,
-  button {
+  button:not(.si-imprimir),
+  .btn,
+  input,
+  select,
+  textarea,
+  form,
+  label:has(input, select, textarea),
+  .herramientas,
+  .pestanas,
+  .formulario,
+  .migas,
+  body footer,
+  main > p:first-child > a:only-child,
+  main > h2:has(+ .panel.acciones),
+  main > .panel.acciones,
+  main > .qr {
     display: none !important;
   }
-  section,
-  table,
-  .cifras {
+  a,
+  td a,
+  li a,
+  dd a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Saltos de página: un título no se queda solo al pie y ni una fila, ni una gráfica, ni una cifra se parten. */
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* Firefox no hace caso de «break-after: avoid»: el título reserva debajo el sitio de las primeras líneas y no se parte. */
+  @supports (-moz-appearance: none) {
+    h2:not(.doc-seccion),
+    h3 {
+      break-inside: avoid;
+    }
+    h2:not(.doc-seccion)::after,
+    h3::after {
+      content: '';
+      display: block;
+      height: 90px;
+      margin-bottom: -90px;
+    }
+    .doc-seccion,
+    .grupo > .barra {
+      break-inside: avoid;
+      padding-bottom: 90px;
+      margin-bottom: -82px !important;
+    }
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  tr,
+  li,
+  svg,
+  img,
+  figure,
+  .cifras,
+  .panel,
+  .propiedades > div {
     break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  /* Tablas de papel: líneas finas, sin recuadro redondeado, y las columnas al ancho de lo que llevan. */
+  table {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  table.fija {
+    table-layout: auto !important;
+  }
+  table.fija col {
+    width: auto !important;
+  }
+  .tabla-ancha {
+    overflow: visible;
+  }
+  th,
+  td {
+    padding: 6px 10px;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+    white-space: normal;
+  }
+  .num,
+  td a {
+    white-space: nowrap;
+  }
+  td.nombre a,
+  td.titulo a {
+    white-space: normal;
+  }
+  .cifras .grande {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+  th {
+    border-bottom: 1px solid var(--text);
+  }
+  tbody tr:last-child td {
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 !important;
+  }
+  /* Las fichas, en una sola columna: el contenido y, debajo, sus propiedades. */
+  .documento {
+    display: block;
+  }
+  .documento > aside {
+    margin-top: 24px;
+  }
+  .propiedades {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin-bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+  .propiedades > div,
+  .propiedades > div:last-child {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
   }
 }
 
@@ -1005,4 +1387,24 @@ dl.datos dd {
 input[data-mal],
 .formulario .campo input[data-mal] {
   border-color: var(--danger);
+}
+
+/* El nombre de una persona: al pulsarlo sale su ficha breve (ver features/usuarios/ficha-breve.svelte.ts). */
+[data-persona] {
+  cursor: pointer;
+  border-radius: 4px;
+}
+[data-persona]:hover {
+  color: var(--link);
+}
+[data-persona]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Al cambiar de pantalla, la nueva sustituye a la anterior de golpe, sin fundido (ver lib/ui/cambio-pantalla.ts). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
 }

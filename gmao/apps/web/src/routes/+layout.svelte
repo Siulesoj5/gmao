@@ -14,9 +14,12 @@
   import Entrar from '#lib/features/sesion/Entrar.svelte';
   import PrimeraCuenta from '#lib/features/sesion/PrimeraCuenta.svelte';
   import { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
+  import FichaBreve from '#lib/features/usuarios/FichaBreve.svelte';
   import { aplicarTema, leerTema } from '#lib/features/tema/tema.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
   import Avisos from '#lib/ui/Avisos.svelte';
   import ClicDerecho from '#lib/ui/ClicDerecho.svelte';
+  import { suavizarCambioDePantalla } from '#lib/ui/cambio-pantalla.ts';
   import { vigilarTablas } from '#lib/ui/tablas-movil.ts';
   import { vigilarValores } from '#lib/ui/valores-campo.ts';
   import Desplegables from '#lib/ui/Desplegables.svelte';
@@ -45,7 +48,14 @@
   $effect(() => vigilarTablas());
   // Cada campo solo deja escribir lo que le toca, también en Firefox.
   $effect(() => vigilarValores());
+  suavizarCambioDePantalla();
 </script>
+
+<!-- Al pasar de una ficha a otra del mismo tipo (de una orden a otra) se empieza de cero, sin restos de la anterior.
+     También al deshacer un cambio que se hizo en otra pantalla. -->
+{#snippet pantalla()}
+  {#key `${page.url.pathname} ${avisos.remontar}`}{@render children()}{/key}
+{/snippet}
 
 {#if sesion.estado === 'cargando'}
   <p class="centro muted" role="status">Cargando…</p>
@@ -63,9 +73,9 @@
 {:else if sesion.yo?.debe_cambiar_contrasena}
   <CambiarContrasena {sesion} />
 {:else if rapida}
-  <main class="rapida">{@render children()}</main>
+  <main class="rapida">{@render pantalla()}</main>
 {:else}
-  <Marco {sesion}>{@render children()}</Marco>
+  <Marco {sesion}>{@render pantalla()}</Marco>
 {/if}
 <footer><CodigoFuente /></footer>
 <Avisos />
@@ -74,6 +84,7 @@
     <AltaRapida que={altaRapida.abierta.que} texto={altaRapida.abierta.texto} />
   {/key}
 {/if}
+<FichaBreve {sesion} />
 <MenuHost />
 <Desplegables />
 <SelectorFecha />

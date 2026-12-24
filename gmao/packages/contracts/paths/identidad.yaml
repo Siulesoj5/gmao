@@ -40,6 +40,8 @@
                       - caducada
                   creada_por:
                     type: string
+                  creada_por_id:
+                    type: integer
                   creado:
                     type: string
                   usada:
@@ -55,6 +57,7 @@
                   - caduca
                   - estado
                   - creada_por
+                  - creada_por_id
                   - creado
                   - usada
       default:

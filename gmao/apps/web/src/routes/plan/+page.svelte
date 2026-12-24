@@ -13,6 +13,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Planificación: a la izquierda, las órdenes por programar (sin día, sin persona o atrasadas); a la derecha, la
@@ -91,14 +92,38 @@
   const ventanasDe = (p: Plan, dia: string) =>
     p.ventanas.filter((v) => dia >= v.desde.slice(0, 10) && dia <= v.hasta.slice(0, 10));
 
+  // Lo que se acaba de mover sale ya en su sitio nuevo; si el servidor lo rechaza, vuelve a donde estaba.
+  type Movida = { id: number; fecha_programada: string | null; asignado_id: number | null };
+  let movidas = $state.raw<Movida[]>([]);
+  const conMovidas = (p: Plan): Plan =>
+    movidas.length ? { ...p, ordenes: p.ordenes.map((o) => ({ ...o, ...movidas.findLast((m) => m.id === o.id) })) } : p;
+
   function programar(o: OrdenPlan, dia: string | null, persona: number | null) {
     void form.run(async () => {
-      await api('PUT', '/api/ordenes/{id}/planificacion', {
-        params: { id: o.id },
-        body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
-      });
-      avisos.ok(dia ? `OT ${o.id} programada el ${fecha(dia)}` : `OT ${o.id} sin programar`);
+      const antes = {
+        fecha_programada: o.fecha_programada,
+        ...(persona !== o.asignado_id ? { asignado_id: o.asignado_id } : {}),
+      };
+      const movida: Movida = { id: o.id, fecha_programada: dia, asignado_id: persona };
+      const olvidar = () => (movidas = movidas.filter((m) => m !== movida));
+      movidas = [...movidas, movida];
+      try {
+        await api('PUT', '/api/ordenes/{id}/planificacion', {
+          params: { id: o.id },
+          body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
+        });
+      } catch (e) {
+        olvidar();
+        throw e;
+      }
+      avisos.hecho(
+        dia ? `OT ${o.id} programada el ${fecha(dia)}` : `OT ${o.id} sin programar`,
+        () => api('PUT', '/api/ordenes/{id}/planificacion', { params: { id: o.id }, body: antes }),
+        () => version++,
+      );
       version++;
+      // Al llegar el plan nuevo ya trae el cambio.
+      plan.then(olvidar, olvidar);
     });
   }
 
@@ -129,17 +154,28 @@
   function crearVentana(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      await api('POST', '/api/plan/ventanas', {
+      const { id } = await api('POST', '/api/plan/ventanas', {
         body: { activo_id: v_activo || null, desde: v_desde, hasta: v_hasta, motivo: v_motivo.trim() },
       });
+      avisos.hecho(
+        'Ventana de parada añadida',
+        () => api('DELETE', '/api/plan/ventanas/{id}', { params: { id } }),
+        () => version++,
+      );
       nuevaVentana = false;
       v_motivo = '';
       version++;
     });
   }
-  function quitarVentana(id: number) {
+  function quitarVentana(v: Plan['ventanas'][number]) {
+    const antes = { activo_id: v.activo_id, desde: v.desde, hasta: v.hasta, motivo: v.motivo };
     void form.run(async () => {
-      await api('DELETE', '/api/plan/ventanas/{id}', { params: { id } });
+      await api('DELETE', '/api/plan/ventanas/{id}', { params: { id: v.id } });
+      avisos.hecho(
+        'Ventana de parada quitada',
+        () => api('POST', '/api/plan/ventanas', { body: antes }),
+        () => version++,
+      );
       version++;
     });
   }
@@ -171,7 +207,8 @@
 </div>
 
 <Cargando promesa={plan}>
-  {#snippet children(p)}
+  {#snippet children(recibido)}
+    {@const p = conMovidas(recibido)}
     {@const personas = personasDe(p)}
     {@const pendientes = porProgramar(p)}
     {@const visibles = diasVisibles(p)}
@@ -278,9 +315,9 @@
                   <tr>
                     <th class="persona">
                       <span class="quien">
-                        {#if per.id}<Avatar nombre={per.nombre} />{/if}
+                        {#if per.id}<span {...conFicha(per.id, per.nombre)}><Avatar nombre={per.nombre} /></span>{/if}
                         <span>
-                          {per.nombre}
+                          <span {...conFicha(per.id, per.nombre)}>{per.nombre}</span>
                           {#if per.horas_dia}
                             <span class="sub">
                               {per.especialidad
@@ -376,9 +413,9 @@
               >
                 <div class="l-quien">
                   <span class="quien">
-                    <Avatar nombre={per.nombre} />
+                    <span {...conFicha(per.id, per.nombre)}><Avatar nombre={per.nombre} /></span>
                     <span>
-                      {per.nombre}
+                      <span {...conFicha(per.id, per.nombre)}>{per.nombre}</span>
                       <span class="sub">
                         {per.especialidad ? `${especialidades[per.especialidad] ?? per.especialidad} · ` : ''}{numero(
                           r.ocupadas,
@@ -459,7 +496,7 @@
                 ? ` – ${fecha(v.hasta)}`
                 : ''}
               {#if v.motivo}<span class="muted">· {v.motivo}</span>{/if}
-              <button class="btn sutil" type="button" onclick={() => quitarVentana(v.id)}>Quitar</button>
+              <button class="btn sutil" type="button" onclick={() => quitarVentana(v)}>Quitar</button>
             </li>
           {/each}
         </ul>

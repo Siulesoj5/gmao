@@ -125,9 +125,17 @@
                             - string
                             - number
                             - 'null'
+                      personas:
+                        type: array
+                        description: Una por columna. Si la celda es el nombre de una persona, su id; si no, null
+                        items:
+                          type:
+                            - integer
+                            - 'null'
                     required:
                       - enlace
                       - celdas
+                      - personas
                 total:
                   type: integer
                 pagina:

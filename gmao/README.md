@@ -51,7 +51,7 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Parte de cierre obligatorio, clasificado con la codificación de averías, validado por el responsable; repuestos
   sacados del almacén, otros materiales y trabajo de proveedores.
 - Correctivo: averías abiertas por urgencia, cifras del año y averías que se repiten. Historial de averías con
-  filtros, MTBF, MTTR y exportación a CSV.
+  filtros, MTBF, MTTR, gráficos de las horas de uso entre averías y del acumulado, y exportación a CSV.
 - Preventivo sistemático (por calendario o por horas de uso) y basado en la condición: puntos de medida con
   umbrales de alerta y alarma, y predictivo por tendencia. Las órdenes se generan solas cada hora.
 - Almacén: repuestos, consumibles, herramientas e instrumentos (con su próxima calibración) en un mismo catálogo, con
@@ -77,8 +77,13 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
   las averías que se repiten.
 - Costes por mano de obra, repuestos, materiales y servicios externos frente al presupuesto, por mes, tipo y máquina.
 - Producción por turno y OEE (ISO 22400-2:2014). Informe mensual para imprimir o guardar en PDF.
-- Avisos dentro del programa (campana) y en el navegador; fotos y PDF en órdenes y máquinas.
+- Avisos dentro del programa (campana) y en el navegador; fotos y PDF en órdenes y máquinas, también
+  arrastrándolos desde el ordenador.
 - Carga de máquinas y repuestos desde Excel (.xlsx o CSV), validando todo antes de crear nada.
+- Búsqueda general con Ctrl+K (⌘K en Mac) o desde la cabecera: máquinas, órdenes por su número, repuestos, pedidos,
+  proveedores, planes, personas, documentos… y también pantallas y acciones. Cada persona encuentra solo lo que puede
+  abrir. Antes de escribir recomienda lo reciente, sus órdenes, lo urgente y las máquinas paradas.
+- Aviso con «Deshacer» durante unos segundos al cambiar algo.
 - Tema claro y oscuro, menú plegable en el móvil, y enlace «Código fuente» (AGPL).
 
 ## Previsto
@@ -96,6 +101,8 @@ npx wrangler d1 migrations apply gmao --local -c apps/server/wrangler.toml
 npm run dev       # servidor en :8787, pantalla en :5173
 npm run verify    # lint, formato, contrato, tipos y pruebas
 node scripts/datos-sinteticos/generar.mjs   # base de datos de prueba con varios cursos de historia
+node scripts/datos-sinteticos/almacen.mjs   # lo mismo, con el almacén: artículos, pedidos y movimientos
+node scripts/datos-sinteticos/apartados.mjs --base …   # y todo lo demás: gamas, medidas, producción, presupuestos
 ```
 
 Los datos sintéticos, sus fuentes y cómo cargarlos: `docs/datos-sinteticos.md`.

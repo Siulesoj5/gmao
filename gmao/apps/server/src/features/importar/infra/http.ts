@@ -4,7 +4,8 @@ import { orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acc
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { ApiException } from '../../../shared/errors.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
-import { camposRepuesto, CAMPOS_REPUESTO } from '../../almacen/infra/http.ts';
+import { CAMPOS_REPUESTO, leerCamposRepuesto } from '../../almacen/infra/http.ts';
+import { elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 import { buscarOpcion, leerFilas, numeroCelda, type Opcion, siNo } from '../domain/filas.ts';
 
 /**
@@ -21,18 +22,18 @@ interface Resultado {
 }
 
 /** Valida fila a fila; cada error lleva el número de fila de la hoja (la 1 es la de los títulos). */
-async function validarFilas<T>(
+function validarFilas<T>(
   filas: Record<string, unknown>[],
-  leer: (f: Record<string, unknown>) => Promise<T>,
+  leer: (f: Record<string, unknown>) => T,
   clave: (x: T) => string,
-): Promise<{ buenas: T[]; errores: Resultado['errores'] }> {
+): { buenas: T[]; errores: Resultado['errores'] } {
   const buenas: T[] = [];
   const errores: Resultado['errores'] = [];
   const vistos = new Map<string, number>();
   for (const [i, f] of filas.entries()) {
     const fila = i + 2;
     try {
-      const x = await leer(f);
+      const x = leer(f);
       const k = clave(x).toUpperCase();
       const antes = vistos.get(k);
       if (antes !== undefined) {
@@ -103,9 +104,9 @@ importar.post('/activos', async (c) => {
     db.prepare('SELECT codigo FROM activos').all<{ codigo: string }>(),
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
-  const { buenas, errores } = await validarFilas(
+  const { buenas, errores } = validarFilas(
     filas,
-    async (f) => {
+    (f) => {
       const a = camposActivo({
         ...f,
         clase_id: opcion(f.clase, clases.results, 'clase de equipo'),
@@ -150,9 +151,10 @@ importar.post('/repuestos', async (c) => {
   const db = c.env.DB;
   const b = await readOpBody<'postImportarRepuestos'>(c);
   const filas = leerFilas(b.filas);
-  const [familias, proveedores, existentes] = await Promise.all([
+  const [familias, proveedores, unidades, existentes] = await Promise.all([
     db.prepare('SELECT codigo AS id, codigo, nombre FROM familias_repuesto WHERE activo = 1').all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
+    leerUnidades(db),
     db.prepare('SELECT codigo, fabricante, referencia_fabricante FROM repuestos').all<{
       codigo: string;
       fabricante: string;
@@ -165,10 +167,11 @@ importar.post('/repuestos', async (c) => {
       .filter((r) => r.referencia_fabricante)
       .map((r) => `${r.fabricante.toUpperCase()}|${r.referencia_fabricante.toUpperCase()}`),
   );
-  const { buenas, errores } = await validarFilas(
+  const { buenas, errores } = validarFilas(
     filas,
-    async (f) => {
-      const r = await camposRepuesto(db, {
+    (f) => {
+      // La familia, el proveedor y la unidad salen de los que se acaban de leer: no hace falta buscarlos en cada fila.
+      const r = leerCamposRepuesto({
         ...f,
         familia: opcion(f.familia, familias.results, 'familia'),
         proveedor_id: opcion(f.proveedor, proveedores.results, 'proveedor'),
@@ -178,6 +181,7 @@ importar.post('/repuestos', async (c) => {
         critico: siNo(f.critico),
         activo: true,
       });
+      r.unidad = elegirUnidad(unidades, r.unidad) || 'ud';
       if (ocupados.has(r.codigo)) throw new ApiException(409, `Ya hay un repuesto con el código ${r.codigo}`);
       if (
         r.referencia_fabricante &&

@@ -5,6 +5,7 @@ import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acc
 import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import {
   isoDate,
   nowStamp,
@@ -34,7 +35,14 @@ import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { leerCierre, modalidadPara, TIPOS, type Tipo } from '../domain/cierre.ts';
-import { ACCIONES, accionesPosibles, comprobarTransicion, ESTADOS, type Estado } from '../domain/estados.ts';
+import {
+  ACCIONES,
+  accionesPosibles,
+  comprobarDeshacer,
+  comprobarTransicion,
+  ESTADOS,
+  type Estado,
+} from '../domain/estados.ts';
 import { PERMISOS_TRABAJO, RESULTADOS_INSPECCION, resultadoTarea } from '../domain/trabajo.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import {
@@ -49,6 +57,7 @@ import {
   listarOrdenes,
   materiales,
   pideSeguridad,
+  ultimoCambio,
 } from './d1-repo.ts';
 
 /** Órdenes de trabajo: avisos, planificación, ejecución y cierre. Se monta en /api/ordenes. */
@@ -218,7 +227,7 @@ ordenes.post('/:id/acciones', async (c) => {
   const de = o.estado as Estado;
   let a = comprobarTransicion({ estado: de, asignado_id: o.asignado_id }, accion, u);
   const ahora = nowStamp();
-  const stmts: D1PreparedStatement[] = [];
+  const stmts: D1PreparedStatement[] = [exigir(db, '(SELECT estado FROM ordenes WHERE id = ?) = ?', o.id, de)];
 
   const asignarA = async (quien: number) => {
     await comprobarAsignable(db, quien, { org: orgDe(u), activoId: o.activo_id });
@@ -351,6 +360,52 @@ ordenes.post('/:id/acciones', async (c) => {
   stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
   await db.batch(stmts);
   return reply<'postOrdenesByIdAcciones'>(c, { ok: true, estado: a });
+});
+
+/**
+ * Deshace el último cambio de estado (el botón «Deshacer» del aviso que sale al hacerlo): la orden y su máquina quedan
+ * como estaban y se retira la notificación de asignación que no se haya leído. No borra nada del historial: lo apunta.
+ */
+ordenes.post('/:id/deshacer', async (c) => {
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  const estado = o.estado as Estado;
+  const ultimo = await ultimoCambio(db, o.id);
+  const vuelve = comprobarDeshacer(estado, ultimo, u.id);
+  const stmts: D1PreparedStatement[] = [exigir(db, '(SELECT estado FROM ordenes WHERE id = ?) = ?', o.id, estado)];
+  if (estado === 'asignada') {
+    stmts.push(
+      db.prepare('UPDATE ordenes SET asignado_id = NULL WHERE id = ?').bind(o.id),
+      db
+        .prepare(
+          `DELETE FROM notificaciones WHERE usuario_id = ? AND tipo = 'asignada' AND enlace = ? AND leida IS NULL
+             AND creada >= ?`,
+        )
+        .bind(o.asignado_id, enlace(o.id), ultimo!.creado),
+    );
+  }
+  if (vuelve === 'asignada' && estado === 'en_curso') {
+    stmts.push(
+      db
+        .prepare(
+          'UPDATE ordenes SET inicio = NULL, seguridad_confirmada = NULL, seguridad_confirmada_por = NULL WHERE id = ?',
+        )
+        .bind(o.id),
+    );
+  }
+  // Al cancelarla, la máquina había vuelto a «servicio».
+  if (estado === 'cancelada' && o.maquina_parada) {
+    stmts.push(
+      db.prepare("UPDATE activos SET estado = 'parada' WHERE id = ? AND estado = 'servicio'").bind(o.activo_id),
+    );
+  }
+  stmts.push(
+    db.prepare('UPDATE ordenes SET estado = ? WHERE id = ?').bind(vuelve, o.id),
+    apunteHistorial(db, o.id, u.id, estado, vuelve, 'Cambio deshecho'),
+  );
+  await db.batch(stmts);
+  return reply<'postOrdenesByIdDeshacer'>(c, { ok: true, estado: vuelve });
 });
 
 /**
@@ -552,8 +607,26 @@ ordenes.post('/:id/materiales', async (c) => {
   } else if (r.enAlmacen < cantidad) {
     fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
   }
-  await db.batch(
-    sentenciasMovimiento(db, {
+  await db.batch([
+    // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
+    b.devolver
+      ? exigir(
+          db,
+          `(SELECT round(SUM(-cantidad), 4) FROM movimientos
+            WHERE orden_id = ? AND repuesto_id = ? AND almacen_id = ?) >= ?`,
+          o.id,
+          r.id,
+          almacenId,
+          cantidad,
+        )
+      : exigir(
+          db,
+          '(SELECT cantidad FROM existencias WHERE repuesto_id = ? AND almacen_id = ?) >= ?',
+          r.id,
+          almacenId,
+          cantidad,
+        ),
+    ...sentenciasMovimiento(db, {
       repuesto_id: r.id,
       almacen_id: almacenId,
       tipo: b.devolver ? 'devolucion' : 'salida',
@@ -563,7 +636,7 @@ ordenes.post('/:id/materiales', async (c) => {
       usuario_id: u.id,
       comentario: optionalText(b.comentario, 300),
     }),
-  );
+  ]);
   if (!b.devolver) await avisoStockBajo(db, r.id, orgDe(u));
   return reply<'postOrdenesByIdMateriales'>(c, { ok: true }, 201);
 });

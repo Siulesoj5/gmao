@@ -14,6 +14,7 @@
     ROLES,
     ROLES_PLURAL,
     type Rol,
+    comoEstaba,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -48,9 +49,15 @@
   void especialidades.then((l) => (nombresEsp = Object.fromEntries(l.map((x) => [x.codigo, x.nombre]))));
 
   async function cambiar(cambios: { rol?: Rol; especialidad?: string }) {
+    const [antes] = await datos;
     try {
       await api('PATCH', '/api/usuarios/{id}', { params: { id }, body: cambios });
-      avisos.ok('Guardado');
+      if (antes)
+        avisos.hecho(
+          'Guardado',
+          () => api('PATCH', '/api/usuarios/{id}', { params: { id }, body: comoEstaba(antes, cambios) }),
+          () => version++,
+        );
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');

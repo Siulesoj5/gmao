@@ -3,6 +3,7 @@
   import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
@@ -14,10 +15,14 @@
     ROLES,
     ROLES_PLURAL,
     type Rol,
+    comoEstaba,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -29,6 +34,7 @@
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import { accionesPersona } from '#lib/features/usuarios/acciones-persona.ts';
   import { menuPersona } from '#lib/features/usuarios/menu-persona.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Personas que entran en la aplicación: rol (fija qué puede hacer cada una, ver docs/ingenieria/roles.md),
@@ -67,15 +73,27 @@
   const tipos = api('GET', '/api/maestros/{lista}', { params: { lista: 'habilitaciones' } })
     .then((m) => m.filas.filter((f) => f.activo))
     .catch(() => []);
+  // Para ordenar y filtrar por lo que no viene en la lista de personas.
+  let habsDe = $state.raw<Record<number, Habilitacion[]>>({});
+  let cargaDe = $state.raw<Record<number, number>>({});
+  $effect(() => {
+    void accesos.then(
+      (h) => (habsDe = h),
+      () => undefined,
+    );
+  });
+  void carga.then((c) => (cargaDe = c));
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },
     { valor: 'matriz', nombre: 'Habilitaciones', icono: 'award' },
   ] as const;
   const vista = new Recordado<'lista' | 'matriz'>('personal.vista', 'lista', ['lista', 'matriz']);
   const plegados = new Plegados('personal');
-  let buscar = $state('');
+  // La búsqueda general llega con ?buscar=<nombre> (aunque esté de baja) o con ?nueva=1 para dar de alta.
+  const buscado = page.url.searchParams.get('buscar') ?? '';
+  let buscar = $state(buscado);
   let filtroEsp = $state('');
-  let soloActivas = $state(true);
+  let soloActivas = $state(!buscado);
   const hoy = hoyTexto();
   let nombresEsp = $state<Record<string, string>>({});
   void especialidades.then((l) => (nombresEsp = Object.fromEntries(l.map((x) => [x.codigo, x.nombre]))));
@@ -85,7 +103,35 @@
     return i < 0 ? 'gris' : TONOS_ESP[i % TONOS_ESP.length];
   };
 
-  const alta = new PaginaAlta('persona');
+  type Persona = Awaited<typeof personas>[number];
+  const columnas = new ListaColumnas<Persona>('personal', {
+    persona: { nombre: 'Persona', valor: (p) => p.nombre },
+    especialidad: {
+      nombre: 'Especialidad',
+      valor: (p) =>
+        llevaEspecialidad(p.rol) && p.especialidad ? (nombresEsp[p.especialidad] ?? p.especialidad) : null,
+      etiquetas: (p) =>
+        llevaEspecialidad(p.rol) && p.especialidad
+          ? (nombresEsp[p.especialidad] ?? p.especialidad)
+          : 'Sin especialidad',
+    },
+    habilitaciones: {
+      nombre: 'Habilitaciones',
+      valor: (p) => habsDe[p.id]?.length ?? 0,
+      etiquetas: (p) => (habsDe[p.id]?.length ? habsDe[p.id]!.map((h) => h.nombre) : 'Sin habilitaciones'),
+      sentidos: ['Quien tiene menos primero', 'Quien tiene más primero'],
+    },
+    carga: {
+      nombre: 'Carga',
+      tipo: 'numero',
+      unidad: '%',
+      valor: (p) => (cargaDe[p.id] === undefined ? null : Math.round(cargaDe[p.id]! * 100)),
+    },
+    conexion: { nombre: 'Última conexión', tipo: 'fecha', valor: (p) => p.ultima_conexion },
+    activa: { nombre: 'Activa', valor: (p) => (p.activo ? 'Activa' : 'De baja') },
+  });
+
+  const alta = new PaginaAlta('persona', page.url.searchParams.get('nueva') === '1');
   let nombre = $state('');
   let email = $state('');
   let password = $state('');
@@ -129,9 +175,15 @@
   }
 
   async function cambiar(id: number, cambios: { rol?: Rol; especialidad?: string; activo?: boolean }) {
+    const antes = (await personas).find((p) => p.id === id);
     try {
       await api('PATCH', '/api/usuarios/{id}', { params: { id }, body: cambios });
-      avisos.ok('Guardado');
+      if (antes)
+        avisos.hecho(
+          cambios.activo === false ? `${antes.nombre}, de baja` : 'Guardado',
+          () => api('PATCH', '/api/usuarios/{id}', { params: { id }, body: comoEstaba(antes, cambios) }),
+          () => version++,
+        );
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');
     }
@@ -274,13 +326,14 @@
   <Cargando promesa={Promise.all([personas, accesos, carga, tipos])}>
     {#snippet children([todas, habs, cargas, tiposHab])}
       {@const q = buscar.trim().toLowerCase()}
-      {@const lista = todas.filter(
+      {@const coinciden = todas.filter(
         (p) =>
           !p.tecnica &&
           (!soloActivas || (p.activo && p.relacion_estado === 'activa')) &&
           (!filtroEsp || p.especialidad === filtroEsp) &&
           (!q || `${p.nombre} ${p.puesto} ${p.email}`.toLowerCase().includes(q)),
       )}
+      {@const lista = columnas.filtrar(coinciden)}
       {@const todasHabs = lista.flatMap((p) => habs[p.id] ?? [])}
       {@const caducadas = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'caducada').length}
       {@const pronto = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'pronto').length}
@@ -290,6 +343,8 @@
         <span class:alerta={caducadas > 0}><b>{caducadas}</b> habilitaciones caducadas</span>
         <span><b>{pronto}</b> caducan en 30 días</span>
       </p>
+
+      <FiltrosColumnas lista={columnas} filas={coinciden} />
 
       {#if vista.valor === 'lista'}
         {#each Object.keys(ROLES) as Rol[] as r (r)}
@@ -305,17 +360,28 @@
                 <table class="fija">
                   <colgroup>
                     <col style:width="26%" /><col style:width="190px" /><col /><col style:width="170px" /><col
-                      style:width="140px"
-                    /><col style:width="70px" />
+                      style:width="155px"
+                    /><col style:width="95px" />
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Persona</th><th>Especialidad</th><th>Habilitaciones</th><th>Carga</th><th>Última conexión</th>
-                      <th>Activa</th>
+                      <th aria-sort={columnas.sentido('persona')}>
+                        <CabeceraColumna lista={columnas} columna="persona" />
+                      </th><th aria-sort={columnas.sentido('especialidad')}>
+                        <CabeceraColumna lista={columnas} columna="especialidad" />
+                      </th><th aria-sort={columnas.sentido('habilitaciones')}>
+                        <CabeceraColumna lista={columnas} columna="habilitaciones" />
+                      </th><th aria-sort={columnas.sentido('carga')}>
+                        <CabeceraColumna lista={columnas} columna="carga" />
+                      </th><th aria-sort={columnas.sentido('conexion')}>
+                        <CabeceraColumna lista={columnas} columna="conexion" />
+                      </th><th aria-sort={columnas.sentido('activa')}>
+                        <CabeceraColumna lista={columnas} columna="activa" />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {#each delRol as p (p.id)}
+                    {#each columnas.ordenar(delRol) as p (p.id)}
                       {@const c = cargas[p.id]}
                       <tr
                         class="abrible"
@@ -324,9 +390,14 @@
                       >
                         <td>
                           <span class="quien">
-                            <Avatar nombre={p.nombre} />
+                            <a
+                              class="abrir"
+                              href={resolve('/usuarios/[id]', { id: String(p.id) })}
+                              aria-label="Ficha completa de {p.nombre}"
+                            ></a>
+                            <span class="encima" {...conFicha(p.id, p.nombre)}><Avatar nombre={p.nombre} /></span>
                             <span>
-                              <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                              <span class="nombre encima" {...conFicha(p.id, p.nombre)}>{p.nombre}</span>
                               <span class="sub">
                                 {p.puesto || ROLES[p.rol]}
                                 {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
@@ -402,12 +473,14 @@
               </tr>
             </thead>
             <tbody>
-              {#each lista as p (p.id)}
+              {#each columnas.ordenar(lista) as p (p.id)}
                 <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
                   <td>
                     <span class="quien">
-                      <Avatar nombre={p.nombre} />
-                      <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })}>{p.nombre}</a>
+                      <span {...conFicha(p.id, p.nombre)}><Avatar nombre={p.nombre} /></span>
+                      <a class="nombre" href={resolve('/usuarios/[id]', { id: String(p.id) })} data-persona={p.id}>
+                        {p.nombre}
+                      </a>
                     </span>
                   </td>
                   {#each tiposHab as t (t.codigo)}
@@ -473,8 +546,8 @@
   .abrible:hover {
     background: var(--hover);
   }
-  .abrible .nombre::after {
-    content: '';
+  /* Toda la fila abre la ficha completa; el nombre y su círculo, que van encima, la breve. */
+  .abrir {
     position: absolute;
     inset: 0;
   }

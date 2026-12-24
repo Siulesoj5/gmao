@@ -25,10 +25,13 @@ export function simbolo(value: unknown, field: string, max = 60): string {
   return value.trim().slice(0, max);
 }
 
-/** Un teléfono opcional: cifras (entre 6 y 15, UIT-T E.164), con +, espacios, paréntesis, puntos, guiones y extensión. */
+/**
+ * Un teléfono opcional: cifras (entre 6 y 15, UIT-T E.164), con +, espacios, paréntesis, puntos, guiones y extensión.
+ * También vale solo la extensión interna («Ext. 2011»).
+ */
 export function optionalPhone(value: unknown, field = 'El teléfono'): string {
   const t = optionalText(value, 40);
-  if (!t) return '';
+  if (!t || /^ext\.?\s*\d{1,6}$/i.test(t)) return t;
   const [numero = '', ...extension] = t.split(/\s*(?:ext\.?|x)\s*/i);
   const cifras = numero.replace(/\D/g, '').length;
   const bien =

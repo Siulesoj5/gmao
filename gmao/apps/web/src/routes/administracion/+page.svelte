@@ -37,6 +37,7 @@
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Administración de las organizaciones que se administran. Sin ninguna elegida, el árbol (o el Kanban por estado) con
@@ -123,9 +124,11 @@
   function guardarDatos(e: SubmitEvent) {
     e.preventDefault();
     if (!org) return;
+    const params = { id: org.id };
+    const { nombre, nivel, padre_id, notas, responsable_id } = org;
     void form.run(async () => {
-      await api('PUT', '/api/organizaciones/{id}', {
-        params: { id: org.id },
+      const { version } = await api('PUT', '/api/organizaciones/{id}', {
+        params,
         body: {
           nombre: datos.nombre,
           nivel: datos.nivel,
@@ -136,7 +139,15 @@
           version: org.version,
         },
       });
-      avisos.ok('Guardado');
+      avisos.hecho(
+        'Guardado',
+        () =>
+          api('PUT', '/api/organizaciones/{id}', {
+            params,
+            body: { nombre, nivel, padre_id, notas, responsable_id, version },
+          }),
+        cargar,
+      );
       await cargar();
     });
   }
@@ -422,9 +433,9 @@
             <dd>
               {#await personas then lista}
                 {@const r = lista.find((p) => p.id === org.responsable_id)}
-                {#if r}<span class="persona"><Avatar nombre={r.nombre} />{r.nombre}</span>{:else}<span class="muted">
-                    Sin responsable
-                  </span>{/if}
+                {#if r}<span class="persona" {...conFicha(r.id, r.nombre)}>
+                    <Avatar nombre={r.nombre} />{r.nombre}
+                  </span>{:else}<span class="muted"> Sin responsable </span>{/if}
               {/await}
             </dd>
           </div>
@@ -546,7 +557,10 @@
                     <tr>
                       <td>
                         <b>{s.organizacion}</b>
-                        <div class="muted pequeno">Pedido el {fechaHora(s.solicitado)} por {s.usuario}</div>
+                        <div class="muted pequeno">
+                          Pedido el {fechaHora(s.solicitado)} por
+                          <span {...conFicha(s.usuario_id, s.usuario)}>{s.usuario}</span>
+                        </div>
                       </td>
                       <td>«{s.motivo}»</td>
                       <td class="num">{s.horas} horas</td>
@@ -678,7 +692,7 @@
                     <tr>
                       <td>{fechaHora(s.solicitado)}</td>
                       <td>{s.organizacion}</td>
-                      <td>{s.usuario}</td>
+                      <td><span {...conFicha(s.usuario_id, s.usuario)}>{s.usuario}</span></td>
                       <td>{s.motivo}</td>
                       <td>
                         <span

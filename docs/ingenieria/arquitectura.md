@@ -21,21 +21,22 @@ Las decisiones y su porqué están en `adr/`.
 
 ## Funcionalidades del servidor
 
-| Carpeta          | Rutas                                                                                      | Qué hace                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `sesion`         | `/api/entrar`, `/api/salir`, `/api/primera-cuenta`, `/api/estado-inicial`, `/api/ver-como` | Sesión con cookie, primer arranque, límite de intentos, «ver como»                                                                  |
-| `usuarios`       | `/api/yo`, `/api/usuarios`, `/api/asignables`                                              | Mi cuenta y mis permisos, gestión de personas, a quién se puede asignar                                                             |
-| `ajustes`        | `/api/acerca`, `/api/ajustes`                                                              | Nombre del taller y enlace al código fuente                                                                                         |
-| `taxonomia`      | `/api/taxonomia`                                                                           | Clases de equipo, subunidades y elementos; modos, mecanismos, causas y detección                                                    |
-| `activos`        | `/api/activos`                                                                             | Máquinas, búsqueda por código (QR) y registro de horas de uso                                                                       |
-| `ordenes`        | `/api/ordenes`                                                                             | Avisos y órdenes de trabajo, su ciclo de vida y el parte de cierre                                                                  |
-| `preventivo`     | `/api/planes`                                                                              | Planes por calendario o por horas de uso y generación de sus órdenes                                                                |
-| `indicadores`    | `/api/indicadores`                                                                         | MTBF, MTTR, disponibilidad, proporción de preventivo y diagrama de Pareto                                                           |
-| `organizaciones` | `/api/organizaciones`, `/api/organizacion-activa`                                          | Árbol, estados, ajustes y módulos heredados u obligatorios, administradores, simulación de permisos, auditoría y entornos de prueba |
-| `soporte`        | `/api/soporte`                                                                             | Peticiones de acceso de soporte (y de la plataforma), su autorización por tiempo y su revocación                                    |
-| `sugerencias`    | `/api/sugerencias`                                                                         | Buzón de sugerencias y su paso a orden de mejora                                                                                    |
-| `panel`          | `/api/panel`                                                                               | Panel de control con las cifras de la organización activa                                                                           |
-| `habilitaciones` | (dentro de `activos` y `usuarios`)                                                         | Habilitaciones de cada persona y las que pide cada máquina                                                                          |
+| Carpeta          | Rutas                                                                                      | Qué hace                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sesion`         | `/api/entrar`, `/api/salir`, `/api/primera-cuenta`, `/api/estado-inicial`, `/api/ver-como` | Sesión con cookie, primer arranque, límite de intentos, «ver como»                                                                                                                              |
+| `usuarios`       | `/api/yo`, `/api/usuarios`, `/api/asignables`, `/api/personas`                             | Mi cuenta y mis permisos, gestión de personas, a quién se puede asignar, la ficha breve de una persona                                                                                          |
+| `ajustes`        | `/api/acerca`, `/api/ajustes`                                                              | Nombre del taller y enlace al código fuente                                                                                                                                                     |
+| `taxonomia`      | `/api/taxonomia`                                                                           | Clases de equipo, subunidades y elementos; modos, mecanismos, causas y detección                                                                                                                |
+| `activos`        | `/api/activos`                                                                             | Máquinas, búsqueda por código (QR) y registro de horas de uso                                                                                                                                   |
+| `ordenes`        | `/api/ordenes`                                                                             | Avisos y órdenes de trabajo, su ciclo de vida y el parte de cierre                                                                                                                              |
+| `preventivo`     | `/api/planes`                                                                              | Planes por calendario o por horas de uso y generación de sus órdenes                                                                                                                            |
+| `indicadores`    | `/api/indicadores`                                                                         | MTBF, MTTR, disponibilidad, proporción de preventivo y diagrama de Pareto                                                                                                                       |
+| `organizaciones` | `/api/organizaciones`, `/api/organizacion-activa`                                          | Árbol, estados, ajustes y módulos heredados u obligatorios con versiones, cambios aprobados o programados y plantillas, administradores, simulación de permisos, auditoría y entornos de prueba |
+| `soporte`        | `/api/soporte`                                                                             | Peticiones de acceso de soporte (y de la plataforma), su autorización por tiempo y su revocación                                                                                                |
+| `sugerencias`    | `/api/sugerencias`                                                                         | Buzón de sugerencias y su paso a orden de mejora                                                                                                                                                |
+| `panel`          | `/api/panel`                                                                               | Panel de control con las cifras de la organización activa                                                                                                                                       |
+| `busqueda`       | `/api/busqueda`                                                                            | Búsqueda general (Ctrl+K) en lo que cada persona puede ver, y recomendaciones antes de escribir                                                                                                 |
+| `habilitaciones` | (dentro de `activos` y `usuarios`)                                                         | Habilitaciones de cada persona y las que pide cada máquina                                                                                                                                      |
 
 ## Seguridad
 
@@ -59,6 +60,29 @@ Las decisiones y su porqué están en `adr/`.
 - Los catálogos comunes y los ajustes generales solo se cambian desde la organización central, y nada común se
   cambia desde un entorno de prueba (ADR 0013).
 - Modo mantenimiento (`MAINTENANCE = "1"`): se puede mirar, no cambiar.
+
+## Cómo se cargan los datos en la pantalla
+
+Para que la pantalla no se vacíe al moverse por ella ni al guardar algo:
+
+- `lib/ui/Cargando.svelte` deja a la vista lo anterior hasta que llega lo nuevo. «Cargando…» sale solo la primera vez.
+  Los datos que se vuelven a pedir van con esta pieza y no con `{#await}`, que quita el contenido mientras espera.
+- `lib/api/client.ts` recuerda cada consulta 30 segundos, para que volver a una pantalla sea inmediato. Cualquier
+  escritura lo borra todo. Lo que cambie otra persona puede tardar esos 30 segundos en verse.
+- `lib/ui/cambio-pantalla.ts` mantiene la pantalla anterior hasta que la nueva tiene sus datos, con un máximo de 0,4 s.
+- En la planificación, la orden arrastrada sale ya en su sitio nuevo y vuelve al anterior si el servidor la rechaza.
+
+## Deshacer un cambio
+
+Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (`avisos.hecho` en
+`lib/ui/toast.svelte.ts`). Solo se deshace el último cambio.
+
+- Casi todo se deshace desde la pantalla, volviendo a guardar los datos de antes con las mismas rutas y permisos.
+- El estado de una orden lo deshace el servidor (`POST /api/ordenes/{id}/deshacer`): solo quien hizo el cambio, en los
+  dos minutos siguientes, y queda en el historial.
+- No llevan «Deshacer», a propósito: terminar y cerrar órdenes, movimientos y pedidos de almacén, medidas y horas de
+  uso, aprobación de gastos y presupuesto de un proveedor, contraseñas, fotos borradas, estados de una organización, importaciones y
+  altas de fichas (máquinas, personas, órdenes…).
 
 ## Ciclo de vida de una orden
 

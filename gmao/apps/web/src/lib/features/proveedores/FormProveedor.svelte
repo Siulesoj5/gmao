@@ -41,29 +41,38 @@
     .catch(() => undefined);
   const alcances = $derived([...new Set(otros.map((x) => x.alcance_homologacion).filter(Boolean))]);
 
+  const cuerpo = () => ({
+    codigo: codigo.trim(),
+    nombre: nombre.trim(),
+    nif,
+    tipo,
+    contacto,
+    telefono,
+    email: email.trim(),
+    web: web.trim(),
+    direccion,
+    plazo_entrega_dias: plazo ?? null,
+    homologado,
+    homologado_hasta: homologado_hasta || null,
+    alcance_homologacion,
+    activo,
+    notas,
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
   function enviar(e: SubmitEvent) {
     e.preventDefault();
+    const recargar = alGuardar;
     void form.run(async () => {
-      const body = {
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        nif,
-        tipo,
-        contacto,
-        telefono,
-        email: email.trim(),
-        web: web.trim(),
-        direccion,
-        plazo_entrega_dias: plazo ?? null,
-        homologado,
-        homologado_hasta: homologado_hasta || null,
-        alcance_homologacion,
-        activo,
-        notas,
-      };
+      const body = cuerpo();
       if (p) {
         await api('PUT', '/api/proveedores/{id}', { params: { id: p.id }, body });
-        avisos.ok('Proveedor guardado');
+        avisos.hecho(
+          'Proveedor guardado',
+          () => api('PUT', '/api/proveedores/{id}', { params: { id: p.id }, body: antes }),
+          () => recargar(p.id),
+        );
         alGuardar(p.id);
       } else {
         const { id } = await api('POST', '/api/proveedores', { body });

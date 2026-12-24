@@ -4,6 +4,7 @@
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import VariosMaestro from '#lib/features/maestros/VariosMaestro.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Activo = Respuesta<'/api/activos/{id}'>;
 
@@ -17,13 +18,17 @@
   let caduca = $state('');
 
   async function guardar(tiposMarcados: string[], lista: { usuario_id: number; caduca: string | null }[]) {
+    const params = { id: activo.id };
+    const antes = { tipos: tiposActuales(), personas: personasActuales() };
+    const recargar = alGuardar;
     try {
-      await api('PUT', '/api/activos/{id}/habilitaciones', {
-        params: { id: activo.id },
-        body: { tipos: tiposMarcados, personas: lista },
-      });
-      avisos.ok('Habilitaciones guardadas');
-      alGuardar();
+      await api('PUT', '/api/activos/{id}/habilitaciones', { params, body: { tipos: tiposMarcados, personas: lista } });
+      avisos.hecho(
+        'Habilitaciones guardadas',
+        () => api('PUT', '/api/activos/{id}/habilitaciones', { params, body: antes }),
+        recargar,
+      );
+      recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
     }
@@ -36,12 +41,15 @@
 <section>
   <h2>Habilitaciones para trabajar en ella</h2>
   {#if puedeEditar}
-    <VariosMaestro
-      lista="habilitaciones"
-      anadir="Añadir una habilitación…"
-      valores={tiposActuales()}
-      alCambiar={(v) => guardar(v, personasActuales())}
-    />
+    <div class="no-imprimir">
+      <VariosMaestro
+        lista="habilitaciones"
+        anadir="Añadir una habilitación…"
+        valores={tiposActuales()}
+        alCambiar={(v) => guardar(v, personasActuales())}
+      />
+    </div>
+    <p class="solo-impreso">{activo.habilitaciones.map((h) => h.nombre).join(' · ') || 'No pide ninguna.'}</p>
   {:else if activo.habilitaciones.length}
     <p>{activo.habilitaciones.map((h) => h.nombre).join(' · ')}</p>
   {:else}
@@ -53,7 +61,8 @@
   <ul>
     {#each activo.personas_habilitadas as p (p.usuario_id)}
       <li>
-        {p.nombre} <span class="muted">{p.caduca ? `· hasta el ${p.caduca}` : '· sin caducidad'}</span>
+        <span {...conFicha(p.usuario_id, p.nombre)}>{p.nombre}</span>
+        <span class="muted">{p.caduca ? `· hasta el ${p.caduca}` : '· sin caducidad'}</span>
         {#if puedeEditar}
           <button
             class="btn sutil"

@@ -299,6 +299,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/compra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La lista de compra: lo que hay que pedir y no está en camino, con los proveedores a los que se le puede comprar cada cosa, cuántos días dura lo que queda y los equivalentes que tienen existencias */
+        get: operations["getAlmacenCompra"];
+        put?: never;
+        /** Prepara los pedidos de lo marcado, uno por proveedor y en borrador. Si ya hay un borrador con ese proveedor, se añade a él. */
+        post: operations["postAlmacenCompra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/movimientos": {
         parameters: {
             query?: never;
@@ -461,6 +479,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/equivalentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los repuestos que sirven igual, con lo que hay disponible de cada uno */
+        get: operations["getAlmacenRepuestosByIdEquivalentes"];
+        /** Cambia la lista de equivalentes del repuesto (sustituye a la anterior) */
+        put: operations["putAlmacenRepuestosByIdEquivalentes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/maquinas": {
         parameters: {
             query?: never;
@@ -471,6 +507,24 @@ export interface paths {
         get?: never;
         /** Las máquinas en las que va el repuesto */
         put: operations["putAlmacenRepuestosByIdMaquinas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/proveedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A quién se le puede comprar el repuesto, de qué marca y a qué precio */
+        get: operations["getAlmacenRepuestosByIdProveedores"];
+        /** Cambia la lista de proveedores del repuesto (sustituye a la anterior); uno es el habitual */
+        put: operations["putAlmacenRepuestosByIdProveedores"];
         post?: never;
         delete?: never;
         options?: never;
@@ -569,6 +623,46 @@ export interface paths {
          * @description Correctivas no rechazadas, con el tiempo entre fallos de su máquina y si son repetitivas.
          */
         get: operations["getAverias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/busqueda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar en todo lo que la persona puede abrir
+         * @description Sin distinguir tildes, mayúsculas ni los guiones de los códigos; tienen que estar todas las palabras. Cada persona encuentra solo lo que ya ve en sus listas: su organización, sus máquinas, sus permisos y los módulos activados.
+         */
+        get: operations["getBusqueda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/busqueda/recomendaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que se recomienda antes de escribir
+         * @description Las órdenes abiertas de la persona, las averías urgentes y las máquinas paradas. Los grupos vacíos no salen.
+         */
+        get: operations["getBusquedaRecomendaciones"];
         put?: never;
         post?: never;
         delete?: never;
@@ -986,6 +1080,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disponibilidad de cada máquina en el periodo, con el mismo cálculo que el resumen */
+        get: operations["getIndicadoresDisponibilidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/pareto": {
         parameters: {
             query?: never;
@@ -1381,6 +1492,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/deshacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deshacer el último cambio de estado de una orden
+         * @description Solo quien lo ha hecho y durante los dos minutos siguientes. No se deshacen «terminar» ni «cerrar». Queda apuntado en el historial de la orden.
+         */
+        post: operations["postOrdenesByIdDeshacer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/externalizacion": {
         parameters: {
             query?: never;
@@ -1712,6 +1843,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/configuracion/cambios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cambios de la configuración que esperan aprobación o su fecha, y los ya resueltos */
+        get: operations["getOrganizacionesByIdConfiguracionCambios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/cambios/{cambio}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar un cambio de riesgo (lo aprueba otra persona distinta de quien lo pidió) */
+        post: operations["postOrganizacionesByIdConfiguracionCambiosByCambioAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/cambios/{cambio}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar un cambio guardado (otra persona) o anularlo (quien lo pidió) */
+        post: operations["postOrganizacionesByIdConfiguracionCambiosByCambioRechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plantillas de configuración que se pueden usar en la organización (las suyas y las de arriba) */
+        get: operations["getOrganizacionesByIdConfiguracionPlantillas"];
+        put?: never;
+        /** Guardar lo puesto en la organización como plantilla */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar una plantilla en la organización (crea una versión nueva) */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillasByPlantillaAplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archivar una plantilla (deja de ofrecerse; no se borra) */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillasByPlantillaArchivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/diferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cambiaría al aplicar la plantilla, y lo que se deja fuera porque lo impone una de arriba */
+        get: operations["getOrganizacionesByIdConfiguracionPlantillasByPlantillaDiferencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones de la configuración, de la más reciente a la más antigua */
+        get: operations["getOrganizacionesByIdConfiguracionVersiones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones/{numero}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a poner la configuración de una versión (crea una versión nueva) */
+        post: operations["postOrganizacionesByIdConfiguracionVersionesByNumeroRestaurar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones/comparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cambia entre dos versiones, o entre una y cómo está ahora */
+        get: operations["getOrganizacionesByIdConfiguracionVersionesComparar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/entornos-prueba": {
         parameters: {
             query?: never;
@@ -1781,6 +2083,26 @@ export interface paths {
         };
         /** Lo que pide atención hoy en la organización */
         get: operations["getPanel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La ficha breve de una persona, la que sale al pulsar su nombre
+         * @description Para cualquiera de la organización. Solo personas con relación con ella o con una de las de arriba. El teléfono es para quien planifica o gestiona personas, y la última conexión, para quien las gestiona.
+         */
+        get: operations["getPersonasById"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2898,17 +3220,42 @@ export interface components {
         ApiError: {
             error: string;
         };
+        /**
+         * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
+         * @enum {string}
+         */
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo";
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
             credencial: string;
             id: number;
         };
+        /** @description Lo que cambia en un módulo o un ajuste entre dos configuraciones. `null` en un lado: ahí no estaba puesto en la propia organización (se heredaba). */
+        DiferenciaConfiguracion: {
+            antes: components["schemas"]["PuestoConfiguracion"];
+            clave: string;
+            despues: components["schemas"]["PuestoConfiguracion"];
+            nombre: string;
+            /** @enum {string} */
+            tipo: "modulo" | "ajuste";
+        };
         /**
          * @description Organización real o entorno de prueba con datos copiados de una real.
          * @enum {string}
          */
         Entorno: "produccion" | "prueba";
+        /** @description Un repuesto que sirve igual que otro, con lo que hay disponible en la organización. */
+        Equivalente: {
+            codigo: string;
+            descripcion: string;
+            disponible: number;
+            fabricante: string;
+            hueco: string;
+            id: number;
+            referencia_fabricante: string;
+            unidad: string;
+        };
         /** @description Código de la tabla maestra de especialidades, o '' si el rol no lleva. */
         Especialidad: string;
         /**
@@ -2966,6 +3313,28 @@ export interface components {
             /** @constant */
             ok: true;
         };
+        /** @description Un proveedor al que se le puede comprar un repuesto, con la marca y la referencia que sirve, su precio, su plazo y el lote en que lo vende. */
+        OpcionCompra: {
+            /** @description Porcentaje de pedidos de este proveedor que llegaron en fecha */
+            a_tiempo_pct: number | null;
+            habitual: boolean;
+            id: number;
+            lote: number;
+            marca: string;
+            /** @description El de esta opción o, si no tiene, el pactado con el proveedor */
+            plazo_dias: number | null;
+            /** @description El apuntado en esta opción (null si se usa el del proveedor) */
+            plazo_propio: number | null;
+            /** @description Pactado o de tarifa; null si no se sabe */
+            precio: number | null;
+            proveedor: string;
+            proveedor_id: number;
+            referencia_fabricante: string;
+            referencia_proveedor: string;
+            ultima_compra: string | null;
+            /** @description Lo que se le pagó la última vez por este repuesto */
+            ultimo_precio: number | null;
+        };
         Orden: {
             activo_codigo: string;
             activo_id: number;
@@ -2995,9 +3364,11 @@ export interface components {
             gama_id: number | null;
             gasto_aprobado: string | null;
             gasto_aprobado_por: string | null;
+            gasto_aprobado_por_id: number | null;
             /** @description Cuándo se rechazó el gasto del proveedor (null si no está rechazado) */
             gasto_rechazado: string | null;
             gasto_rechazado_por: string | null;
+            gasto_rechazado_por_id: number | null;
             gasto_rechazo_motivo: string | null;
             horas_estimadas: number | null;
             horas_parada: number | null;
@@ -3168,6 +3539,8 @@ export interface components {
             nif: string;
             nombre: string;
             notas: string;
+            /** @description Importe mínimo por pedido, en euros sin IVA */
+            pedido_minimo: number | null;
             pedidos: number;
             /** @description Plazo de entrega pactado */
             plazo_entrega_dias: number | null;
@@ -3177,6 +3550,11 @@ export interface components {
             tipo: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
             web: string;
         };
+        /** @description Lo puesto en la propia organización (un módulo activado o no, o el valor de un ajuste), o null si se hereda. */
+        PuestoConfiguracion: {
+            obligatorio: boolean;
+            valor: boolean | string;
+        } | null;
         PuntoMedida: {
             /** @enum {integer} */
             activo: 0 | 1;
@@ -3262,11 +3640,41 @@ export interface components {
             unidad: string;
             valor: number;
         };
+        ResultadoBusqueda: {
+            /** @description Su código o su número; vacío si no tiene. */
+            codigo: string;
+            /** @description Lo que ayuda a distinguirlo: la máquina de una orden, la ubicación de una máquina… */
+            detalle: string;
+            /** @description La pantalla que lo abre, sin la base de la aplicación. */
+            enlace: string;
+            /** @description Su estado («en_curso», «parada», «baja»…); vacío si no hay nada que decir. */
+            estado: string;
+            id: number;
+            tipo: components["schemas"]["TipoResultado"];
+            titulo: string;
+        };
+        /** @description Lo que pasó con un cambio de la configuración: aplicado (con la versión que crea) o guardado para después (pendiente de aprobación, o aprobado y programado para su fecha). */
+        ResultadoCambioConfiguracion: {
+            /** @constant */
+            ok: true;
+            pendiente: {
+                /** @enum {string} */
+                estado: "pendiente" | "aprobado";
+                id: number;
+            } | null;
+            /** @description La versión creada, si se aplicó ya */
+            version: number | null;
+        };
         /**
          * @description Ver features/usuarios/domain/roles.ts.
          * @enum {string}
          */
         Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte" | "plataforma";
+        /**
+         * @description Lo que encuentra la búsqueda general.
+         * @enum {string}
+         */
+        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documento";
         /** @description La persona que ha entrado, con la lista de lo que puede hacer. */
         Yo: {
             /** @description Solo ve algunas máquinas (permisos por activo). */
@@ -3980,6 +4388,97 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lineas: {
+                            cantidad_sugerida: number;
+                            codigo: string;
+                            critico: number;
+                            descripcion: string;
+                            /** @description Días que dura lo disponible al consumo de los últimos 12 meses */
+                            dias_cobertura: number | null;
+                            disponible: number;
+                            /** @description Solo los que tienen algo disponible */
+                            equivalentes: components["schemas"]["Equivalente"][];
+                            existencias: number;
+                            familia_nombre: string | null;
+                            nivel: string;
+                            opciones: components["schemas"]["OpcionCompra"][];
+                            precio_medio: number;
+                            punto_efectivo: number;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        /** @description Los proveedores que salen en alguna opción */
+                        proveedores: {
+                            a_tiempo_pct: number | null;
+                            /** @description Un pedido en borrador con este proveedor, al que se añadiría lo que se prepare */
+                            borrador_id: number | null;
+                            id: number;
+                            nombre: string;
+                            pedido_minimo: number | null;
+                            plazo_entrega_dias: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lineas: {
+                        cantidad: number;
+                        precio?: number | null;
+                        proveedor_id: number;
+                        repuesto_id: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pedidos: {
+                            id: number;
+                            lineas: number;
+                            nuevo: boolean;
+                            proveedor: string;
+                            proveedor_id: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenMovimientos: {
         parameters: {
             query?: {
@@ -4015,6 +4514,7 @@ export interface operations {
                         tipo: "entrada" | "salida" | "devolucion" | "ajuste";
                         unidad: string;
                         usuario: string | null;
+                        usuario_id: number | null;
                     }[];
                 };
             };
@@ -4075,6 +4575,7 @@ export interface operations {
                     "application/json": {
                         creado: string;
                         creado_por: string | null;
+                        creado_por_id: number | null;
                         /** @enum {string} */
                         estado: "borrador" | "pedido" | "parcial" | "recibido" | "cancelado";
                         fecha_pedido: string | null;
@@ -4154,6 +4655,7 @@ export interface operations {
                     "application/json": {
                         creado: string;
                         creado_por: string | null;
+                        creado_por_id: number | null;
                         /** @enum {string} */
                         estado: "borrador" | "pedido" | "parcial" | "recibido" | "cancelado";
                         fecha_pedido: string | null;
@@ -4377,6 +4879,7 @@ export interface operations {
                             tipo: "entrada" | "salida" | "devolucion" | "ajuste";
                             unidad: string;
                             usuario: string | null;
+                            usuario_id: number | null;
                         }[];
                         plazo_entrega_dias: number | null;
                         por_almacen: {
@@ -4557,6 +5060,58 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equivalente"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    repuestos: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenRepuestosByIdMaquinas: {
         parameters: {
             query?: never;
@@ -4572,6 +5127,67 @@ export interface operations {
                     maquinas: {
                         activo_id: number;
                         cantidad?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdProveedores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcionCompra"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdProveedores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    proveedores: {
+                        habitual?: boolean;
+                        lote?: number;
+                        marca?: string;
+                        plazo_dias?: number | null;
+                        precio?: number | null;
+                        proveedor_id: number;
+                        referencia_fabricante?: string;
+                        referencia_proveedor?: string;
                     }[];
                 };
             };
@@ -4914,7 +5530,7 @@ export interface operations {
                             prioridad: number;
                             proveedor: string | null;
                             repetitiva: boolean;
-                            /** @description Horas de uso desde la avería anterior de la máquina */
+                            /** @description Horas de uso desde la avería anterior de la máquina; si se filtra por elemento, desde la avería anterior de ese elemento en la misma máquina */
                             tbf_horas: number | null;
                             titulo: string;
                             trabajo_realizado: string;
@@ -4928,6 +5544,66 @@ export interface operations {
                             tbf_medio_horas: number | null;
                         };
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBusqueda: {
+        parameters: {
+            query?: {
+                /** @description Lo que se busca (dos letras o una cifra como mínimo; con menos no hay resultados) */
+                q?: string;
+                /** @description Buscar solo en un tipo; salen más de cada uno */
+                tipo?: components["schemas"]["TipoResultado"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Un grupo por tipo con resultados; primero, el que tiene justo ese código. */
+                        grupos: {
+                            hay_mas: boolean;
+                            resultados: components["schemas"]["ResultadoBusqueda"][];
+                            tipo: components["schemas"]["TipoResultado"];
+                        }[];
+                        /** @description Los tipos en los que puede buscar esta persona. */
+                        tipos: components["schemas"]["TipoResultado"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBusquedaRecomendaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        clave: "mis_ordenes" | "urgentes" | "paradas";
+                        resultados: components["schemas"]["ResultadoBusqueda"][];
+                    }[];
                 };
             };
             default: components["responses"]["Error"];
@@ -5134,6 +5810,7 @@ export interface operations {
                             activo_id: number;
                             activo_nombre: string;
                             asignado: string | null;
+                            asignado_id: number | null;
                             creada: string;
                             criticidad: string;
                             dias_abierta: number;
@@ -5470,6 +6147,8 @@ export interface operations {
                             celdas: (string | number | null)[];
                             /** @description La pantalla donde se cambia esta fila, o null */
                             enlace: string | null;
+                            /** @description Una por columna. Si la celda es el nombre de una persona, su id; si no, null */
+                            personas: (number | null)[];
                         }[];
                         nombre: string;
                         pagina: number;
@@ -5917,6 +6596,41 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getIndicadoresDisponibilidad: {
+        parameters: {
+            query?: {
+                /** @description Por defecto, 365 días antes de «hasta» */
+                desde?: string;
+                /** @description Por defecto, hoy */
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        maquinas: {
+                            activo_id: number;
+                            disponibilidad: number | null;
+                            horas_funcionamiento: number;
+                            horas_parada: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getIndicadoresPareto: {
         parameters: {
             query?: {
@@ -6016,6 +6730,7 @@ export interface operations {
                     "application/json": {
                         caduca: string;
                         creada_por: string;
+                        creada_por_id: number;
                         creado: string;
                         email: string;
                         /** @enum {string} */
@@ -6727,6 +7442,7 @@ export interface operations {
                             creado: string;
                             de: string | null;
                             usuario: string | null;
+                            usuario_id: number | null;
                         }[];
                         materiales: {
                             almacen: string;
@@ -6758,9 +7474,11 @@ export interface operations {
                         }[];
                         seguridad: {
                             confirmada_por: string | null;
+                            confirmada_por_id: number | null;
                             consignacion: string;
                             epis: string;
                             permiso_autorizado_por: string | null;
+                            permiso_autorizado_por_id: number | null;
                             riesgos: {
                                 codigo: string;
                                 nombre: string;
@@ -6780,6 +7498,7 @@ export interface operations {
                             tipo: "check" | "medida";
                             unidad: string;
                             usuario: string | null;
+                            usuario_id: number | null;
                             valor: number | null;
                         }[];
                     };
@@ -6900,6 +7619,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdDeshacer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                        /** @constant */
+                        ok: true;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -7466,6 +8213,7 @@ export interface operations {
                     "application/json": {
                         accion: string;
                         actuando_por: string | null;
+                        actuando_por_id: number | null;
                         correlacion: string;
                         creado: string;
                         detalle: string;
@@ -7507,8 +8255,12 @@ export interface operations {
                         ajustes: {
                             /** @description Lo que se explica bajo el nombre (por ejemplo, qué significa el 0) */
                             ayuda: string | null;
-                            /** @enum {string} */
-                            clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion";
+                            /**
+                             * @description Los técnicos solo se cambian desde la organización central
+                             * @enum {string}
+                             */
+                            categoria: "tecnico" | "funcional" | "organizativo" | "operativo" | "presentacion";
+                            clave: components["schemas"]["ClaveAjuste"];
                             heredado_de: string | null;
                             impuesto_por: string | null;
                             max: number | null;
@@ -7522,6 +8274,11 @@ export interface operations {
                             }[] | null;
                             propio: boolean;
                             /**
+                             * @description Un cambio de riesgo alto pide motivo y puede necesitar aprobación
+                             * @enum {string}
+                             */
+                            riesgo: "normal" | "alto";
+                            /**
                              * @description Cómo se comprueba y cómo se pide en la pantalla
                              * @enum {string}
                              */
@@ -7530,6 +8287,8 @@ export interface operations {
                             unidad: string | null;
                             valor: string;
                         }[];
+                        /** @description Si los cambios de riesgo quedan pendientes hasta que los apruebe otra persona */
+                        aprobar_cambios_de_riesgo: boolean;
                         modulos: {
                             activo: boolean;
                             heredado_de: string | null;
@@ -7542,6 +8301,8 @@ export interface operations {
                             propio: boolean;
                             requiere: components["schemas"]["Modulo"][];
                         }[];
+                        /** @description Número de la última versión de la configuración (0 si aún no hay ninguna) */
+                        version: number;
                     };
                 };
             };
@@ -7563,13 +8324,22 @@ export interface operations {
                     ajustes?: {
                         [key: string]: string | number | null;
                     };
+                    /**
+                     * Format: date
+                     * @description Fecha a partir de la cual se aplica (lo aplica la tarea programada)
+                     */
+                    efectivo_desde?: string | null;
                     modulos?: {
                         [key: string]: boolean | null;
                     };
+                    /** @description Obligatorio en los cambios de riesgo y en los programados */
+                    motivo?: string;
                     /** @description Módulo o clave de ajuste → si lo puesto aquí es obligatorio para las de debajo */
                     obligatorios?: {
                         [key: string]: boolean;
                     };
+                    /** @description La versión que se tenía al abrir la configuración; si ha cambiado, 409 */
+                    version_esperada?: number;
                 };
             };
         };
@@ -7580,7 +8350,362 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionCambios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aplicado: string | null;
+                        efectivo_desde: string | null;
+                        /** @enum {string} */
+                        estado: "pendiente" | "aprobado" | "aplicado" | "rechazado" | "anulado" | "fallido";
+                        id: number;
+                        motivo: string;
+                        /** @description La nota de quien lo revisó, o por qué no se pudo aplicar */
+                        nota: string;
+                        /** @enum {string} */
+                        origen: "cambio" | "restauracion" | "plantilla";
+                        /** @description Lo pidió quien consulta (entonces lo anula, no lo aprueba) */
+                        propio: boolean;
+                        requiere_aprobacion: boolean;
+                        /** @description Lo que cambia, antes → después */
+                        resumen: string;
+                        revisado: string | null;
+                        revisor: string | null;
+                        solicitado: string;
+                        solicitante: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionCambiosByCambioAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cambio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "aprobado" | "aplicado";
+                        /** @constant */
+                        ok: true;
+                        version: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionCambiosByCambioRechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cambio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "rechazado" | "anulado";
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionPlantillas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        autor: string | null;
+                        creada: string;
+                        /** @description La organización que la guardó */
+                        de: string;
+                        descripcion: string;
+                        /** @description Cuántos módulos y ajustes trae */
+                        elementos: number;
+                        id: number;
+                        nombre: string;
+                        propia: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillasByPlantillaAplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    version_esperada?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillasByPlantillaArchivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionPlantillasByPlantillaDiferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        diferencias: components["schemas"]["DiferenciaConfiguracion"][];
+                        omitidos: {
+                            clave: string;
+                            motivo: string;
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionVersiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        autor: string | null;
+                        cambios: components["schemas"]["DiferenciaConfiguracion"][];
+                        creada: string;
+                        motivo: string;
+                        numero: number;
+                        /** @enum {string} */
+                        origen: "cambio" | "restauracion" | "plantilla" | "programado" | "inicial";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionVersionesByNumeroRestaurar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    version_esperada?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionVersionesComparar: {
+        parameters: {
+            query: {
+                desde: number;
+                /** @description Sin ella, de cómo está ahora a la versión `desde` (lo que haría restaurarla) */
+                hasta?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        diferencias: components["schemas"]["DiferenciaConfiguracion"][];
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -7784,6 +8909,47 @@ export interface operations {
                             seguridad: number;
                         } | null;
                         sugerencias_nuevas: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Ya no trabaja aquí o su cuenta está de baja. No se enseña cómo contactar. */
+                        baja: boolean;
+                        /** @description El de contacto o, si no tiene, el de su cuenta */
+                        email: string | null;
+                        /** @description El nombre de la especialidad, o vacío */
+                        especialidad: string;
+                        funciones: string;
+                        /** @description Quien pregunta puede abrir su ficha completa */
+                        gestionable: boolean;
+                        id: number;
+                        nombre: string;
+                        organizacion: string;
+                        puesto: string;
+                        rol: components["schemas"]["Rol"];
+                        tecnica: boolean;
+                        telefono: string | null;
+                        ultima_conexion: string | null;
                     };
                 };
             };
@@ -8234,6 +9400,8 @@ export interface operations {
                     nif?: string;
                     nombre: string;
                     notas?: string;
+                    /** @description Importe mínimo por pedido; si no se manda, se deja el que tenga */
+                    pedido_minimo?: number | null;
                     /** @description Plazo de entrega pactado */
                     plazo_entrega_dias?: number | null;
                     telefono?: string;
@@ -8318,6 +9486,8 @@ export interface operations {
                     nif?: string;
                     nombre: string;
                     notas?: string;
+                    /** @description Importe mínimo por pedido; si no se manda, se deja el que tenga */
+                    pedido_minimo?: number | null;
                     /** @description Plazo de entrega pactado */
                     plazo_entrega_dias?: number | null;
                     telefono?: string;
@@ -8427,6 +9597,7 @@ export interface operations {
                             /** @enum {string} */
                             nivel: "sin_datos" | "normal" | "alerta" | "alarma";
                             usuario: string | null;
+                            usuario_id: number | null;
                             valor: number;
                         }[];
                         /** @description y = a + b·x, x en días desde origen */
@@ -8737,6 +9908,7 @@ export interface operations {
                         resuelto: string | null;
                         solicitado: string;
                         usuario: string;
+                        usuario_id: number;
                         vigente: boolean;
                     }[];
                 };
@@ -8832,6 +10004,8 @@ export interface operations {
                         anonima: boolean;
                         /** @description null si es anónima */
                         autor: string | null;
+                        /** @description null si es anónima */
+                        autor_id: number | null;
                         /** @enum {string} */
                         categoria: "seguridad" | "mejora" | "calidad" | "medio_ambiente" | "otra";
                         creado: string;

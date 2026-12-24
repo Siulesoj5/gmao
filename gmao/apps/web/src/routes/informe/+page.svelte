@@ -15,6 +15,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Informe mensual de mantenimiento para la dirección: indicadores de la UNE-EN 13306 y la UNE-EN 15341, órdenes
@@ -314,7 +315,7 @@
                 {#each d.acciones as a (a.id)}
                   <tr class:sobre={!!a.fecha_limite && a.fecha_limite < hoy}>
                     <td>{a.titulo}</td>
-                    <td>{a.responsable ?? '—'}</td>
+                    <td><span {...conFicha(a.responsable_id, a.responsable)}>{a.responsable ?? '—'}</span></td>
                     <td>{fecha(a.fecha_limite)}</td>
                     <td>{a.estado === 'en_curso' ? 'En curso' : 'Pendiente'}</td>
                   </tr>
@@ -368,6 +369,8 @@
   }
   .marca {
     font-size: 18px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-align: right;
   }
   .en-resumen {
@@ -398,6 +401,11 @@
     padding-left: 6px;
     padding-right: 6px;
   }
+  /* El detalle del OEE ocupa varias columnas, pero es un dato más: ni centrado ni con más alto que los demás. */
+  td.num[colspan] {
+    text-align: right;
+    padding: 9px 6px;
+  }
   tbody tr:last-child td {
     border-bottom: 1px solid var(--border);
   }
@@ -414,7 +422,31 @@
     .hoja-informe {
       border: 0;
       padding: 0;
+      margin: 0;
       max-width: none;
+    }
+    .portada {
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 12px;
+    }
+    .en-resumen {
+      border: 1px solid var(--border);
+      margin: 18px 0 0;
+    }
+    /* Un apartado que cabe entero en una página no se parte. */
+    section {
+      margin-top: 24px;
+      break-inside: avoid;
+    }
+    h2 {
+      border-bottom: 0;
+      padding-bottom: 0;
+      margin-bottom: 4px;
+    }
+    td,
+    td.num[colspan],
+    th {
+      padding: 6px 8px;
     }
   }
   .nota {

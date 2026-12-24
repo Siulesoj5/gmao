@@ -7,6 +7,7 @@
   import { numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { PERMISOS_TRABAJO, PRIORIDADES } from './etiquetas.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Detalle = Respuesta<'/api/ordenes/{id}'>;
   type Persona = Respuesta<'/api/asignables'>[number];
@@ -20,17 +21,35 @@
   let permiso = $state(inicial.permiso);
   let ayudantes = $state<number[]>(inicial.ayudantes.map((a) => a.id));
   const form = new EstadoForm();
+  const cuerpo = () => ({ fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso });
+  /** Lo último guardado, para poder deshacer. */
+  let antes = { plan: cuerpo(), ayudantes: inicial.ayudantes.map((a) => a.id) };
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
+    const params = { id: orden.id };
+    const recargar = alCambiar;
+    const poner = async (v: typeof antes) => {
+      await api('PUT', '/api/ordenes/{id}/planificacion', { params, body: v.plan });
+      await api('PUT', '/api/ordenes/{id}/ayudantes', { params, body: { usuarios: v.ayudantes } });
+      antes = v;
+    };
     void form.run(async () => {
-      await api('PUT', '/api/ordenes/{id}/planificacion', {
-        params: { id: orden.id },
-        body: { fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso },
-      });
-      await api('PUT', '/api/ordenes/{id}/ayudantes', { params: { id: orden.id }, body: { usuarios: ayudantes } });
-      avisos.ok('Planificación guardada');
-      alCambiar();
+      const previo = antes;
+      await poner({ plan: cuerpo(), ayudantes: [...ayudantes] });
+      avisos.hecho(
+        'Planificación guardada',
+        async () => {
+          await poner(previo);
+          fecha_programada = previo.plan.fecha_programada ?? '';
+          horas_estimadas = previo.plan.horas_estimadas;
+          prioridad = previo.plan.prioridad;
+          permiso = previo.plan.permiso;
+          ayudantes = [...previo.ayudantes];
+        },
+        recargar,
+      );
+      recargar();
     });
   }
   const carga = (p: Persona) =>
@@ -68,7 +87,11 @@
       </label>
     </div>
     <fieldset>
-      <legend>Ayudan además de {orden.asignado ?? 'la persona asignada'}</legend>
+      <legend>
+        Ayudan además de <span {...conFicha(orden.asignado_id, orden.asignado)}>
+          {orden.asignado ?? 'la persona asignada'}
+        </span>
+      </legend>
       <div class="ayudantes">
         {#each personas.filter((p) => p.id !== orden.asignado_id) as p (p.id)}
           <label>

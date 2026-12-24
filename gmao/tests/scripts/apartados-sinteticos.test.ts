@@ -1,0 +1,182 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { TRANSICIONES } from '../../apps/server/src/features/ordenes/domain/estados.ts';
+import {
+  estadoPunto,
+  ordenNecesaria,
+  tendencia,
+  type Lectura,
+  type PuntoCondicion,
+} from '../../apps/server/src/features/preventivo/domain/condicion.ts';
+import {
+  errorRegistro,
+  oee,
+  sumar,
+  type RegistroProduccion,
+} from '../../apps/server/src/features/produccion/domain/oee.ts';
+import { generarAlmacen } from '../../scripts/datos-sinteticos/almacen.mjs';
+import { generarApartados, minimosCuadrados, pdf } from '../../scripts/datos-sinteticos/apartados.mjs';
+import { generar } from '../../scripts/datos-sinteticos/generar.mjs';
+
+const HOY = '2026-12-22';
+
+describe('recta de tendencia del generador', () => {
+  it('valor a mano: 1, 2 y 4 en los días 0, 1 y 2 dan pendiente 1,5 y ordenada 5/6, igual que en la aplicación', () => {
+    // xm = 1, ym = 7/3; b = ((-1)(-4/3) + 0 + (1)(5/3)) / 2 = 3/2; a = 7/3 - 3/2 = 5/6
+    const lecturas = [
+      { fecha: '2026-01-01', valor: 1 },
+      { fecha: '2026-01-02', valor: 2 },
+      { fecha: '2026-01-03', valor: 4 },
+    ];
+    const r = minimosCuadrados(lecturas);
+    expect(r.b).toBeCloseTo(1.5, 10);
+    expect(r.a).toBeCloseTo(5 / 6, 10);
+    expect(tendencia(lecturas)?.b).toBeCloseTo(r.b, 10);
+  });
+});
+
+describe('documento PDF del generador', () => {
+  it('la tabla de referencias apunta al principio de cada objeto', () => {
+    const doc = pdf('Título (ñ)', ['una línea', 'x '.repeat(80)]).toString('latin1');
+    const sitios = [...doc.matchAll(/^(\d{10}) 00000 n /gm)].map((m) => Number(m[1]));
+    expect(sitios).toHaveLength(6);
+    sitios.forEach((s, i) => expect(doc.slice(s, s + 7)).toBe(`${i + 1} 0 obj`));
+  });
+});
+
+describe('apartados generados', () => {
+  let db: ReturnType<typeof generar>['db'];
+  let salida: ReturnType<typeof generarApartados>;
+  let antes: Record<string, unknown[]>;
+  const filas = <T>(sql: string) => db.prepare(sql).all() as T[];
+  const tablas = () =>
+    filas<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").map(
+      (t) => t.name,
+    );
+  const volcado = () => Object.fromEntries(tablas().map((t) => [t, filas(`SELECT * FROM ${t}`)]));
+
+  beforeAll(() => {
+    ({ db } = generar({ contrasena: 'Prueba.Local-2026' }));
+    generarAlmacen(db);
+    antes = volcado();
+    salida = generarApartados(db, { hoy: HOY });
+  }, 60_000);
+
+  it('solo quedan vacías las tablas que tienen que estarlo', () => {
+    const vacias = tablas().filter((t) => !filas(`SELECT 1 FROM ${t} LIMIT 1`).length);
+    // Los ajustes son del dueño, la auditoría no se inventa y las sesiones salen de entrar en la aplicación.
+    // Lo demás llegó después que este generador y todavía no lo rellena.
+    const previstas = [
+      ...['ajustes', 'auditoria', 'sesiones', 'intentos_fallidos'],
+      ...['invitaciones', 'credenciales_tecnicas', 'delegaciones'],
+      ...['repuesto_proveedores', 'repuesto_equivalentes'],
+      ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
+      ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
+    ];
+    expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
+  });
+
+  it('las claves ajenas existen y ninguna cuenta nueva puede entrar', () => {
+    expect(filas('PRAGMA foreign_key_check')).toEqual([]);
+    expect(filas("SELECT 1 FROM usuarios WHERE rol = 'soporte' AND password_hash != printf('%064d', 0)")).toEqual([]);
+  });
+
+  it('cada historial sigue las transiciones de la aplicación y acaba en el estado de la orden', () => {
+    const ordenes = new Map(
+      filas<{ id: number; estado: string }>('SELECT id, estado FROM ordenes').map((o) => [o.id, o.estado]),
+    );
+    const pasos = filas<{ orden_id: number; de: string | null; a: string; creado: string }>(
+      'SELECT * FROM ordenes_historial ORDER BY orden_id, id',
+    );
+    const validas = new Set(Object.values(TRANSICIONES).flatMap((t) => t.desde.map((d) => `${d}>${t.a}`)));
+    const ultimo = new Map<number, (typeof pasos)[number]>();
+    for (const p of pasos) {
+      const previo = ultimo.get(p.orden_id);
+      expect(p.de, `orden ${p.orden_id}`).toBe(previo?.a ?? null);
+      // Los apuntes del gasto externo no cambian el estado.
+      if (previo && p.de !== p.a) expect(validas, `orden ${p.orden_id}`).toContain(`${p.de}>${p.a}`);
+      if (previo) expect(p.creado >= previo.creado, `orden ${p.orden_id}`).toBe(true);
+      ultimo.set(p.orden_id, p);
+    }
+    for (const [id, estado] of ordenes) expect(ultimo.get(id)?.a, `orden ${id}`).toBe(estado);
+  });
+
+  it('las horas de los partes suman las de la orden', () => {
+    const malas = filas(`SELECT o.id FROM ordenes o JOIN orden_partes p ON p.orden_id = o.id
+      WHERE o.horas_trabajo IS NOT NULL GROUP BY o.id HAVING ABS(o.horas_trabajo - SUM(p.horas)) > 0.001`);
+    expect(malas).toEqual([]);
+  });
+
+  it('en las órdenes terminadas, cada medida del checklist está dentro de sus límites o marcada como mal', () => {
+    const malas = filas(`SELECT t.id FROM orden_tareas t JOIN ordenes o ON o.id = t.orden_id
+      WHERE (o.estado IN ('terminada', 'cerrada') AND t.resultado = '')
+         OR (t.resultado = 'ok' AND (t.valor < t.minimo OR t.valor > t.maximo))`);
+    expect(malas).toEqual([]);
+  });
+
+  it('las horas de uso siguen siendo la suma de los registros y las existencias, la de los movimientos', () => {
+    expect(
+      filas(`SELECT a.codigo FROM activos a WHERE ABS(a.horas_uso -
+        COALESCE((SELECT SUM(horas) FROM usos WHERE activo_id = a.id), 0)) > 0.01`),
+    ).toEqual([]);
+    expect(
+      filas(`SELECT e.repuesto_id FROM existencias e WHERE ABS(e.cantidad - COALESCE((SELECT SUM(m.cantidad)
+        FROM movimientos m WHERE m.repuesto_id = e.repuesto_id AND m.almacen_id = e.almacen_id), 0)) > 0.001`),
+    ).toEqual([]);
+  });
+
+  it('la producción es válida y el OEE sale entre el 35 % y el 65 % en cada máquina', () => {
+    for (const a of filas<{ id: number; ciclo_ideal_s: number }>(
+      'SELECT id, ciclo_ideal_s FROM activos WHERE ciclo_ideal_s > 0',
+    )) {
+      const r = filas<RegistroProduccion>(`SELECT * FROM produccion WHERE activo_id = ${a.id}`);
+      expect(r.length).toBeGreaterThan(200);
+      for (const x of r) expect(errorRegistro(x)).toBeNull();
+      const total = oee(sumar(r), a.ciclo_ideal_s);
+      expect(total.rendimiento).toBeLessThan(1);
+      expect(total.oee).toBeGreaterThan(0.35);
+      expect(total.oee).toBeLessThan(0.65);
+    }
+  });
+
+  it('solo pide orden el punto que ya la tiene abierta, así que la tarea de cada hora no crea ninguna más', () => {
+    const puntos = filas<PuntoCondicion & { id: number }>('SELECT * FROM puntos_medida');
+    expect(puntos.length).toBeGreaterThan(10);
+    for (const p of puntos) {
+      const lecturas = filas<Lectura>(`SELECT l.fecha, l.valor FROM lecturas l WHERE l.punto_id = ${p.id}
+        AND l.fecha > COALESCE((SELECT MAX(substr(fin, 1, 10)) FROM ordenes WHERE punto_id = ${p.id}
+          AND estado IN ('terminada', 'cerrada')), '') ORDER BY l.fecha DESC LIMIT 20`);
+      const abierta = filas(
+        `SELECT 1 FROM ordenes WHERE punto_id = ${p.id} AND estado NOT IN ('cerrada', 'cancelada', 'terminada')`,
+      );
+      const pide = ordenNecesaria(p, estadoPunto(p, lecturas, HOY), HOY);
+      expect(pide !== null, `punto ${p.id}`).toBe(abierta.length > 0);
+    }
+  });
+
+  it('nada pasa después de hoy, salvo lo programado', () => {
+    for (const [tabla, columna] of [
+      ['ordenes', 'creada'],
+      ['ordenes_historial', 'creado'],
+      ['usos', 'creado'],
+      ['lecturas', 'creado'],
+      ['produccion', 'creado'],
+      ['notificaciones', 'creada'],
+      ['sugerencias', 'creado'],
+    ])
+      expect(filas(`SELECT ${columna} FROM ${tabla} WHERE ${columna} > '${HOY} 23:59:59'`), tabla).toEqual([]);
+  });
+
+  it('los proveedores nuevos no llevan teléfono ni NIF, y los correos son de dominios reservados', () => {
+    expect(filas("SELECT codigo FROM proveedores WHERE nif != '' OR telefono != ''")).toEqual([]);
+    expect(filas("SELECT email FROM proveedores WHERE email != '' AND email NOT LIKE '%.example'")).toEqual([]);
+    expect(filas("SELECT email FROM usuarios WHERE email NOT LIKE '%.example'")).toEqual([]);
+  });
+
+  it('quitar-apartados.sql lo deja todo como estaba', () => {
+    db.exec(salida.quitar);
+    const despues = volcado();
+    for (const t of Object.keys(antes)) expect(despues[t], t).toEqual(antes[t]);
+    db.exec(salida.sql);
+    expect(filas('PRAGMA foreign_key_check')).toEqual([]);
+  });
+});

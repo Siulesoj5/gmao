@@ -179,13 +179,25 @@ export async function comprobarEspecialidad(db: D1Database, v: unknown, actual?:
 export async function unidadDeLista(db: D1Database, v: unknown, actuales: readonly string[] = []): Promise<string> {
   const u = optionalText(v, 20);
   if (!u || actuales.includes(u)) return u;
-  const { results } = await db
-    .prepare('SELECT codigo, nombre, simbolo FROM unidades WHERE activo = 1')
-    .all<{ codigo: string; nombre: string; simbolo: string }>();
+  return elegirUnidad(await leerUnidades(db), u);
+}
+
+export type Unidad = { codigo: string; nombre: string; simbolo: string };
+
+/** Las unidades activas, para comprobar muchas filas con una sola consulta (ver `elegirUnidad`). */
+export async function leerUnidades(db: D1Database): Promise<Unidad[]> {
+  const { results } = await db.prepare('SELECT codigo, nombre, simbolo FROM unidades WHERE activo = 1').all<Unidad>();
+  return results;
+}
+
+/** Lo mismo que `unidadDeLista`, con las unidades ya leídas. */
+export function elegirUnidad(unidades: readonly Unidad[], v: unknown, actuales: readonly string[] = []): string {
+  const u = optionalText(v, 20);
+  if (!u || actuales.includes(u)) return u;
   const n = u.toLowerCase();
   const fila =
-    results.find((r) => r.simbolo === u) ??
-    results.find((r) => [r.simbolo, r.codigo, r.nombre].some((x) => x.toLowerCase() === n));
+    unidades.find((r) => r.simbolo === u) ??
+    unidades.find((r) => [r.simbolo, r.codigo, r.nombre].some((x) => x.toLowerCase() === n));
   return fila?.simbolo ?? fail(400, `La unidad «${u}» no está en la tabla de unidades`);
 }
 

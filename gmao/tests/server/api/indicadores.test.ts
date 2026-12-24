@@ -45,6 +45,22 @@ async function taller() {
 const periodo = { desde: '2027-01-01', hasta: '2027-01-31' };
 
 describe('indicadores', () => {
+  it('disponibilidad de cada máquina, igual que el resumen de esa máquina', async () => {
+    const { s, jefe, torno } = await taller();
+    const { data } = await s.api('GET', '/api/indicadores/disponibilidad', { as: jefe, query: periodo });
+    const porId = Object.fromEntries(data.maquinas.map((m) => [m.activo_id, m]));
+    // TOR-01: 300 / (300 + 4 + 6) = 96,774… → 96,77 %. FRE-01: 100 / (100 + 2) = 98,039… → 98,04 %.
+    expect(porId[torno]).toEqual({
+      activo_id: torno,
+      horas_funcionamiento: 300,
+      horas_parada: 10,
+      disponibilidad: 96.77,
+    });
+    expect(data.maquinas.map((m) => m.disponibilidad).sort()).toEqual([96.77, 98.04]);
+    const solo = await s.api('GET', '/api/indicadores/resumen', { as: jefe, query: { ...periodo, activo_id: torno } });
+    expect(solo.data.disponibilidad).toBe(96.77);
+  });
+
   it('MTBF, MTTR, disponibilidad y proporción de preventivo del periodo', async () => {
     const { s, jefe } = await taller();
     const { data } = await s.api('GET', '/api/indicadores/resumen', { as: jefe, query: periodo });

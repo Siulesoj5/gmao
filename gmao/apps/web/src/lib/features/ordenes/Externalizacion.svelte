@@ -8,6 +8,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Orden = Respuesta<'/api/ordenes/{id}'>;
 
@@ -83,9 +84,19 @@
           {#if o.presupuesto_externo !== null}
             · presupuesto {euros(o.presupuesto_externo)}
             {#if o.gasto_aprobado}
-              <span class="chapa bien">Aprobado por {o.gasto_aprobado_por} el {fechaHora(o.gasto_aprobado)}</span>
+              <span class="chapa bien">
+                Aprobado por <span {...conFicha(o.gasto_aprobado_por_id, o.gasto_aprobado_por)}>
+                  {o.gasto_aprobado_por}
+                </span>
+                el {fechaHora(o.gasto_aprobado)}
+              </span>
             {:else if o.gasto_rechazado}
-              <span class="chapa alerta">Rechazado por {o.gasto_rechazado_por} el {fechaHora(o.gasto_rechazado)}</span>
+              <span class="chapa alerta">
+                Rechazado por <span {...conFicha(o.gasto_rechazado_por_id, o.gasto_rechazado_por)}>
+                  {o.gasto_rechazado_por}
+                </span>
+                el {fechaHora(o.gasto_rechazado)}
+              </span>
             {:else}
               <span class="chapa alerta">Gasto sin aprobar</span>
             {/if}

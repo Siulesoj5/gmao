@@ -180,7 +180,9 @@
                         type:
                           - number
                           - 'null'
-                        description: Horas de uso desde la avería anterior de la máquina
+                        description: >-
+                          Horas de uso desde la avería anterior de la máquina; si se filtra por elemento, desde la
+                          avería anterior de ese elemento en la misma máquina
                       repetitiva:
                         type: boolean
                       coste_total:
@@ -300,6 +302,10 @@
                         type:
                           - string
                           - 'null'
+                      asignado_id:
+                        type:
+                          - integer
+                          - 'null'
                       dias_abierta:
                         type: number
                     required:
@@ -315,6 +321,7 @@
                       - activo_estado
                       - titulo
                       - asignado
+                      - asignado_id
                       - dias_abierta
                 ultimos_12_meses:
                   type: object

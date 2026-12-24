@@ -44,7 +44,7 @@
       {#each r.puntos as p, i (p.id)}
         {@const h = hechos[p.id]}
         <li class:actual={i === paso} class:hecho={h}>
-          <button class="titulo" type="button" onclick={() => (paso = i)}>
+          <button class="titulo si-imprimir" type="button" onclick={() => (paso = i)}>
             <strong>{p.activo_codigo}</strong> · {p.nombre}
             {#if h}
               <span class="chapa {NIVELES[h.nivel].tono}">{numero(h.valor)} {p.unidad}</span>

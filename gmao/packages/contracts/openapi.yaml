@@ -76,6 +76,8 @@ tags:
     description: Buzón de sugerencias
   - name: panel
     description: Panel de control
+  - name: busqueda
+    description: Búsqueda general (Ctrl+K)
 paths:
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
@@ -119,6 +121,12 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}
   /api/almacen/repuestos/{id}/maquinas:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1maquinas
+  /api/almacen/repuestos/{id}/proveedores:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1proveedores
+  /api/almacen/repuestos/{id}/equivalentes:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1equivalentes
+  /api/almacen/compra:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1compra
   /api/analisis:
     $ref: ./paths/mejora.yaml#/~1api~1analisis
   /api/analisis/candidatos:
@@ -129,6 +137,10 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1asignables
   /api/averias:
     $ref: ./paths/correctivo.yaml#/~1api~1averias
+  /api/busqueda:
+    $ref: ./paths/busqueda.yaml#/~1api~1busqueda
+  /api/busqueda/recomendaciones:
+    $ref: ./paths/busqueda.yaml#/~1api~1busqueda~1recomendaciones
   /api/correctivo:
     $ref: ./paths/correctivo.yaml#/~1api~1correctivo
   /api/costes:
@@ -153,6 +165,8 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
+  /api/indicadores/disponibilidad:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1disponibilidad
   /api/maestros/{lista}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
@@ -195,6 +209,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1acciones
   /api/ordenes/{id}/ayudantes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1ayudantes
+  /api/ordenes/{id}/deshacer:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1deshacer
   /api/ordenes/{id}/materiales:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1materiales
   /api/ordenes/{id}/partes:
@@ -207,6 +223,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
   /api/ordenes/{id}/tareas/{tarea}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}
+  /api/personas/{id}:
+    $ref: ./paths/usuarios.yaml#/~1api~1personas~1{id}
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
   /api/plan/ventanas:
@@ -339,6 +357,26 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
   /api/organizaciones/{id}/configuracion:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion
+  /api/organizaciones/{id}/configuracion/versiones:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones
+  /api/organizaciones/{id}/configuracion/versiones/comparar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones~1comparar
+  /api/organizaciones/{id}/configuracion/versiones/{numero}/restaurar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones~1{numero}~1restaurar
+  /api/organizaciones/{id}/configuracion/cambios:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios
+  /api/organizaciones/{id}/configuracion/cambios/{cambio}/aprobar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios~1{cambio}~1aprobar
+  /api/organizaciones/{id}/configuracion/cambios/{cambio}/rechazar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios~1{cambio}~1rechazar
+  /api/organizaciones/{id}/configuracion/plantillas:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/diferencias:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1diferencias
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/aplicar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1aplicar
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1archivar
   /api/organizaciones/{id}/administradores:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
