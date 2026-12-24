@@ -45,36 +45,55 @@
     );
   });
 
-  // Se coloca al abrirse y otra vez al llegar los datos, que la hacen más alta.
-  $effect(() => {
-    void persona;
-    void error;
+  // Dónde estaba el nombre al colocar la ficha, para saber si se ha movido.
+  let sitio = { left: 0, top: 0 };
+  function colocar() {
     if (!a || !el) return;
     const ancla = a.ancla.getBoundingClientRect();
-    altura = ancla.top;
-    const p = colocarFicha(ancla, el.offsetHeight, el.offsetWidth, {
-      ancho: innerWidth,
-      alto: innerHeight,
-    });
+    sitio = { left: ancla.left, top: ancla.top };
+    // El ancho de la página sin la barra de desplazamiento, que es donde se apoya `bottom` y `left`.
+    const { clientWidth, clientHeight } = document.documentElement;
+    const p = colocarFicha(ancla, el.offsetWidth, { ancho: clientWidth, alto: clientHeight });
     el.style.left = `${p.left}px`;
-    el.style.top = `${p.top}px`;
-  });
-  $effect(() => {
-    if (a) el?.focus({ preventScroll: true });
-  });
-
-  // El aviso de desplazamiento puede llegar tarde, ya abierta la ficha: solo se cierra si el nombre se ha movido.
-  let altura = 0;
-  function alDesplazar() {
-    if (a && Math.abs(a.ancla.getBoundingClientRect().top - altura) > 2) fichaBreve.cerrar();
+    el.style.top = p.top === null ? 'auto' : `${p.top}px`;
+    el.style.bottom = p.bottom === null ? 'auto' : `${p.bottom}px`;
+    el.style.maxHeight = `${p.altoMaximo}px`;
   }
+  const seHaMovido = () => {
+    const r = a!.ancla.getBoundingClientRect();
+    return Math.abs(r.top - sitio.top) > 2 || Math.abs(r.left - sitio.left) > 2;
+  };
+  $effect(() => {
+    if (!a || !el) return;
+    colocar();
+    el.focus({ preventScroll: true });
+    // Si cambia la pantalla de debajo, la ficha sigue al nombre; si el nombre ya no está o no se ve, se cierra.
+    const vigia = new MutationObserver(() => {
+      if (!a.ancla.isConnected || !a.ancla.getClientRects().length) fichaBreve.cerrar();
+      else if (seHaMovido()) colocar();
+    });
+    vigia.observe(document.body, { childList: true, subtree: true });
+    return () => vigia.disconnect();
+  });
 
+  // También el de una tabla o un tablero que se desplaza por dentro. El aviso puede llegar tarde, ya abierta la ficha:
+  // solo se cierra si el nombre se ha movido.
+  function alDesplazar() {
+    if (a && seHaMovido()) fichaBreve.cerrar();
+  }
   function fuera(e: Event) {
     const t = e.target as Node;
     if (a && !el?.contains(t) && !a.ancla.contains(t)) fichaBreve.cerrar();
   }
-  function escape(e: KeyboardEvent) {
-    if (!a || e.key !== 'Escape') return;
+  /** Escape cierra la ficha y el tabulador, al pasar de lo último (o de lo primero, hacia atrás); vuelve al nombre. */
+  function teclas(e: KeyboardEvent) {
+    if (!a || !el) return;
+    if (e.key === 'Tab') {
+      const pulsables = [...el.querySelectorAll<HTMLElement>('a[href], button')];
+      const foco = document.activeElement;
+      const sale = e.shiftKey ? foco === el || foco === pulsables[0] : foco === (pulsables.at(-1) ?? el);
+      if (el.contains(foco) && !sale) return;
+    } else if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
     fichaBreve.cerrar(true);
@@ -83,8 +102,8 @@
 
 <svelte:window
   onpointerdowncapture={fuera}
-  onkeydowncapture={escape}
-  onscroll={alDesplazar}
+  onkeydowncapture={teclas}
+  onscrollcapture={alDesplazar}
   onresize={() => fichaBreve.cerrar()}
 />
 
@@ -149,7 +168,6 @@
     position: fixed;
     z-index: 950;
     width: min(320px, calc(100vw - 16px));
-    max-height: calc(100vh - 16px);
     overflow-y: auto;
     padding: 16px;
     background: var(--panel);

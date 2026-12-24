@@ -5,13 +5,24 @@ const pantalla = { ancho: 400, alto: 600 };
 
 describe('dónde se pone la ficha', () => {
   it('debajo del nombre, sin salirse por la derecha', () => {
-    expect(colocarFicha({ left: 20, top: 100, bottom: 120 }, 200, 300, pantalla)).toEqual({ left: 20, top: 126 });
+    // 600 − 120 − 14 de márgenes = 466 de alto.
+    expect(colocarFicha({ left: 20, top: 100, bottom: 120 }, 300, pantalla)).toEqual({
+      left: 20,
+      top: 126,
+      bottom: null,
+      altoMaximo: 466,
+    });
     // 400 de pantalla − 300 de ficha − 8 de margen = 92.
-    expect(colocarFicha({ left: 350, top: 100, bottom: 120 }, 200, 300, pantalla)).toEqual({ left: 92, top: 126 });
+    expect(colocarFicha({ left: 350, top: 100, bottom: 120 }, 300, pantalla).left).toBe(92);
   });
-  it('encima si abajo no cabe', () => {
-    // 500 − 200 de alto − 6 de separación = 294.
-    expect(colocarFicha({ left: 20, top: 500, bottom: 520 }, 200, 300, pantalla)).toEqual({ left: 20, top: 294 });
+  it('encima si abajo no cabe y arriba hay más sitio, apoyada en el nombre para crecer hacia arriba', () => {
+    // 600 − 500 + 6 = 106 desde abajo; 500 − 14 = 486 de alto.
+    expect(colocarFicha({ left: 20, top: 500, bottom: 520 }, 300, pantalla)).toEqual({
+      left: 20,
+      top: null,
+      bottom: 106,
+      altoMaximo: 486,
+    });
   });
 });
 

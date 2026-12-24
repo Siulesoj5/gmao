@@ -36,17 +36,26 @@ export function conFicha(id: number | null | undefined, nombre: string | null | 
   };
 }
 
-/** Dónde poner la ficha: debajo de lo pulsado, o encima si no cabe, sin salirse de la pantalla. */
+/** Lo que suele ocupar la ficha con todos sus datos. */
+const ALTO_HABITUAL = 380;
+
+/**
+ * Dónde poner la ficha: debajo de lo pulsado, o encima si abajo no cabe y arriba hay más sitio, sin salirse de la
+ * pantalla. El lado no depende de lo que mida en ese momento: al llegar los datos crece, pero no salta al otro lado.
+ */
 export function colocarFicha(
   ancla: { left: number; top: number; bottom: number },
-  alto: number,
   ancho: number,
   pantalla: { ancho: number; alto: number },
-): { left: number; top: number } {
-  const debajo = ancla.bottom + 6;
+): { left: number; top: number | null; bottom: number | null; altoMaximo: number } {
+  const debajo = pantalla.alto - ancla.bottom - 14;
+  const encima = ancla.top - 14;
+  const abajo = debajo >= ALTO_HABITUAL || debajo >= encima;
   return {
     left: Math.max(8, Math.min(ancla.left, pantalla.ancho - ancho - 8)),
-    top: debajo + alto > pantalla.alto - 8 ? Math.max(8, ancla.top - alto - 6) : debajo,
+    top: abajo ? ancla.bottom + 6 : null,
+    bottom: abajo ? null : pantalla.alto - ancla.top + 6,
+    altoMaximo: abajo ? debajo : encima,
   };
 }
 
