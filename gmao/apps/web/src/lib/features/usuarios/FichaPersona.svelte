@@ -51,21 +51,38 @@
     .catch(() => []);
   const relaciones = api('GET', '/api/usuarios/{id}/relaciones', { params: { id: p.id } }).catch(() => []);
 
+  const cuerpo = () => ({
+    telefono,
+    puesto,
+    email_contacto,
+    funciones,
+    notas,
+    ...(principal
+      ? {
+          nombre: nombre.trim(),
+          email: email.trim(),
+          coste_hora,
+          horas_semana: horas_semana ?? 40,
+          ...(p.tecnica ? {} : { tipologia, vigente_hasta: vigente_hasta || null, responsable_id }),
+        }
+      : { relacion_hasta: relacion_hasta || null }),
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
   function guardar(e: SubmitEvent) {
     e.preventDefault();
+    const recargar = alGuardar;
     void form.run(async () => {
-      const deAqui = { telefono, puesto, email_contacto, funciones, notas };
-      const deCuenta = principal
-        ? {
-            nombre: nombre.trim(),
-            email: email.trim(),
-            coste_hora,
-            horas_semana: horas_semana ?? 40,
-            ...(p.tecnica ? {} : { tipologia, vigente_hasta: vigente_hasta || null, responsable_id }),
-          }
-        : { relacion_hasta: relacion_hasta || null };
-      await api('PATCH', '/api/usuarios/{id}', { params: { id: p.id }, body: { ...deAqui, ...deCuenta } });
-      avisos.ok('Datos guardados');
+      await api('PATCH', '/api/usuarios/{id}', {
+        params: { id: p.id },
+        body: cuerpo(),
+      });
+      avisos.hecho(
+        'Datos guardados',
+        () => api('PATCH', '/api/usuarios/{id}', { params: { id: p.id }, body: antes }),
+        recargar,
+      );
       alGuardar();
     });
   }

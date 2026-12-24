@@ -83,6 +83,7 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Búsqueda general con Ctrl+K (⌘K en Mac) o desde la cabecera: máquinas, órdenes por su número, repuestos, pedidos,
   proveedores, planes, personas, documentos… y también pantallas y acciones. Cada persona encuentra solo lo que puede
   abrir. Antes de escribir recomienda lo reciente, sus órdenes, lo urgente y las máquinas paradas.
+- Aviso con «Deshacer» durante unos segundos al cambiar algo.
 - Tema claro y oscuro, menú plegable en el móvil, y enlace «Código fuente» (AGPL).
 
 ## Previsto

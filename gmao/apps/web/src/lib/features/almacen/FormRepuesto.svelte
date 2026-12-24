@@ -59,10 +59,7 @@
     [...new Set(otros.map((x) => x.fabricante).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')),
   );
 
-  function enviar(e: SubmitEvent) {
-    e.preventDefault();
-    void form.run(async () => {
-      const body = {
+  const cuerpo = () => ({
         codigo: codigo.trim(),
         descripcion: descripcion.trim(),
         familia: familia || null,
@@ -80,10 +77,22 @@
         clase,
         stock_critico: stock_critico ?? 0,
         proxima_calibracion: clase === 'instrumento' ? proxima_calibracion || null : null,
-      };
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
+  function enviar(e: SubmitEvent) {
+    e.preventDefault();
+    const recargar = alGuardar;
+    void form.run(async () => {
+      const body = cuerpo();
       if (r) {
         await api('PUT', '/api/almacen/repuestos/{id}', { params: { id: r.id }, body });
-        avisos.ok('Repuesto guardado');
+        avisos.hecho(
+          'Repuesto guardado',
+          () => api('PUT', '/api/almacen/repuestos/{id}', { params: { id: r.id }, body: antes }),
+          () => recargar(r.id),
+        );
         alGuardar(r.id);
       } else {
         const { id } = await api('POST', '/api/almacen/repuestos', { body: { ...body, precio: precio ?? 0 } });

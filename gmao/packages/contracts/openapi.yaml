@@ -209,6 +209,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1acciones
   /api/ordenes/{id}/ayudantes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1ayudantes
+  /api/ordenes/{id}/deshacer:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1deshacer
   /api/ordenes/{id}/materiales:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1materiales
   /api/ordenes/{id}/partes:

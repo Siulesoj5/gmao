@@ -5,7 +5,11 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Reservar un repuesto del almacén para la orden: deja de estar disponible para otras órdenes. */
-  let { ordenId, alCambiar }: { ordenId: number; alCambiar: () => void } = $props();
+  let {
+    ordenId,
+    reservas,
+    alCambiar,
+  }: { ordenId: number; reservas: { repuesto_id: number; cantidad: number }[]; alCambiar: () => void } = $props();
   let repuestos = $state.raw<Esquema<'Repuesto'>[]>([]);
   void api('GET', '/api/almacen/repuestos')
     .then((l) => (repuestos = l))
@@ -14,14 +18,22 @@
   let cantidad = $state(1);
 
   async function reservar() {
+    const params = { id: ordenId };
+    const repuesto_id = repuesto;
+    const antes = reservas.find((r) => r.repuesto_id === repuesto_id)?.cantidad;
+    const recargar = alCambiar;
     try {
-      await api('POST', '/api/ordenes/{id}/reservas', {
-        params: { id: ordenId },
-        body: { repuesto_id: repuesto, cantidad },
-      });
-      avisos.ok('Reservado');
+      await api('POST', '/api/ordenes/{id}/reservas', { params, body: { repuesto_id, cantidad } });
+      avisos.hecho(
+        'Reservado',
+        () =>
+          antes
+            ? api('POST', '/api/ordenes/{id}/reservas', { params, body: { repuesto_id, cantidad: antes } })
+            : api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', { params: { ...params, repuesto: repuesto_id } }),
+        recargar,
+      );
       repuesto = 0;
-      alCambiar();
+      recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
     }

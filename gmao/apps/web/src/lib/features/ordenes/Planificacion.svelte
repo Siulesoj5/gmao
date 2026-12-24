@@ -21,17 +21,35 @@
   let permiso = $state(inicial.permiso);
   let ayudantes = $state<number[]>(inicial.ayudantes.map((a) => a.id));
   const form = new EstadoForm();
+  const cuerpo = () => ({ fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso });
+  /** Lo último guardado, para poder deshacer. */
+  let antes = { plan: cuerpo(), ayudantes: inicial.ayudantes.map((a) => a.id) };
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
+    const params = { id: orden.id };
+    const recargar = alCambiar;
+    const poner = async (v: typeof antes) => {
+      await api('PUT', '/api/ordenes/{id}/planificacion', { params, body: v.plan });
+      await api('PUT', '/api/ordenes/{id}/ayudantes', { params, body: { usuarios: v.ayudantes } });
+      antes = v;
+    };
     void form.run(async () => {
-      await api('PUT', '/api/ordenes/{id}/planificacion', {
-        params: { id: orden.id },
-        body: { fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso },
-      });
-      await api('PUT', '/api/ordenes/{id}/ayudantes', { params: { id: orden.id }, body: { usuarios: ayudantes } });
-      avisos.ok('Planificación guardada');
-      alCambiar();
+      const previo = antes;
+      await poner({ plan: cuerpo(), ayudantes: [...ayudantes] });
+      avisos.hecho(
+        'Planificación guardada',
+        async () => {
+          await poner(previo);
+          fecha_programada = previo.plan.fecha_programada ?? '';
+          horas_estimadas = previo.plan.horas_estimadas;
+          prioridad = previo.plan.prioridad;
+          permiso = previo.plan.permiso;
+          ayudantes = [...previo.ayudantes];
+        },
+        recargar,
+      );
+      recargar();
     });
   }
   const carga = (p: Persona) =>

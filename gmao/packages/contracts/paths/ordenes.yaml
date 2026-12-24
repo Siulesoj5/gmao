@@ -541,6 +541,45 @@
                 - estado
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/deshacer:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdDeshacer
+    summary: Deshacer el último cambio de estado de una orden
+    description: Solo quien lo ha hecho y durante los dos minutos siguientes. No se deshacen «terminar» ni «cerrar». Queda apuntado en el historial de la orden.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+                estado:
+                  type: string
+                  enum:
+                    - aviso
+                    - pendiente
+                    - asignada
+                    - en_curso
+                    - en_espera
+                    - terminada
+                    - cerrada
+                    - cancelada
+              required:
+                - ok
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/materiales:
   post:
     tags:

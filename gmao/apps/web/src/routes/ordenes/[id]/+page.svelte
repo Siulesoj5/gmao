@@ -23,6 +23,7 @@
     TIPOS,
     type Accion,
   } from '#lib/features/ordenes/etiquetas.ts';
+  import { avisarCambioDeEstado } from '#lib/features/ordenes/deshacer.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -56,11 +57,12 @@
   const planifica = $derived(sesion.puede('ordenes.planificar'));
 
   async function hacer(accion: Accion, extra: Record<string, unknown> = {}) {
+    const antes = (await datos).orden.asignado_id;
     const r = await api('POST', '/api/ordenes/{id}/acciones', {
       params: { id },
       body: { accion, ...(comentario.trim() ? { comentario: comentario.trim() } : {}), ...extra },
     });
-    avisos.ok(`Orden ${ESTADOS[r.estado].toLowerCase()}`);
+    avisarCambioDeEstado(id, accion, r.estado, () => version++, antes);
     comentario = '';
     cerrando = false;
     version++;
@@ -69,6 +71,20 @@
   /** ¿Trabaja esta persona en la orden? Quien planifica, quien la tiene asignada o quien ayuda. */
   const trabaja = (o: { asignado_id: number | null; ayudantes: { id: number }[] }) =>
     planifica || o.asignado_id === yo || o.ayudantes.some((a) => a.id === yo);
+
+  function quitarReserva(o: { id: number }, r: { repuesto_id: number; cantidad: number }) {
+    const params = { id: o.id };
+    const { repuesto_id, cantidad } = r;
+    void form.run(async () => {
+      await api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', { params: { ...params, repuesto: repuesto_id } });
+      avisos.hecho(
+        'Reserva quitada',
+        () => api('POST', '/api/ordenes/{id}/reservas', { params, body: { repuesto_id, cantidad } }),
+        () => version++,
+      );
+      version++;
+    });
+  }
 
   function pulsar(accion: Accion, pideSeguridad: boolean) {
     if (accion === 'terminar') {
@@ -211,21 +227,12 @@
                   (sacado {numero(r.sacada)})
                 </span>{/if}
               {#if puedeReservar && r.sacada === 0}
-                <button
-                  class="btn sutil"
-                  type="button"
-                  onclick={() =>
-                    api('DELETE', '/api/ordenes/{id}/reservas/{repuesto}', {
-                      params: { id: o.id, repuesto: r.repuesto_id },
-                    }).then(() => version++)}
-                >
-                  Quitar
-                </button>
+                <button class="btn sutil" type="button" onclick={() => quitarReserva(o, r)}>Quitar</button>
               {/if}
             </li>
           {/each}
         </ul>
-        {#if puedeReservar}<Reservar ordenId={o.id} alCambiar={() => version++} />{/if}
+        {#if puedeReservar}<Reservar ordenId={o.id} reservas={o.reservas} alCambiar={() => version++} />{/if}
       </section>
     {/if}
 

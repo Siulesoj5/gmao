@@ -89,9 +89,14 @@
     estado = s.estado;
   }
   async function guardar(s: Sugerencia) {
+    const antes = { estado: s.estado, respuesta: s.respuesta };
     try {
       await api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: { estado, respuesta } });
-      avisos.ok('Guardado');
+      avisos.hecho(
+        'Guardado',
+        () => api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: antes }),
+        recargar,
+      );
       elegida = null;
       recargar();
     } catch (e) {
@@ -107,12 +112,17 @@
     }
   }
   async function ponerEstado(s: Sugerencia, nuevo: EstadoSugerencia) {
+    const antes = { estado: s.estado, respuesta: s.respuesta };
     try {
       await api('PUT', '/api/sugerencias/{id}', {
         params: { id: s.id },
         body: { estado: nuevo, respuesta: s.respuesta },
       });
-      avisos.ok(`Pasa a «${ESTADOS[nuevo]}»`);
+      avisos.hecho(
+        `Pasa a «${ESTADOS[nuevo]}»`,
+        () => api('PUT', '/api/sugerencias/{id}', { params: { id: s.id }, body: antes }),
+        recargar,
+      );
       recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));

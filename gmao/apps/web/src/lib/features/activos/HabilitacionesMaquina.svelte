@@ -18,13 +18,17 @@
   let caduca = $state('');
 
   async function guardar(tiposMarcados: string[], lista: { usuario_id: number; caduca: string | null }[]) {
+    const params = { id: activo.id };
+    const antes = { tipos: tiposActuales(), personas: personasActuales() };
+    const recargar = alGuardar;
     try {
-      await api('PUT', '/api/activos/{id}/habilitaciones', {
-        params: { id: activo.id },
-        body: { tipos: tiposMarcados, personas: lista },
-      });
-      avisos.ok('Habilitaciones guardadas');
-      alGuardar();
+      await api('PUT', '/api/activos/{id}/habilitaciones', { params, body: { tipos: tiposMarcados, personas: lista } });
+      avisos.hecho(
+        'Habilitaciones guardadas',
+        () => api('PUT', '/api/activos/{id}/habilitaciones', { params, body: antes }),
+        recargar,
+      );
+      recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
     }

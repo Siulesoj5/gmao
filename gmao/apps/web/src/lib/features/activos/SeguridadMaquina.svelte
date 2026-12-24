@@ -38,13 +38,24 @@
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
+      const params = { id: activo.id };
+      const antes = {
+        riesgos: activo.riesgos.map((r) => r.codigo),
+        consignacion: activo.consignacion,
+        epis: activo.epis,
+      };
+      const recargar = alGuardar;
       await api('PUT', '/api/activos/{id}/seguridad', {
-        params: { id: activo.id },
+        params,
         body: { riesgos, consignacion: consignacion.trim(), epis: epis.join(', ') },
       });
-      avisos.ok('Seguridad de la máquina guardada');
+      avisos.hecho(
+        'Seguridad de la máquina guardada',
+        () => api('PUT', '/api/activos/{id}/seguridad', { params, body: antes }),
+        recargar,
+      );
       editando = false;
-      alGuardar();
+      recargar();
     });
   }
   const vacia = $derived(!activo.riesgos.length && !activo.consignacion && !activo.epis);

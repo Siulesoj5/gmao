@@ -4,6 +4,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
 
   type Parte = Respuesta<'/api/ordenes/{id}'>['partes'][number];
 
@@ -37,9 +38,11 @@
 
   function apuntar(e: SubmitEvent) {
     e.preventDefault();
+    const params = { id: ordenId };
+    const recargar = alCambiar;
     void form.run(async () => {
-      await api('POST', '/api/ordenes/{id}/partes', {
-        params: { id: ordenId },
+      const { id: parte } = await api('POST', '/api/ordenes/{id}/partes', {
+        params,
         body: {
           horas: horas ?? 0,
           fecha: dia,
@@ -49,13 +52,26 @@
       });
       horas = null;
       comentario = '';
-      alCambiar();
+      avisos.hecho(
+        'Horas apuntadas',
+        () => api('DELETE', '/api/ordenes/{id}/partes/{parte}', { params: { ...params, parte } }),
+        recargar,
+      );
+      recargar();
     });
   }
   function borrar(p: Parte) {
+    const params = { id: ordenId };
+    const recargar = alCambiar;
+    const antes = { usuario_id: p.usuario_id, fecha: p.fecha, horas: p.horas, comentario: p.comentario };
     void form.run(async () => {
-      await api('DELETE', '/api/ordenes/{id}/partes/{parte}', { params: { id: ordenId, parte: p.id } });
-      alCambiar();
+      await api('DELETE', '/api/ordenes/{id}/partes/{parte}', { params: { ...params, parte: p.id } });
+      avisos.hecho(
+        'Parte de horas borrado',
+        () => api('POST', '/api/ordenes/{id}/partes', { params, body: antes }),
+        recargar,
+      );
+      recargar();
     });
   }
 </script>

@@ -44,10 +44,7 @@
   const activos = api('GET', '/api/activos');
   const taxonomia = api('GET', '/api/taxonomia');
 
-  function enviar(e: SubmitEvent) {
-    e.preventDefault();
-    void form.run(async () => {
-      const body = {
+  const cuerpo = () => ({
         nombre: nombre.trim(),
         magnitud,
         elemento_id: elemento_id || null,
@@ -59,10 +56,22 @@
         especialidad,
         instrucciones,
         activo,
-      };
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
+  function enviar(e: SubmitEvent) {
+    e.preventDefault();
+    const recargar = alGuardar;
+    void form.run(async () => {
+      const body = cuerpo();
       if (p) {
         await api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body });
-        avisos.ok('Punto de medida guardado');
+        avisos.hecho(
+          'Punto de medida guardado',
+          () => api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body: antes }),
+          () => recargar(p.id),
+        );
         alGuardar(p.id);
       } else {
         const { id } = await api('POST', '/api/puntos', { body: { ...body, activo_id } });

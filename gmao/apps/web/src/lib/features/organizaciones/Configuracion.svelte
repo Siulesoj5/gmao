@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import { api, ApiError, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
@@ -47,14 +47,34 @@
     recargas++;
   };
 
-  async function guardar(body: {
+  interface Cambios {
     modulos?: Record<string, boolean | null>;
     ajustes?: Record<string, string | null>;
     obligatorios?: Record<string, boolean>;
-  }) {
+  }
+  /** Lo contrario de unos cambios: lo que tenía puesto cada uno aquí, o heredado (`null`) si no tenía nada propio. */
+  function comoEstaba(c: Conf, cambios: Cambios): Cambios {
+    const antes = { modulos: {}, ajustes: {}, obligatorios: {} } as Required<Cambios>;
+    const tocado = (k: string, grupo?: object) => k in (grupo ?? {});
+    for (const m of c.modulos) {
+      if (tocado(m.modulo, cambios.modulos)) antes.modulos[m.modulo] = m.propio ? Boolean(m.activo) : null;
+      if (m.propio && (tocado(m.modulo, cambios.modulos) || tocado(m.modulo, cambios.obligatorios)))
+        antes.obligatorios[m.modulo] = Boolean(m.obligatorio);
+    }
+    for (const a of c.ajustes) {
+      if (tocado(a.clave, cambios.ajustes)) antes.ajustes[a.clave] = a.propio ? a.valor : null;
+      if (a.propio && (tocado(a.clave, cambios.ajustes) || tocado(a.clave, cambios.obligatorios)))
+        antes.obligatorios[a.clave] = Boolean(a.obligatorio);
+    }
+    return antes;
+  }
+
+  async function guardar(body: Cambios) {
+    const params = { id };
+    const antes = conf && comoEstaba(conf, body);
     try {
       const r = await api('PUT', '/api/organizaciones/{id}/configuracion', {
-        params: { id },
+        params,
         body: {
           ...body,
           motivo: motivo.trim() || undefined,
@@ -63,8 +83,26 @@
         },
       });
       const texto = mensajeCambio(r, efectivo ? fechaATexto(efectivo) : null);
+      // Lo pendiente o programado no se deshace aquí: se anula en la lista de cambios pendientes.
       if (r.pendiente) avisos.show(texto);
-      else avisos.ok(texto);
+      else if (!antes || !r.version) avisos.ok(texto);
+      else
+        avisos.hecho(
+          texto,
+          async () => {
+            const vuelta = await api('PUT', '/api/organizaciones/{id}/configuracion', {
+              params,
+              body: { ...antes, motivo: 'Deshacer el último cambio', version_esperada: r.version ?? undefined },
+            });
+            if (vuelta.pendiente)
+              throw new ApiError(409, 'es un cambio de riesgo y ha quedado pendiente de que lo apruebe otra persona');
+          },
+          () => {
+            // Lo que se había escrito en la casilla ya no vale: se enseña el valor de antes.
+            for (const k of Object.keys(body.ajustes ?? {})) delete valores[k];
+            return recargar();
+          },
+        );
     } catch (e) {
       avisos.error(mensajeDeError(e));
     }

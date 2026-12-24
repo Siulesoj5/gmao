@@ -63,9 +63,16 @@
       version++;
     });
   }
-  function borrar(id: number) {
+  function borrar(r: Awaited<typeof registros>[number]) {
+    const { activo_id, fecha, turno, minutos_planificados, minutos_parada, piezas, piezas_buenas } = r;
+    const antes = { activo_id, fecha, turno, minutos_planificados, minutos_parada, piezas, piezas_buenas };
     void form.run(async () => {
-      await api('DELETE', '/api/produccion/{id}', { params: { id } });
+      await api('DELETE', '/api/produccion/{id}', { params: { id: r.id } });
+      avisos.hecho(
+        'Turno borrado',
+        () => api('POST', '/api/produccion', { body: antes }),
+        () => version++,
+      );
       version++;
     });
   }
@@ -232,7 +239,7 @@
               <td><span {...conFicha(r.usuario_id, r.usuario)}>{r.usuario ?? '—'}</span></td>
               <td>
                 {#if registra && (planifica || r.usuario_id === yo)}
-                  <button class="btn sutil" type="button" onclick={() => borrar(r.id)}>Borrar</button>
+                  <button class="btn sutil" type="button" onclick={() => borrar(r)}>Borrar</button>
                 {/if}
               </td>
             </tr>

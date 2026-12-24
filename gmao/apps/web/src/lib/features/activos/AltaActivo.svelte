@@ -94,10 +94,7 @@
   const otras = $derived(maquinas.filter((x) => x.id !== a?.id));
   const ANIO_MAX = new Date().getFullYear() + 1;
 
-  function enviar(e: SubmitEvent) {
-    e.preventDefault();
-    void form.run(async () => {
-      const body = {
+  const cuerpo = () => ({
         codigo: codigo.trim(),
         nombre: nombre.trim(),
         clase_id: clase_id || null,
@@ -117,10 +114,22 @@
         notas,
         padre_id: padre_id || null,
         centro_coste: centro_coste || null,
-      };
+  });
+  /** Lo que había al abrir el formulario, para poder deshacer. */
+  const antes = cuerpo();
+
+  function enviar(e: SubmitEvent) {
+    e.preventDefault();
+    const recargar = alGuardar;
+    void form.run(async () => {
+      const body = cuerpo();
       if (a) {
         await api('PUT', '/api/activos/{id}', { params: { id: a.id }, body });
-        avisos.ok('Máquina guardada');
+        avisos.hecho(
+          'Máquina guardada',
+          () => api('PUT', '/api/activos/{id}', { params: { id: a.id }, body: antes }),
+          () => recargar(a.id),
+        );
         alGuardar(a.id);
       } else {
         const { id } = await api('POST', '/api/activos', { body });

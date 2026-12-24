@@ -58,7 +58,11 @@
   async function decidir(id: number, accion: 'aprobar' | 'rechazar') {
     try {
       await api('POST', '/api/ordenes/{id}/acciones', { params: { id }, body: { accion } });
-      avisos.ok(accion === 'aprobar' ? 'Aviso aprobado' : 'Aviso rechazado');
+      avisos.hecho(
+        accion === 'aprobar' ? 'Aviso aprobado' : 'Aviso rechazado',
+        () => api('POST', '/api/ordenes/{id}/deshacer', { params: { id } }),
+        () => version++,
+      );
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido');

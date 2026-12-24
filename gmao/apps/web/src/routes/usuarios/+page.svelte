@@ -15,6 +15,7 @@
     ROLES,
     ROLES_PLURAL,
     type Rol,
+    comoEstaba,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
@@ -174,9 +175,15 @@
   }
 
   async function cambiar(id: number, cambios: { rol?: Rol; especialidad?: string; activo?: boolean }) {
+    const antes = (await personas).find((p) => p.id === id);
     try {
       await api('PATCH', '/api/usuarios/{id}', { params: { id }, body: cambios });
-      avisos.ok('Guardado');
+      if (antes)
+        avisos.hecho(
+          cambios.activo === false ? `${antes.nombre}, de baja` : 'Guardado',
+          () => api('PATCH', '/api/usuarios/{id}', { params: { id }, body: comoEstaba(antes, cambios) }),
+          () => version++,
+        );
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');
     }

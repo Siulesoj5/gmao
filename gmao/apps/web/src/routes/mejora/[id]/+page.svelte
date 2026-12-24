@@ -152,20 +152,22 @@
         avisos.ok('Análisis guardado');
         await goto(resolve('/mejora/[id]', { id: String(nuevo) }));
       } else if (detalle) {
-        await api('PUT', '/api/analisis/{id}', { params: { id }, body: { ...body, estado: detalle.estado } });
-        avisos.ok('Análisis guardado');
+        const params = { id };
+        const antes = cuerpoDe(detalle);
+        await api('PUT', '/api/analisis/{id}', { params, body: { ...body, estado: detalle.estado } });
+        avisos.hecho(
+          'Análisis guardado',
+          () => api('PUT', '/api/analisis/{id}', { params, body: antes }),
+          () => cargar(params.id),
+        );
         await cargar(id);
         editando = false;
       }
     });
   }
 
-  /** Cierra o vuelve a abrir el análisis, sin tocar lo demás. */
-  function cambiarEstado(d: Detalle, estado: 'abierto' | 'cerrado') {
-    void form.run(async () => {
-      await api('PUT', '/api/analisis/{id}', {
-        params: { id: d.id },
-        body: {
+  /** El análisis tal como está, como lo pide el servidor. */
+  const cuerpoDe = (d: Detalle) => ({
           titulo: d.titulo,
           activo_id: d.activo_id,
           elemento_id: d.elemento_id,
@@ -176,10 +178,20 @@
           causa_raiz: d.causa_raiz,
           responsable_id: d.responsable_id,
           ordenes: d.ordenes.map((o) => o.id),
-          estado,
-        },
+    estado: d.estado,
       });
-      avisos.ok(estado === 'cerrado' ? 'Análisis cerrado' : 'Análisis abierto de nuevo');
+
+  /** Cierra o vuelve a abrir el análisis, sin tocar lo demás. */
+  function cambiarEstado(d: Detalle, estado: 'abierto' | 'cerrado') {
+    void form.run(async () => {
+      const params = { id: d.id };
+      const antes = cuerpoDe(d);
+      await api('PUT', '/api/analisis/{id}', { params, body: { ...antes, estado } });
+      avisos.hecho(
+        estado === 'cerrado' ? 'Análisis cerrado' : 'Análisis abierto de nuevo',
+        () => api('PUT', '/api/analisis/{id}', { params, body: antes }),
+        () => cargar(params.id),
+      );
       await cargar(d.id);
     });
   }
@@ -207,9 +219,19 @@
     });
   }
   function cambiarAccion(x: Accion, body: { estado?: EstadoAccion; eficacia?: Accion['eficacia'] }) {
+    const antes = { estado: x.estado, eficacia: x.eficacia };
+    const n = detalle?.id;
+    const recargar = async () => {
+      if (n) await cargar(n);
+    };
     void form.run(async () => {
       await api('PUT', '/api/acciones/{id}', { params: { id: x.id }, body });
-      if (detalle) await cargar(detalle.id);
+      avisos.hecho(
+        body.eficacia ? 'Eficacia valorada' : 'Acción cambiada',
+        () => api('PUT', '/api/acciones/{id}', { params: { id: x.id }, body: antes }),
+        recargar,
+      );
+      await recargar();
     });
   }
   const puedeCambiar = (x: Accion) => planifica || x.responsable_id === yo;

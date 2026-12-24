@@ -100,6 +100,10 @@
 
   function programar(o: OrdenPlan, dia: string | null, persona: number | null) {
     void form.run(async () => {
+      const antes = {
+        fecha_programada: o.fecha_programada,
+        ...(persona !== o.asignado_id ? { asignado_id: o.asignado_id } : {}),
+      };
       const movida: Movida = { id: o.id, fecha_programada: dia, asignado_id: persona };
       const olvidar = () => (movidas = movidas.filter((m) => m !== movida));
       movidas = [...movidas, movida];
@@ -112,7 +116,11 @@
         olvidar();
         throw e;
       }
-      avisos.ok(dia ? `OT ${o.id} programada el ${fecha(dia)}` : `OT ${o.id} sin programar`);
+      avisos.hecho(
+        dia ? `OT ${o.id} programada el ${fecha(dia)}` : `OT ${o.id} sin programar`,
+        () => api('PUT', '/api/ordenes/{id}/planificacion', { params: { id: o.id }, body: antes }),
+        () => version++,
+      );
       version++;
       // Al llegar el plan nuevo ya trae el cambio.
       plan.then(olvidar, olvidar);
@@ -146,17 +154,28 @@
   function crearVentana(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      await api('POST', '/api/plan/ventanas', {
+      const { id } = await api('POST', '/api/plan/ventanas', {
         body: { activo_id: v_activo || null, desde: v_desde, hasta: v_hasta, motivo: v_motivo.trim() },
       });
+      avisos.hecho(
+        'Ventana de parada añadida',
+        () => api('DELETE', '/api/plan/ventanas/{id}', { params: { id } }),
+        () => version++,
+      );
       nuevaVentana = false;
       v_motivo = '';
       version++;
     });
   }
-  function quitarVentana(id: number) {
+  function quitarVentana(v: Plan['ventanas'][number]) {
+    const antes = { activo_id: v.activo_id, desde: v.desde, hasta: v.hasta, motivo: v.motivo };
     void form.run(async () => {
-      await api('DELETE', '/api/plan/ventanas/{id}', { params: { id } });
+      await api('DELETE', '/api/plan/ventanas/{id}', { params: { id: v.id } });
+      avisos.hecho(
+        'Ventana de parada quitada',
+        () => api('POST', '/api/plan/ventanas', { body: antes }),
+        () => version++,
+      );
       version++;
     });
   }
@@ -477,7 +496,7 @@
                 ? ` – ${fecha(v.hasta)}`
                 : ''}
               {#if v.motivo}<span class="muted">· {v.motivo}</span>{/if}
-              <button class="btn sutil" type="button" onclick={() => quitarVentana(v.id)}>Quitar</button>
+              <button class="btn sutil" type="button" onclick={() => quitarVentana(v)}>Quitar</button>
             </li>
           {/each}
         </ul>

@@ -72,6 +72,18 @@ Para que la pantalla no se vacíe al moverse por ella ni al guardar algo:
 - `lib/ui/cambio-pantalla.ts` mantiene la pantalla anterior hasta que la nueva tiene sus datos, con un máximo de 0,4 s.
 - En la planificación, la orden arrastrada sale ya en su sitio nuevo y vuelve al anterior si el servidor la rechaza.
 
+## Deshacer un cambio
+
+Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (`avisos.hecho` en
+`lib/ui/toast.svelte.ts`). Solo se deshace el último cambio.
+
+- Casi todo se deshace desde la pantalla, volviendo a guardar los datos de antes con las mismas rutas y permisos.
+- El estado de una orden lo deshace el servidor (`POST /api/ordenes/{id}/deshacer`): solo quien hizo el cambio, en los
+  dos minutos siguientes, y queda en el historial.
+- No llevan «Deshacer», a propósito: terminar y cerrar órdenes, movimientos y pedidos de almacén, medidas y horas de
+  uso, aprobación de gastos y presupuesto de un proveedor, contraseñas, fotos borradas, estados de una organización, importaciones y
+  altas de fichas (máquinas, personas, órdenes…).
+
 ## Ciclo de vida de una orden
 
 ```
