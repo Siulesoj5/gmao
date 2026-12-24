@@ -31,6 +31,13 @@ describe('campos con sentido', () => {
         email: 'ventas@ejemplo.org',
       }),
     ).toBe(201);
+    // La extensión interna sola también vale; con letras detrás, no.
+    expect(
+      await probar('POST', '/api/proveedores', { ...p, nombre: 'Correas', codigo: 'P2', telefono: 'Ext. 2011' }),
+    ).toBe(201);
+    expect(
+      await probar('POST', '/api/proveedores', { ...p, nombre: 'Juntas', codigo: 'P3', telefono: 'Ext. Juan' }),
+    ).toBe(400);
   });
 
   it('las piezas y los días no llevan decimales, y el nombre de una persona no lleva números', async () => {
