@@ -92,7 +92,7 @@ correctivo.get('/correctivo', async (c) => {
     db
       .prepare(
         `SELECT o.id, o.creada, o.estado, o.prioridad, o.modalidad, o.activo_id, a.codigo AS activo_codigo,
-           a.nombre AS activo_nombre, a.criticidad, a.estado AS activo_estado, o.titulo, p.nombre AS asignado,
+           a.nombre AS activo_nombre, a.criticidad, a.estado AS activo_estado, o.titulo, p.nombre AS asignado, o.asignado_id,
            round(julianday('now') - julianday(o.creada), 1) AS dias_abierta
          FROM ordenes o JOIN activos a ON a.id = o.activo_id LEFT JOIN usuarios p ON p.id = o.asignado_id
          WHERE o.tipo = 'correctiva' AND o.estado NOT IN ('cerrada', 'cancelada') AND ${visibles}

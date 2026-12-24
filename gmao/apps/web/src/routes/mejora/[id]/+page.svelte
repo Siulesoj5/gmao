@@ -23,6 +23,7 @@
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Ficha de un análisis de causa raíz, que se lee como un documento: el problema, los porqués numerados o el
@@ -214,8 +215,8 @@
   const puedeCambiar = (x: Accion) => planifica || x.responsable_id === yo;
 </script>
 
-{#snippet persona(nombre: string | null, corto = true)}
-  {#if nombre}<span class="persona">
+{#snippet persona(id: number | null, nombre: string | null, corto = true)}
+  {#if nombre}<span class="persona" {...conFicha(id, nombre)}>
       <Avatar {nombre} tamano={20} />{corto ? nombreCorto(nombre) : nombre}
     </span>{:else}<span class="muted">—</span>{/if}
 {/snippet}
@@ -446,7 +447,7 @@
                   </button>
                 </td>
                 <td class="titulo">{x.titulo}</td>
-                <td>{@render persona(x.responsable)}</td>
+                <td>{@render persona(x.responsable_id, x.responsable)}</td>
                 <td class:tarde={grupoAccion(x, hoy) === 'vencida'} class:muted={grupoAccion(x, hoy) !== 'vencida'}>
                   {x.fecha_limite ? diaMes(x.fecha_limite) : '—'}
                 </td>
@@ -533,7 +534,7 @@
           </div>
           <div>
             <dt><Icono nombre="user" tamano={15} />Responsable</dt>
-            <dd>{@render persona(d.responsable, false)}</dd>
+            <dd>{@render persona(d.responsable_id, d.responsable, false)}</dd>
           </div>
           <div>
             <dt><Icono nombre="calendar" tamano={15} />Abierto</dt>

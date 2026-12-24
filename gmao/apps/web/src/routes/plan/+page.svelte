@@ -13,6 +13,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Planificación: a la izquierda, las órdenes por programar (sin día, sin persona o atrasadas); a la derecha, la
@@ -278,9 +279,9 @@
                   <tr>
                     <th class="persona">
                       <span class="quien">
-                        {#if per.id}<Avatar nombre={per.nombre} />{/if}
+                        {#if per.id}<span {...conFicha(per.id, per.nombre)}><Avatar nombre={per.nombre} /></span>{/if}
                         <span>
-                          {per.nombre}
+                          <span {...conFicha(per.id, per.nombre)}>{per.nombre}</span>
                           {#if per.horas_dia}
                             <span class="sub">
                               {per.especialidad
@@ -376,9 +377,9 @@
               >
                 <div class="l-quien">
                   <span class="quien">
-                    <Avatar nombre={per.nombre} />
+                    <span {...conFicha(per.id, per.nombre)}><Avatar nombre={per.nombre} /></span>
                     <span>
-                      {per.nombre}
+                      <span {...conFicha(per.id, per.nombre)}>{per.nombre}</span>
                       <span class="sub">
                         {per.especialidad ? `${especialidades[per.especialidad] ?? per.especialidad} · ` : ''}{numero(
                           r.ocupadas,

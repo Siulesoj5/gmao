@@ -195,12 +195,17 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                         required:
                           - de
                           - a
                           - comentario
                           - creado
                           - usuario
+                          - usuario_id
                     acciones:
                       type: array
                       items:
@@ -289,6 +294,10 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                           hecho:
                             type:
                               - string
@@ -305,6 +314,7 @@
                           - valor
                           - comentario
                           - usuario
+                          - usuario_id
                           - hecho
                     partes:
                       type: array
@@ -389,16 +399,26 @@
                           type:
                             - string
                             - 'null'
+                        confirmada_por_id:
+                          type:
+                            - integer
+                            - 'null'
                         permiso_autorizado_por:
                           type:
                             - string
+                            - 'null'
+                        permiso_autorizado_por_id:
+                          type:
+                            - integer
                             - 'null'
                       required:
                         - riesgos
                         - consignacion
                         - epis
                         - confirmada_por
+                        - confirmada_por_id
                         - permiso_autorizado_por
+                        - permiso_autorizado_por_id
                     pide_seguridad:
                       type: boolean
                       description: Hay que confirmar la consignación y los EPI antes de empezar

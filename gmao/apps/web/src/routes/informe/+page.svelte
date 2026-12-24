@@ -15,6 +15,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Informe mensual de mantenimiento para la dirección: indicadores de la UNE-EN 13306 y la UNE-EN 15341, órdenes
@@ -314,7 +315,7 @@
                 {#each d.acciones as a (a.id)}
                   <tr class:sobre={!!a.fecha_limite && a.fecha_limite < hoy}>
                     <td>{a.titulo}</td>
-                    <td>{a.responsable ?? '—'}</td>
+                    <td><span {...conFicha(a.responsable_id, a.responsable)}>{a.responsable ?? '—'}</span></td>
                     <td>{fecha(a.fecha_limite)}</td>
                     <td>{a.estado === 'en_curso' ? 'En curso' : 'Pendiente'}</td>
                   </tr>

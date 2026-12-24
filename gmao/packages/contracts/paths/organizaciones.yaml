@@ -673,6 +673,10 @@
                     type:
                       - string
                       - 'null'
+                  actuando_por_id:
+                    type:
+                      - integer
+                      - 'null'
                   correlacion:
                     type: string
                   entorno:
@@ -690,6 +694,7 @@
                   - motivo
                   - iniciador
                   - actuando_por
+                  - actuando_por_id
                   - correlacion
                   - entorno
       default:

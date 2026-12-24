@@ -17,6 +17,8 @@ export interface Columna {
   nombre: string;
   sql: string;
   tipo: TipoColumna;
+  /** Si la celda es el nombre de una persona, la expresión con su número (al pulsarla sale su ficha). */
+  persona?: string;
   /** Solo la ve quien tiene este permiso, además del de la tabla. */
   permiso?: Permiso;
 }
@@ -68,8 +70,10 @@ export const opcion = (nombre: string, sql: string, valores: Readonly<Record<str
   );
 
 /** El nombre de una persona a partir de la columna que guarda quién es. */
-export const persona = (nombre: string, sql: string): Columna =>
-  texto(nombre, `(SELECT pe.nombre FROM usuarios pe WHERE pe.id = ${sql})`);
+export const persona = (nombre: string, sql: string): Columna => ({
+  ...texto(nombre, `(SELECT pe.nombre FROM usuarios pe WHERE pe.id = ${sql})`),
+  persona: sql,
+});
 
 /** El nombre de un código de una tabla maestra (o el código, si ya no está). */
 export const maestro = (nombre: string, sql: string, tabla: string): Columna =>

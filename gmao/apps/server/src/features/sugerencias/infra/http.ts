@@ -32,11 +32,17 @@ const COLUMNAS = `s.id, s.categoria, s.texto, s.anonima, s.estado, s.respuesta, 
 const DESDE = `FROM sugerencias s LEFT JOIN activos a ON a.id = s.activo_id LEFT JOIN usuarios p ON p.id = s.usuario_id
   LEFT JOIN usuarios r ON r.id = s.respondida_por`;
 
-type Fila = Omit<Sugerencia, 'anonima' | 'mia'> & { anonima: number; usuario_id: number | null };
+type Fila = Omit<Sugerencia, 'anonima' | 'mia' | 'autor_id'> & { anonima: number; usuario_id: number | null };
 
 const salida = (f: Fila, yo: number): Sugerencia => {
   const { usuario_id, ...resto } = f;
-  return { ...resto, anonima: Boolean(f.anonima), autor: f.anonima ? null : f.autor, mia: usuario_id === yo };
+  return {
+    ...resto,
+    anonima: Boolean(f.anonima),
+    autor: f.anonima ? null : f.autor,
+    autor_id: f.anonima ? null : usuario_id,
+    mia: usuario_id === yo,
+  };
 };
 
 sugerencias.get('/', async (c) => {

@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { api, type Respuesta } from '#lib/api/client.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
 
@@ -50,7 +51,9 @@
         <div class="texto">
           {t.texto}
           {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
-          {#if t.resultado && t.usuario}<div class="muted pequeno">{t.usuario}</div>{/if}
+          {#if t.resultado && t.usuario}<div class="muted pequeno">
+              <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>
+            </div>{/if}
         </div>
         {#if t.tipo === 'medida'}
           <span class="fila">

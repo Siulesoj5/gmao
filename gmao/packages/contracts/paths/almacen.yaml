@@ -352,6 +352,10 @@
                             type:
                               - string
                               - 'null'
+                          usuario_id:
+                            type:
+                              - integer
+                              - 'null'
                           comentario:
                             type: string
                         required:
@@ -369,6 +373,7 @@
                           - orden_id
                           - pedido_id
                           - usuario
+                          - usuario_id
                           - comentario
                     maquinas:
                       type: array
@@ -607,6 +612,10 @@
                     type:
                       - string
                       - 'null'
+                  creado_por_id:
+                    type:
+                      - integer
+                      - 'null'
                   importe:
                     type: number
                   lineas_total:
@@ -630,6 +639,7 @@
                   - notas
                   - creado
                   - creado_por
+                  - creado_por_id
                   - importe
       default: *a1
   post:

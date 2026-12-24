@@ -18,7 +18,8 @@ const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
   o.maquina_parada, o.fecha_programada, o.horas_estimadas, o.gama_id, o.permiso, o.permiso_autorizado,
   o.seguridad_confirmada, o.resultado_inspeccion, pl.tipo_inspeccion, o.ejecucion, o.motivo_externalizacion,
   o.presupuesto_externo, o.gasto_aprobado, ga.nombre AS gasto_aprobado_por,
-  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazo_motivo,
+  o.gasto_aprobado_por AS gasto_aprobado_por_id,
+  o.gasto_rechazado, gr.nombre AS gasto_rechazado_por, o.gasto_rechazado_por AS gasto_rechazado_por_id, o.gasto_rechazo_motivo,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id) AS tareas_total,
   (SELECT COUNT(*) FROM orden_tareas t WHERE t.orden_id = o.id AND t.resultado <> '') AS tareas_hechas`;
 
@@ -93,7 +94,7 @@ export async function buscarOrden(db: D1Database, id: number, u: Ambito): Promis
 export async function historial(db: D1Database, id: number) {
   const { results } = await db
     .prepare(
-      `SELECT h.de, h.a, h.comentario, h.creado, u.nombre AS usuario FROM ordenes_historial h
+      `SELECT h.de, h.a, h.comentario, h.creado, u.nombre AS usuario, h.usuario_id FROM ordenes_historial h
        LEFT JOIN usuarios u ON u.id = h.usuario_id WHERE h.orden_id = ? ORDER BY h.id`,
     )
     .bind(id)
@@ -196,7 +197,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
     db
       .prepare(
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
-           u.nombre AS usuario, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
+           u.nombre AS usuario, t.usuario_id, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
@@ -236,13 +237,12 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .bind(o.activo_id)
       .first<{ consignacion: string; epis: string }>(),
   ]);
-  const quien = async (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
-    (
-      await db
-        .prepare(`SELECT u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.${col} WHERE o.id = ?`)
-        .bind(o.id)
-        .first<{ nombre: string }>()
-    )?.nombre ?? null;
+  const quien = (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
+    db
+      .prepare(`SELECT u.id, u.nombre FROM ordenes o JOIN usuarios u ON u.id = o.${col} WHERE o.id = ?`)
+      .bind(o.id)
+      .first<{ id: number; nombre: string }>();
+  const [confirmo, autorizo] = await Promise.all([quien('seguridad_confirmada_por'), quien('permiso_autorizado_por')]);
   return {
     tareas: tareas.results,
     partes: partes.results,
@@ -252,8 +252,10 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       riesgos: riesgos.results,
       consignacion: activo?.consignacion ?? '',
       epis: activo?.epis ?? '',
-      confirmada_por: await quien('seguridad_confirmada_por'),
-      permiso_autorizado_por: await quien('permiso_autorizado_por'),
+      confirmada_por: confirmo?.nombre ?? null,
+      confirmada_por_id: confirmo?.id ?? null,
+      permiso_autorizado_por: autorizo?.nombre ?? null,
+      permiso_autorizado_por_id: autorizo?.id ?? null,
     },
   };
 }

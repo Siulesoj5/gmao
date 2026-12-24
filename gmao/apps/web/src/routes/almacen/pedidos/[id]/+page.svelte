@@ -10,6 +10,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Un pedido a proveedor: sus líneas, enviarlo o cancelarlo y recibirlo (todo o en parte). Lo recibido entra en el
@@ -84,7 +85,10 @@
     <dl class="rejilla datos">
       <div>
         <dt>Creado</dt>
-        <dd>{fecha(p.creado)}{p.creado_por ? ` · ${p.creado_por}` : ''}</dd>
+        <dd>
+          {fecha(p.creado)}{#if p.creado_por}
+            · <span {...conFicha(p.creado_por_id, p.creado_por)}>{p.creado_por}</span>{/if}
+        </dd>
       </div>
       <div>
         <dt>Pedido</dt>

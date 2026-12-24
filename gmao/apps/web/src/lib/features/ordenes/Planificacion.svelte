@@ -7,6 +7,7 @@
   import { numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { PERMISOS_TRABAJO, PRIORIDADES } from './etiquetas.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Detalle = Respuesta<'/api/ordenes/{id}'>;
   type Persona = Respuesta<'/api/asignables'>[number];
@@ -68,7 +69,11 @@
       </label>
     </div>
     <fieldset>
-      <legend>Ayudan además de {orden.asignado ?? 'la persona asignada'}</legend>
+      <legend>
+        Ayudan además de <span {...conFicha(orden.asignado_id, orden.asignado)}>
+          {orden.asignado ?? 'la persona asignada'}
+        </span>
+      </legend>
       <div class="ayudantes">
         {#each personas.filter((p) => p.id !== orden.asignado_id) as p (p.id)}
           <label>
