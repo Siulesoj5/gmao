@@ -139,28 +139,30 @@
     </button>
   </span>
   <div class="herramientas">
-    {#await costes then c}
-      <button
-        class="btn"
-        type="button"
-        onclick={() =>
-          descargarCsv(
-            `costes-${anio}.csv`,
-            ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
-            c.por_mes.map((m, i) => [
-              NOMBRES[i]!,
-              m.mano_obra,
-              m.repuestos,
-              m.otros_materiales,
-              m.externo,
-              m.total,
-              m.presupuesto,
-            ]),
-          )}
-      >
-        <Icono nombre="download" tamano={15} />Exportar
-      </button>
-    {/await}
+    <Cargando promesa={costes} callado>
+      {#snippet children(c)}
+        <button
+          class="btn"
+          type="button"
+          onclick={() =>
+            descargarCsv(
+              `costes-${anio}.csv`,
+              ['Mes', 'Mano de obra', 'Repuestos', 'Otros materiales', 'Externo', 'Total', 'Presupuesto'],
+              c.por_mes.map((m, i) => [
+                NOMBRES[i]!,
+                m.mano_obra,
+                m.repuestos,
+                m.otros_materiales,
+                m.externo,
+                m.total,
+                m.presupuesto,
+              ]),
+            )}
+        >
+          <Icono nombre="download" tamano={15} />Exportar
+        </button>
+      {/snippet}
+    </Cargando>
   </div>
 </div>
 
@@ -195,12 +197,12 @@
       <div class="cifras">
         <div><span class="grande">{euros(c.real)}</span> gastado en {anio}</div>
         {#if c.presupuesto}
-        <div>
+          <div>
             <span class="grande" class:alerta={c.real > c.presupuesto}>{pct(c.real / c.presupuesto)}</span>
             de los {euros(c.presupuesto)} del presupuesto
-        </div>
+          </div>
         {:else}
-        <div>
+          <div>
             <span class="grande vacia">Sin presupuesto</span>
             {#if gestiona}
               <button class="enlace" type="button" onclick={() => pestana.poner('presupuesto')}>
@@ -209,7 +211,7 @@
             {:else}
               para {anio}
             {/if}
-        </div>
+          </div>
         {/if}
         {#if prevision !== null}
           <div>
@@ -219,14 +221,16 @@
               : ''}
           </div>
         {/if}
-        {#await anterior then a}
-          {#if a.real > 0}
-            <div>
-              <span class="grande">{conSignoPct(c.real / a.real - 1)}</span>
-              frente a {anio - 1} ({euros(a.real)})
-            </div>
-          {/if}
-        {/await}
+        <Cargando promesa={anterior} callado>
+          {#snippet children(a)}
+            {#if a.real > 0}
+              <div>
+                <span class="grande">{conSignoPct(c.real / a.real - 1)}</span>
+                frente a {anio - 1} ({euros(a.real)})
+              </div>
+            {/if}
+          {/snippet}
+        </Cargando>
       </div>
 
       <section class="hoja graficas">

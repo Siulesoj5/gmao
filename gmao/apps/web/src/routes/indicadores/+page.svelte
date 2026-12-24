@@ -103,19 +103,21 @@
 
   const datosIndicadores = $derived(resumen && evolucion ? Promise.all([resumen, evolucion]) : null);
 
-  const analisis = $derived(
-    pestana === 'analisis'
-      ? Promise.all([
-          api('GET', '/api/indicadores/pareto', {
-            query: { ...filtro, dimension: dimension.valor, medida: medida.valor },
-          }),
-          api('GET', '/api/indicadores/pareto', { query: { ...filtro, dimension: dimension.valor, medida: 'numero' } }),
-          api('GET', '/api/indicadores/pareto', {
-            query: { ...filtro, dimension: dimension.valor, medida: 'horas_parada' },
-          }),
-        ])
-      : null,
-  );
+  // Cada respuesta va con la agrupación y la medida que se pidieron: mientras llega la siguiente, las gráficas que
+  // siguen a la vista conservan sus propios títulos y unidades.
+  async function analizar(dim: Dimension, medidaPedida: Medida, f: typeof filtro) {
+    const pedir = (m: Medida) =>
+      api('GET', '/api/indicadores/pareto', { query: { ...f, dimension: dim, medida: m } }).then((x) => x.barras);
+    const [pareto, averias, parada] = await Promise.all([pedir(medidaPedida), pedir('numero'), pedir('horas_parada')]);
+    return {
+      dim: DIMENSIONES.find((x) => x.valor === dim)!,
+      med: MEDIDAS.find((x) => x.valor === medidaPedida)!,
+      pareto,
+      averias,
+      parada,
+    };
+  }
+  const analisis = $derived(pestana === 'analisis' ? analizar(dimension.valor, medida.valor, filtro) : null);
   const matriz = $derived(
     pestana === 'analisis' && !activo_id
       ? Promise.all([
@@ -132,14 +134,8 @@
         })
       : null,
   );
-  const nombreCorto = (c: string) =>
-    dimension.valor === 'activo'
-      ? c.split(' · ')[0]!
-      : dimension.valor === 'elemento'
-        ? ultimoNivel(c)
-        : c.split(' · ').at(-1)!;
-  const nombreDim = $derived(DIMENSIONES.find((d) => d.valor === dimension.valor)!.nombre.toLowerCase());
-  const med = $derived(MEDIDAS.find((m) => m.valor === medida.valor)!);
+  const nombreCorto = (dim: Dimension) => (c: string) =>
+    dim === 'activo' ? c.split(' · ')[0]! : dim === 'elemento' ? ultimoNivel(c) : c.split(' · ').at(-1)!;
   const frente = 'que antes';
 
   interface Fila {
@@ -190,11 +186,13 @@
       {/await}
     </select>
     {#if evolucion}
-      {#await evolucion then lista}
-        <button class="btn" type="button" onclick={() => exportar(lista)}>
-          <Icono nombre="download" tamano={15} />Exportar
-        </button>
-      {/await}
+      <Cargando promesa={evolucion} callado>
+        {#snippet children(lista)}
+          <button class="btn" type="button" onclick={() => exportar(lista)}>
+            <Icono nombre="download" tamano={15} />Exportar
+          </button>
+        {/snippet}
+      </Cargando>
     {/if}
   {/snippet}
 </CabeceraIndicadores>
@@ -337,18 +335,22 @@
     <SelectorVista etiqueta="Medir" opciones={MEDIDAS} valor={medida.valor} cambiar={(v) => medida.poner(v)} />
   </div>
   <Cargando promesa={analisis}>
-    {#snippet children([p, n, d])}
-      {@const jk = jackknife(n.barras, d.barras)}
+    {#snippet children({ dim, med, pareto, averias, parada })}
+      {@const jk = jackknife(averias, parada)}
       {@const vigilar = jk.puntos.filter((x) => x.cuadrante !== 'controlado').sort((a, b) => b.parada - a.parada)}
       <div class="graficas">
         <div class="tarjeta-grafica">
-          <Pareto barras={p.barras} unidad={med.unidad} titulo="Pareto: {med.nombre.toLowerCase()} por {nombreDim}" />
+          <Pareto
+            barras={pareto}
+            unidad={med.unidad}
+            titulo="Pareto: {med.nombre.toLowerCase()} por {dim.nombre.toLowerCase()}"
+          />
         </div>
         <div class="tarjeta-grafica">
           <Jackknife
-            numero={n.barras}
-            parada={d.barras}
-            nombre={nombreCorto}
+            numero={averias}
+            {parada}
+            nombre={nombreCorto(dim.valor)}
             titulo="Jack-knife: cuántas veces y cuánto duran"
           />
         </div>
@@ -361,7 +363,7 @@
         alternar={() => plegados.alternar('vigilar')}
       >
         {#snippet cabeza()}<span class="nombre-grupo">
-            {dimension.valor === 'activo' ? 'Máquinas' : 'Categorías'} a vigilar
+            {dim.valor === 'activo' ? 'Máquinas' : 'Categorías'} a vigilar
           </span>{/snippet}
         {#snippet derecha()}fuera de la zona bajo control del Jack-knife{/snippet}
         {#if vigilar.length}
@@ -374,11 +376,9 @@
               </colgroup>
               <thead>
                 <tr>
-                  <th>{DIMENSIONES.find((x) => x.valor === dimension.valor)!.nombre}</th><th class="num">Averías</th><th
-                    class="num"
-                  >
-                    MTTR
-                  </th><th class="num">Horas de parada</th><th>Zona del Jack-knife</th>
+                  <th>{dim.nombre}</th><th class="num">Averías</th><th class="num"> MTTR </th><th class="num">
+                    Horas de parada
+                  </th><th>Zona del Jack-knife</th>
                 </tr>
               </thead>
               <tbody>

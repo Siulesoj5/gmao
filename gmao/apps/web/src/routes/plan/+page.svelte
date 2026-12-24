@@ -92,14 +92,30 @@
   const ventanasDe = (p: Plan, dia: string) =>
     p.ventanas.filter((v) => dia >= v.desde.slice(0, 10) && dia <= v.hasta.slice(0, 10));
 
+  // Lo que se acaba de mover sale ya en su sitio nuevo; si el servidor lo rechaza, vuelve a donde estaba.
+  type Movida = { id: number; fecha_programada: string | null; asignado_id: number | null };
+  let movidas = $state.raw<Movida[]>([]);
+  const conMovidas = (p: Plan): Plan =>
+    movidas.length ? { ...p, ordenes: p.ordenes.map((o) => ({ ...o, ...movidas.findLast((m) => m.id === o.id) })) } : p;
+
   function programar(o: OrdenPlan, dia: string | null, persona: number | null) {
     void form.run(async () => {
+      const movida: Movida = { id: o.id, fecha_programada: dia, asignado_id: persona };
+      const olvidar = () => (movidas = movidas.filter((m) => m !== movida));
+      movidas = [...movidas, movida];
+      try {
       await api('PUT', '/api/ordenes/{id}/planificacion', {
         params: { id: o.id },
         body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
       });
+      } catch (e) {
+        olvidar();
+        throw e;
+      }
       avisos.ok(dia ? `OT ${o.id} programada el ${fecha(dia)}` : `OT ${o.id} sin programar`);
       version++;
+      // Al llegar el plan nuevo ya trae el cambio.
+      plan.then(olvidar, olvidar);
     });
   }
 
@@ -172,7 +188,8 @@
 </div>
 
 <Cargando promesa={plan}>
-  {#snippet children(p)}
+  {#snippet children(recibido)}
+    {@const p = conMovidas(recibido)}
     {@const personas = personasDe(p)}
     {@const pendientes = porProgramar(p)}
     {@const visibles = diasVisibles(p)}

@@ -19,6 +19,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { numero } from '#lib/ui/formato.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
 
   /**
    * Tablas maestras: desde aquí se ven todos los datos del programa. A la izquierda, el índice por grupos con cuántos
@@ -111,7 +112,9 @@
             <a href={irA(t.clave)} aria-current={t.clave === pedida ? 'page' : undefined}>
               <Icono nombre={t.icono} tamano={16} />
               <span class="nombre">{t.nombre}</span>
-              {#await cuentas then c}<span class="n">{c[t.clave]}</span>{:catch}{/await}
+              <Cargando promesa={cuentas} callado>
+                {#snippet children(c)}<span class="n">{c[t.clave]}</span>{/snippet}
+              </Cargando>
             </a>
           </li>
         {/each}

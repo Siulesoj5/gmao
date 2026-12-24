@@ -1191,8 +1191,8 @@ dl.datos dd {
   @supports (-moz-appearance: none) {
     h2:not(.doc-seccion),
     h3 {
-    break-inside: avoid;
-  }
+      break-inside: avoid;
+    }
     h2:not(.doc-seccion)::after,
     h3::after {
       content: '';
@@ -1399,4 +1399,11 @@ input[data-mal],
 [data-persona]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Al cambiar de pantalla, la nueva sustituye a la anterior de golpe, sin fundido (ver lib/ui/cambio-pantalla.ts). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none;
 }

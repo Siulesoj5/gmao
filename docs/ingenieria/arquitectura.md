@@ -61,6 +61,17 @@ Las decisiones y su porqué están en `adr/`.
   cambia desde un entorno de prueba (ADR 0013).
 - Modo mantenimiento (`MAINTENANCE = "1"`): se puede mirar, no cambiar.
 
+## Cómo se cargan los datos en la pantalla
+
+Para que la pantalla no se vacíe al moverse por ella ni al guardar algo:
+
+- `lib/ui/Cargando.svelte` deja a la vista lo anterior hasta que llega lo nuevo. «Cargando…» sale solo la primera vez.
+  Los datos que se vuelven a pedir van con esta pieza y no con `{#await}`, que quita el contenido mientras espera.
+- `lib/api/client.ts` recuerda cada consulta 30 segundos, para que volver a una pantalla sea inmediato. Cualquier
+  escritura lo borra todo. Lo que cambie otra persona puede tardar esos 30 segundos en verse.
+- `lib/ui/cambio-pantalla.ts` mantiene la pantalla anterior hasta que la nueva tiene sus datos, con un máximo de 0,4 s.
+- En la planificación, la orden arrastrada sale ya en su sitio nuevo y vuelve al anterior si el servidor la rechaza.
+
 ## Ciclo de vida de una orden
 
 ```
