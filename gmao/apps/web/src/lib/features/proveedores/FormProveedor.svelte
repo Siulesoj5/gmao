@@ -29,6 +29,7 @@
   let web = $state(p?.web ?? '');
   let direccion = $state(p?.direccion ?? '');
   let plazo = $state<number | null>(p?.plazo_entrega_dias ?? null);
+  let pedidoMinimo = $state<number | null>(p?.pedido_minimo ?? null);
   let homologado = $state(p ? Boolean(p.homologado) : true);
   let activo = $state(p ? Boolean(p.activo) : true);
   let notas = $state(p?.notas ?? '');
@@ -52,6 +53,7 @@
     web: web.trim(),
     direccion,
     plazo_entrega_dias: plazo ?? null,
+    pedido_minimo: pedidoMinimo || null,
     homologado,
     homologado_hasta: homologado_hasta || null,
     alcance_homologacion,
@@ -170,6 +172,15 @@
           max="365"
           bind:value={plazo}
         /><small class="muted">El pactado.</small>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="euro" tamano={16} />Pedido mínimo (€)</span><input
+          placeholder="Sin mínimo"
+          type="number"
+          min="0"
+          step="0.01"
+          bind:value={pedidoMinimo}
+        /><small class="muted">La lista de compra avisa si no se llega.</small>
       </label>
       <div class="campo">
         <span><Icono nombre="circle-play" tamano={16} />Activo</span><Interruptor
