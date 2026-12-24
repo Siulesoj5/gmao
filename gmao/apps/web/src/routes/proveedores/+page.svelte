@@ -23,6 +23,9 @@
   import FormProveedor from '#lib/features/proveedores/FormProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { euros, fechaLocal, numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -62,6 +65,11 @@
     );
     return Object.fromEntries(fichas.map((f) => [f.id, f.estadisticas]));
   });
+  let cifras = $state.raw<Awaited<typeof estadisticas>>({});
+  void estadisticas.then(
+    (e) => (cifras = e),
+    () => undefined,
+  );
   const trabajos = $derived(
     pestana.valor === 'trabajos' && sesion.puede('ordenes.ver_todas')
       ? api('GET', '/api/ordenes', { query: { desde: inicioMes } })
@@ -72,6 +80,38 @@
   let verBajas = $state(false);
   // ── Clic derecho ──
   type Prov = Awaited<typeof proveedores>[number];
+  const textoHomologacion = (p: Prov) =>
+    !p.homologado ? 'Sin homologar' : p.homologacion_vigente ? 'Homologado' : 'Caducada';
+  const pagado = (p: Prov) => (cifras[p.id]?.importe ?? 0) + (cifras[p.id]?.coste_intervenciones ?? 0);
+  const actividad = (p: Prov) =>
+    p.tipo === 'servicio_tecnico' || p.tipo === 'subcontrata' ? p.intervenciones : p.pedidos;
+  const columnas = new ListaColumnas<Prov>('proveedores', {
+    proveedor: { nombre: 'Proveedor', valor: (p) => p.nombre },
+    homologacion: { nombre: 'Homologación', valor: textoHomologacion },
+    entregas: { nombre: 'Entregas', tipo: 'numero', unidad: '%', valor: (p) => cifras[p.id]?.a_tiempo_pct },
+    plazo: { nombre: 'Plazo real', tipo: 'numero', unidad: 'días', valor: (p) => cifras[p.id]?.plazo_medio_dias },
+    incidencias: { nombre: 'Incidencias', tipo: 'numero', unidad: '%', valor: (p) => cifras[p.id]?.incidencias_pct },
+    pagado: { nombre: 'Pagado', tipo: 'numero', unidad: '€', valor: pagado },
+    actividad: { nombre: 'Actividad', tipo: 'numero', valor: actividad },
+  });
+  type Trabajo = Awaited<typeof trabajos>[number];
+  const columnasTrabajos = new ListaColumnas<Trabajo>('proveedores.trabajos', {
+    trabajo: { nombre: 'Trabajo', valor: (o) => o.titulo, etiquetas: (o) => `${o.activo_codigo} ${o.activo_nombre}` },
+    proveedor: { nombre: 'Proveedor', valor: (o) => o.proveedor },
+    fecha: {
+      nombre: 'Fecha',
+      tipo: 'fecha',
+      valor: (o) => (grupoTrabajo(o, inicioMes) === 'terminado' && o.fin ? o.fin : (o.inicio ?? o.fecha_programada)),
+    },
+    parada: { nombre: 'Parada', tipo: 'numero', unidad: 'h', valor: (o) => o.horas_parada || null },
+    coste: {
+      nombre: 'Coste',
+      tipo: 'numero',
+      unidad: '€',
+      valor: (o) => o.coste_externo || o.presupuesto_externo || null,
+    },
+    orden: { nombre: 'Orden', valor: (o) => ESTADOS[o.estado] },
+  });
   const irA = (ruta: string) =>
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
     void goto(ruta);
@@ -162,9 +202,10 @@
     <Cargando promesa={proveedores}>
       {#snippet children(lista)}
         {@const q = buscar.trim().toLowerCase()}
-        {@const visibles = lista.filter(
+        {@const coinciden = lista.filter(
           (p) => (verBajas || p.activo) && `${p.codigo} ${p.nombre} ${p.nif} ${p.contacto}`.toLowerCase().includes(q),
         )}
+        {@const visibles = columnas.filtrar(coinciden)}
         {@const activos = lista.filter((p) => p.activo)}
         {#await estadisticas}
           <p class="resumen"><span><b>{activos.length}</b> proveedores activos</span></p>
@@ -181,6 +222,8 @@
             <span class:alerta={sinHomologar > 0}><b>{sinHomologar}</b> sin homologar o caducados</span>
             <span class:alerta={flojos > 0}><b>{flojos}</b> por debajo del {UMBRAL_A_TIEMPO} % a tiempo</span>
           </p>
+
+          <FiltrosColumnas lista={columnas} filas={coinciden} />
 
           {#if vista.valor === 'tarjetas'}
             <div class="tarjetas">
@@ -238,19 +281,31 @@
                     <table class="fija">
                       <colgroup>
                         <col /><col style:width="150px" /><col style:width="180px" /><col style:width="170px" /><col
-                          style:width="100px"
-                        /><col style:width="120px" /><col style:width="110px" />
+                          style:width="125px"
+                        /><col style:width="120px" /><col style:width="115px" />
                       </colgroup>
                       <thead>
                         <tr>
-                          <th>Proveedor</th><th>Homologación</th><th>Entregas</th><th>Plazo real</th><th>
-                            Incidencias
+                          <th aria-sort={columnas.sentido('proveedor')}>
+                            <CabeceraColumna lista={columnas} columna="proveedor" />
+                          </th><th aria-sort={columnas.sentido('homologacion')}>
+                            <CabeceraColumna lista={columnas} columna="homologacion" />
+                          </th><th aria-sort={columnas.sentido('entregas')}>
+                            <CabeceraColumna lista={columnas} columna="entregas" />
+                          </th><th aria-sort={columnas.sentido('plazo')}>
+                            <CabeceraColumna lista={columnas} columna="plazo" />
+                          </th><th aria-sort={columnas.sentido('incidencias')}>
+                            <CabeceraColumna lista={columnas} columna="incidencias" />
                           </th>
-                          <th class="num">Pagado</th><th class="num">Actividad</th>
+                          <th class="num" aria-sort={columnas.sentido('pagado')}>
+                            <CabeceraColumna lista={columnas} columna="pagado" />
+                          </th><th class="num" aria-sort={columnas.sentido('actividad')}>
+                            <CabeceraColumna lista={columnas} columna="actividad" />
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
-                        {#each deEste as p (p.id)}
+                        {#each columnas.ordenar(deEste) as p (p.id)}
                           {@const e = est[p.id]}
                           <tr class:inactiva={!p.activo} use:menuContextual={() => menuProveedor(p)}>
                             <td class="nombre-celda">
@@ -283,7 +338,9 @@
               {/if}
             {/each}
             {#if !visibles.length}
-              <p class="muted vacio">No hay proveedores{buscar ? ' que coincidan' : ' todavía'}.</p>
+              <p class="muted vacio">
+                No hay proveedores{buscar || columnas.filtradas.length ? ' que coincidan' : ' todavía'}.
+              </p>
             {/if}
           {/if}
           <p class="muted nota">
@@ -298,11 +355,12 @@
     <Cargando promesa={trabajos}>
       {#snippet children(lista)}
         {@const q = buscar.trim().toLowerCase()}
-        {@const externos = lista.filter(
+        {@const coinciden = lista.filter(
           (o) =>
             o.proveedor_id &&
             `${o.titulo} ${o.activo_codigo} ${o.activo_nombre} ${o.proveedor ?? ''}`.toLowerCase().includes(q),
         )}
+        {@const externos = columnasTrabajos.filtrar(coinciden)}
         {@const grupos = GRUPOS_TRABAJO.map((g) => ({
           ...g,
           ordenes: externos.filter((o) => grupoTrabajo(o, inicioMes) === g.clave),
@@ -325,6 +383,7 @@
             </span>
             <span><b>{euros(terminados.reduce((s, o) => s + (o.coste_externo ?? 0), 0))}</b> este mes</span>
           </p>
+          <FiltrosColumnas lista={columnasTrabajos} filas={coinciden} />
           {#each grupos as g (g.clave)}
             {#if g.ordenes.length}
               <Grupo
@@ -337,18 +396,30 @@
                 <div class="tabla-ancha">
                   <table class="fija">
                     <colgroup>
-                      <col /><col style:width="230px" /><col style:width="120px" /><col style:width="90px" /><col
+                      <col /><col style:width="230px" /><col style:width="120px" /><col style:width="100px" /><col
                         style:width="150px"
                       /><col style:width="110px" />
                     </colgroup>
                     <thead>
                       <tr>
-                        <th>Trabajo</th><th>Proveedor</th><th>Fecha</th><th>Parada</th><th class="num">Coste</th>
-                        <th class="num">Orden</th>
+                        <th aria-sort={columnasTrabajos.sentido('trabajo')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="trabajo" />
+                        </th><th aria-sort={columnasTrabajos.sentido('proveedor')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="proveedor" />
+                        </th><th aria-sort={columnasTrabajos.sentido('fecha')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="fecha" />
+                        </th><th aria-sort={columnasTrabajos.sentido('parada')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="parada" />
+                        </th><th class="num" aria-sort={columnasTrabajos.sentido('coste')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="coste" />
+                        </th>
+                        <th class="num" aria-sort={columnasTrabajos.sentido('orden')}>
+                          <CabeceraColumna lista={columnasTrabajos} columna="orden" />
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
-                      {#each g.ordenes as o (o.id)}
+                      {#each columnasTrabajos.ordenar(g.ordenes) as o (o.id)}
                         <tr>
                           <td class="nombre-celda">
                             <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
@@ -392,7 +463,9 @@
           {/each}
           {#if !externos.length}
             <p class="muted vacio">
-              No hay trabajos de proveedores{buscar ? ' que coincidan' : ' abiertos ni terminados este mes'}.
+              No hay trabajos de proveedores{buscar || columnasTrabajos.filtradas.length
+                ? ' que coincidan'
+                : ' abiertos ni terminados este mes'}.
             </p>
           {/if}
         {/if}

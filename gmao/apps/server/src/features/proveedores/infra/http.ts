@@ -10,6 +10,7 @@ import {
   optionalDate,
   optionalEmail,
   optionalInteger,
+  optionalNumber,
   optionalPhone,
   optionalText,
   param,

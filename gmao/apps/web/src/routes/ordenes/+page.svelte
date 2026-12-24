@@ -24,6 +24,9 @@
   import Avatar from '#lib/ui/Avatar.svelte';
   import Calendario from '#lib/ui/Calendario.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import Kanban from '#lib/ui/Kanban.svelte';
@@ -115,6 +118,20 @@
   const quien = { yo: sesion.yo?.id, puede: (p: Parameters<typeof sesion.puede>[0]) => sesion.puede(p) };
   const menuDe = (o: OrdenMenu) => menuOrden(o, quien, asignables, accOrden);
   const prioridadCorta = (p: number) => (p === 1 ? 'Urgente' : PRIORIDADES[p]);
+  type Orden = Awaited<typeof ordenes>[number];
+  const columnas = new ListaColumnas<Orden>('ordenes', {
+    orden: { nombre: 'Orden', valor: (o) => o.titulo, etiquetas: (o) => `${o.activo_codigo} ${o.activo_nombre}` },
+    prioridad: {
+      nombre: 'Prioridad',
+      valor: (o) => o.prioridad,
+      etiquetas: (o) => prioridadCorta(o.prioridad) ?? String(o.prioridad),
+      porValor: true,
+      sentidos: ['La más urgente primero', 'La menos urgente primero'],
+    },
+    asignado: { nombre: 'Asignada a', valor: (o) => o.asignado, etiquetas: (o) => o.asignado ?? 'Sin asignar' },
+    creada: { nombre: 'Creada', tipo: 'fecha', valor: (o) => o.creada },
+    prevista: { nombre: 'Fecha prevista', tipo: 'fecha', valor: (o) => o.fecha_programada },
+  });
 </script>
 
 {#if nueva.abierta}
@@ -160,10 +177,17 @@
     <Interruptor bind:marcado={verAcabadas} texto="Ver cerradas" borde />
     {#if vista.valor !== 'calendario'}
       <select
-        value={criterio.valor}
-        onchange={(e) => criterio.poner(e.currentTarget.value as Criterio)}
+      value={vista.valor === 'lista' && columnas.orden ? 'columna' : criterio.valor}
+      onchange={(e) => {
+        if (e.currentTarget.value === 'columna') return;
+        columnas.quitarOrden();
+        criterio.poner(e.currentTarget.value as Criterio);
+      }}
         aria-label="Orden de la lista"
       >
+      {#if vista.valor === 'lista' && columnas.orden}
+        <option value="columna">Por {columnas.columnas[columnas.orden.columna]?.nombre.toLowerCase()}</option>
+      {/if}
         {#each Object.entries(CRITERIOS) as [k, n] (k)}<option value={k}>{n}</option>{/each}
       </select>
     {/if}
@@ -176,7 +200,8 @@
 
   <Cargando promesa={ordenes}>
     {#snippet children(todas)}
-      {@const lista = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
+    {@const delTipo = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
+    {@const lista = columnas.filtrar(delTipo)}
       <div class="pestanas" role="group" aria-label="Tipo de orden">
         <button type="button" aria-pressed={tipo === ''} onclick={() => (tipo = '')}>
           <Icono nombre="ordenes" tamano={15} />Todas <span class="n">{todas.length}</span>
@@ -192,6 +217,7 @@
           </button>
         {/each}
       </div>
+    <FiltrosColumnas lista={columnas} filas={delTipo} />
       {#if todas.length === 500}<p class="muted">Se enseñan las 500 primeras: afina el filtro.</p>{/if}
 
       {#if lista.length === 0}
@@ -208,20 +234,29 @@
             <div class="tabla-ancha">
               <table class="fija">
                 <colgroup>
-                  <col /><col class="ancho" style:width="120px" /><col style:width="230px" /><col
+                <col /><col class="ancho" style:width="125px" /><col style:width="230px" /><col
                     class="ancho"
-                    style:width="100px"
-                  /><col style:width="130px" />
+                  style:width="110px"
+                /><col style:width="150px" />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th>Orden</th><th class="ancho">Prioridad</th><th>Asignada a</th><th class="ancho">Creada</th><th>
-                      Fecha prevista
+                  <th aria-sort={columnas.sentido('orden')}><CabeceraColumna lista={columnas} columna="orden" /></th><th
+                    class="ancho"
+                    aria-sort={columnas.sentido('prioridad')}
+                  >
+                    <CabeceraColumna lista={columnas} columna="prioridad" />
+                  </th><th aria-sort={columnas.sentido('asignado')}>
+                    <CabeceraColumna lista={columnas} columna="asignado" />
+                  </th><th class="ancho" aria-sort={columnas.sentido('creada')}>
+                    <CabeceraColumna lista={columnas} columna="creada" />
+                  </th><th aria-sort={columnas.sentido('prevista')}>
+                    <CabeceraColumna lista={columnas} columna="prevista" />
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {#each g.ordenes as o (o.id)}
+                {#each columnas.ordenar(g.ordenes) as o (o.id)}
                     <tr use:menuContextual={() => menuDe(o)}>
                       <td class="titulo">
                         <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>

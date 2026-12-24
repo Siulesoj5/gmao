@@ -18,6 +18,9 @@
   import Avatar from '#lib/ui/Avatar.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -68,6 +71,16 @@
   const tipos = api('GET', '/api/maestros/{lista}', { params: { lista: 'habilitaciones' } })
     .then((m) => m.filas.filter((f) => f.activo))
     .catch(() => []);
+  // Para ordenar y filtrar por lo que no viene en la lista de personas.
+  let habsDe = $state.raw<Record<number, Habilitacion[]>>({});
+  let cargaDe = $state.raw<Record<number, number>>({});
+  $effect(() => {
+    void accesos.then(
+      (h) => (habsDe = h),
+      () => undefined,
+    );
+  });
+  void carga.then((c) => (cargaDe = c));
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },
     { valor: 'matriz', nombre: 'Habilitaciones', icono: 'award' },
@@ -85,6 +98,34 @@
     const i = Object.keys(nombresEsp).indexOf(c);
     return i < 0 ? 'gris' : TONOS_ESP[i % TONOS_ESP.length];
   };
+
+  type Persona = Awaited<typeof personas>[number];
+  const columnas = new ListaColumnas<Persona>('personal', {
+    persona: { nombre: 'Persona', valor: (p) => p.nombre },
+    especialidad: {
+      nombre: 'Especialidad',
+      valor: (p) =>
+        llevaEspecialidad(p.rol) && p.especialidad ? (nombresEsp[p.especialidad] ?? p.especialidad) : null,
+      etiquetas: (p) =>
+        llevaEspecialidad(p.rol) && p.especialidad
+          ? (nombresEsp[p.especialidad] ?? p.especialidad)
+          : 'Sin especialidad',
+    },
+    habilitaciones: {
+      nombre: 'Habilitaciones',
+      valor: (p) => habsDe[p.id]?.length ?? 0,
+      etiquetas: (p) => (habsDe[p.id]?.length ? habsDe[p.id]!.map((h) => h.nombre) : 'Sin habilitaciones'),
+      sentidos: ['Quien tiene menos primero', 'Quien tiene más primero'],
+    },
+    carga: {
+      nombre: 'Carga',
+      tipo: 'numero',
+      unidad: '%',
+      valor: (p) => (cargaDe[p.id] === undefined ? null : Math.round(cargaDe[p.id]! * 100)),
+    },
+    conexion: { nombre: 'Última conexión', tipo: 'fecha', valor: (p) => p.ultima_conexion },
+    activa: { nombre: 'Activa', valor: (p) => (p.activo ? 'Activa' : 'De baja') },
+  });
 
   const alta = new PaginaAlta('persona');
   let nombre = $state('');
@@ -275,13 +316,14 @@
   <Cargando promesa={Promise.all([personas, accesos, carga, tipos])}>
     {#snippet children([todas, habs, cargas, tiposHab])}
       {@const q = buscar.trim().toLowerCase()}
-      {@const lista = todas.filter(
+      {@const coinciden = todas.filter(
         (p) =>
           !p.tecnica &&
           (!soloActivas || (p.activo && p.relacion_estado === 'activa')) &&
           (!filtroEsp || p.especialidad === filtroEsp) &&
           (!q || `${p.nombre} ${p.puesto} ${p.email}`.toLowerCase().includes(q)),
       )}
+      {@const lista = columnas.filtrar(coinciden)}
       {@const todasHabs = lista.flatMap((p) => habs[p.id] ?? [])}
       {@const caducadas = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'caducada').length}
       {@const pronto = todasHabs.filter((h) => estadoHabilitacion(h.caduca, hoy) === 'pronto').length}
@@ -291,6 +333,8 @@
         <span class:alerta={caducadas > 0}><b>{caducadas}</b> habilitaciones caducadas</span>
         <span><b>{pronto}</b> caducan en 30 días</span>
       </p>
+
+      <FiltrosColumnas lista={columnas} filas={coinciden} />
 
       {#if vista.valor === 'lista'}
         {#each Object.keys(ROLES) as Rol[] as r (r)}
@@ -306,17 +350,28 @@
                 <table class="fija">
                   <colgroup>
                     <col style:width="26%" /><col style:width="190px" /><col /><col style:width="170px" /><col
-                      style:width="140px"
-                    /><col style:width="70px" />
+                      style:width="155px"
+                    /><col style:width="95px" />
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Persona</th><th>Especialidad</th><th>Habilitaciones</th><th>Carga</th><th>Última conexión</th>
-                      <th>Activa</th>
+                      <th aria-sort={columnas.sentido('persona')}>
+                        <CabeceraColumna lista={columnas} columna="persona" />
+                      </th><th aria-sort={columnas.sentido('especialidad')}>
+                        <CabeceraColumna lista={columnas} columna="especialidad" />
+                      </th><th aria-sort={columnas.sentido('habilitaciones')}>
+                        <CabeceraColumna lista={columnas} columna="habilitaciones" />
+                      </th><th aria-sort={columnas.sentido('carga')}>
+                        <CabeceraColumna lista={columnas} columna="carga" />
+                      </th><th aria-sort={columnas.sentido('conexion')}>
+                        <CabeceraColumna lista={columnas} columna="conexion" />
+                      </th><th aria-sort={columnas.sentido('activa')}>
+                        <CabeceraColumna lista={columnas} columna="activa" />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {#each delRol as p (p.id)}
+                    {#each columnas.ordenar(delRol) as p (p.id)}
                       {@const c = cargas[p.id]}
                       <tr
                         class="abrible"
@@ -408,7 +463,7 @@
               </tr>
             </thead>
             <tbody>
-              {#each lista as p (p.id)}
+              {#each columnas.ordenar(lista) as p (p.id)}
                 <tr use:menuContextual={() => menuPersona(p, quien, accPersona)}>
                   <td>
                     <span class="quien">

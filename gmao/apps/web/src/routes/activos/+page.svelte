@@ -15,6 +15,9 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
+  import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
+  import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
   import Grupo from '#lib/ui/Grupo.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
@@ -56,9 +59,36 @@
     veIndicadores
       ? api('GET', '/api/indicadores/pareto', { query: { ...anio, dimension, medida } }).then((r) => r.barras)
       : Promise.resolve([]);
+  // Las averías de cada máquina, por código: vienen en el Pareto y no en la lista de máquinas.
+  let nAverias = $state.raw(new Map<string, number>());
+  const porMaquina = pareto('activo', 'numero').then((barras) => {
+    nAverias = porCodigo(barras);
+    return barras;
+  });
+  type Maquina = Awaited<typeof activos>[number];
+  const columnas = new ListaColumnas<Maquina>('maquinas', {
+    maquina: { nombre: 'Máquina', valor: (a) => a.codigo, etiquetas: (a) => `${a.codigo} ${a.nombre}` },
+    estado: { nombre: 'Estado', valor: (a) => ESTADOS_ACTIVO[a.estado] },
+    criticidad: {
+      nombre: 'Criticidad',
+      valor: (a) => a.criticidad,
+      sentidos: ['De la A a la C', 'De la C a la A'],
+    },
+    ordenes: { nombre: 'Órdenes', tipo: 'numero', valor: (a) => a.ordenes_abiertas },
+    ...(veIndicadores
+      ? {
+          averias: {
+            nombre: 'Averías 12 m',
+            tipo: 'numero' as const,
+            valor: (a: Maquina) => nAverias.get(a.codigo) ?? 0,
+          },
+        }
+      : {}),
+    horas: { nombre: 'Horas de uso', tipo: 'numero', unidad: 'h', valor: (a) => a.horas_uso },
+  });
   const datos = Promise.all([
     activos,
-    pareto('activo', 'numero'),
+    porMaquina,
     pareto('activo', 'horas_parada'),
     pareto('clase', 'numero'),
     veIndicadores
@@ -93,12 +123,12 @@
     </div>
   </div>
   <Cargando promesa={datos}>
-  {#snippet children([lista, averias, paradas, porClase, disponibilidades])}
-      {@const nAverias = porCodigo(averias)}
+    {#snippet children([lista, averias, paradas, porClase, disponibilidades])}
       {@const nParada = porCodigo(paradas)}
       {@const clases = [...new Set(lista.map((a) => a.clase).filter((c): c is string => !!c))].sort()}
       {@const zonas = [...new Set(lista.map((a) => a.ubicacion.split(' › ')[0]!).filter(Boolean))].sort()}
-      {@const visibles = lista.filter(coincide)}
+      {@const coinciden = lista.filter(coincide)}
+      {@const visibles = columnas.filtrar(coinciden)}
       {@const paradas_ = lista.filter((a) => a.estado === 'parada').length}
 
       <div class="herramientas segunda">
@@ -111,6 +141,7 @@
           {#each zonas as z (z)}<option value={z}>{z}</option>{/each}
         </select>
         <Interruptor bind:marcado={verBaja} texto="Ver de baja" borde />
+        <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
       </div>
 
       <p class="resumen">
@@ -151,13 +182,25 @@
         <div class="tabla-ancha">
           <table class="fija">
             <colgroup>
-              <col /><col style:width="140px" /><col style:width="100px" /><col style:width="90px" />
-              {#if veIndicadores}<col style:width="110px" />{/if}<col style:width="120px" />
+              <col /><col style:width="140px" /><col style:width="120px" /><col style:width="110px" />
+              {#if veIndicadores}<col style:width="135px" />{/if}<col style:width="145px" />
             </colgroup>
             <thead>
               <tr>
-                <th>Máquina</th><th>Estado</th><th>Criticidad</th><th>Órdenes</th>
-                {#if veIndicadores}<th class="num">Averías 12 m</th>{/if}<th class="num">Horas de uso</th>
+                <th aria-sort={columnas.sentido('maquina')}>
+                  <CabeceraColumna lista={columnas} columna="maquina" />
+                </th><th aria-sort={columnas.sentido('estado')}>
+                  <CabeceraColumna lista={columnas} columna="estado" />
+                </th><th aria-sort={columnas.sentido('criticidad')}>
+                  <CabeceraColumna lista={columnas} columna="criticidad" />
+                </th><th aria-sort={columnas.sentido('ordenes')}>
+                  <CabeceraColumna lista={columnas} columna="ordenes" />
+                </th>
+                {#if veIndicadores}<th class="num" aria-sort={columnas.sentido('averias')}>
+                    <CabeceraColumna lista={columnas} columna="averias" />
+                  </th>{/if}<th class="num" aria-sort={columnas.sentido('horas')}>
+                  <CabeceraColumna lista={columnas} columna="horas" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -168,7 +211,9 @@
       {/snippet}
 
       {#if visibles.length === 0}
-        <p class="muted vacio">No hay máquinas{buscar || clase || zona ? ' que coincidan' : ' todavía'}.</p>
+        <p class="muted vacio">
+          No hay máquinas{buscar || clase || zona || columnas.filtradas.length ? ' que coincidan' : ' todavía'}.
+        </p>
       {:else if vista.valor === 'lista'}
         {#each porUbicacion(visibles) as g (g.ubicacion)}
           <Grupo
@@ -180,19 +225,19 @@
             {#snippet cabeza()}<Icono nombre="map-pin" tamano={16} /><span class="grupo-nombre">
                 {g.nombre}
               </span>{/snippet}
-            {@render tabla(g.maquinas.map((a) => ({ a, nivel: 0 })))}
+            {@render tabla(columnas.ordenar(g.maquinas).map((a) => ({ a, nivel: 0 })))}
           </Grupo>
         {/each}
       {:else if vista.valor === 'arbol'}
-        {@render tabla(enArbol(visibles).map((a) => ({ a, nivel: a.nivel })))}
+        {@render tabla(enArbol(visibles, columnas.comparar).map((a) => ({ a, nivel: a.nivel })))}
       {:else}
         <div class="maquinas">
-          {#each visibles as a (a.id)}
+          {#each columnas.ordenar(visibles) as a (a.id)}
             <TarjetaMaquina
               activo={a}
               averias={nAverias.get(a.codigo) ?? 0}
               parada={nParada.get(a.codigo) ?? 0}
-            disponibilidad={disponibilidades[a.id] ?? null}
+              disponibilidad={disponibilidades[a.id] ?? null}
               menu={() => menuDe(a)}
             />
           {/each}
