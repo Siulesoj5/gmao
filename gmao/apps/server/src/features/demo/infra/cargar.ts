@@ -26,6 +26,16 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
       .bind(...args)
       .first<{ id: number }>())!.id;
 
+  /** Lo mismo para una lista, en un solo lote: D1 limita las consultas de cada petición. Devuelve los ids por clave. */
+  const varios = async <T extends { clave: string }>(
+    lista: readonly T[],
+    sql: string,
+    valores: (x: T) => unknown[],
+  ): Promise<Record<T['clave'], number>> => {
+    const r = await db.batch<{ id: number }>(lista.map((x) => db.prepare(`${sql} RETURNING id`).bind(...valores(x))));
+    return Object.fromEntries(lista.map((x, i) => [x.clave, r[i]!.results[0]!.id])) as Record<T['clave'], number>;
+  };
+
   // ── Organizaciones y configuración ──
   await db
     .prepare(
@@ -33,15 +43,14 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
     )
     .run();
   const org: Record<ClaveOrg, number> = { grupo: 1, norte: 0, sur: 0, este: 0 };
-  for (const o of ORGANIZACIONES_DEMO) {
-    org[o.clave] = await uno(
+  Object.assign(
+    org,
+    await varios(
+      ORGANIZACIONES_DEMO,
       'INSERT INTO organizaciones (codigo, nombre, nivel, padre_id, estado) VALUES (?, ?, ?, 1, ?)',
-      o.codigo,
-      o.nombre,
-      o.nivel,
-      o.estado,
-    );
-  }
+      (o) => [o.codigo, o.nombre, o.nivel, o.estado],
+    ),
+  );
   await db.batch([
     db.prepare("INSERT INTO organizacion_ajustes (organizacion_id, clave, valor) VALUES (1, 'moneda', 'EUR')"),
     db
@@ -65,21 +74,12 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
 
   // ── Personas (misma contraseña que la primera cuenta) ──
   const { hash, salt } = await hashPassword(contrasena);
-  const persona = {} as Record<ClavePersona, number>;
-  for (const p of PERSONAS_DEMO) {
-    persona[p.clave] = await uno(
-      `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, coste_hora, organizacion_id)
+  const persona: Record<ClavePersona, number> = await varios(
+    PERSONAS_DEMO,
+    `INSERT INTO usuarios (nombre, email, password_hash, password_salt, rol, especialidad, coste_hora, organizacion_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      p.nombre,
-      correoDemo(p.clave),
-      hash,
-      salt,
-      p.rol,
-      p.especialidad,
-      p.coste,
-      org[p.org],
-    );
-  }
+    (p) => [p.nombre, correoDemo(p.clave), hash, salt, p.rol, p.especialidad, p.coste, org[p.org]],
+  );
   await db.batch([
     db.prepare('UPDATE usuarios SET organizacion_id = 1 WHERE id = ?').bind(adminId),
     // Administradora con alcance solo en su planta; dirección con el permiso económico, sin tocar lo técnico.
@@ -110,18 +110,12 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
   ]);
 
   // ── Proveedores (catálogo común) ──
-  const prov = {} as Record<(typeof PROVEEDORES_DEMO)[number]['clave'], number>;
-  for (const p of PROVEEDORES_DEMO) {
-    prov[p.clave] = await uno(
-      `INSERT INTO proveedores (codigo, nombre, tipo, homologado, homologado_hasta, alcance_homologacion, plazo_entrega_dias)
+  const prov = await varios(
+    PROVEEDORES_DEMO,
+    `INSERT INTO proveedores (codigo, nombre, tipo, homologado, homologado_hasta, alcance_homologacion, plazo_entrega_dias)
        VALUES (?, ?, ?, 1, ?, ?, 7)`,
-      p.codigo,
-      p.nombre,
-      p.tipo,
-      p.hasta === null ? null : enDias(hoy, p.hasta),
-      p.alcance,
-    );
-  }
+    (p) => [p.codigo, p.nombre, p.tipo, p.hasta === null ? null : enDias(hoy, p.hasta), p.alcance],
+  );
 
   // ── Ubicaciones y árbol de activos ──
   const nave1 = await uno("INSERT INTO ubicaciones (nombre, organizacion_id) VALUES ('Nave 1', ?)", org.norte);
@@ -206,11 +200,11 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
     "INSERT INTO almacenes (codigo, nombre, organizacion_id) VALUES ('DEMO-SUR', 'Almacén Planta Sur', ?)",
     org.sur,
   );
-  const art = {} as Record<(typeof ARTICULOS_DEMO)[number]['clave'], number>;
-  for (const a of ARTICULOS_DEMO) {
-    art[a.clave] = await uno(
-      `INSERT INTO repuestos (codigo, descripcion, familia, clase, precio, stock_minimo, stock_critico, punto_pedido,
+  const art = await varios(
+    ARTICULOS_DEMO,
+    `INSERT INTO repuestos (codigo, descripcion, familia, clase, precio, stock_minimo, stock_critico, punto_pedido,
          critico, proveedor_id, proxima_calibracion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    (a) => [
       a.codigo,
       a.descripcion,
       a.familia,
@@ -222,8 +216,8 @@ export async function cargarDemo(db: D1Database, adminId: number, contrasena: st
       a.critico > 0 ? 1 : 0,
       a.clave === 'rod' ? prov.rodamientos : null,
       'calibracion' in a ? enDias(hoy, a.calibracion) : null,
-    );
-  }
+    ],
+  );
   const entrada = (almacen: number, repuesto: number, cantidad: number, precio: number) =>
     sentenciasMovimiento(db, {
       repuesto_id: repuesto,

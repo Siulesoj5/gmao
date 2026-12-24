@@ -18,7 +18,7 @@ import {
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
-import { generarCondicionales, lecturasVigentes } from './generar.ts';
+import { generarCondicionales, lecturasVigentes, lecturasVigentesDe } from './generar.ts';
 
 export type Punto = OpResponse<'getPuntos'>[number];
 export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto> | 'ultimas_medidas'>;
@@ -41,9 +41,16 @@ export const COLUMNAS_PUNTO = `p.id, p.activo_id, a.codigo AS activo_codigo, a.n
 export const DESDE_PUNTO = `FROM puntos_medida p JOIN activos a ON a.id = p.activo_id JOIN magnitudes m ON m.codigo = p.magnitud
   LEFT JOIN tax_elementos e ON e.id = p.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id`;
 
-export async function conEstado(db: D1Database, p: PuntoBase): Promise<Punto> {
-  const lecturas = await lecturasVigentes(db, p.id);
-  return { ...p, ...estadoPunto(p, lecturas, hoy()), ultimas_medidas: lecturas.slice(-6).map((l) => l.valor) };
+/** Los puntos con su estado. Las medidas de todos se piden en una sola consulta. */
+export async function conEstado(db: D1Database, puntos: readonly PuntoBase[]): Promise<Punto[]> {
+  const porPunto = await lecturasVigentesDe(
+    db,
+    puntos.map((p) => p.id),
+  );
+  return puntos.map((p) => {
+    const lecturas = porPunto.get(p.id) ?? [];
+    return { ...p, ...estadoPunto(p, lecturas, hoy()), ultimas_medidas: lecturas.slice(-6).map((l) => l.valor) };
+  });
 }
 
 puntos.get('/', async (c) => {
@@ -54,7 +61,7 @@ puntos.get('/', async (c) => {
   )
     .bind(activoId, activoId)
     .all<PuntoBase>();
-  return reply<'getPuntos'>(c, await Promise.all(results.map((p) => conEstado(c.env.DB, p))));
+  return reply<'getPuntos'>(c, await conEstado(c.env.DB, results));
 });
 
 async function buscarPunto(db: D1Database, id: number, u: SessionUser): Promise<PuntoBase> {
@@ -69,7 +76,7 @@ async function buscarPunto(db: D1Database, id: number, u: SessionUser): Promise<
 /** Un punto con todas sus medidas y la recta de tendencia (desde el último mantenimiento) para la gráfica. */
 puntos.get('/:id', async (c) => {
   const db = c.env.DB;
-  const p = await conEstado(db, await buscarPunto(db, param(c), c.get('user')));
+  const [p] = (await conEstado(db, [await buscarPunto(db, param(c), c.get('user'))])) as [Punto];
   const [lecturas, vigentes] = await Promise.all([
     db
       .prepare(

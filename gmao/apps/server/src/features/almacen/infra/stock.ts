@@ -34,22 +34,34 @@ export async function estadoRepuesto(
   almacenId: number,
   org: number,
 ): Promise<EstadoRepuesto> {
-  const r =
-    (await db
-      .prepare(
-        `SELECT r.id, r.precio,
-           COALESCE((SELECT SUM(cantidad) FROM existencias WHERE repuesto_id = r.id), 0) AS total,
-           COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = r.id AND almacen_id = ?), 0) AS enAlmacen
-         FROM repuestos r WHERE r.id = ?`,
-      )
-      .bind(almacenId, repuestoId)
-      .first<EstadoRepuesto>()) ?? fail(400, 'Ese repuesto no existe');
+  return (
+    (await estadosRepuestos(db, [repuestoId], almacenId, org)).get(repuestoId) ?? fail(400, 'Ese repuesto no existe')
+  );
+}
+
+/** Lo mismo para varios repuestos, en dos consultas sean los que sean. */
+export async function estadosRepuestos(
+  db: D1Database,
+  repuestos: readonly number[],
+  almacenId: number,
+  org: number,
+): Promise<Map<number, EstadoRepuesto>> {
+  const { results } = await db
+    .prepare(
+      `SELECT r.id, r.precio,
+         COALESCE((SELECT SUM(cantidad) FROM existencias WHERE repuesto_id = r.id), 0) AS total,
+         COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = r.id AND almacen_id = ?), 0) AS enAlmacen
+       FROM repuestos r WHERE r.id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(almacenId, JSON.stringify(repuestos))
+    .all<EstadoRepuesto>();
+  if (!results.length) fail(400, 'Ese repuesto no existe');
   if (
     !(await db.prepare('SELECT 1 FROM almacenes WHERE id = ? AND organizacion_id = ?').bind(almacenId, org).first())
   ) {
     fail(400, 'Ese almacén no existe');
   }
-  return r;
+  return new Map(results.map((r) => [r.id, r]));
 }
 
 /** Las sentencias que apuntan un movimiento y cambian las existencias (para meterlas en un `batch`). */

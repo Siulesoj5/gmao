@@ -10,6 +10,7 @@ import {
 } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import {
   codigoMaestro,
   flag,
@@ -40,7 +41,7 @@ import {
   puntoEfectivo,
 } from '../domain/valoracion.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
-import { estadoRepuesto, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
+import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
 type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 
@@ -258,13 +259,20 @@ almacen.get('/repuestos/:id', async (c) => {
 });
 
 /** `unidadActual`: la que ya tiene el repuesto, que se respeta aunque no esté en la tabla de unidades. */
-export async function camposRepuesto(db: D1Database, b: Record<string, unknown>, unidadActual?: string) {
-  const familia = optionalText(b.familia, 20) || null;
-  if (familia && !(await db.prepare('SELECT 1 FROM familias_repuesto WHERE codigo = ?').bind(familia).first())) {
+async function camposRepuesto(db: D1Database, b: Record<string, unknown>, unidadActual?: string) {
+  const f = leerCamposRepuesto(b);
+  if (f.familia && !(await db.prepare('SELECT 1 FROM familias_repuesto WHERE codigo = ?').bind(f.familia).first())) {
     fail(400, 'Esa familia no existe');
   }
+  await comprobarProveedor(db, f.proveedor_id);
+  f.unidad = (await unidadDeLista(db, f.unidad, unidadActual ? [unidadActual] : [])) || 'ud';
+  return f;
+}
+
+/** Los campos de un repuesto, sin mirar en la base de datos si la familia, el proveedor y la unidad existen. */
+export function leerCamposRepuesto(b: Record<string, unknown>) {
+  const familia = optionalText(b.familia, 20) || null;
   const proveedor_id = optionalId(b.proveedor_id, 'Proveedor');
-  await comprobarProveedor(db, proveedor_id);
   const stock_minimo = optionalNumber(b.stock_minimo, 'Stock mínimo', 0, 1_000_000) ?? 0;
   const stock_maximo = optionalNumber(b.stock_maximo, 'Stock máximo', 0, 1_000_000);
   if (stock_maximo !== null && stock_maximo < stock_minimo)
@@ -276,7 +284,7 @@ export async function camposRepuesto(db: D1Database, b: Record<string, unknown>,
     codigo: codigoMaestro(b.codigo, 40),
     descripcion: text(b.descripcion, 'la descripción', 200),
     familia,
-    unidad: (await unidadDeLista(db, b.unidad, unidadActual ? [unidadActual] : [])) || 'ud',
+    unidad: optionalText(b.unidad, 20),
     fabricante: optionalText(b.fabricante, 120),
     referencia_fabricante: optionalText(b.referencia_fabricante, 80),
     proveedor_id,
@@ -383,16 +391,11 @@ almacen.put('/repuestos/:id/maquinas', async (c) => {
     cantidad: optionalNumber(m?.cantidad, 'Cantidad', 0.001, 100_000) ?? 1,
   }));
   const u = c.get('user');
-  for (const m of filas) {
-    if (
-      !(await db
-        .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
-        .bind(m.activo_id)
-        .first())
-    ) {
-      fail(400, 'Esa máquina no existe');
-    }
-  }
+  const { results: visibles } = await db
+    .prepare(`SELECT a.id FROM activos a WHERE a.id IN (SELECT value FROM json_each(?)) AND ${filtroActivos(u)}`)
+    .bind(JSON.stringify(filas.map((m) => m.activo_id)))
+    .all<{ id: number }>();
+  if (filas.some((m) => !visibles.some((a) => a.id === m.activo_id))) fail(400, 'Esa máquina no existe');
   // Solo se cambia la lista de las máquinas de esta organización; las de las otras se quedan como están.
   await db.batch([
     db
@@ -422,6 +425,17 @@ async function listarMovimientos(
   org: number,
   f: { repuestoId?: number; ordenId?: number },
 ): Promise<FilaMovimiento[]> {
+  // Cada filtro solo si se pide: con «(? IS NULL OR …)» la base de datos no usa los índices y lee todos los movimientos.
+  const where = ['a.organizacion_id = ?'];
+  const args = [org];
+  if (f.repuestoId) {
+    where.push('m.repuesto_id = ?');
+    args.push(f.repuestoId);
+  }
+  if (f.ordenId) {
+    where.push('m.orden_id = ?');
+    args.push(f.ordenId);
+  }
   const { results } = await db
     .prepare(
       `SELECT m.id, m.creado, m.tipo, m.cantidad, m.precio, m.repuesto_id, r.codigo AS repuesto_codigo,
@@ -429,10 +443,9 @@ async function listarMovimientos(
          u.nombre AS usuario, m.usuario_id, m.comentario
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
        LEFT JOIN usuarios u ON u.id = m.usuario_id
-       WHERE a.organizacion_id = ? AND (? IS NULL OR m.repuesto_id = ?) AND (? IS NULL OR m.orden_id = ?)
-       ORDER BY m.id DESC LIMIT 300`,
+       WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 300`,
     )
-    .bind(org, f.repuestoId ?? null, f.repuestoId ?? null, f.ordenId ?? null, f.ordenId ?? null)
+    .bind(...args)
     .all<FilaMovimiento>();
   return results;
 }
@@ -540,13 +553,13 @@ almacen.post('/pedidos', async (c) => {
     cantidad: optionalNumber(l?.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad de una línea'),
     precio: optionalNumber(l?.precio, 'Precio', 0, 1_000_000),
   }));
-  const precios = new Map<number, number>();
-  for (const l of lineas) {
-    const r =
-      (await db.prepare('SELECT precio FROM repuestos WHERE id = ?').bind(l.repuesto_id).first<{ precio: number }>()) ??
-      fail(400, 'Ese repuesto no existe');
-    precios.set(l.repuesto_id, r.precio);
-  }
+  // En una sola consulta: D1 limita las consultas de cada petición (50 en el plan gratuito) y un pedido puede tener más líneas.
+  const { results: conPrecio } = await db
+    .prepare('SELECT id, precio FROM repuestos WHERE id IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(lineas.map((l) => l.repuesto_id)))
+    .all<{ id: number; precio: number }>();
+  const precios = new Map(conPrecio.map((r) => [r.id, r.precio]));
+  if (lineas.some((l) => !precios.has(l.repuesto_id))) fail(400, 'Ese repuesto no existe');
   const pedido = await db
     .prepare(
       `INSERT INTO pedidos (proveedor_id, referencia, fecha_prevista, notas, creado_por, organizacion_id)
@@ -609,16 +622,30 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
   const almacenId = optionalId(b.almacen_id, 'Almacén') ?? fail(400, 'Elige el almacén');
   if (!Array.isArray(b.lineas)) fail(400, 'Faltan las líneas recibidas');
   const fecha = optionalDate(b.fecha, 'Fecha de recepción') ?? new Date().toISOString().slice(0, 10);
-  const stmts: D1PreparedStatement[] = [];
-  const estados = new Map<number, Awaited<ReturnType<typeof estadoRepuesto>>>();
+  // Si la misma recepción llega dos veces (dos personas, o un reintento sin conexión), la segunda no entra en el almacén.
+  const stmts: D1PreparedStatement[] = [
+    exigir(
+      db,
+      `(SELECT estado FROM pedidos WHERE id = ?1) = ?2
+       AND (SELECT round(COALESCE(SUM(recibida), 0), 4) FROM pedido_lineas WHERE pedido_id = ?1) = ?3`,
+      p.id,
+      p.estado,
+      Math.round(p.lineas.reduce((s, l) => s + l.recibida, 0) * 10_000) / 10_000,
+    ),
+  ];
+  const estados = await estadosRepuestos(
+    db,
+    p.lineas.map((l) => l.repuesto_id),
+    almacenId,
+    orgDe(c.get('user')),
+  );
   const recibidas = new Map(p.lineas.map((l) => [l.id, l.recibida]));
   for (const r of b.lineas) {
     const linea = p.lineas.find((l) => l.id === Number(r?.linea_id)) ?? fail(400, 'Esa línea no es de este pedido');
     const cantidad = optionalNumber(r?.cantidad, 'Cantidad recibida', 0, 1_000_000) ?? 0;
     if (!cantidad) continue;
     // Con varias líneas del mismo repuesto, el precio medio se va encadenando.
-    const e =
-      estados.get(linea.repuesto_id) ?? (await estadoRepuesto(db, linea.repuesto_id, almacenId, orgDe(c.get('user'))));
+    const e = estados.get(linea.repuesto_id) ?? fail(400, 'Ese repuesto no existe');
     stmts.push(
       ...sentenciasEntrada(
         db,
@@ -642,7 +669,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     });
     recibidas.set(linea.id, (recibidas.get(linea.id) ?? 0) + cantidad);
   }
-  if (!stmts.length) fail(400, 'No has indicado nada recibido');
+  if (stmts.length === 1) fail(400, 'No has indicado nada recibido');
   const completo = p.lineas.every((l) => (recibidas.get(l.id) ?? 0) >= l.cantidad);
   const incidencia = optionalText(b.incidencia, 500);
   stmts.push(
