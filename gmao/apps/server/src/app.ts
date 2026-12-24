@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
 import { adjuntos } from './features/adjuntos/infra/http.ts';
+import { busqueda } from './features/busqueda/infra/http.ts';
 import { costes } from './features/costes/infra/http.ts';
 import { gamas } from './features/gamas/infra/http.ts';
 import { importar } from './features/importar/infra/http.ts';
@@ -88,6 +89,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/soporte', soporte);
   app.route('/api/sugerencias', sugerencias);
   app.route('/api/panel', panel);
+  app.route('/api/busqueda', busqueda);
 
   app.all('/api/*', notFound);
   app.onError((err, c) => {

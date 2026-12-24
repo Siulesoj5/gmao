@@ -1,0 +1,92 @@
+# busqueda: Búsqueda general (Ctrl+K)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/busqueda:
+  get:
+    tags:
+      - busqueda
+    operationId: getBusqueda
+    summary: Buscar en todo lo que la persona puede abrir
+    description: >-
+      Sin distinguir tildes, mayúsculas ni los guiones de los códigos; tienen que estar todas las palabras. Cada persona
+      encuentra solo lo que ya ve en sus listas: su organización, sus máquinas, sus permisos y los módulos activados.
+    parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Lo que se busca (dos letras o una cifra como mínimo; con menos no hay resultados)
+      - name: tipo
+        in: query
+        required: false
+        schema:
+          $ref: ../components/schemas/TipoResultado.yaml
+        description: Buscar solo en un tipo; salen más de cada uno
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipos:
+                  type: array
+                  description: Los tipos en los que puede buscar esta persona.
+                  items:
+                    $ref: ../components/schemas/TipoResultado.yaml
+                grupos:
+                  type: array
+                  description: Un grupo por tipo con resultados; primero, el que tiene justo ese código.
+                  items:
+                    type: object
+                    properties:
+                      tipo:
+                        $ref: ../components/schemas/TipoResultado.yaml
+                      hay_mas:
+                        type: boolean
+                      resultados:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/ResultadoBusqueda.yaml
+                    required:
+                      - tipo
+                      - hay_mas
+                      - resultados
+              required:
+                - tipos
+                - grupos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/busqueda/recomendaciones:
+  get:
+    tags:
+      - busqueda
+    operationId: getBusquedaRecomendaciones
+    summary: Lo que se recomienda antes de escribir
+    description: Las órdenes abiertas de la persona, las averías urgentes y las máquinas paradas. Los grupos vacíos no salen.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clave:
+                    type: string
+                    enum:
+                      - mis_ordenes
+                      - urgentes
+                      - paradas
+                  resultados:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/ResultadoBusqueda.yaml
+                required:
+                  - clave
+                  - resultados
+      default:
+        $ref: ../components/responses/Error.yaml

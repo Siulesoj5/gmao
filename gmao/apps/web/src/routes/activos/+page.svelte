@@ -2,6 +2,7 @@
   import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
@@ -29,7 +30,8 @@
    */
   const sesion = leerSesion();
   const veIndicadores = sesion.puede('indicadores.ver');
-  const alta = new PaginaAlta('maquina');
+  // La búsqueda general llega con ?nueva=1 para dar de alta.
+  const alta = new PaginaAlta('maquina', page.url.searchParams.get('nueva') === '1' && sesion.puede('activos.editar'));
   let buscar = $state('');
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },

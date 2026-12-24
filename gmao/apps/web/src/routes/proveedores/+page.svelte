@@ -5,6 +5,7 @@
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaMes } from '#lib/features/almacen/vistas.ts';
@@ -75,7 +76,10 @@
       ? api('GET', '/api/ordenes', { query: { desde: inicioMes } })
       : Promise.resolve([]),
   );
-  const alta = new PaginaAlta('proveedor');
+  // La búsqueda general llega con ?nueva=1 para dar de alta.
+  const pideAlta = page.url.searchParams.get('nueva') === '1' && sesion.puede('catalogos.gestionar');
+  const alta = new PaginaAlta('proveedor', pideAlta);
+  if (pideAlta) pestana.poner('proveedores');
   let buscar = $state('');
   let verBajas = $state(false);
   // ── Clic derecho ──

@@ -631,6 +631,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/busqueda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar en todo lo que la persona puede abrir
+         * @description Sin distinguir tildes, mayúsculas ni los guiones de los códigos; tienen que estar todas las palabras. Cada persona encuentra solo lo que ya ve en sus listas: su organización, sus máquinas, sus permisos y los módulos activados.
+         */
+        get: operations["getBusqueda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/busqueda/recomendaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que se recomienda antes de escribir
+         * @description Las órdenes abiertas de la persona, las averías urgentes y las máquinas paradas. Los grupos vacíos no salen.
+         */
+        get: operations["getBusquedaRecomendaciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/componentes": {
         parameters: {
             query?: never;
@@ -3580,6 +3620,19 @@ export interface components {
             unidad: string;
             valor: number;
         };
+        ResultadoBusqueda: {
+            /** @description Su código o su número; vacío si no tiene. */
+            codigo: string;
+            /** @description Lo que ayuda a distinguirlo: la máquina de una orden, la ubicación de una máquina… */
+            detalle: string;
+            /** @description La pantalla que lo abre, sin la base de la aplicación. */
+            enlace: string;
+            /** @description Su estado («en_curso», «parada», «baja»…); vacío si no hay nada que decir. */
+            estado: string;
+            id: number;
+            tipo: components["schemas"]["TipoResultado"];
+            titulo: string;
+        };
         /** @description Lo que pasó con un cambio de la configuración: aplicado (con la versión que crea) o guardado para después (pendiente de aprobación, o aprobado y programado para su fecha). */
         ResultadoCambioConfiguracion: {
             /** @constant */
@@ -3597,6 +3650,11 @@ export interface components {
          * @enum {string}
          */
         Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte" | "plataforma";
+        /**
+         * @description Lo que encuentra la búsqueda general.
+         * @enum {string}
+         */
+        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documento";
         /** @description La persona que ha entrado, con la lista de lo que puede hacer. */
         Yo: {
             /** @description Solo ve algunas máquinas (permisos por activo). */
@@ -5466,6 +5524,66 @@ export interface operations {
                             tbf_medio_horas: number | null;
                         };
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBusqueda: {
+        parameters: {
+            query?: {
+                /** @description Lo que se busca (dos letras o una cifra como mínimo; con menos no hay resultados) */
+                q?: string;
+                /** @description Buscar solo en un tipo; salen más de cada uno */
+                tipo?: components["schemas"]["TipoResultado"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Un grupo por tipo con resultados; primero, el que tiene justo ese código. */
+                        grupos: {
+                            hay_mas: boolean;
+                            resultados: components["schemas"]["ResultadoBusqueda"][];
+                            tipo: components["schemas"]["TipoResultado"];
+                        }[];
+                        /** @description Los tipos en los que puede buscar esta persona. */
+                        tipos: components["schemas"]["TipoResultado"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBusquedaRecomendaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        clave: "mis_ordenes" | "urgentes" | "paradas";
+                        resultados: components["schemas"]["ResultadoBusqueda"][];
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

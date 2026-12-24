@@ -5,6 +5,7 @@
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import FormGama from '#lib/features/preventivo/FormGama.svelte';
@@ -33,7 +34,8 @@
   let buscar = $state('');
   let especialidad = $state('');
   let deBaja = $state(false);
-  const nueva = new PaginaAlta('gama');
+  // La búsqueda general llega con ?nueva=1 para crear una.
+  const nueva = new PaginaAlta('gama', page.url.searchParams.get('nueva') === '1' && gestiona);
   const plegados = new Plegados('gamas');
   const TONOS = ['var(--accent)', 'var(--warn)', 'var(--ok)', 'var(--violeta)', 'var(--danger)'];
 </script>

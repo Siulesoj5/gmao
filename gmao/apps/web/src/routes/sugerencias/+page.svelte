@@ -7,6 +7,7 @@
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import { diaMes } from '#lib/features/almacen/vistas.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -45,12 +46,17 @@
   let lista = $state(api('GET', '/api/sugerencias'));
   const maquinas = api('GET', '/api/activos').catch(() => []);
   const recargar = () => (lista = api('GET', '/api/sugerencias'));
-  let buscar = $state('');
+  // La búsqueda general llega con ?buscar=<texto> (aunque esté rechazada) o con ?nueva=1 para proponer.
+  const buscado = page.url.searchParams.get('buscar') ?? '';
+  let buscar = $state(buscado);
   let maquina = $state(0);
-  let verRechazadas = $state(false);
+  let verRechazadas = $state(Boolean(buscado));
 
   // Proponer.
-  const proponiendo = new PaginaAlta('sugerencia');
+  const proponiendo = new PaginaAlta(
+    'sugerencia',
+    page.url.searchParams.get('nueva') === '1' && sesion.puede('sugerencias.enviar'),
+  );
   let categoria = $state<Categoria>('mejora');
   let texto = $state('');
   let activo = $state('');
