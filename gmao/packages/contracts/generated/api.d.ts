@@ -299,6 +299,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/compra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La lista de compra: lo que hay que pedir y no está en camino, con los proveedores a los que se le puede comprar cada cosa, cuántos días dura lo que queda y los equivalentes que tienen existencias */
+        get: operations["getAlmacenCompra"];
+        put?: never;
+        /** Prepara los pedidos de lo marcado, uno por proveedor y en borrador. Si ya hay un borrador con ese proveedor, se añade a él. */
+        post: operations["postAlmacenCompra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/movimientos": {
         parameters: {
             query?: never;
@@ -461,6 +479,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/equivalentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los repuestos que sirven igual, con lo que hay disponible de cada uno */
+        get: operations["getAlmacenRepuestosByIdEquivalentes"];
+        /** Cambia la lista de equivalentes del repuesto (sustituye a la anterior) */
+        put: operations["putAlmacenRepuestosByIdEquivalentes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/maquinas": {
         parameters: {
             query?: never;
@@ -471,6 +507,24 @@ export interface paths {
         get?: never;
         /** Las máquinas en las que va el repuesto */
         put: operations["putAlmacenRepuestosByIdMaquinas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/proveedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A quién se le puede comprar el repuesto, de qué marca y a qué precio */
+        get: operations["getAlmacenRepuestosByIdProveedores"];
+        /** Cambia la lista de proveedores del repuesto (sustituye a la anterior); uno es el habitual */
+        put: operations["putAlmacenRepuestosByIdProveedores"];
         post?: never;
         delete?: never;
         options?: never;
@@ -980,6 +1034,23 @@ export interface paths {
          * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. O entran todas o ninguna.
          */
         post: operations["postImportarRepuestos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disponibilidad de cada máquina en el periodo, con el mismo cálculo que el resumen */
+        get: operations["getIndicadoresDisponibilidad"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3114,6 +3185,17 @@ export interface components {
          * @enum {string}
          */
         Entorno: "produccion" | "prueba";
+        /** @description Un repuesto que sirve igual que otro, con lo que hay disponible en la organización. */
+        Equivalente: {
+            codigo: string;
+            descripcion: string;
+            disponible: number;
+            fabricante: string;
+            hueco: string;
+            id: number;
+            referencia_fabricante: string;
+            unidad: string;
+        };
         /** @description Código de la tabla maestra de especialidades, o '' si el rol no lleva. */
         Especialidad: string;
         /**
@@ -3170,6 +3252,28 @@ export interface components {
         Ok: {
             /** @constant */
             ok: true;
+        };
+        /** @description Un proveedor al que se le puede comprar un repuesto, con la marca y la referencia que sirve, su precio, su plazo y el lote en que lo vende. */
+        OpcionCompra: {
+            /** @description Porcentaje de pedidos de este proveedor que llegaron en fecha */
+            a_tiempo_pct: number | null;
+            habitual: boolean;
+            id: number;
+            lote: number;
+            marca: string;
+            /** @description El de esta opción o, si no tiene, el pactado con el proveedor */
+            plazo_dias: number | null;
+            /** @description El apuntado en esta opción (null si se usa el del proveedor) */
+            plazo_propio: number | null;
+            /** @description Pactado o de tarifa; null si no se sabe */
+            precio: number | null;
+            proveedor: string;
+            proveedor_id: number;
+            referencia_fabricante: string;
+            referencia_proveedor: string;
+            ultima_compra: string | null;
+            /** @description Lo que se le pagó la última vez por este repuesto */
+            ultimo_precio: number | null;
         };
         Orden: {
             activo_codigo: string;
@@ -3375,6 +3479,8 @@ export interface components {
             nif: string;
             nombre: string;
             notas: string;
+            /** @description Importe mínimo por pedido, en euros sin IVA */
+            pedido_minimo: number | null;
             pedidos: number;
             /** @description Plazo de entrega pactado */
             plazo_entrega_dias: number | null;
@@ -4204,6 +4310,97 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lineas: {
+                            cantidad_sugerida: number;
+                            codigo: string;
+                            critico: number;
+                            descripcion: string;
+                            /** @description Días que dura lo disponible al consumo de los últimos 12 meses */
+                            dias_cobertura: number | null;
+                            disponible: number;
+                            /** @description Solo los que tienen algo disponible */
+                            equivalentes: components["schemas"]["Equivalente"][];
+                            existencias: number;
+                            familia_nombre: string | null;
+                            nivel: string;
+                            opciones: components["schemas"]["OpcionCompra"][];
+                            precio_medio: number;
+                            punto_efectivo: number;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        /** @description Los proveedores que salen en alguna opción */
+                        proveedores: {
+                            a_tiempo_pct: number | null;
+                            /** @description Un pedido en borrador con este proveedor, al que se añadiría lo que se prepare */
+                            borrador_id: number | null;
+                            id: number;
+                            nombre: string;
+                            pedido_minimo: number | null;
+                            plazo_entrega_dias: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lineas: {
+                        cantidad: number;
+                        precio?: number | null;
+                        proveedor_id: number;
+                        repuesto_id: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pedidos: {
+                            id: number;
+                            lineas: number;
+                            nuevo: boolean;
+                            proveedor: string;
+                            proveedor_id: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenMovimientos: {
         parameters: {
             query?: {
@@ -4785,6 +4982,58 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Equivalente"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    repuestos: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenRepuestosByIdMaquinas: {
         parameters: {
             query?: never;
@@ -4800,6 +5049,67 @@ export interface operations {
                     maquinas: {
                         activo_id: number;
                         cantidad?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdProveedores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcionCompra"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdProveedores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    proveedores: {
+                        habitual?: boolean;
+                        lote?: number;
+                        marca?: string;
+                        plazo_dias?: number | null;
+                        precio?: number | null;
+                        proveedor_id: number;
+                        referencia_fabricante?: string;
+                        referencia_proveedor?: string;
                     }[];
                 };
             };
@@ -6142,6 +6452,41 @@ export interface operations {
                         }[];
                         total: number;
                         validas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresDisponibilidad: {
+        parameters: {
+            query?: {
+                /** @description Por defecto, 365 días antes de «hasta» */
+                desde?: string;
+                /** @description Por defecto, hoy */
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        maquinas: {
+                            activo_id: number;
+                            disponibilidad: number | null;
+                            horas_funcionamiento: number;
+                            horas_parada: number;
+                        }[];
                     };
                 };
             };
@@ -8889,6 +9234,8 @@ export interface operations {
                     nif?: string;
                     nombre: string;
                     notas?: string;
+                    /** @description Importe mínimo por pedido; si no se manda, se deja el que tenga */
+                    pedido_minimo?: number | null;
                     /** @description Plazo de entrega pactado */
                     plazo_entrega_dias?: number | null;
                     telefono?: string;
@@ -8973,6 +9320,8 @@ export interface operations {
                     nif?: string;
                     nombre: string;
                     notas?: string;
+                    /** @description Importe mínimo por pedido; si no se manda, se deja el que tenga */
+                    pedido_minimo?: number | null;
                     /** @description Plazo de entrega pactado */
                     plazo_entrega_dias?: number | null;
                     telefono?: string;

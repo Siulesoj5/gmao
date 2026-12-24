@@ -52,3 +52,34 @@ export function propuesta(gastos: readonly number[]): number | null {
 /** «4,3 k€» para el eje de una gráfica. */
 export const milesCorto = (v: number): string =>
   v >= 1000 ? `${(Math.round(v / 100) / 10).toLocaleString('es-ES')} k€` : `${Math.round(v)} €`;
+
+/** Las sumas acumuladas de una serie: [1, 2, 3] da [1, 3, 6]. */
+export function acumular(valores: readonly number[]): number[] {
+  let suma = 0;
+  return valores.map((v) => Math.round((suma += v) * 100) / 100);
+}
+
+/**
+ * Un paso redondo para el eje (1, 2, 2,5 o 5 por una potencia de 10) tal que `divisiones` pasos cubran el máximo.
+ * Con 14 704 y 4 divisiones: 14 704 / 4 = 3676, que sube a 5000; el eje llega a 20 000.
+ */
+export function pasoRedondo(maximo: number, divisiones: number): number {
+  const bruto = Math.max(1, maximo) / divisiones;
+  const potencia = 10 ** Math.floor(Math.log10(bruto));
+  return [1, 2, 2.5, 5, 10].map((k) => k * potencia).find((p) => p >= bruto) ?? bruto;
+}
+
+/**
+ * Coloca las etiquetas del final de las líneas sin que se pisen: las ordena por altura y separa las que quedan a
+ * menos de `hueco` píxeles, empujando hacia abajo. Devuelve la altura de cada una en el orden de entrada.
+ */
+export function separarEtiquetas(alturas: readonly number[], hueco: number): number[] {
+  const orden = alturas.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < orden.length; k++) {
+    const antes = orden[k - 1]!;
+    if (orden[k]!.y - antes.y < hueco) orden[k]!.y = antes.y + hueco;
+  }
+  const fuera = [...alturas];
+  for (const o of orden) fuera[o.i] = o.y;
+  return fuera;
+}

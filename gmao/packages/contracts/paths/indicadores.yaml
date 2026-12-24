@@ -174,3 +174,62 @@
                 - porcentaje_preventivo
       default:
         $ref: ../components/responses/Error.yaml
+/api/indicadores/disponibilidad:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresDisponibilidad
+    summary: Disponibilidad de cada máquina en el periodo, con el mismo cálculo que el resumen
+    parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, 365 días antes de «hasta»
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Por defecto, hoy
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: integer
+                      horas_funcionamiento:
+                        type: number
+                      horas_parada:
+                        type: number
+                      disponibilidad:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - activo_id
+                      - horas_funcionamiento
+                      - horas_parada
+                      - disponibilidad
+              required:
+                - desde
+                - hasta
+                - maquinas
+      default:
+        $ref: ../components/responses/Error.yaml

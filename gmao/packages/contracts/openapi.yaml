@@ -119,6 +119,12 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}
   /api/almacen/repuestos/{id}/maquinas:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1maquinas
+  /api/almacen/repuestos/{id}/proveedores:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1proveedores
+  /api/almacen/repuestos/{id}/equivalentes:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1equivalentes
+  /api/almacen/compra:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1compra
   /api/analisis:
     $ref: ./paths/mejora.yaml#/~1api~1analisis
   /api/analisis/candidatos:
@@ -153,6 +159,8 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
+  /api/indicadores/disponibilidad:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1disponibilidad
   /api/maestros/{lista}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:

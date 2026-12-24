@@ -1132,3 +1132,301 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/proveedores:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdProveedores
+    summary: A quién se le puede comprar el repuesto, de qué marca y a qué precio
+    parameters: &id_ruta
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/OpcionCompra.yaml
+      default: *a1
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdProveedores
+    summary: Cambia la lista de proveedores del repuesto (sustituye a la anterior); uno es el habitual
+    parameters: *id_ruta
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proveedor_id:
+                      type: integer
+                    marca:
+                      type: string
+                    referencia_fabricante:
+                      type: string
+                    referencia_proveedor:
+                      type: string
+                    precio:
+                      type:
+                        - number
+                        - 'null'
+                    plazo_dias:
+                      type:
+                        - integer
+                        - 'null'
+                    lote:
+                      type: number
+                      exclusiveMinimum: 0
+                    habitual:
+                      type: boolean
+                  required:
+                    - proveedor_id
+            required:
+              - proveedores
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/repuestos/{id}/equivalentes:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdEquivalentes
+    summary: Los repuestos que sirven igual, con lo que hay disponible de cada uno
+    parameters: *id_ruta
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Equivalente.yaml
+      default: *a1
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdEquivalentes
+    summary: Cambia la lista de equivalentes del repuesto (sustituye a la anterior)
+    parameters: *id_ruta
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuestos:
+                type: array
+                items:
+                  type: integer
+            required:
+              - repuestos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema: *a5
+      default: *a1
+/api/almacen/compra:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenCompra
+    summary: >-
+      La lista de compra: lo que hay que pedir y no está en camino, con los proveedores a los que se le puede comprar
+      cada cosa, cuántos días dura lo que queda y los equivalentes que tienen existencias
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      familia_nombre:
+                        type:
+                          - string
+                          - 'null'
+                      critico:
+                        type: integer
+                      nivel:
+                        type: string
+                      existencias:
+                        type: number
+                      disponible:
+                        type: number
+                      punto_efectivo:
+                        type: number
+                      cantidad_sugerida:
+                        type: number
+                      precio_medio:
+                        type: number
+                      dias_cobertura:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Días que dura lo disponible al consumo de los últimos 12 meses
+                      opciones:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/OpcionCompra.yaml
+                      equivalentes:
+                        type: array
+                        description: Solo los que tienen algo disponible
+                        items:
+                          $ref: ../components/schemas/Equivalente.yaml
+                    required:
+                      - repuesto_id
+                      - codigo
+                      - descripcion
+                      - unidad
+                      - familia_nombre
+                      - critico
+                      - nivel
+                      - existencias
+                      - disponible
+                      - punto_efectivo
+                      - cantidad_sugerida
+                      - precio_medio
+                      - dias_cobertura
+                      - opciones
+                      - equivalentes
+                proveedores:
+                  type: array
+                  description: Los proveedores que salen en alguna opción
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      plazo_entrega_dias:
+                        type:
+                          - integer
+                          - 'null'
+                      pedido_minimo:
+                        type:
+                          - number
+                          - 'null'
+                      a_tiempo_pct:
+                        type:
+                          - number
+                          - 'null'
+                      borrador_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Un pedido en borrador con este proveedor, al que se añadiría lo que se prepare
+                    required:
+                      - id
+                      - nombre
+                      - plazo_entrega_dias
+                      - pedido_minimo
+                      - a_tiempo_pct
+                      - borrador_id
+              required:
+                - lineas
+                - proveedores
+      default: *a1
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenCompra
+    summary: >-
+      Prepara los pedidos de lo marcado, uno por proveedor y en borrador. Si ya hay un borrador con ese proveedor, se
+      añade a él.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    proveedor_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                    precio:
+                      type:
+                        - number
+                        - 'null'
+                  required:
+                    - repuesto_id
+                    - proveedor_id
+                    - cantidad
+            required:
+              - lineas
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pedidos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      nuevo:
+                        type: boolean
+                      lineas:
+                        type: integer
+                    required:
+                      - id
+                      - proveedor_id
+                      - proveedor
+                      - nuevo
+                      - lineas
+              required:
+                - pedidos
+      default: *a1

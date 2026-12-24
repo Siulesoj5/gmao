@@ -110,3 +110,44 @@ indicadores.get('/resumen', async (c) => {
     ...calcular(datos),
   });
 });
+
+/**
+ * Disponibilidad de cada máquina visible en el periodo, con la misma fórmula que el resumen (UNE-EN 13306:2018, ver
+ * domain/kpi.ts): horas de uso / (horas de uso + horas de parada por fallo). Dos consultas agrupadas por máquina, no
+ * una por máquina.
+ */
+indicadores.get('/disponibilidad', async (c) => {
+  const { desde, hasta } = periodo(c);
+  const db = c.env.DB;
+  const filtro = filtroActivos(c.get('user'));
+  const [usos, paradas] = await Promise.all([
+    db
+      .prepare(
+        `SELECT u.activo_id AS id, COALESCE(SUM(u.horas), 0) AS h FROM usos u JOIN activos a ON a.id = u.activo_id
+         WHERE u.fecha BETWEEN ? AND ? AND ${filtro} GROUP BY u.activo_id`,
+      )
+      .bind(desde, hasta)
+      .all<{ id: number; h: number }>(),
+    db
+      .prepare(
+        `SELECT o.activo_id AS id, COALESCE(SUM(o.horas_parada), 0) AS h FROM ordenes o
+         JOIN activos a ON a.id = o.activo_id WHERE ${FALLOS} AND ${filtro} GROUP BY o.activo_id`,
+      )
+      .bind(desde, hasta)
+      .all<{ id: number; h: number }>(),
+  ]);
+  const porMaquina: Record<number, { uso: number; parada: number }> = {};
+  for (const u of usos.results) porMaquina[u.id] = { uso: u.h, parada: 0 };
+  for (const p of paradas.results) (porMaquina[p.id] ??= { uso: 0, parada: 0 }).parada = p.h;
+  const maquinas = Object.entries(porMaquina).map(([id, m]) => {
+    const { disponibilidad } = calcular({
+      horasFuncionamiento: m.uso,
+      fallos: 0,
+      horasParadaFallos: m.parada,
+      horasTrabajoPreventivo: 0,
+      horasTrabajoTotal: 0,
+    });
+    return { activo_id: Number(id), horas_funcionamiento: m.uso, horas_parada: m.parada, disponibilidad };
+  });
+  return reply<'getIndicadoresDisponibilidad'>(c, { desde, hasta, maquinas });
+});

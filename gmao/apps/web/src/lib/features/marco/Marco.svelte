@@ -8,6 +8,7 @@
   import type { Sesion } from '../sesion/sesion.svelte.ts';
   import { mensajeDeError } from '#lib/api/client.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { vigilarNumeros } from '#lib/ui/campos-numero.ts';
   import Icono from './Icono.svelte';
   import { menuPara, seccionDe } from './menu.ts';
   // En los enlaces del menú, `as '/'`: todas sus rutas existen, pero TypeScript no comprueba de una vez una unión tan
@@ -18,6 +19,8 @@
    * pestañas de la sección en la que se está (si tiene más de una pantalla) y el contenido.
    */
   let { sesion, children }: { sesion: Sesion; children: Snippet } = $props();
+  // Los campos de número con los botones − y + de la aplicación (ver campos-numero.ts).
+  $effect(() => vigilarNumeros());
   const yo = $derived(sesion.yo!);
   const bloques = $derived(menuPara(yo.permisos, yo.modulos));
   // La dirección sin la base de la aplicación, para buscar en qué sección se está.

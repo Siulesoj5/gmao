@@ -133,7 +133,7 @@
           bind:value={nuevoNombre}
         />
         <button class="btn primario peq" disabled={form.ocupado}>Añadir</button>
-        <button class="btn peq" type="button" onclick={() => (anadiendoEn = null)}>Cancelar</button>
+        <button class="btn sutil peq" type="button" onclick={() => (anadiendoEn = null)}>Cancelar</button>
       </form>
     </td>
   </tr>
@@ -244,7 +244,7 @@
                 <td class="acciones">
                   {#if editando === u.id}
                     <button class="btn primario peq" type="button" onclick={() => guardar(u)}>Guardar</button>
-                    <button class="btn peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
+                    <button class="btn sutil peq" type="button" onclick={() => (editando = null)}>Cancelar</button>
                   {:else}
                     <button
                       class="icono"

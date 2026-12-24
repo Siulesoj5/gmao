@@ -59,6 +59,11 @@
                   - integer
                   - 'null'
                 description: Plazo de entrega pactado
+              pedido_minimo: &pedido_minimo
+                type:
+                  - number
+                  - 'null'
+                description: Importe mínimo por pedido; si no se manda, se deja el que tenga
               homologado:
                 type: boolean
               notas:
@@ -181,6 +186,7 @@
               web: *a9
               direccion: *a10
               plazo_entrega_dias: *a11
+              pedido_minimo: *pedido_minimo
               homologado:
                 type: boolean
               notas:

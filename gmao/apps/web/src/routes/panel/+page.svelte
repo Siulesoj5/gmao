@@ -206,7 +206,7 @@
                       bind:value={motivo}
                     />
                     <button class="btn peligro" disabled={motivo.trim().length < 3}>Rechazar el gasto</button>
-                    <button class="btn" type="button" onclick={() => (rechazando = null)}>Cancelar</button>
+                    <button class="btn sutil" type="button" onclick={() => (rechazando = null)}>Cancelar</button>
                   </form>
                 {/if}
               </li>

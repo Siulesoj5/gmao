@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acumular,
   fraccionAnio,
   grupoPresupuesto,
   milesCorto,
+  pasoRedondo,
   previsionCierre,
   propuesta,
+  separarEtiquetas,
 } from '#lib/features/costes/resumen.ts';
 
 describe('parte del año que ha pasado', () => {
@@ -49,5 +52,24 @@ describe('euros redondos', () => {
     const { eurosRedondos } = await import('#lib/ui/formato.ts');
     expect(eurosRedondos(14261.76).replace(/\s/g, ' ')).toBe('14.262 €');
     expect(eurosRedondos(null)).toBe('—');
+  });
+});
+
+describe('gráfica del acumulado', () => {
+  it('acumula mes a mes sin arrastrar decimales', () => {
+    expect(acumular([123.12, 295.47, 0, 0.1, 0.2])).toEqual([123.12, 418.59, 418.59, 418.69, 418.89]);
+  });
+
+  it('el eje sube a un paso redondo', () => {
+    // 14 704 / 4 = 3676 → 5000 (eje hasta 20 000); 6368 / 3 = 2122,7 → 2500; 900 / 3 = 300 → 500.
+    expect(pasoRedondo(14_704, 4)).toBe(5000);
+    expect(pasoRedondo(6368, 3)).toBe(2500);
+    expect(pasoRedondo(900, 3)).toBe(500);
+    expect(pasoRedondo(0, 4)).toBe(0.25);
+  });
+
+  it('las etiquetas del final no se pisan', () => {
+    // 100 y 106 están a menos de 16: la de abajo baja a 116; la de 300 queda igual.
+    expect(separarEtiquetas([106, 300, 100], 16)).toEqual([116, 300, 100]);
   });
 });
