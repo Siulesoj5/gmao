@@ -341,6 +341,26 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
   /api/organizaciones/{id}/configuracion:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion
+  /api/organizaciones/{id}/configuracion/versiones:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones
+  /api/organizaciones/{id}/configuracion/versiones/comparar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones~1comparar
+  /api/organizaciones/{id}/configuracion/versiones/{numero}/restaurar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1versiones~1{numero}~1restaurar
+  /api/organizaciones/{id}/configuracion/cambios:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios
+  /api/organizaciones/{id}/configuracion/cambios/{cambio}/aprobar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios~1{cambio}~1aprobar
+  /api/organizaciones/{id}/configuracion/cambios/{cambio}/rechazar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1cambios~1{cambio}~1rechazar
+  /api/organizaciones/{id}/configuracion/plantillas:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/diferencias:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1diferencias
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/aplicar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1aplicar
+  /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1archivar
   /api/organizaciones/{id}/administradores:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:

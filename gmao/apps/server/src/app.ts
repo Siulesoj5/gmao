@@ -31,6 +31,7 @@ import { personas } from './features/usuarios/infra/http-personas.ts';
 import { asignables } from './features/usuarios/infra/http-asignables.ts';
 import { usuarios } from './features/usuarios/infra/http-usuarios.ts';
 import { yo } from './features/usuarios/infra/http-yo.ts';
+import { configuracion } from './features/organizaciones/infra/configuracion.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { panel } from './features/panel/infra/http.ts';
 import { soporte } from './features/soporte/infra/http.ts';
@@ -81,6 +82,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', mejora);
   app.route('/api', produccion);
   app.route('/api/importar', importar);
+  app.route('/api/organizaciones', configuracion);
   app.route('/api/organizaciones', organizaciones);
   app.route('/api/organizacion-activa', organizacionActiva);
   app.route('/api/soporte', soporte);

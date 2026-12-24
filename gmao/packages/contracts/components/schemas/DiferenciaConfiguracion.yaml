@@ -1,0 +1,24 @@
+type: object
+description: >-
+  Lo que cambia en un módulo o un ajuste entre dos configuraciones. `null` en un lado: ahí no estaba puesto en la
+  propia organización (se heredaba).
+properties:
+  tipo:
+    type: string
+    enum:
+      - modulo
+      - ajuste
+  clave:
+    type: string
+  nombre:
+    type: string
+  antes:
+    $ref: './PuestoConfiguracion.yaml'
+  despues:
+    $ref: './PuestoConfiguracion.yaml'
+required:
+  - tipo
+  - clave
+  - nombre
+  - antes
+  - despues

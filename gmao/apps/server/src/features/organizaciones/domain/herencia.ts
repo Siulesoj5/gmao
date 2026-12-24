@@ -14,11 +14,33 @@ import { fail } from '../../../shared/errors.ts';
  * - `si_no`: '1' (sí) o '0' (no).
  */
 export type TipoAjuste = 'moneda' | 'entero' | 'importe' | 'si_no';
+
+/**
+ * Categoría de un parámetro: dice quién lo puede cambiar. Los técnicos solo se cambian desde la organización central
+ * y con `ajustes.gestionar`; el resto, quien administra la organización.
+ */
+export const CATEGORIAS_PARAMETRO = {
+  tecnico: 'Técnico',
+  funcional: 'Funcional',
+  organizativo: 'Organizativo',
+  operativo: 'Operativo',
+  presentacion: 'Presentación',
+} as const;
+export type CategoriaParametro = keyof typeof CATEGORIAS_PARAMETRO;
+
+/**
+ * Riesgo de cambiar un parámetro. Un cambio de riesgo alto pide motivo y, si la organización lo tiene así
+ * (ajuste «aprobar_cambios_de_riesgo»), queda pendiente hasta que lo apruebe otra persona.
+ */
+export type RiesgoParametro = 'normal' | 'alto';
+
 export interface DefinicionAjuste {
   nombre: string;
   /** Lo que se explica bajo el nombre, para que no haga falta ponerlo entre paréntesis. */
   ayuda?: string;
   tipo: TipoAjuste;
+  categoria: CategoriaParametro;
+  riesgo: RiesgoParametro;
   defecto: string;
   min?: number;
   max?: number;
@@ -30,10 +52,12 @@ export const IMPORTE_MAXIMO = 1e9;
 
 /** Los ajustes que se pueden poner por organización, con su tipo y su valor por defecto. */
 export const AJUSTES = {
-  moneda: { nombre: 'Moneda', tipo: 'moneda', defecto: 'EUR' },
+  moneda: { nombre: 'Moneda', tipo: 'moneda', categoria: 'organizativo', riesgo: 'normal', defecto: 'EUR' },
   dias_aviso_caducidad: {
     nombre: 'Días de antelación para avisar de habilitaciones, homologaciones y calibraciones que caducan',
     tipo: 'entero',
+    categoria: 'operativo',
+    riesgo: 'normal',
     defecto: '30',
     min: 0,
     max: 365,
@@ -43,13 +67,31 @@ export const AJUSTES = {
     nombre: 'Presupuesto externo por debajo del cual no hace falta aprobar el gasto',
     ayuda: '0: siempre hace falta aprobarlo.',
     tipo: 'importe',
+    categoria: 'funcional',
+    riesgo: 'alto',
     defecto: '0',
   },
-  sugerencias_anonimas: { nombre: 'Se pueden enviar sugerencias anónimas', tipo: 'si_no', defecto: '1' },
+  sugerencias_anonimas: {
+    nombre: 'Se pueden enviar sugerencias anónimas',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'normal',
+    defecto: '1',
+  },
   umbral_doble_aprobacion: {
     nombre: 'Presupuesto externo a partir del cual hacen falta dos aprobaciones de personas distintas',
     ayuda: '0: nunca hacen falta dos.',
     tipo: 'importe',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '0',
+  },
+  aprobar_cambios_de_riesgo: {
+    nombre: 'Los cambios de riesgo de la configuración los aprueba otra persona',
+    ayuda: 'Apagar un módulo, cambiar un umbral de gasto o imponer algo a las de debajo.',
+    tipo: 'si_no',
+    categoria: 'organizativo',
+    riesgo: 'alto',
     defecto: '0',
   },
 } as const satisfies Record<string, DefinicionAjuste>;

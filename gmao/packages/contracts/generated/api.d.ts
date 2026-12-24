@@ -1712,6 +1712,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/configuracion/cambios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cambios de la configuración que esperan aprobación o su fecha, y los ya resueltos */
+        get: operations["getOrganizacionesByIdConfiguracionCambios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/cambios/{cambio}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar un cambio de riesgo (lo aprueba otra persona distinta de quien lo pidió) */
+        post: operations["postOrganizacionesByIdConfiguracionCambiosByCambioAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/cambios/{cambio}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar un cambio guardado (otra persona) o anularlo (quien lo pidió) */
+        post: operations["postOrganizacionesByIdConfiguracionCambiosByCambioRechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plantillas de configuración que se pueden usar en la organización (las suyas y las de arriba) */
+        get: operations["getOrganizacionesByIdConfiguracionPlantillas"];
+        put?: never;
+        /** Guardar lo puesto en la organización como plantilla */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplicar una plantilla en la organización (crea una versión nueva) */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillasByPlantillaAplicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archivar una plantilla (deja de ofrecerse; no se borra) */
+        post: operations["postOrganizacionesByIdConfiguracionPlantillasByPlantillaArchivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/plantillas/{plantilla}/diferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cambiaría al aplicar la plantilla, y lo que se deja fuera porque lo impone una de arriba */
+        get: operations["getOrganizacionesByIdConfiguracionPlantillasByPlantillaDiferencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones de la configuración, de la más reciente a la más antigua */
+        get: operations["getOrganizacionesByIdConfiguracionVersiones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones/{numero}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a poner la configuración de una versión (crea una versión nueva) */
+        post: operations["postOrganizacionesByIdConfiguracionVersionesByNumeroRestaurar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/configuracion/versiones/comparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cambia entre dos versiones, o entre una y cómo está ahora */
+        get: operations["getOrganizacionesByIdConfiguracionVersionesComparar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/entornos-prueba": {
         parameters: {
             query?: never;
@@ -2918,11 +3089,25 @@ export interface components {
         ApiError: {
             error: string;
         };
+        /**
+         * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
+         * @enum {string}
+         */
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo";
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
             credencial: string;
             id: number;
+        };
+        /** @description Lo que cambia en un módulo o un ajuste entre dos configuraciones. `null` en un lado: ahí no estaba puesto en la propia organización (se heredaba). */
+        DiferenciaConfiguracion: {
+            antes: components["schemas"]["PuestoConfiguracion"];
+            clave: string;
+            despues: components["schemas"]["PuestoConfiguracion"];
+            nombre: string;
+            /** @enum {string} */
+            tipo: "modulo" | "ajuste";
         };
         /**
          * @description Organización real o entorno de prueba con datos copiados de una real.
@@ -3199,6 +3384,11 @@ export interface components {
             tipo: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
             web: string;
         };
+        /** @description Lo puesto en la propia organización (un módulo activado o no, o el valor de un ajuste), o null si se hereda. */
+        PuestoConfiguracion: {
+            obligatorio: boolean;
+            valor: boolean | string;
+        } | null;
         PuntoMedida: {
             /** @enum {integer} */
             activo: 0 | 1;
@@ -3283,6 +3473,18 @@ export interface components {
             stock_minimo: number;
             unidad: string;
             valor: number;
+        };
+        /** @description Lo que pasó con un cambio de la configuración: aplicado (con la versión que crea) o guardado para después (pendiente de aprobación, o aprobado y programado para su fecha). */
+        ResultadoCambioConfiguracion: {
+            /** @constant */
+            ok: true;
+            pendiente: {
+                /** @enum {string} */
+                estado: "pendiente" | "aprobado";
+                id: number;
+            } | null;
+            /** @description La versión creada, si se aplicó ya */
+            version: number | null;
         };
         /**
          * @description Ver features/usuarios/domain/roles.ts.
@@ -7542,8 +7744,12 @@ export interface operations {
                         ajustes: {
                             /** @description Lo que se explica bajo el nombre (por ejemplo, qué significa el 0) */
                             ayuda: string | null;
-                            /** @enum {string} */
-                            clave: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion";
+                            /**
+                             * @description Los técnicos solo se cambian desde la organización central
+                             * @enum {string}
+                             */
+                            categoria: "tecnico" | "funcional" | "organizativo" | "operativo" | "presentacion";
+                            clave: components["schemas"]["ClaveAjuste"];
                             heredado_de: string | null;
                             impuesto_por: string | null;
                             max: number | null;
@@ -7557,6 +7763,11 @@ export interface operations {
                             }[] | null;
                             propio: boolean;
                             /**
+                             * @description Un cambio de riesgo alto pide motivo y puede necesitar aprobación
+                             * @enum {string}
+                             */
+                            riesgo: "normal" | "alto";
+                            /**
                              * @description Cómo se comprueba y cómo se pide en la pantalla
                              * @enum {string}
                              */
@@ -7565,6 +7776,8 @@ export interface operations {
                             unidad: string | null;
                             valor: string;
                         }[];
+                        /** @description Si los cambios de riesgo quedan pendientes hasta que los apruebe otra persona */
+                        aprobar_cambios_de_riesgo: boolean;
                         modulos: {
                             activo: boolean;
                             heredado_de: string | null;
@@ -7577,6 +7790,8 @@ export interface operations {
                             propio: boolean;
                             requiere: components["schemas"]["Modulo"][];
                         }[];
+                        /** @description Número de la última versión de la configuración (0 si aún no hay ninguna) */
+                        version: number;
                     };
                 };
             };
@@ -7598,13 +7813,22 @@ export interface operations {
                     ajustes?: {
                         [key: string]: string | number | null;
                     };
+                    /**
+                     * Format: date
+                     * @description Fecha a partir de la cual se aplica (lo aplica la tarea programada)
+                     */
+                    efectivo_desde?: string | null;
                     modulos?: {
                         [key: string]: boolean | null;
                     };
+                    /** @description Obligatorio en los cambios de riesgo y en los programados */
+                    motivo?: string;
                     /** @description Módulo o clave de ajuste → si lo puesto aquí es obligatorio para las de debajo */
                     obligatorios?: {
                         [key: string]: boolean;
                     };
+                    /** @description La versión que se tenía al abrir la configuración; si ha cambiado, 409 */
+                    version_esperada?: number;
                 };
             };
         };
@@ -7615,7 +7839,362 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionCambios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aplicado: string | null;
+                        efectivo_desde: string | null;
+                        /** @enum {string} */
+                        estado: "pendiente" | "aprobado" | "aplicado" | "rechazado" | "anulado" | "fallido";
+                        id: number;
+                        motivo: string;
+                        /** @description La nota de quien lo revisó, o por qué no se pudo aplicar */
+                        nota: string;
+                        /** @enum {string} */
+                        origen: "cambio" | "restauracion" | "plantilla";
+                        /** @description Lo pidió quien consulta (entonces lo anula, no lo aprueba) */
+                        propio: boolean;
+                        requiere_aprobacion: boolean;
+                        /** @description Lo que cambia, antes → después */
+                        resumen: string;
+                        revisado: string | null;
+                        revisor: string | null;
+                        solicitado: string;
+                        solicitante: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionCambiosByCambioAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cambio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "aprobado" | "aplicado";
+                        /** @constant */
+                        ok: true;
+                        version: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionCambiosByCambioRechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cambio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "rechazado" | "anulado";
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionPlantillas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        autor: string | null;
+                        creada: string;
+                        /** @description La organización que la guardó */
+                        de: string;
+                        descripcion: string;
+                        /** @description Cuántos módulos y ajustes trae */
+                        elementos: number;
+                        id: number;
+                        nombre: string;
+                        propia: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillasByPlantillaAplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    version_esperada?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionPlantillasByPlantillaArchivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionPlantillasByPlantillaDiferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plantilla: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        diferencias: components["schemas"]["DiferenciaConfiguracion"][];
+                        omitidos: {
+                            clave: string;
+                            motivo: string;
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionVersiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        autor: string | null;
+                        cambios: components["schemas"]["DiferenciaConfiguracion"][];
+                        creada: string;
+                        motivo: string;
+                        numero: number;
+                        /** @enum {string} */
+                        origen: "cambio" | "restauracion" | "plantilla" | "programado" | "inicial";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConfiguracionVersionesByNumeroRestaurar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    version_esperada?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoCambioConfiguracion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConfiguracionVersionesComparar: {
+        parameters: {
+            query: {
+                desde: number;
+                /** @description Sin ella, de cómo está ahora a la versión `desde` (lo que haría restaurarla) */
+                hasta?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        diferencias: components["schemas"]["DiferenciaConfiguracion"][];
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -21,3 +21,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0014](0014-identidad-relaciones-y-cuentas.md)              | Identidad: persona, relación con cada organización y cuenta                                    |
 | [0015](0015-todos-los-datos-desde-maestros.md)              | Todos los datos del programa se ven desde Maestros                                             |
 | [0016](0016-modelos-y-componentes.md)                       | Modelos de máquina y componentes montados                                                      |
+| [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban          |

@@ -293,6 +293,47 @@ export function errorAjuste(a: LimitesAjuste, texto: string): string {
   return s === '0' || s === '1' ? '' : 'Sí o no';
 }
 
+/**
+ * Lo puesto en un módulo o un ajuste, dicho para la pantalla: «Sí», «No», el valor, o «Heredado» si no hay nada. Con
+ * el tipo del ajuste, un sí/no guardado como '1' o '0' también se dice «Sí» o «No».
+ */
+export function textoPuesto(p: { valor: boolean | string; obligatorio: boolean } | null, tipo?: string): string {
+  if (p === null) return 'Heredado';
+  const siNo = typeof p.valor === 'boolean' ? p.valor : tipo === 'si_no' ? p.valor === '1' : null;
+  const v = siNo === null ? String(p.valor) : siNo ? 'Sí' : 'No';
+  return p.obligatorio ? `${v}, obligatorio abajo` : v;
+}
+
+/** De dónde sale cada versión de la configuración. */
+export const ORIGEN_VERSION: Record<string, string> = {
+  cambio: 'Cambio',
+  restauracion: 'Restauración',
+  plantilla: 'Plantilla',
+  programado: 'Programado',
+  inicial: 'Lo que había antes',
+};
+
+/** Cómo está un cambio de la configuración guardado para después, con su color de pastilla. */
+export const ESTADO_CAMBIO: Record<string, { texto: string; tono: string }> = {
+  pendiente: { texto: 'Pendiente de aprobar', tono: 'aviso' },
+  aprobado: { texto: 'Programado', tono: 'violeta' },
+  aplicado: { texto: 'Aplicado', tono: 'bien' },
+  rechazado: { texto: 'Rechazado', tono: 'alerta' },
+  anulado: { texto: 'Anulado', tono: 'gris' },
+  fallido: { texto: 'No se pudo aplicar', tono: 'alerta' },
+};
+
+/** Lo que se le dice a quien guarda un cambio de la configuración, según lo que haya pasado con él. */
+export function mensajeCambio(
+  r: { version: number | null; pendiente: { estado: 'pendiente' | 'aprobado' } | null },
+  efectivo: string | null,
+): string {
+  if (r.pendiente?.estado === 'pendiente')
+    return 'Es un cambio de riesgo: queda pendiente de que lo apruebe otra persona';
+  if (r.pendiente?.estado === 'aprobado') return `Programado: se aplicará el ${efectivo ?? 'día indicado'}`;
+  return r.version ? `Guardado (versión ${r.version})` : 'Guardado';
+}
+
 /** Lo que hizo cada acción de la auditoría, dicho como una frase, para cuando el apunte no trae detalle. */
 export const ACCIONES_AUDITORIA: Record<string, string> = {
   'sesion.entrada': 'Entró en el programa',
@@ -306,6 +347,13 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'organizacion.cambio': 'Cambió los datos de una organización',
   'organizacion.estado': 'Cambió el estado de una organización',
   'organizacion.configuracion': 'Cambió módulos o ajustes',
+  'configuracion.solicitud': 'Pidió un cambio de riesgo en la configuración',
+  'configuracion.programada': 'Programó un cambio de la configuración',
+  'configuracion.aprobacion': 'Aprobó un cambio de la configuración',
+  'configuracion.rechazo': 'Rechazó un cambio de la configuración',
+  'configuracion.anulacion': 'Anuló su cambio de la configuración',
+  'configuracion.fallo': 'Un cambio de la configuración no se pudo aplicar',
+  'configuracion.plantilla': 'Guardó o archivó una plantilla de configuración',
   'organizacion.administradores': 'Cambió los administradores',
   'soporte.solicitud': 'Pidió acceso de soporte',
   'soporte.consulta': 'Consultó con un acceso de soporte',
