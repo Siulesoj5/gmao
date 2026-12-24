@@ -42,21 +42,21 @@
   const alcances = $derived([...new Set(otros.map((x) => x.alcance_homologacion).filter(Boolean))]);
 
   const cuerpo = () => ({
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        nif,
-        tipo,
-        contacto,
-        telefono,
-        email: email.trim(),
-        web: web.trim(),
-        direccion,
-        plazo_entrega_dias: plazo ?? null,
-        homologado,
-        homologado_hasta: homologado_hasta || null,
-        alcance_homologacion,
-        activo,
-        notas,
+    codigo: codigo.trim(),
+    nombre: nombre.trim(),
+    nif,
+    tipo,
+    contacto,
+    telefono,
+    email: email.trim(),
+    web: web.trim(),
+    direccion,
+    plazo_entrega_dias: plazo ?? null,
+    homologado,
+    homologado_hasta: homologado_hasta || null,
+    alcance_homologacion,
+    activo,
+    notas,
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
   const antes = cuerpo();

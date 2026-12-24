@@ -168,18 +168,18 @@
 
   /** El análisis tal como está, como lo pide el servidor. */
   const cuerpoDe = (d: Detalle) => ({
-          titulo: d.titulo,
-          activo_id: d.activo_id,
-          elemento_id: d.elemento_id,
-          metodo: d.metodo,
-          problema: d.problema,
-          porques: d.porques,
-          ishikawa: d.ishikawa,
-          causa_raiz: d.causa_raiz,
-          responsable_id: d.responsable_id,
-          ordenes: d.ordenes.map((o) => o.id),
+    titulo: d.titulo,
+    activo_id: d.activo_id,
+    elemento_id: d.elemento_id,
+    metodo: d.metodo,
+    problema: d.problema,
+    porques: d.porques,
+    ishikawa: d.ishikawa,
+    causa_raiz: d.causa_raiz,
+    responsable_id: d.responsable_id,
+    ordenes: d.ordenes.map((o) => o.id),
     estado: d.estado,
-      });
+  });
 
   /** Cierra o vuelve a abrir el análisis, sin tocar lo demás. */
   function cambiarEstado(d: Detalle, estado: 'abierto' | 'cerrado') {

@@ -108,10 +108,10 @@
       const olvidar = () => (movidas = movidas.filter((m) => m !== movida));
       movidas = [...movidas, movida];
       try {
-      await api('PUT', '/api/ordenes/{id}/planificacion', {
-        params: { id: o.id },
-        body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
-      });
+        await api('PUT', '/api/ordenes/{id}/planificacion', {
+          params: { id: o.id },
+          body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
+        });
       } catch (e) {
         olvidar();
         throw e;

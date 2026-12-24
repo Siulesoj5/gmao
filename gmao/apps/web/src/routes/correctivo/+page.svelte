@@ -100,11 +100,11 @@
     {#snippet children(p)}
       {@const maquinas = [...new Set(p.abiertas.map((o) => o.activo_codigo))].sort()}
       {@const texto = buscar.trim().toLowerCase()}
-    {@const coinciden = p.abiertas.filter(
-      (o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)),
-    )}
-    {@const abiertas = columnas
-      .filtrar(coinciden)
+      {@const coinciden = p.abiertas.filter(
+        (o) => (!activo || o.activo_codigo === activo) && (!texto || o.titulo.toLowerCase().includes(texto)),
+      )}
+      {@const abiertas = columnas
+        .filtrar(coinciden)
         .map((o) => ({ ...o, estado: o.estado as Estado, fecha_programada: null }))}
       {@const inmediatas = p.abiertas.filter((o) => o.modalidad === 'inmediato').length}
       {@const paradas = new Set(p.abiertas.filter((o) => o.activo_estado === 'parada').map((o) => o.activo_id)).size}
@@ -114,7 +114,7 @@
           <option value="">Todas las máquinas</option>
           {#each maquinas as m (m)}<option value={m}>{m}</option>{/each}
         </select>
-      <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
+        <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
       </div>
       <p class="resumen">
         <span class:alerta={p.abiertas.length > 0}><b>{p.abiertas.length}</b> abiertas</span>
@@ -137,27 +137,27 @@
           <div class="tabla-ancha">
             <table class="fija">
               <colgroup>
-              <col /><col style:width="120px" /><col style:width="125px" /><col style:width="105px" /><col
+                <col /><col style:width="120px" /><col style:width="125px" /><col style:width="105px" /><col
                   style:width={g.estado === 'aviso' && planifica ? '220px' : '200px'}
                 />
               </colgroup>
               <thead>
-              <tr>
-                <th aria-sort={columnas.sentido('averia')}><CabeceraColumna lista={columnas} columna="averia" /></th><th
-                  aria-sort={columnas.sentido('prioridad')}
-                >
-                  <CabeceraColumna lista={columnas} columna="prioridad" />
-                </th><th aria-sort={columnas.sentido('modalidad')}>
-                  <CabeceraColumna lista={columnas} columna="modalidad" />
-                </th><th aria-sort={columnas.sentido('abierta')}>
-                  <CabeceraColumna lista={columnas} columna="abierta" />
-                </th><th aria-sort={columnas.sentido('asignado')}>
-                  <CabeceraColumna lista={columnas} columna="asignado" />
-                </th>
-              </tr>
+                <tr>
+                  <th aria-sort={columnas.sentido('averia')}>
+                    <CabeceraColumna lista={columnas} columna="averia" />
+                  </th><th aria-sort={columnas.sentido('prioridad')}>
+                    <CabeceraColumna lista={columnas} columna="prioridad" />
+                  </th><th aria-sort={columnas.sentido('modalidad')}>
+                    <CabeceraColumna lista={columnas} columna="modalidad" />
+                  </th><th aria-sort={columnas.sentido('abierta')}>
+                    <CabeceraColumna lista={columnas} columna="abierta" />
+                  </th><th aria-sort={columnas.sentido('asignado')}>
+                    <CabeceraColumna lista={columnas} columna="asignado" />
+                  </th>
+                </tr>
               </thead>
               <tbody>
-              {#each columnas.ordenar(g.ordenes) as o (o.id)}
+                {#each columnas.ordenar(g.ordenes) as o (o.id)}
                   <tr>
                     <td class="averia">
                       <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
@@ -206,9 +206,9 @@
           </div>
         </Grupo>
       {:else}
-      <p class="muted vacio">
-        No hay averías abiertas{buscar || activo || columnas.filtradas.length ? ' que coincidan' : ''}.
-      </p>
+        <p class="muted vacio">
+          No hay averías abiertas{buscar || activo || columnas.filtradas.length ? ' que coincidan' : ''}.
+        </p>
       {/each}
 
       <Grupo

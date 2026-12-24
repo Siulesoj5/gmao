@@ -57,7 +57,7 @@
       const body = cuerpo();
       if (editando === 'nueva') {
         await api('POST', '/api/rondas', { body });
-      avisos.ok('Ronda guardada');
+        avisos.ok('Ronda guardada');
       } else if (editando !== null) {
         const params = { id: editando };
         const previo = antes;

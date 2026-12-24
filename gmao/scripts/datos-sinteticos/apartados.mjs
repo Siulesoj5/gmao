@@ -269,6 +269,7 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
   });
   poner('usuario_permisos', {
     usuario_id: per.consuelo,
+    organizacion_id: 1,
     permiso: 'compras.aprobar',
     concedido: 1,
     hasta: null,
@@ -277,6 +278,7 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
   });
   poner('usuario_permisos', {
     usuario_id: per.vicente,
+    organizacion_id: 1,
     permiso: 'ordenes.planificar',
     concedido: 1,
     hasta: S('2027-01-08 23:00'),
@@ -285,12 +287,20 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
   });
 
   // ─── Personas ───
-  for (const [clave, [puesto, coste, telefono]] of Object.entries(PERSONAS))
-    cambiar('usuarios', per[clave], { puesto, coste_hora: coste, telefono: telefono ? `Ext. ${telefono}` : '' });
+  // El puesto y el teléfono se ven en la relación con la organización; en la cuenta quedan los de su alta.
+  const relacion = (id) => una('SELECT id FROM relaciones WHERE usuario_id = ? AND organizacion_id = 1', id).id;
+  for (const [clave, [puesto, coste, extension]] of Object.entries(PERSONAS)) {
+    const telefono = extension ? `Ext. ${extension}` : '';
+    cambiar('usuarios', per[clave], { puesto, coste_hora: coste, telefono });
+    cambiar('relaciones', relacion(per[clave]), { puesto, telefono });
+  }
   // El servicio externo no es capacidad propia: no cuenta en el plan semanal.
   cambiar('usuarios', per.sat, { horas_semana: 0 });
   const operadores = todas("SELECT id, activo FROM usuarios WHERE rol = 'operador' AND email LIKE '%@taller.example'");
-  for (const u of operadores) cambiar('usuarios', u.id, { puesto: PUESTO_OPERADOR });
+  for (const u of operadores) {
+    cambiar('usuarios', u.id, { puesto: PUESTO_OPERADOR });
+    cambiar('relaciones', relacion(u.id), { puesto: PUESTO_OPERADOR });
+  }
   for (const [p, tipo, caduca] of HABILITACIONES) poner('usuario_habilitaciones', { usuario_id: per[p], tipo, caduca });
   for (const u of operadores.filter((x) => x.activo))
     poner('usuario_habilitaciones', { usuario_id: u.id, tipo: 'MAQUINA', caduca: null });
@@ -1395,7 +1405,14 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
   const borrar = [...ORDEN_TABLAS].reverse().flatMap((t) => {
     const filas = libro.filas.get(t) ?? [];
     if (!filas.length) return [];
-    if ('id' in filas[0]) return [`DELETE FROM ${t} WHERE id BETWEEN ${filas[0].id} AND ${filas.at(-1).id};`];
+    if ('id' in filas[0]) {
+      const entre = `BETWEEN ${filas[0].id} AND ${filas.at(-1).id}`;
+      // Al dar de alta a una persona, la base crea sola su relación con la organización.
+      return [
+        ...(t === 'usuarios' ? [`DELETE FROM relaciones WHERE usuario_id ${entre};`] : []),
+        `DELETE FROM ${t} WHERE id ${entre};`,
+      ];
+    }
     const columnas = Object.keys(filas[0]).slice(0, CLAVES[t] ?? 2);
     return trozos(filas, 100).map(
       (g) =>
@@ -1435,7 +1452,7 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
 }
 
 /** Columnas que forman la clave de las tablas sin id. */
-const CLAVES = { centros_coste: 1 };
+const CLAVES = { centros_coste: 1, usuario_permisos: 3 };
 
 const masUnDia = (s) =>
   new Date(Date.parse(`${s.replace(' ', 'T')}Z`) + DIA).toISOString().replace('T', ' ').slice(0, 19);

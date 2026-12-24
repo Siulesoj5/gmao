@@ -177,17 +177,17 @@
     <Interruptor bind:marcado={verAcabadas} texto="Ver cerradas" borde />
     {#if vista.valor !== 'calendario'}
       <select
-      value={vista.valor === 'lista' && columnas.orden ? 'columna' : criterio.valor}
-      onchange={(e) => {
-        if (e.currentTarget.value === 'columna') return;
-        columnas.quitarOrden();
-        criterio.poner(e.currentTarget.value as Criterio);
-      }}
+        value={vista.valor === 'lista' && columnas.orden ? 'columna' : criterio.valor}
+        onchange={(e) => {
+          if (e.currentTarget.value === 'columna') return;
+          columnas.quitarOrden();
+          criterio.poner(e.currentTarget.value as Criterio);
+        }}
         aria-label="Orden de la lista"
       >
-      {#if vista.valor === 'lista' && columnas.orden}
-        <option value="columna">Por {columnas.columnas[columnas.orden.columna]?.nombre.toLowerCase()}</option>
-      {/if}
+        {#if vista.valor === 'lista' && columnas.orden}
+          <option value="columna">Por {columnas.columnas[columnas.orden.columna]?.nombre.toLowerCase()}</option>
+        {/if}
         {#each Object.entries(CRITERIOS) as [k, n] (k)}<option value={k}>{n}</option>{/each}
       </select>
     {/if}
@@ -200,8 +200,8 @@
 
   <Cargando promesa={ordenes}>
     {#snippet children(todas)}
-    {@const delTipo = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
-    {@const lista = columnas.filtrar(delTipo)}
+      {@const delTipo = tipo ? todas.filter((o) => o.tipo === tipo) : todas}
+      {@const lista = columnas.filtrar(delTipo)}
       <div class="pestanas" role="group" aria-label="Tipo de orden">
         <button type="button" aria-pressed={tipo === ''} onclick={() => (tipo = '')}>
           <Icono nombre="ordenes" tamano={15} />Todas <span class="n">{todas.length}</span>
@@ -217,7 +217,7 @@
           </button>
         {/each}
       </div>
-    <FiltrosColumnas lista={columnas} filas={delTipo} />
+      <FiltrosColumnas lista={columnas} filas={delTipo} />
       {#if todas.length === 500}<p class="muted">Se enseñan las 500 primeras: afina el filtro.</p>{/if}
 
       {#if lista.length === 0}
@@ -234,29 +234,28 @@
             <div class="tabla-ancha">
               <table class="fija">
                 <colgroup>
-                <col /><col class="ancho" style:width="125px" /><col style:width="230px" /><col
+                  <col /><col class="ancho" style:width="125px" /><col style:width="230px" /><col
                     class="ancho"
-                  style:width="110px"
-                /><col style:width="150px" />
+                    style:width="110px"
+                  /><col style:width="150px" />
                 </colgroup>
                 <thead>
                   <tr>
-                  <th aria-sort={columnas.sentido('orden')}><CabeceraColumna lista={columnas} columna="orden" /></th><th
-                    class="ancho"
-                    aria-sort={columnas.sentido('prioridad')}
-                  >
-                    <CabeceraColumna lista={columnas} columna="prioridad" />
-                  </th><th aria-sort={columnas.sentido('asignado')}>
-                    <CabeceraColumna lista={columnas} columna="asignado" />
-                  </th><th class="ancho" aria-sort={columnas.sentido('creada')}>
-                    <CabeceraColumna lista={columnas} columna="creada" />
-                  </th><th aria-sort={columnas.sentido('prevista')}>
-                    <CabeceraColumna lista={columnas} columna="prevista" />
+                    <th aria-sort={columnas.sentido('orden')}>
+                      <CabeceraColumna lista={columnas} columna="orden" />
+                    </th><th class="ancho" aria-sort={columnas.sentido('prioridad')}>
+                      <CabeceraColumna lista={columnas} columna="prioridad" />
+                    </th><th aria-sort={columnas.sentido('asignado')}>
+                      <CabeceraColumna lista={columnas} columna="asignado" />
+                    </th><th class="ancho" aria-sort={columnas.sentido('creada')}>
+                      <CabeceraColumna lista={columnas} columna="creada" />
+                    </th><th aria-sort={columnas.sentido('prevista')}>
+                      <CabeceraColumna lista={columnas} columna="prevista" />
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                {#each columnas.ordenar(g.ordenes) as o (o.id)}
+                  {#each columnas.ordenar(g.ordenes) as o (o.id)}
                     <tr use:menuContextual={() => menuDe(o)}>
                       <td class="titulo">
                         <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>

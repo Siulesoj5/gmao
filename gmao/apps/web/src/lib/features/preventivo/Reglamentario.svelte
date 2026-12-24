@@ -157,28 +157,28 @@
   {/if}
   <Cargando promesa={planes}>
     {#snippet children(lista)}
-    <FiltrosColumnas lista={columnas} filas={lista} />
+      <FiltrosColumnas lista={columnas} filas={lista} />
       <div class="tabla-ancha">
         <table>
           <thead>
             <tr>
-            <th aria-sort={columnas.sentido('inspeccion')}>
-              <CabeceraColumna lista={columnas} columna="inspeccion" />
-            </th><th aria-sort={columnas.sentido('norma')}><CabeceraColumna lista={columnas} columna="norma" /></th><th
-              aria-sort={columnas.sentido('instalacion')}
-            >
-              <CabeceraColumna lista={columnas} columna="instalacion" />
-            </th><th aria-sort={columnas.sentido('ultima')}>
-              <CabeceraColumna lista={columnas} columna="ultima" />
-            </th><th aria-sort={columnas.sentido('caduca')}>
-              <CabeceraColumna lista={columnas} columna="caduca" />
-            </th><th aria-sort={columnas.sentido('resultado')}>
-              <CabeceraColumna lista={columnas} columna="resultado" />
-            </th><th aria-sort={columnas.sentido('quien')}><CabeceraColumna lista={columnas} columna="quien" /></th>
+              <th aria-sort={columnas.sentido('inspeccion')}>
+                <CabeceraColumna lista={columnas} columna="inspeccion" />
+              </th><th aria-sort={columnas.sentido('norma')}>
+                <CabeceraColumna lista={columnas} columna="norma" />
+              </th><th aria-sort={columnas.sentido('instalacion')}>
+                <CabeceraColumna lista={columnas} columna="instalacion" />
+              </th><th aria-sort={columnas.sentido('ultima')}>
+                <CabeceraColumna lista={columnas} columna="ultima" />
+              </th><th aria-sort={columnas.sentido('caduca')}>
+                <CabeceraColumna lista={columnas} columna="caduca" />
+              </th><th aria-sort={columnas.sentido('resultado')}>
+                <CabeceraColumna lista={columnas} columna="resultado" />
+              </th><th aria-sort={columnas.sentido('quien')}><CabeceraColumna lista={columnas} columna="quien" /></th>
             </tr>
           </thead>
           <tbody>
-          {#each columnas.ordenar(columnas.filtrar(lista)) as p (p.id)}
+            {#each columnas.ordenar(columnas.filtrar(lista)) as p (p.id)}
               {@const d = dias(p.proxima_fecha)}
               <tr>
                 <td>
@@ -205,11 +205,13 @@
                 <td>{p.proveedor ?? '—'}</td>
               </tr>
             {:else}
-            <tr>
-              <td colspan="7" class="muted">
-                {lista.length ? 'Ninguna inspección con estos filtros.' : 'No hay inspecciones obligatorias apuntadas.'}
-              </td>
-            </tr>
+              <tr>
+                <td colspan="7" class="muted">
+                  {lista.length
+                    ? 'Ninguna inspección con estos filtros.'
+                    : 'No hay inspecciones obligatorias apuntadas.'}
+                </td>
+              </tr>
             {/each}
           </tbody>
         </table>

@@ -186,9 +186,7 @@ export type Unidad = { codigo: string; nombre: string; simbolo: string };
 
 /** Las unidades activas, para comprobar muchas filas con una sola consulta (ver `elegirUnidad`). */
 export async function leerUnidades(db: D1Database): Promise<Unidad[]> {
-  const { results } = await db
-    .prepare('SELECT codigo, nombre, simbolo FROM unidades WHERE activo = 1')
-    .all<Unidad>();
+  const { results } = await db.prepare('SELECT codigo, nombre, simbolo FROM unidades WHERE activo = 1').all<Unidad>();
   return results;
 }
 

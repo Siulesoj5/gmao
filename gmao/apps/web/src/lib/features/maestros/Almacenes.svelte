@@ -74,7 +74,7 @@
         );
       } else {
         await api('POST', '/api/almacen/almacenes', { body });
-      avisos.ok('Guardado');
+        avisos.ok('Guardado');
       }
       editando = null;
       version++;

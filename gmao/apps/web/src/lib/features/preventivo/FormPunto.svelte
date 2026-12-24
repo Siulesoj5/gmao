@@ -45,17 +45,17 @@
   const taxonomia = api('GET', '/api/taxonomia');
 
   const cuerpo = () => ({
-        nombre: nombre.trim(),
-        magnitud,
-        elemento_id: elemento_id || null,
-        sentido,
-        valor_alerta,
-        valor_alarma: valor_alarma ?? 0,
-        frecuencia_dias: frecuencia_dias ?? 30,
-        antelacion_dias: antelacion_dias ?? 14,
-        especialidad,
-        instrucciones,
-        activo,
+    nombre: nombre.trim(),
+    magnitud,
+    elemento_id: elemento_id || null,
+    sentido,
+    valor_alerta,
+    valor_alarma: valor_alarma ?? 0,
+    frecuencia_dias: frecuencia_dias ?? 30,
+    antelacion_dias: antelacion_dias ?? 14,
+    especialidad,
+    instrucciones,
+    activo,
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
   const antes = cuerpo();
