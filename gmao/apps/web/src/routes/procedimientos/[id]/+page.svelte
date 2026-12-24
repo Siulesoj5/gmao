@@ -259,4 +259,17 @@
   .planes a {
     color: var(--text);
   }
+  @media print {
+    .pasos li {
+      padding: 7px 0;
+    }
+    .planes {
+      padding: 0;
+    }
+    .planes li,
+    .planes li:last-child {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+  }
 </style>

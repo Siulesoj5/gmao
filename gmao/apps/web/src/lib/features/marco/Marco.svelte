@@ -3,6 +3,7 @@
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
+  import { fecha, fechaLocal } from '#lib/ui/formato.ts';
   import Campana from '../notificaciones/Campana.svelte';
   import BotonTema from '../tema/BotonTema.svelte';
   import type { Sesion } from '../sesion/sesion.svelte.ts';
@@ -127,6 +128,10 @@
     {/if}
     <main>{@render children()}</main>
   </div>
+</div>
+<!-- Al pie de cada página impresa: de quién es, qué es y cuándo se imprimió; a su derecha va el número de página. -->
+<div class="pie-impreso solo-impreso" aria-hidden="true">
+  {[org?.nombre, actual?.pagina.nombre, `impreso el ${fecha(fechaLocal())}`].filter(Boolean).join(' · ')}
 </div>
 
 <style>
@@ -343,7 +348,7 @@
       padding: 12px 16px 32px;
     }
   }
-  /* Al imprimir (el informe mensual, por ejemplo) solo sale el contenido. */
+  /* Al imprimir solo sale el contenido, con el margen de la hoja en cada página (ver la impresión en app.css). */
   @media print {
     .marco {
       display: block;
@@ -356,9 +361,29 @@
     .viendo {
       display: none !important;
     }
+    .cuerpo {
+      padding: 16mm 16mm 20mm;
+      box-decoration-break: clone;
+    }
     main {
       padding: 0;
       max-width: none;
+      /* La letra de pantalla (15 px) queda en 9 puntos, la de un documento, y en la hoja caben las tablas anchas. */
+      zoom: 0.8;
+    }
+    .pie-impreso {
+      position: fixed;
+      left: 16mm;
+      right: 16mm;
+      bottom: 7mm;
+      height: 5mm;
+      padding-right: 42mm;
+      font-size: 8pt;
+      line-height: 5mm;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
   .yo {

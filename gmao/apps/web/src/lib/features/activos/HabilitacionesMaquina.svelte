@@ -37,12 +37,15 @@
 <section>
   <h2>Habilitaciones para trabajar en ella</h2>
   {#if puedeEditar}
-    <VariosMaestro
-      lista="habilitaciones"
-      anadir="Añadir una habilitación…"
-      valores={tiposActuales()}
-      alCambiar={(v) => guardar(v, personasActuales())}
-    />
+    <div class="no-imprimir">
+      <VariosMaestro
+        lista="habilitaciones"
+        anadir="Añadir una habilitación…"
+        valores={tiposActuales()}
+        alCambiar={(v) => guardar(v, personasActuales())}
+      />
+    </div>
+    <p class="solo-impreso">{activo.habilitaciones.map((h) => h.nombre).join(' · ') || 'No pide ninguna.'}</p>
   {:else if activo.habilitaciones.length}
     <p>{activo.habilitaciones.map((h) => h.nombre).join(' · ')}</p>
   {:else}

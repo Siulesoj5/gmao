@@ -72,7 +72,7 @@
   const url = (a: { id: number }) => `/api/adjuntos/${a.id}`;
 </script>
 
-<section class="adjuntos">
+<section class="adjuntos" class:no-imprimir={lista.length === 0}>
   {#snippet contenido()}
     <div class="fila cabeza">
       <h3>Fotos y documentos</h3>
@@ -103,7 +103,12 @@
         {#each lista as a (a.id)}
           <li>
             {#if a.tipo.startsWith('image/')}
-              <button type="button" class="miniatura" onclick={() => (ampliada = a.id)} aria-label={`Ver ${a.nombre}`}>
+              <button
+                type="button"
+                class="miniatura si-imprimir"
+                onclick={() => (ampliada = a.id)}
+                aria-label={`Ver ${a.nombre}`}
+              >
                 <img src={url(a)} alt={a.nombre} loading="lazy" />
               </button>
             {:else}
@@ -145,6 +150,11 @@
 {/if}
 
 <style>
+  @media print {
+    .adjuntos {
+      margin-top: 24px;
+    }
+  }
   .cabeza {
     justify-content: space-between;
   }

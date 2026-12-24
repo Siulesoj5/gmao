@@ -399,6 +399,11 @@
     padding-left: 6px;
     padding-right: 6px;
   }
+  /* El detalle del OEE ocupa varias columnas, pero es un dato más: ni centrado ni con más alto que los demás. */
+  td.num[colspan] {
+    text-align: right;
+    padding: 9px 6px;
+  }
   tbody tr:last-child td {
     border-bottom: 1px solid var(--border);
   }
@@ -415,7 +420,31 @@
     .hoja-informe {
       border: 0;
       padding: 0;
+      margin: 0;
       max-width: none;
+    }
+    .portada {
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 12px;
+    }
+    .en-resumen {
+      border: 1px solid var(--border);
+      margin: 18px 0 0;
+    }
+    /* Un apartado que cabe entero en una página no se parte. */
+    section {
+      margin-top: 24px;
+      break-inside: avoid;
+    }
+    h2 {
+      border-bottom: 0;
+      padding-bottom: 0;
+      margin-bottom: 4px;
+    }
+    td,
+    td.num[colspan],
+    th {
+      padding: 6px 8px;
     }
   }
   .nota {

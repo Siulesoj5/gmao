@@ -1079,29 +1079,218 @@ dl.datos dd {
   }
 }
 
-/* Impresión: papel blanco, tinta negra y fuera los botones y los controles de pantalla. */
+/*
+ * Impresión y PDF. El margen lo pone el contenido (.cuerpo, en Marco.svelte) y no @page, porque el navegador guarda
+ * la opción «Márgenes: ninguno» de la última vez y con ella no hace caso del margen de @page. `box-decoration-break:
+ * clone` repite ese margen en cada página. Los números de página van en una caja de margen subida sobre el pie.
+ */
+@page {
+  size: A4;
+  margin: 0;
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    width: 40mm;
+    height: 5mm;
+    margin: -12.3mm 16mm 0 0;
+    text-align: right;
+    vertical-align: top;
+    font:
+      8pt/5mm 'Inter Variable',
+      system-ui,
+      sans-serif;
+    color: #475569;
+  }
+}
+@page apaisada {
+  size: A4 landscape;
+}
+.solo-impreso {
+  display: none;
+}
 @media print {
+  /* Una lista de seis columnas o más no cabe bien de pie: la hoja se pone apaisada. */
+  body:has(.tabla-ancha > table th:nth-child(6)) {
+    page: apaisada;
+  }
+  /* Siempre los colores claros, aunque la pantalla esté en oscuro, y la hoja en blanco. */
   :root,
   :root[data-theme='dark'] {
+    color-scheme: light;
+    /* El navegador quita los fondos al imprimir, y con ellos las barras de las gráficas y las pastillas. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
     --bg: #fff;
     --panel: #fff;
-    --panel-2: #f4f4f4;
-    --text: #111;
-    --muted: #555;
-    --linea: #ccc;
+    --panel-2: #f1f5f9;
+    --hover: transparent;
+    --hoja: #fff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --linea: #94a3b8;
+    --accent: #2563eb;
+    --accent-text: #fff;
+    --accent-soft: #dbeafe;
+    --link: #1d4ed8;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --warn: #a16207;
+    --warn-soft: #fef3c7;
+    --violeta: #7c3aed;
+    --violeta-soft: #ede9fe;
+    --serie-1: #257de0;
+    --serie-2: #f47230;
+    --serie-3: #9cc6f5;
+    --shadow: none;
+    --shadow-lg: none;
   }
-  body {
+  :root[data-theme] body {
     background: #fff;
-    color: #111;
+    font-weight: 400;
   }
+  .solo-impreso {
+    display: block;
+  }
+  /* Fuera lo que solo sirve en la pantalla: botones, buscadores, filtros, formularios, pestañas y el enlace para
+     volver. Un botón que lleva contenido (el nombre de un grupo, una foto) se queda con la clase si-imprimir. */
   .no-imprimir,
-  button {
+  button:not(.si-imprimir),
+  .btn,
+  input,
+  select,
+  textarea,
+  form,
+  label:has(input, select, textarea),
+  .herramientas,
+  .pestanas,
+  .formulario,
+  .migas,
+  body footer,
+  main > p:first-child > a:only-child,
+  main > h2:has(+ .panel.acciones),
+  main > .panel.acciones,
+  main > .qr {
     display: none !important;
   }
-  section,
-  table,
-  .cifras {
+  a,
+  td a,
+  li a,
+  dd a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Saltos de página: un título no se queda solo al pie y ni una fila, ni una gráfica, ni una cifra se parten. */
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* Firefox no hace caso de «break-after: avoid»: el título reserva debajo el sitio de las primeras líneas y no se parte. */
+  @supports (-moz-appearance: none) {
+    h2:not(.doc-seccion),
+    h3 {
     break-inside: avoid;
+  }
+    h2:not(.doc-seccion)::after,
+    h3::after {
+      content: '';
+      display: block;
+      height: 90px;
+      margin-bottom: -90px;
+    }
+    .doc-seccion,
+    .grupo > .barra {
+      break-inside: avoid;
+      padding-bottom: 90px;
+      margin-bottom: -82px !important;
+    }
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  tr,
+  li,
+  svg,
+  img,
+  figure,
+  .cifras,
+  .panel,
+  .propiedades > div {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  /* Tablas de papel: líneas finas, sin recuadro redondeado, y las columnas al ancho de lo que llevan. */
+  table {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  table.fija {
+    table-layout: auto !important;
+  }
+  table.fija col {
+    width: auto !important;
+  }
+  .tabla-ancha {
+    overflow: visible;
+  }
+  th,
+  td {
+    padding: 6px 10px;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+    white-space: normal;
+  }
+  .num,
+  td a {
+    white-space: nowrap;
+  }
+  td.nombre a,
+  td.titulo a {
+    white-space: normal;
+  }
+  .cifras .grande {
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+  th {
+    border-bottom: 1px solid var(--text);
+  }
+  tbody tr:last-child td {
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 !important;
+  }
+  /* Las fichas, en una sola columna: el contenido y, debajo, sus propiedades. */
+  .documento {
+    display: block;
+  }
+  .documento > aside {
+    margin-top: 24px;
+  }
+  .propiedades {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin-bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+  .propiedades > div,
+  .propiedades > div:last-child {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
   }
 }
 
