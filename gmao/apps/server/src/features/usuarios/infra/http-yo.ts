@@ -1,3 +1,4 @@
+import { soloLecturaPorDerecho } from '../../derechos/domain/reglas.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { reply } from '../../../shared/contract.ts';
@@ -29,13 +30,22 @@ yo.get('/yo', async (c) => {
     permisos: u.permisos,
     debe_cambiar_contrasena: u.debe_cambiar_contrasena,
     viendo_por: u.viendo_por ?? null,
-    organizacion: u.org ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte } : null,
+    organizacion: u.org
+      ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte || soloLecturaPorDerecho(u.derecho) }
+      : null,
     organizaciones: u.organizaciones,
     modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
     soporte: u.soporte,
     activos_limitados: u.activos !== null,
     rol_aqui: u.rol_aqui,
     preferencias: leerPreferencias(fila?.preferencias),
+    derecho: {
+      estado: u.derecho.estado,
+      modalidad: u.derecho.modalidad,
+      ficticia: u.derecho.ficticia,
+      hasta: u.derecho.hasta,
+      fin_gracia: u.derecho.fin_gracia,
+    },
   });
 });
 

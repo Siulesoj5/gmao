@@ -1,0 +1,35 @@
+# Un derecho de uso nuevo (una versión más).
+type: object
+properties:
+  modalidad:
+    type: string
+  modulos:
+    type: [array, 'null']
+    description: Los módulos que permite; null, todos.
+    items:
+      $ref: ./Modulo.yaml
+  desde:
+    type: string
+    description: Inicio (AAAA-MM-DD); vacío, hoy.
+  hasta:
+    type: [string, 'null']
+    description: Fin (AAAA-MM-DD); vacío, sin fin.
+  dias_gracia:
+    type: integer
+    minimum: 0
+    maximum: 180
+  estado:
+    type: string
+    enum: [activo, suspendido]
+  origen:
+    type: string
+    enum: [contrato, prueba, convenio, interno]
+  responsable_id:
+    type: [integer, 'null']
+  efectivo_desde:
+    type: string
+    description: Desde cuándo vale esta versión (hoy o después); vacío, hoy.
+  motivo:
+    type: string
+required:
+  - modalidad

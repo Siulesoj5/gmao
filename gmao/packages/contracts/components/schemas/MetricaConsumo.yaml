@@ -1,0 +1,6 @@
+# Lo que se cuenta en una cuota del derecho de uso.
+type: string
+enum:
+  - personas
+  - maquinas
+  - cuentas_tecnicas

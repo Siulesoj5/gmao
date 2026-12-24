@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
@@ -105,6 +106,7 @@ usuarios.post('/', async (c) => {
   comprobarExterno({ tipologia, vigente_hasta, responsable_id }, nowStamp());
   await comprobarResponsableCuenta(db, org, responsable_id);
   const f = ficha(b);
+  await comprobarCuotaAlta(db, org, 'personas', nowStamp().slice(0, 10));
   const id = await crearPersona(db, {
     organizacion_id: org,
     nombre: nombrePersona(b.nombre),

@@ -126,6 +126,7 @@ export const PERMISOS: Record<string, { nombre: string; grupo: string }> = {
   'taxonomia.ver': { nombre: 'Ver la codificación de averías', grupo: 'Maestros' },
   'maestros.gestionar': { nombre: 'Ubicaciones y almacenes', grupo: 'Maestros' },
   'catalogos.gestionar': { nombre: 'Tablas comunes de la instalación', grupo: 'Maestros' },
+  'derechos.gestionar': { nombre: 'Derechos de uso y cuotas', grupo: 'Administración' },
   'usuarios.gestionar': { nombre: 'Gestionar personas', grupo: 'Administración' },
   'organizaciones.gestionar': { nombre: 'Administrar la organización', grupo: 'Administración' },
   'ajustes.gestionar': { nombre: 'Ajustes generales', grupo: 'Administración' },
@@ -377,6 +378,10 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'usuario.permisos': 'Cambió los permisos de una persona',
   'usuario.activos': 'Cambió las máquinas de una persona',
   'usuario.sesiones_cerradas': 'Cerró las sesiones de una persona',
+  'derecho.cambio': 'Cambió el derecho de uso',
+  'derecho.cuota': 'Cambió una cuota del derecho de uso',
+  'derecho.consumo': 'Corrigió el consumo',
+  'derecho.aviso_cuota': 'Aviso de cuota',
 };
 export const textoApunte = (a: { accion: string; detalle: string }) =>
   a.detalle || ACCIONES_AUDITORIA[a.accion] || a.accion;
@@ -415,3 +420,44 @@ export const VERBO_ESTADO: Record<EstadoOrganizacion, string> = {
   archivada: 'Archivar',
   eliminada: 'Eliminar',
 };
+
+/** Cómo está el derecho de uso que vale hoy, con el color de su pastilla. */
+export const ESTADO_DERECHO: Record<string, { texto: string; tono: string }> = {
+  sin_derecho: { texto: 'Sin derecho puesto', tono: 'gris' },
+  vigente: { texto: 'Vigente', tono: 'bien' },
+  gracia: { texto: 'En días de gracia', tono: 'aviso' },
+  caducado: { texto: 'Caducado: solo lectura', tono: 'alerta' },
+  por_empezar: { texto: 'Aún no ha empezado: solo lectura', tono: 'violeta' },
+  suspendido: { texto: 'Suspendido: solo lectura', tono: 'alerta' },
+};
+
+/** Lo que se dice arriba de todo cuando el derecho de uso pide atención (null: nada que decir). */
+export function avisoDerecho(
+  d: { estado: string; hasta: string | null; fin_gracia: string | null },
+  fecha: (f: string) => string,
+): string | null {
+  if (d.estado === 'gracia')
+    return `El derecho de uso terminó el ${fecha(d.hasta ?? '')}. Se puede seguir trabajando hasta el ${fecha(
+      d.fin_gracia ?? '',
+    )}; después quedará en solo lectura. No se borra nada.`;
+  if (d.estado === 'caducado')
+    return 'El derecho de uso ha caducado: se puede consultar y exportar, pero no cambiar. No se ha borrado nada.';
+  if (d.estado === 'suspendido')
+    return 'El derecho de uso está suspendido: se puede consultar y exportar, pero no cambiar.';
+  if (d.estado === 'por_empezar') return 'El derecho de uso aún no ha empezado: de momento solo se puede consultar.';
+  return null;
+}
+
+/** Color de la pastilla del consumo frente a su cuota. */
+export const NIVEL_CONSUMO: Record<string, { texto: string; tono: string }> = {
+  normal: { texto: 'Bien', tono: 'bien' },
+  aviso: { texto: 'Cerca del límite', tono: 'aviso' },
+  lleno: { texto: 'En el límite', tono: 'alerta' },
+};
+
+/** Los módulos de un derecho, dichos para la persona. */
+export function textoModulos(modulos: readonly string[] | null, nombres: Readonly<Record<string, string>>): string {
+  if (modulos === null) return 'Todos';
+  if (!modulos.length) return 'Solo lo básico';
+  return modulos.map((m) => nombres[m] ?? m).join(', ');
+}

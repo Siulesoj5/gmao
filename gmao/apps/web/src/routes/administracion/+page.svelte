@@ -14,6 +14,7 @@
   import Auditoria from '#lib/features/organizaciones/Auditoria.svelte';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
+  import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
@@ -49,7 +50,7 @@
   type Org = Respuesta<'/api/organizaciones'>[number];
   let orgs = $state<Org[]>([]);
   let cargando = $state(true);
-  type Apartado = 'datos' | 'configuracion' | 'administradores' | 'permisos' | 'auditoria';
+  type Apartado = 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria';
   let pestana = $state<Apartado>('configuracion');
 
   const elegida = $derived(Number(page.url.searchParams.get('org')) || null);
@@ -224,6 +225,7 @@
   const APARTADOS: { valor: Apartado; nombre: string; icono: NombreIcono }[] = [
     { valor: 'datos', nombre: 'Datos', icono: 'file-text' },
     { valor: 'configuracion', nombre: 'Módulos y ajustes', icono: 'toggle-right' },
+    { valor: 'derechos', nombre: 'Derecho de uso', icono: 'key-round' },
     { valor: 'administradores', nombre: 'Administradores', icono: 'shield-check' },
     { valor: 'permisos', nombre: 'Simular permisos', icono: 'user-search' },
     { valor: 'auditoria', nombre: 'Auditoría', icono: 'history' },
@@ -396,6 +398,8 @@
           {/if}
         {:else if pestana === 'configuracion'}
           <Configuracion id={org.id} />
+        {:else if pestana === 'derechos'}
+          <DerechosUso id={org.id} />
         {:else if pestana === 'administradores'}
           <Administradores id={org.id} />
         {:else if pestana === 'permisos'}

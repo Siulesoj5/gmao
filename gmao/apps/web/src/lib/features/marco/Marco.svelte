@@ -16,6 +16,7 @@
   import { vigilarNumeros } from '#lib/ui/campos-numero.ts';
   import Icono from './Icono.svelte';
   import { menuPara, seccionDe } from './menu.ts';
+  import { avisoDerecho } from '../organizaciones/vista.ts';
   // En los enlaces del menú, `as '/'`: todas sus rutas existen, pero TypeScript no comprueba de una vez una unión tan
   // larga (más de 25) contra las sobrecargas de resolve().
 
@@ -33,6 +34,8 @@
   const ruta = $derived(page.url.pathname.slice(base.length) || '/');
   const actual = $derived(seccionDe(bloques.flat(), ruta));
   const org = $derived(yo.organizacion);
+  // El derecho de uso, si pide atención: días de gracia, caducado, suspendido o por empezar.
+  const avisoDelDerecho = $derived(org ? avisoDerecho(yo.derecho, fecha) : null);
   // Cambiar de organización cambia todo lo que se ve: se vuelve a cargar la pantalla desde el inicio.
   async function cambiar(id: number) {
     try {
@@ -104,7 +107,10 @@
     Entorno de prueba: los cambios que hagas aquí no afectan a los datos reales.
   </div>
 {/if}
-{#if org?.solo_lectura}
+{#if avisoDelDerecho}
+  <div class="aviso-org" class:prueba={yo.derecho.estado === 'gracia'} role="status">{avisoDelDerecho}</div>
+{/if}
+{#if org?.solo_lectura && !(avisoDelDerecho && org.estado === 'activa')}
   <div class="aviso-org" role="status">
     {org.nombre} está en solo lectura ({org.estado}): se puede consultar, pero no cambiar.
   </div>

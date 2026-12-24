@@ -72,16 +72,21 @@ export const PERMISOS = [
   'auditoria.ver',
   'panel.ver',
   'catalogos.gestionar',
+  'derechos.gestionar',
 ] as const;
 export type Permiso = (typeof PERMISOS)[number];
 
 /**
  * Permisos de ámbito central: cambian lo que es común a toda la instalación (catálogos compartidos, codificación de
- * averías, proveedores, ajustes generales). Solo valen si vienen de la organización central (la persona es de ella o
+ * averías, proveedores, ajustes generales, derechos de uso de cada organización). Solo valen si vienen de la organización central (la persona es de ella o
  * tiene un alcance de administración puesto en ella) y nunca dentro de un entorno de prueba: así el administrador de
  * una organización no cambia lo de las demás, y lo que se ensaya en una copia no llega a los datos reales.
  */
-export const PERMISOS_CENTRALES: readonly Permiso[] = ['catalogos.gestionar', 'ajustes.gestionar'];
+export const PERMISOS_CENTRALES: readonly Permiso[] = [
+  'catalogos.gestionar',
+  'ajustes.gestionar',
+  'derechos.gestionar',
+];
 
 /**
  * La organización central: la que crea la primera migración (la 1). De ella cuelga todo lo demás y en ella está la
@@ -175,7 +180,13 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'panel.ver',
   ],
   soporte: [],
-  plataforma: ['organizaciones.gestionar', 'auditoria.ver', 'catalogos.gestionar', 'ajustes.gestionar'],
+  plataforma: [
+    'organizaciones.gestionar',
+    'auditoria.ver',
+    'catalogos.gestionar',
+    'ajustes.gestionar',
+    'derechos.gestionar',
+  ],
 };
 
 export const permisosDe = (rol: Rol): Permiso[] => [...MATRIZ[rol]];

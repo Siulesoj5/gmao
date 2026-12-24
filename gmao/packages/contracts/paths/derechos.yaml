@@ -1,0 +1,225 @@
+# Derechos de uso y cuotas de cada organización.
+/api/organizaciones/{id}/derechos:
+  get:
+    tags:
+      - derechos
+    operationId: getOrganizacionesByIdDerechos
+    summary: El derecho de uso de la organización, sus versiones y sus cuotas con el consumo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/DerechoUso.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - derechos
+    operationId: postOrganizacionesByIdDerechos
+    summary: Poner un derecho de uso nuevo (una versión más, con fecha de efecto)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/EntradaDerecho.yaml
+              - required:
+                  - motivo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/ImpactoDerecho.yaml
+                - type: object
+                  properties:
+                    version:
+                      type: integer
+                  required:
+                    - version
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/derechos/simular:
+  post:
+    tags:
+      - derechos
+    operationId: postOrganizacionesByIdDerechosSimular
+    summary: Ver qué pasaría con un derecho de uso nuevo, sin guardarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/EntradaDerecho.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ImpactoDerecho.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cuotas/{metrica}:
+  put:
+    tags:
+      - derechos
+    operationId: putOrganizacionesByIdCuotasByMetrica
+    summary: Poner, cambiar o quitar (aviso y límite vacíos) una cuota
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: metrica
+        in: path
+        required: true
+        schema:
+          $ref: ../components/schemas/MetricaConsumo.yaml
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              aviso:
+                type: [integer, 'null']
+              limite:
+                type: [integer, 'null']
+              duro:
+                type: boolean
+                description: Con límite duro no se da de alta más al llegar; si no, solo se avisa.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/consumo:
+  get:
+    tags:
+      - derechos
+    operationId: getOrganizacionesByIdConsumo
+    summary: El consumo de la organización por métrica, medido cada mes y con sus correcciones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  metrica:
+                    $ref: ../components/schemas/MetricaConsumo.yaml
+                  nombre:
+                    type: string
+                  ahora:
+                    type: integer
+                    description: Lo que hay ahora, contado en los datos.
+                  periodos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        periodo:
+                          type: string
+                        medido:
+                          type: [integer, 'null']
+                        correcciones:
+                          type: integer
+                        total:
+                          type: integer
+                      required: [periodo, medido, correcciones, total]
+                  ajustes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        periodo:
+                          type: string
+                        cantidad:
+                          type: integer
+                        motivo:
+                          type: string
+                        autor:
+                          type: [string, 'null']
+                        creado:
+                          type: string
+                      required: [periodo, cantidad, motivo, autor, creado]
+                required: [metrica, nombre, ahora, periodos, ajustes]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/consumo/ajustes:
+  post:
+    tags:
+      - derechos
+    operationId: postOrganizacionesByIdConsumoAjustes
+    summary: Corregir el consumo de un mes, con motivo (se añade la corrección; lo medido no se cambia)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              metrica:
+                $ref: ../components/schemas/MetricaConsumo.yaml
+              periodo:
+                type: string
+                description: El mes (AAAA-MM).
+              cantidad:
+                type: integer
+              motivo:
+                type: string
+            required: [metrica, periodo, cantidad, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
