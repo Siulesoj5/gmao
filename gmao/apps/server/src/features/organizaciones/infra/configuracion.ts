@@ -1,3 +1,5 @@
+import { derechoEfectivo, moduloPermitido } from '../../derechos/domain/reglas.ts';
+import { leerDerechos } from '../../derechos/infra/repo.ts';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
@@ -160,6 +162,20 @@ async function comprobarPeticion(
     const nombre = esModulo(k) ? MODULOS[k].nombre : AJUSTES[k as ClaveAjuste].nombre;
     comprobarNoImpuesto(nombre, r, nombreDe(r.impuesto_por));
     if (!r.propio) fail(409, `Para hacer obligatorio «${nombre}», pon antes su valor en esta organización`);
+  }
+  // Un módulo que no entra en el derecho de uso no se activa (se puede apagar, y sigue apagado).
+  const activa = Object.entries(peticion.modulos)
+    .filter(([, v]) => v === true)
+    .map(([m]) => m as Modulo);
+  if (activa.length) {
+    const derecho = derechoEfectivo(await leerDerechos(db), actual.ids, hoyDe());
+    const fuera = activa.filter((m) => !moduloPermitido(derecho, m));
+    if (fuera.length)
+      fail(
+        409,
+        `${fuera.map((m) => `«${MODULOS[m].nombre}»`).join(', ')} no entra en el derecho de uso de esta organización: ` +
+          'no se puede activar hasta que se amplíe',
+      );
   }
   const antes = actual.propio;
   const despues = aplicarPeticion(antes, peticion);

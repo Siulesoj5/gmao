@@ -1,0 +1,98 @@
+import { fail } from '../../../shared/errors.ts';
+import { cadena, dentroDe } from '../../organizaciones/domain/arbol.ts';
+import {
+  comprobarAlta,
+  type Cuota,
+  derechoEfectivo,
+  esMetrica,
+  type FilaDerecho,
+  type Metrica,
+} from '../domain/reglas.ts';
+
+/** Lo mínimo de una organización para saber qué cuenta en las cuotas. */
+interface OrgCuota {
+  id: number;
+  padre_id: number | null;
+  entorno: string;
+}
+
+const SELECT_DERECHOS = `SELECT d.id, d.organizacion_id, d.version, d.modalidad, COALESCE(m.ficticia, 0) AS ficticia,
+    d.modulos, d.desde, d.hasta, d.dias_gracia, d.estado, d.efectivo_desde
+  FROM derechos_uso d LEFT JOIN modalidades_uso m ON m.codigo = d.modalidad`;
+
+/** La sentencia que lee todas las versiones de los derechos (para meterla en un lote con otras). */
+export const sentenciaDerechos = (db: D1Database): D1PreparedStatement => db.prepare(SELECT_DERECHOS);
+
+export async function leerDerechos(db: D1Database): Promise<FilaDerecho[]> {
+  return (await db.prepare(SELECT_DERECHOS).all<FilaDerecho>()).results;
+}
+
+export async function leerCuotas(db: D1Database): Promise<Cuota[]> {
+  const { results } = await db
+    .prepare('SELECT organizacion_id, metrica, aviso, limite, duro FROM cuotas')
+    .all<{ organizacion_id: number; metrica: string; aviso: number | null; limite: number | null; duro: number }>();
+  return results
+    .filter((c) => esMetrica(c.metrica))
+    .map((c) => ({ ...c, metrica: c.metrica as Metrica, duro: Boolean(c.duro) }));
+}
+
+/**
+ * Las organizaciones cuyo consumo cuenta en la cuota de `raiz`: ella y las de debajo, menos los entornos de prueba y
+ * las de una modalidad ficticia (formación, demostración), que no son consumo real.
+ */
+export function cuentanEn(filas: readonly OrgCuota[], derechos: readonly FilaDerecho[], raiz: number, hoy: string) {
+  return filas
+    .filter((o) => dentroDe(filas, o.id, raiz) && o.entorno !== 'prueba')
+    .filter(
+      (o) =>
+        !derechoEfectivo(
+          derechos,
+          cadena(filas, o.id).map((x) => x.id),
+          hoy,
+        ).ficticia,
+    )
+    .map((o) => o.id);
+}
+
+/** Lo que se consume ahora de una métrica en unas organizaciones, contado en los datos (se puede reproducir). */
+export async function medir(db: D1Database, metrica: Metrica, orgs: readonly number[]): Promise<number> {
+  if (!orgs.length) return 0;
+  const lista = orgs.map((x) => Math.trunc(Number(x)) || 0).join(', ');
+  const sql: Record<Metrica, string> = {
+    personas: `SELECT COUNT(DISTINCT r.usuario_id) AS n FROM relaciones r JOIN usuarios u ON u.id = r.usuario_id
+      WHERE r.estado = 'activa' AND u.activo = 1 AND u.tecnica = 0 AND u.estado_cuenta <> 'baja'
+        AND r.organizacion_id IN (${lista})`,
+    maquinas: `SELECT COUNT(*) AS n FROM activos WHERE organizacion_id IN (${lista}) AND estado <> 'baja'`,
+    cuentas_tecnicas: `SELECT COUNT(DISTINCT r.usuario_id) AS n FROM relaciones r JOIN usuarios u ON u.id = r.usuario_id
+      WHERE r.estado = 'activa' AND u.activo = 1 AND u.tecnica = 1 AND r.organizacion_id IN (${lista})`,
+  };
+  return Number((await db.prepare(sql[metrica]).first<{ n: number }>())?.n ?? 0);
+}
+
+/**
+ * Antes de dar de alta algo que cuenta en una cuota en la organización `orgId`: mira las cuotas de ella y de todas las
+ * de arriba, y si alguna con límite duro ya está llena, no se deja (409). Si la organización es de prueba o ficticia,
+ * no cuenta y no se comprueba.
+ */
+export async function comprobarCuotaAlta(
+  db: D1Database,
+  orgId: number,
+  metrica: Metrica,
+  hoy: string,
+  nuevos = 1,
+): Promise<void> {
+  const cuotas = (await leerCuotas(db)).filter((c) => c.metrica === metrica && c.duro && c.limite !== null);
+  if (!cuotas.length) return;
+  const [{ results: filas }, derechos] = await Promise.all([
+    db.prepare('SELECT id, padre_id, entorno FROM organizaciones').all<OrgCuota>(),
+    leerDerechos(db),
+  ]);
+  if (!filas.some((o) => o.id === orgId)) fail(404, 'Esa organización no existe');
+  const arriba = cadena(filas, orgId).map((o) => o.id);
+  // Si donde se da de alta no cuenta (prueba o ficticia), no hay nada que comprobar.
+  if (!cuentanEn(filas, derechos, orgId, hoy).includes(orgId)) return;
+  for (const c of cuotas.filter((x) => arriba.includes(x.organizacion_id))) {
+    const consumo = await medir(db, metrica, cuentanEn(filas, derechos, c.organizacion_id, hoy));
+    comprobarAlta(metrica, consumo, [c], nuevos);
+  }
+}

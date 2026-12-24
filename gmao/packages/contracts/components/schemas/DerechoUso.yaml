@@ -1,0 +1,143 @@
+# El derecho de uso de una organización: el que vale hoy, sus versiones, las modalidades y las cuotas con su consumo.
+type: object
+properties:
+  efectivo:
+    type: object
+    description: El derecho que vale hoy (puede venir de una organización de arriba).
+    properties:
+      estado:
+        type: string
+        enum: [sin_derecho, vigente, gracia, caducado, por_empezar, suspendido]
+      modalidad:
+        type: [string, 'null']
+      ficticia:
+        type: boolean
+        description: Modalidad de formación o demostración (no cuenta en el consumo ni cambia catálogos comunes).
+      modulos:
+        type: [array, 'null']
+        description: Los módulos que permite; null, todos.
+        items:
+          $ref: ./Modulo.yaml
+      hasta:
+        type: [string, 'null']
+      fin_gracia:
+        type: [string, 'null']
+      de:
+        type: [string, 'null']
+        description: La organización en la que está puesto.
+      propio:
+        type: boolean
+    required: [estado, modalidad, ficticia, modulos, hasta, fin_gracia, de, propio]
+  versiones:
+    type: array
+    description: Las versiones del derecho puesto en esta organización, de la última a la primera. No se cambian.
+    items:
+      type: object
+      properties:
+        version:
+          type: integer
+        modalidad:
+          type: string
+        modulos:
+          type: [array, 'null']
+          items:
+            $ref: ./Modulo.yaml
+        desde:
+          type: string
+        hasta:
+          type: [string, 'null']
+        dias_gracia:
+          type: integer
+        estado:
+          type: string
+          enum: [activo, suspendido]
+        origen:
+          type: string
+          enum: [contrato, prueba, convenio, interno]
+        responsable:
+          type: [string, 'null']
+        efectivo_desde:
+          type: string
+        motivo:
+          type: string
+        autor:
+          type: [string, 'null']
+        creado:
+          type: string
+        vigente:
+          type: boolean
+        programada:
+          type: boolean
+          description: Tiene fecha de efecto futura.
+      required:
+        - version
+        - modalidad
+        - modulos
+        - desde
+        - hasta
+        - dias_gracia
+        - estado
+        - origen
+        - responsable
+        - efectivo_desde
+        - motivo
+        - autor
+        - creado
+        - vigente
+        - programada
+  modalidades:
+    type: array
+    items:
+      type: object
+      properties:
+        codigo:
+          type: string
+        nombre:
+          type: string
+        ficticia:
+          type: boolean
+      required: [codigo, nombre, ficticia]
+  cuotas:
+    type: array
+    description: Las cuotas que valen para la organización (las suyas y las de arriba), con el consumo de cada una.
+    items:
+      type: object
+      properties:
+        metrica:
+          $ref: ./MetricaConsumo.yaml
+        nombre:
+          type: string
+        de:
+          type: string
+        propia:
+          type: boolean
+        aviso:
+          type: [integer, 'null']
+        limite:
+          type: [integer, 'null']
+        duro:
+          type: boolean
+        consumo:
+          type: integer
+        nivel:
+          type: string
+          enum: [normal, aviso, lleno]
+      required: [metrica, nombre, de, propia, aviso, limite, duro, consumo, nivel]
+  catalogo_modulos:
+    type: array
+    description: Los módulos que puede incluir un derecho, con los que necesita cada uno.
+    items:
+      type: object
+      properties:
+        modulo:
+          $ref: ./Modulo.yaml
+        nombre:
+          type: string
+        requiere:
+          type: array
+          items:
+            $ref: ./Modulo.yaml
+      required: [modulo, nombre, requiere]
+  puede_gestionar:
+    type: boolean
+required: [efectivo, versiones, modalidades, cuotas, catalogo_modulos, puede_gestionar]

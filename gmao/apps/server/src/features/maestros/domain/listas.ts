@@ -117,6 +117,15 @@ export const LISTAS = {
     detalle: { columna: 'simbolo', nombre: 'Símbolo' },
     usos: ["SELECT COUNT(*) FROM organizacion_ajustes WHERE clave = 'moneda' AND valor = ?"],
   },
+  modalidades_uso: {
+    tabla: 'modalidades_uso',
+    nombre: 'Modalidades del derecho de uso',
+    detalle: null,
+    // 1: de formación o demostración; no cuenta en el consumo ni cambia los catálogos comunes.
+    numero: { columna: 'ficticia', nombre: 'Ficticia (1 sí, 0 no)', min: 0, max: 1 },
+    fijos: ['comercial', 'educativa', 'demostracion', 'evaluacion', 'interna'],
+    usos: ['SELECT COUNT(*) FROM derechos_uso WHERE modalidad = ?'],
+  },
   centros_coste: {
     tabla: 'centros_coste',
     nombre: 'Centros de coste',

@@ -1,5 +1,6 @@
 import { filtroActivos, filtroOrg, orgDe } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { METRICAS } from '../../derechos/domain/reglas.ts';
 import {
   accion,
   fecha,
@@ -15,6 +16,9 @@ import {
   type TablaDatos,
   texto,
 } from './tabla.ts';
+
+/** Nombres de las métricas de las cuotas, para enseñarlas. */
+const METRICAS_DATOS = Object.fromEntries(Object.entries(METRICAS).map(([k, v]) => [k, v.nombre]));
 
 /**
  * Las tablas de la base de datos que se ven desde Maestros y no son listas de códigos: cada una con quién la ve, qué
@@ -1429,6 +1433,96 @@ const ORGANIZACION: Record<string, TablaDatos> = {
       siNo('Activa', 'x.activa'),
     ],
     orden: 'og.nombre, x.nombre',
+    pantalla: '/administracion',
+    enlace: "'/administracion?org=' || og.id",
+  },
+  derechos_uso: {
+    nombre: 'Derechos de uso',
+    uso: 'Qué puede usar cada organización y hasta cuándo. Cada cambio es una versión nueva; las anteriores no se tocan.',
+    cubre: ['derechos_uso'],
+    permiso: 'organizaciones.gestionar',
+    desde: 'derechos_uso x JOIN organizaciones og ON og.id = x.organizacion_id',
+    filtro: administradas('x.organizacion_id'),
+    columnas: [
+      texto('Organización', 'og.nombre'),
+      num('Versión', 'x.version'),
+      texto('Modalidad', '(SELECT m.nombre FROM modalidades_uso m WHERE m.codigo = x.modalidad)'),
+      texto('Módulos', "CASE x.modulos WHEN '*' THEN 'Todos' ELSE x.modulos END"),
+      fecha('Desde', 'x.desde'),
+      fecha('Hasta', 'x.hasta'),
+      num('Días de gracia', 'x.dias_gracia'),
+      opcion('Estado', 'x.estado', { activo: 'Activo', suspendido: 'Suspendido' }),
+      opcion('Origen', 'x.origen', {
+        contrato: 'Contrato',
+        prueba: 'Prueba',
+        convenio: 'Convenio',
+        interno: 'Uso interno',
+      }),
+      persona('Responsable', 'x.responsable_id'),
+      fecha('Vale desde', 'x.efectivo_desde'),
+      texto('Motivo', 'x.motivo'),
+      persona('Puesto por', 'x.creado_por'),
+      sello('Puesto', 'x.creado'),
+    ],
+    orden: 'og.nombre, x.version DESC',
+    pantalla: '/administracion',
+    enlace: "'/administracion?org=' || og.id",
+  },
+  cuotas: {
+    nombre: 'Cuotas del derecho de uso',
+    uso: 'Cuántas personas, máquinas o cuentas técnicas puede tener cada organización.',
+    cubre: ['cuotas'],
+    permiso: 'organizaciones.gestionar',
+    desde: 'cuotas x JOIN organizaciones og ON og.id = x.organizacion_id',
+    filtro: administradas('x.organizacion_id'),
+    columnas: [
+      texto('Organización', 'og.nombre'),
+      opcion('Métrica', 'x.metrica', METRICAS_DATOS),
+      num('Aviso', 'x.aviso'),
+      num('Límite', 'x.limite'),
+      siNo('Límite duro', 'x.duro'),
+      sello('Cambiada', 'x.actualizado'),
+    ],
+    orden: 'og.nombre, x.metrica',
+    pantalla: '/administracion',
+    enlace: "'/administracion?org=' || og.id",
+  },
+  consumo_mediciones: {
+    nombre: 'Consumo medido',
+    uso: 'Lo que se ha contado cada mes para las cuotas.',
+    cubre: ['consumo_mediciones'],
+    permiso: 'organizaciones.gestionar',
+    desde: 'consumo_mediciones x JOIN organizaciones og ON og.id = x.organizacion_id',
+    filtro: administradas('x.organizacion_id'),
+    columnas: [
+      texto('Organización', 'og.nombre'),
+      opcion('Métrica', 'x.metrica', METRICAS_DATOS),
+      texto('Mes', 'x.periodo'),
+      num('Valor', 'x.valor'),
+      sello('Medido', 'x.medido'),
+      opcion('Cómo', 'x.origen', { tarea: 'Tarea programada', manual: 'A mano' }),
+    ],
+    orden: 'x.periodo DESC, og.nombre',
+    pantalla: '/administracion',
+    enlace: "'/administracion?org=' || og.id",
+  },
+  consumo_ajustes: {
+    nombre: 'Correcciones del consumo',
+    uso: 'Las correcciones a lo medido, con su motivo. No se cambian ni se borran.',
+    cubre: ['consumo_ajustes'],
+    permiso: 'organizaciones.gestionar',
+    desde: 'consumo_ajustes x JOIN organizaciones og ON og.id = x.organizacion_id',
+    filtro: administradas('x.organizacion_id'),
+    columnas: [
+      texto('Organización', 'og.nombre'),
+      opcion('Métrica', 'x.metrica', METRICAS_DATOS),
+      texto('Mes', 'x.periodo'),
+      num('Cantidad', 'x.cantidad'),
+      texto('Motivo', 'x.motivo'),
+      persona('Quién', 'x.autor_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
     pantalla: '/administracion',
     enlace: "'/administracion?org=' || og.id",
   },
