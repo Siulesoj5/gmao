@@ -180,7 +180,9 @@
                         type:
                           - number
                           - 'null'
-                        description: Horas de uso desde la avería anterior de la máquina
+                        description: >-
+                          Horas de uso desde la avería anterior de la máquina; si se filtra por elemento, desde la
+                          avería anterior de ese elemento en la misma máquina
                       repetitiva:
                         type: boolean
                       coste_total:
