@@ -653,7 +653,7 @@ const PERSONAS: Record<string, TablaDatos> = {
     desde: 'relaciones r JOIN usuarios p ON p.id = r.usuario_id',
     filtro: (u) => filtroOrg(u, 'r'),
     columnas: [
-      texto('Nombre', 'p.nombre'),
+      { ...texto('Nombre', 'p.nombre'), persona: 'p.id' },
       texto('Email', 'p.email'),
       opcion('Rol', 'r.rol', ROLES),
       maestro('Especialidad', 'p.especialidad', 'especialidades'),
@@ -687,7 +687,7 @@ const PERSONAS: Record<string, TablaDatos> = {
     desde: 'relaciones r JOIN usuarios p ON p.id = r.usuario_id JOIN organizaciones og ON og.id = r.organizacion_id',
     filtro: (u) => filtroOrg(u, 'r'),
     columnas: [
-      texto('Persona', 'p.nombre'),
+      { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
       texto('Organización', 'og.nombre'),
       opcion('Rol', 'r.rol', ROLES),
       opcion('Estado', 'r.estado', { activa: 'Activa', baja: 'De baja' }),
@@ -714,7 +714,7 @@ const PERSONAS: Record<string, TablaDatos> = {
     desde: 'usuario_habilitaciones x JOIN usuarios p ON p.id = x.usuario_id',
     filtro: deMiGente('x.usuario_id'),
     columnas: [
-      texto('Persona', 'p.nombre'),
+      { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
       maestro('Habilitación', 'x.tipo', 'tipos_habilitacion'),
       fecha('Caduca', 'x.caduca'),
     ],
@@ -730,7 +730,7 @@ const PERSONAS: Record<string, TablaDatos> = {
     desde: 'usuario_permisos x JOIN usuarios p ON p.id = x.usuario_id',
     filtro: (u) => filtroOrg(u, 'x'),
     columnas: [
-      texto('Persona', 'p.nombre'),
+      { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
       permisos('Permiso', 'x.permiso'),
       siNo('Concedido', 'x.concedido'),
       fecha('Hasta', 'x.hasta'),
@@ -748,7 +748,7 @@ const PERSONAS: Record<string, TablaDatos> = {
     permiso: 'usuarios.gestionar',
     desde: 'usuario_activos x JOIN usuarios p ON p.id = x.usuario_id JOIN activos a ON a.id = x.activo_id',
     filtro: deActivo,
-    columnas: [texto('Persona', 'p.nombre'), MAQUINA],
+    columnas: [{ ...texto('Persona', 'p.nombre'), persona: 'p.id' }, MAQUINA],
     orden: 'p.nombre, a.codigo',
     pantalla: '/usuarios',
     enlace: FICHA_PERSONA,

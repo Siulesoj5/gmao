@@ -25,6 +25,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Ficha de un repuesto, que se lee como un documento: sus cifras, cómo han ido sus existencias el último año y los
@@ -307,7 +308,9 @@
                     </td>
                     <td class="muted">{m.almacen}</td>
                     <td class="num cantidad {t.tono}">{conSigno(m.cantidad)}</td>
-                    <td class="muted" title={m.usuario ?? ''}>{m.usuario ? nombreCorto(m.usuario) : '—'}</td>
+                    <td class="muted">
+                      <span {...conFicha(m.usuario_id, m.usuario)}>{m.usuario ? nombreCorto(m.usuario) : '—'}</span>
+                    </td>
                   </tr>
                 {/each}
               </tbody>

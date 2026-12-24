@@ -30,6 +30,7 @@
   import Kanban from '#lib/ui/Kanban.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Causa raíz y mejora: las averías que se repiten sin analizar, los análisis abiertos y cerrados (5 porqués o causa y
@@ -194,12 +195,10 @@
   {/snippet}
 </CabeceraCalidad>
 
-{#snippet responsable(nombre: string | null)}
-  {#if nombre}<span class="persona"><Avatar {nombre} tamano={20} />{nombreCorto(nombre)}</span>{:else}<span
-      class="muted"
-    >
-      —
-    </span>{/if}
+{#snippet responsable(id: number | null, nombre: string | null)}
+  {#if nombre}<span class="persona" {...conFicha(id, nombre)}>
+      <Avatar {nombre} tamano={20} />{nombreCorto(nombre)}
+    </span>{:else}<span class="muted"> — </span>{/if}
 {/snippet}
 
 {#snippet progreso(a: Analisis)}
@@ -343,7 +342,7 @@
               <a class="tarjeta-titulo" href={resolve('/mejora/[id]', { id: String(e.a.id) })}>{e.a.titulo}</a>
               {@render progreso(e.a)}
               <div class="pie">
-                {@render responsable(e.a.responsable)}
+                {@render responsable(e.a.responsable_id, e.a.responsable)}
                 <span class="muted">{diaMes(e.a.creado)}</span>
               </div>
             {/if}
@@ -423,7 +422,7 @@
                         </td>
                         <td><span class="etiqueta">{NOMBRE_METODO[a.metodo]}</span></td>
                         <td>{@render progreso(a)}</td>
-                        <td>{@render responsable(a.responsable)}</td>
+                        <td>{@render responsable(a.responsable_id, a.responsable)}</td>
                         <td class="muted">{diaMes(a.creado)}</td>
                       </tr>
                     {/each}
@@ -503,7 +502,7 @@
               </div>
             </div>
             <div class="pie">
-              {@render responsable(x.responsable)}
+              {@render responsable(x.responsable_id, x.responsable)}
               {#if x.fecha_limite}
                 <span class="muted" class:tarde={grupoAccion(x, hoy) === 'vencida'}>{diaMes(x.fecha_limite)}</span>
               {/if}
@@ -545,7 +544,7 @@
                             {#if x.estado === 'en_curso'}<span class="chapa aviso">En curso</span>{/if}
                           </td>
                           <td class="recorta">{@render enlaceAnalisis(x)}</td>
-                          <td>{@render responsable(x.responsable)}</td>
+                          <td>{@render responsable(x.responsable_id, x.responsable)}</td>
                           <td class:tarde={g.clave === 'vencida'} class:muted={g.clave !== 'vencida'}>
                             {x.fecha_limite ? diaMes(x.fecha_limite) : '—'}
                           </td>

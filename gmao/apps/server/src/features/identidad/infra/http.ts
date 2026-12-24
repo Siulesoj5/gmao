@@ -85,7 +85,7 @@ identidad.get('/invitaciones', async (c) => {
   requirePermiso(c, 'usuarios.gestionar');
   const ahora = nowStamp();
   const { results } = await c.env.DB.prepare(
-    `SELECT i.id, i.email, i.rol, i.tipologia, i.hasta, i.caduca, i.estado, u.nombre AS creada_por, i.creado, i.usada
+    `SELECT i.id, i.email, i.rol, i.tipologia, i.hasta, i.caduca, i.estado, u.nombre AS creada_por, i.creada_por AS creada_por_id, i.creado, i.usada
      FROM invitaciones i JOIN usuarios u ON u.id = i.creada_por WHERE i.organizacion_id = ? ORDER BY i.creado DESC`,
   )
     .bind(orgDe(c.get('user')))

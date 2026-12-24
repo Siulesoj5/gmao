@@ -12,6 +12,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Un punto de medida del preventivo basado en la condición: la gráfica de sus medidas con los umbrales y la
@@ -199,7 +200,7 @@
               <td>{fecha(l.fecha)}</td>
               <td class="num">{numero(l.valor)} {p.unidad}</td>
               <td><span class="chapa {NIVELES[l.nivel].tono}">{NIVELES[l.nivel].nombre}</span></td>
-              <td>{l.usuario ?? '—'}</td>
+              <td><span {...conFicha(l.usuario_id, l.usuario)}>{l.usuario ?? '—'}</span></td>
               <td>{l.comentario}</td>
               <td>
                 {#if gestiona}

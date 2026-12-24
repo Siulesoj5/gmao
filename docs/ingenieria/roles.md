@@ -90,3 +90,8 @@ Reglas añadidas:
 - Una acción de mejora solo la cierra su responsable o quien planifica; la eficacia se valora cuando está hecha.
 - Quien pone el presupuesto de un proveedor no aprueba su propio gasto; desde el umbral de doble aprobación de la
   organización hacen falta dos personas distintas con `compras.aprobar`.
+
+Ficha breve de una persona (`GET /api/personas/{id}`, la que sale al pulsar su nombre): la ve cualquiera de la
+organización, sin permiso propio. Lleva nombre, puesto, rol, especialidad, funciones, organización y correo. El teléfono
+solo lo ve quien tiene `ordenes.planificar` o `usuarios.gestionar`; la última conexión y el enlace a la ficha completa,
+quien tiene `usuarios.gestionar`. Solo hay ficha de las personas de la organización y de las de arriba.

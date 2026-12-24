@@ -18,7 +18,7 @@ export const DECISIONES = ['autorizar', 'denegar', 'revocar'] as const;
 /** Lo más que puede durar un acceso de soporte. */
 export const HORAS_MAXIMAS = 72;
 
-type Fila = OpResponse<'getSoporteSolicitudes'>[number] & { usuario_id: number };
+type Fila = OpResponse<'getSoporteSolicitudes'>[number];
 
 /** Las solicitudes propias y las de las organizaciones que se administran. */
 soporte.get('/solicitudes', async (c) => {
@@ -35,10 +35,10 @@ soporte.get('/solicitudes', async (c) => {
   const ahora = nowStamp();
   return reply<'getSoporteSolicitudes'>(
     c,
-    results.map(({ usuario_id, ...s }) => ({
+    results.map((s) => ({
       ...s,
       vigente: s.estado === 'autorizado' && s.hasta !== null && s.hasta > ahora,
-      puede_resolver: usuario_id !== u.id && u.administra.includes(s.organizacion_id),
+      puede_resolver: s.usuario_id !== u.id && u.administra.includes(s.organizacion_id),
     })),
   );
 });

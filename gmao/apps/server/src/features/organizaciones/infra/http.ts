@@ -616,7 +616,7 @@ organizaciones.get('/:id/auditoria', async (c) => {
   const limite = Math.round(optionalNumber(q.limite, 'Límite', 1, 500) ?? 200);
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.creado, a.accion, a.detalle, u.nombre AS usuario, a.usuario_id, a.modulo, a.objeto, a.resultado,
-       a.motivo, a.iniciador, v.nombre AS actuando_por, a.correlacion, a.entorno
+       a.motivo, a.iniciador, v.nombre AS actuando_por, a.actuando_por AS actuando_por_id, a.correlacion, a.entorno
      FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id LEFT JOIN usuarios v ON v.id = a.actuando_por
      WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${limite}`,
   )

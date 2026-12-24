@@ -6,6 +6,7 @@
   import { descargarCsv, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { celda, paraCsv } from './celdas.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Una tabla de datos del programa (máquinas, órdenes, personas…) vista desde Maestros: se busca, se pasa de página y
@@ -107,8 +108,8 @@
                 <td class:num={aLaDerecha(col.tipo)} title={t.length > 32 ? t : undefined}>
                   {#if i === 0 && f.enlace}
                     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- la dirección sale de resolve() -->
-                    <a href={direccion(f.enlace)}>{t}</a>
-                  {:else}<span class:muted={t === '—'}>{t}</span>{/if}
+                    <a href={direccion(f.enlace)} data-persona={f.personas[i]}>{t}</a>
+                  {:else}<span class:muted={t === '—'} {...conFicha(f.personas[i], t)}>{t}</span>{/if}
                 </td>
               {/each}
             </tr>

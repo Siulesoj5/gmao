@@ -30,6 +30,7 @@
   import Kanban from '#lib/ui/Kanban.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Repuestos: los artículos agrupados por cómo están de existencias (hay que pedir, pedido en camino, con
@@ -596,7 +597,7 @@
                       <td class="num cantidad {t.tono}">{conSigno(m.cantidad)} {m.unidad}</td>
                       <td class="num muted">{euros(m.precio)}</td>
                       <td>
-                        {#if m.usuario}<span class="persona" title={m.usuario}>
+                        {#if m.usuario}<span class="persona" {...conFicha(m.usuario_id, m.usuario)}>
                             <Avatar nombre={m.usuario} />{corto(m.usuario)}
                           </span>
                         {:else}<span class="muted">—</span>{/if}

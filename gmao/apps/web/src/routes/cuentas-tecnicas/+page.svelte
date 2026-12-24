@@ -8,6 +8,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
    * Cuentas técnicas: para que otro programa (un lector de contadores, un ERP…) use la API. Son independientes de las
@@ -128,7 +129,7 @@
                   <span class="sub">{k.finalidad}{k.estado_cuenta !== 'activa' ? ` · ${k.estado_cuenta}` : ''}</span>
                 </td>
                 <td>{ROLES[k.rol]}</td>
-                <td>{k.responsable ?? '—'}</td>
+                <td><span {...conFicha(k.responsable_id, k.responsable)}>{k.responsable ?? '—'}</span></td>
                 <td class="muted">{fechaHora(k.credencial_desde)}</td>
                 <td class="muted">{fechaHora(k.ultima_conexion)}</td>
                 <td>

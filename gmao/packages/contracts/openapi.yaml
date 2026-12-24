@@ -207,6 +207,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
   /api/ordenes/{id}/tareas/{tarea}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}
+  /api/personas/{id}:
+    $ref: ./paths/usuarios.yaml#/~1api~1personas~1{id}
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
   /api/plan/ventanas:

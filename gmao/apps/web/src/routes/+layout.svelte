@@ -14,6 +14,7 @@
   import Entrar from '#lib/features/sesion/Entrar.svelte';
   import PrimeraCuenta from '#lib/features/sesion/PrimeraCuenta.svelte';
   import { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
+  import FichaBreve from '#lib/features/usuarios/FichaBreve.svelte';
   import { aplicarTema, leerTema } from '#lib/features/tema/tema.ts';
   import Avisos from '#lib/ui/Avisos.svelte';
   import ClicDerecho from '#lib/ui/ClicDerecho.svelte';
@@ -74,6 +75,7 @@
     <AltaRapida que={altaRapida.abierta.que} texto={altaRapida.abierta.texto} />
   {/key}
 {/if}
+<FichaBreve {sesion} />
 <MenuHost />
 <Desplegables />
 <SelectorFecha />
