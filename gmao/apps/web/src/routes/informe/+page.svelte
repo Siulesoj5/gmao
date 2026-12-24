@@ -369,6 +369,8 @@
   }
   .marca {
     font-size: 18px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-align: right;
   }
   .en-resumen {

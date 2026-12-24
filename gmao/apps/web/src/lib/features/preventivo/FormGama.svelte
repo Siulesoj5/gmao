@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
@@ -84,7 +85,9 @@
   }
   let listo = $state(false);
   $effect(() => {
-    void abrir(id);
+    const cual = id;
+    // Lo que se lee al rellenar el formulario no tiene que volver a abrirlo.
+    untrack(() => void abrir(cual));
   });
 
   function mover(i: number, d: -1 | 1) {
