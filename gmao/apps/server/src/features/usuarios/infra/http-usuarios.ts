@@ -492,6 +492,13 @@ usuarios.post('/:id/relacion/baja', async (c) => {
       .bind(ahora, motivo, p.id, org),
     db.prepare('DELETE FROM usuario_permisos WHERE usuario_id = ? AND organizacion_id = ?').bind(p.id, org),
     db.prepare('DELETE FROM administradores WHERE usuario_id = ? AND organizacion_id = ?').bind(p.id, org),
+    db.prepare('DELETE FROM personas_emergencia WHERE usuario_id = ? AND organizacion_id = ?').bind(p.id, org),
+    db
+      .prepare(
+        `UPDATE accesos_emergencia SET terminado = ?1, terminado_por = ?2
+         WHERE usuario_id = ?3 AND organizacion_id = ?4 AND terminado IS NULL AND hasta > ?1`,
+      )
+      .bind(ahora, u.id, p.id, org),
     db
       .prepare(
         'DELETE FROM usuario_activos WHERE usuario_id = ? AND activo_id IN (SELECT id FROM activos WHERE organizacion_id = ?)',
@@ -593,6 +600,13 @@ usuarios.post('/:id/baja', async (c) => {
       .bind(ahora, motivo, p.id),
     db.prepare('DELETE FROM usuario_permisos WHERE usuario_id = ?').bind(p.id),
     db.prepare('DELETE FROM administradores WHERE usuario_id = ?').bind(p.id),
+    db.prepare('DELETE FROM personas_emergencia WHERE usuario_id = ?').bind(p.id),
+    db
+      .prepare(
+        `UPDATE accesos_emergencia SET terminado = ?1, terminado_por = ?2
+         WHERE usuario_id = ?3 AND terminado IS NULL AND hasta > ?1`,
+      )
+      .bind(ahora, u.id, p.id),
     db.prepare('DELETE FROM usuario_activos WHERE usuario_id = ?').bind(p.id),
     db
       .prepare(

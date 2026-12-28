@@ -964,6 +964,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emergencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El acceso de emergencia propio en la organización en la que se trabaja */
+        get: operations["getEmergencia"];
+        put?: never;
+        /**
+         * Activar el acceso de emergencia
+         * @description Solo las personas designadas. Entre media hora y 4 horas. Pide haber confirmado la identidad hace poco.
+         */
+        post: operations["postEmergencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emergencia/{id}/revisar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisarlo después, por otra persona que administre */
+        post: operations["postEmergenciaByIdRevisar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emergencia/{id}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminarlo antes de tiempo */
+        post: operations["postEmergenciaByIdTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entrar": {
         parameters: {
             query?: never;
@@ -2114,6 +2169,40 @@ export interface paths {
         put?: never;
         /** Ver qué pasaría con un derecho de uso nuevo, sin guardarlo */
         post: operations["postOrganizacionesByIdDerechosSimular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/emergencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personas de la organización, cuáles están designadas y accesos que ha habido */
+        get: operations["getOrganizacionesByIdEmergencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/emergencia/personas/{persona}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Designar a una persona o dejar de hacerlo */
+        put: operations["putOrganizacionesByIdEmergenciaPersonasByPersona"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4018,6 +4107,11 @@ export interface components {
                 modalidad: string | null;
             };
             email: string;
+            /** @description Si está designada para una emergencia en esta organización y hasta cuándo la tiene activada. */
+            emergencia: {
+                designada: boolean;
+                hasta: string | null;
+            };
             especialidad: components["schemas"]["Especialidad"];
             id: number;
             /** @description Los módulos activados en la organización. */
@@ -6627,6 +6721,126 @@ export interface operations {
                         id: number;
                         nombre: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acceso: {
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "en_curso" | "por_revisar" | "revisado";
+                            hasta: string;
+                            id: number;
+                            motivo: string;
+                        } | null;
+                        designada: boolean;
+                        horas_maximas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    horas?: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hasta: string;
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergenciaByIdRevisar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    justificado: boolean;
+                    nota: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergenciaByIdTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -9262,6 +9476,82 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrganizacionesByIdEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accesos: {
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "en_curso" | "por_revisar" | "revisado";
+                            hasta: string;
+                            id: number;
+                            justificado: boolean | null;
+                            motivo: string;
+                            nota: string;
+                            puede_revisar: boolean;
+                            revisado: string | null;
+                            revisado_por: string | null;
+                            usuario: string;
+                            usuario_id: number;
+                        }[];
+                        personas: {
+                            designada: boolean;
+                            id: number;
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrganizacionesByIdEmergenciaPersonasByPersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                persona: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    designada: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrganizacionesByIdEntornosPrueba: {
         parameters: {
             query?: never;
@@ -9373,7 +9663,7 @@ export interface operations {
                                 organizacion_id: number | null;
                                 texto: string;
                                 /** @enum {string} */
-                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "soporte";
+                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "emergencia" | "soporte";
                             }[];
                             permiso: components["schemas"]["Permiso"];
                         }[];

@@ -72,6 +72,11 @@ export interface ContextoPersona {
   activos: number[] | null;
   /** Entra solo gracias a un acceso de soporte autorizado: solo lectura y todo queda en la auditoría. */
   soporte: boolean;
+  /**
+   * El acceso de emergencia: si la persona está designada en esta organización, si lo está en alguna y hasta cuándo
+   * lo tiene activado aquí (null: no lo tiene).
+   */
+  emergencia: { designada: boolean; en_alguna: boolean; hasta: string | null };
   /** Las organizaciones que puede administrar (tiene `organizaciones.gestionar` en ellas). */
   administra: number[];
   /** Las organizaciones cuya auditoría puede consultar (tiene `auditoria.ver` en ellas). */

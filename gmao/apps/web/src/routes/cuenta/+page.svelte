@@ -3,6 +3,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import EmergenciaCuenta from '#lib/features/sesion/EmergenciaCuenta.svelte';
   import SeguridadCuenta from '#lib/features/sesion/SeguridadCuenta.svelte';
   import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
   import { aplicarTema } from '#lib/features/tema/tema.ts';
@@ -13,7 +14,7 @@
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   /**
-   * Mi cuenta: preferencias de presentación (no tocan la seguridad), segundo factor y delegaciones. Cualquiera puede delegar en otra
+   * Mi cuenta: preferencias de presentación (no tocan la seguridad), segundo factor, acceso de emergencia y delegaciones. Cualquiera puede delegar en otra
    * persona de esta organización, por un tiempo y con un motivo, lo que tiene aquí por su rol o por sus permisos
    * propios; nunca la administración. Vale mientras quien delega lo siga teniendo.
    */
@@ -101,6 +102,13 @@
   <h2>Segundo factor</h2>
   <SeguridadCuenta {sesion} />
 </section>
+
+{#if sesion.yo?.emergencia?.designada}
+  <section class="panel">
+    <h2>Acceso de emergencia</h2>
+    <EmergenciaCuenta {sesion} />
+  </section>
+{/if}
 
 <section class="panel">
   <h2>Delegaciones</h2>

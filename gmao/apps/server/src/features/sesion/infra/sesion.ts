@@ -195,6 +195,13 @@ function comprobarOrganizacion(c: C): void {
     derecho: u.org && soloLecturaPorDerecho(u.derecho) ? motivoSoloLectura(u.derecho) : null,
   });
   if (motivo) fail(403, motivo);
+  // Lo que se cambia con un acceso de emergencia en curso queda apuntado, para poder revisarlo después.
+  if (u.emergencia.hasta && !['GET', 'HEAD'].includes(c.req.method)) {
+    const apunte = auditar(c, { accion: 'emergencia.uso', detalle: `${c.req.method} ${c.req.path}` })
+      .run()
+      .catch((err: unknown) => console.error(err));
+    c.executionCtx.waitUntil(apunte);
+  }
   if (u.soporte && u.org) {
     const apunte = auditar(c, {
       accion: 'soporte.consulta',

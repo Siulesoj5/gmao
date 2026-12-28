@@ -52,6 +52,7 @@ const RUTAS_ADMINISTRACION = [
   '/api/cuentas-tecnicas',
   '/api/delegaciones',
   '/api/soporte',
+  '/api/emergencia',
   '/api/auditoria',
   '/api/maestros',
   '/api/taxonomia',

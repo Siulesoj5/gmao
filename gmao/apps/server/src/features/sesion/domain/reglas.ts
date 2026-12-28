@@ -46,6 +46,7 @@ const SIEMPRE = [
   '/api/yo/verificar',
   '/api/ver-como',
   '/api/soporte',
+  '/api/emergencia',
 ];
 /** La administración de las organizaciones sigue funcionando en una organización suspendida o en baja. */
 const ADMINISTRACION = ['/api/organizaciones'];

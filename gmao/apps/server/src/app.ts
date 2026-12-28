@@ -36,6 +36,7 @@ import { yo } from './features/usuarios/infra/http-yo.ts';
 import { derechos } from './features/derechos/infra/http.ts';
 import { configuracion } from './features/organizaciones/infra/configuracion.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
+import { emergencia } from './features/emergencia/infra/http.ts';
 import { panel } from './features/panel/infra/http.ts';
 import { soporte } from './features/soporte/infra/http.ts';
 import { sugerencias } from './features/sugerencias/infra/http.ts';
@@ -91,6 +92,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/organizaciones', derechos);
   app.route('/api/organizaciones', organizaciones);
   app.route('/api/organizacion-activa', organizacionActiva);
+  app.route('/api', emergencia);
   app.route('/api/soporte', soporte);
   app.route('/api/sugerencias', sugerencias);
   app.route('/api/panel', panel);

@@ -22,7 +22,8 @@ const SENSIBLES: readonly [metodo: string, ruta: RegExp][] = [
   ['POST', /^\/api\/cuentas-tecnicas(\/\d+\/rotar)?$/],
   ['POST', /^\/api\/delegaciones$/],
   ['POST', /^\/api\/soporte\/solicitudes\/\d+\/resolver$/],
-  ['PUT', /^\/api\/organizaciones\/\d+\/administradores$/],
+  ['POST', /^\/api\/emergencia$/],
+  ['PUT', /^\/api\/organizaciones\/\d+\/(administradores|emergencia\/personas\/\d+)$/],
   ['POST', /^\/api\/organizaciones\/\d+\/(estado|entornos-prueba|derechos)$/],
   ['PUT', /^\/api\/organizaciones\/\d+\/configuracion$/],
   ['POST', /^\/api\/organizaciones\/\d+\/configuracion\/versiones\/\d+\/restaurar$/],
@@ -39,11 +40,11 @@ export const esSensible = (metodo: string, ruta: string): boolean => {
 
 /**
  * ¿Tiene que usar segundo factor? Siempre quien administra (la plataforma, el soporte, una organización o a sus
- * personas); los demás, si lo pide su organización. Las integraciones entran con su credencial.
+ * personas) o puede activar un acceso de emergencia; los demás, si lo pide su organización. Las integraciones entran con su credencial.
  */
 export function segundoFactorObligatorio(
   p: Pick<PersonaSesion, 'rol' | 'tecnica'>,
-  c: Pick<ContextoPersona, 'administra' | 'permisos' | 'seguridad'>,
+  c: Pick<ContextoPersona, 'administra' | 'permisos' | 'seguridad' | 'emergencia'>,
 ): boolean {
   if (p.tecnica) return false;
   return (
@@ -51,6 +52,7 @@ export function segundoFactorObligatorio(
     p.rol === 'plataforma' ||
     p.rol === 'soporte' ||
     c.administra.length > 0 ||
+    c.emergencia.en_alguna ||
     c.permisos.includes('usuarios.gestionar') ||
     c.seguridad.segundo_factor_para_todos
   );

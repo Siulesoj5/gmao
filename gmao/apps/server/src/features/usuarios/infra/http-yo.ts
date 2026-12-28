@@ -39,6 +39,7 @@ yo.get('/yo', async (c) => {
     organizaciones: u.organizaciones,
     modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
     soporte: u.soporte,
+    emergencia: { designada: u.emergencia.designada, hasta: u.emergencia.hasta },
     activos_limitados: u.activos !== null,
     rol_aqui: u.rol_aqui,
     preferencias: leerPreferencias(fila?.preferencias),

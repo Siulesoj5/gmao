@@ -1,0 +1,287 @@
+# emergencia: Acceso de emergencia temporal, justificado y revisado después
+/api/emergencia:
+  get:
+    tags:
+      - emergencia
+    operationId: getEmergencia
+    summary: El acceso de emergencia propio en la organización en la que se trabaja
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                designada:
+                  type: boolean
+                horas_maximas:
+                  type: integer
+                acceso:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    id:
+                      type: integer
+                    motivo:
+                      type: string
+                    desde:
+                      type: string
+                    hasta:
+                      type: string
+                    estado:
+                      type: string
+                      enum:
+                        - en_curso
+                        - por_revisar
+                        - revisado
+                  required:
+                    - id
+                    - motivo
+                    - desde
+                    - hasta
+                    - estado
+              required:
+                - designada
+                - horas_maximas
+                - acceso
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - emergencia
+    operationId: postEmergencia
+    summary: Activar el acceso de emergencia
+    description: Solo las personas designadas. Entre media hora y 4 horas. Pide haber confirmado la identidad hace
+      poco.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              horas:
+                type: number
+            required:
+              - motivo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                hasta:
+                  type: string
+              required:
+                - id
+                - hasta
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/emergencia/{id}/terminar:
+  post:
+    tags:
+      - emergencia
+    operationId: postEmergenciaByIdTerminar
+    summary: Terminarlo antes de tiempo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/emergencia/{id}/revisar:
+  post:
+    tags:
+      - emergencia
+    operationId: postEmergenciaByIdRevisar
+    summary: Revisarlo después, por otra persona que administre
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              justificado:
+                type: boolean
+              nota:
+                type: string
+            required:
+              - justificado
+              - nota
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/emergencia:
+  get:
+    tags:
+      - emergencia
+    operationId: getOrganizacionesByIdEmergencia
+    summary: Personas de la organización, cuáles están designadas y accesos que ha habido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      designada:
+                        type: boolean
+                    required:
+                      - id
+                      - nombre
+                      - designada
+                accesos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      usuario_id:
+                        type: integer
+                      usuario:
+                        type: string
+                      motivo:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      estado:
+                        type: string
+                        enum:
+                          - en_curso
+                          - por_revisar
+                          - revisado
+                      puede_revisar:
+                        type: boolean
+                      revisado:
+                        type:
+                          - string
+                          - 'null'
+                      revisado_por:
+                        type:
+                          - string
+                          - 'null'
+                      justificado:
+                        type:
+                          - boolean
+                          - 'null'
+                      nota:
+                        type: string
+                    required:
+                      - id
+                      - usuario_id
+                      - usuario
+                      - motivo
+                      - desde
+                      - hasta
+                      - estado
+                      - puede_revisar
+                      - revisado
+                      - revisado_por
+                      - justificado
+                      - nota
+              required:
+                - personas
+                - accesos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/emergencia/personas/{persona}:
+  put:
+    tags:
+      - emergencia
+    operationId: putOrganizacionesByIdEmergenciaPersonasByPersona
+    summary: Designar a una persona o dejar de hacerlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: persona
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              designada:
+                type: boolean
+            required:
+              - designada
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml

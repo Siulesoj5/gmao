@@ -105,7 +105,8 @@ describe('secretos guardados', () => {
 
 describe('cuándo se pide', () => {
   const seguridad = { segundo_factor_para_todos: false, minutos_inactividad: 480 };
-  const sin = { administra: [], permisos: [], seguridad };
+  const emergencia = { designada: false, en_alguna: false, hasta: null };
+  const sin = { administra: [], permisos: [], seguridad, emergencia };
 
   it('es obligatorio para quien administra, y para los demás si lo pide la organización', () => {
     for (const rol of ['administrador', 'plataforma', 'soporte'] as const)
@@ -114,6 +115,7 @@ describe('cuándo se pide', () => {
     expect(segundoFactorObligatorio(tecnico, sin)).toBe(false);
     expect(segundoFactorObligatorio(tecnico, { ...sin, administra: [3] })).toBe(true);
     expect(segundoFactorObligatorio(tecnico, { ...sin, permisos: ['usuarios.gestionar'] })).toBe(true);
+    expect(segundoFactorObligatorio(tecnico, { ...sin, emergencia: { ...emergencia, en_alguna: true } })).toBe(true);
     const paraTodos = { ...sin, seguridad: { ...seguridad, segundo_factor_para_todos: true } };
     expect(segundoFactorObligatorio(tecnico, paraTodos)).toBe(true);
     expect(segundoFactorObligatorio({ rol: 'tecnico', tecnica: 1 }, paraTodos)).toBe(false);

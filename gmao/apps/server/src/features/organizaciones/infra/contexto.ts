@@ -83,6 +83,8 @@ interface Datos {
   alcances: { organizacion_id: number; permisos: string }[];
   conSoporte: Set<number>;
   propios: PropioEn[];
+  /** Dónde está designada para una emergencia y, si lo tiene activado, hasta cuándo. */
+  emergencias: { organizacion_id: number; hasta: string | null }[];
   /** Máquinas a las que está limitada, con la organización de cada una. */
   limitados: { activo_id: number; organizacion_id: number }[];
   modulos: ValorPuesto<Modulo, boolean>[];
@@ -107,7 +109,7 @@ interface FilaDelegacion {
  * alguien le ha delegado algo: entonces se comprueba que quien lo delegó aún lo tiene).
  */
 async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaciones = true): Promise<Datos> {
-  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos, ajustes] =
+  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos, ajustes, emergencias] =
     await db.batch([
       db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
       db
@@ -143,6 +145,14 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
         `SELECT organizacion_id, clave, valor, obligatorio FROM organizacion_ajustes
        WHERE clave IN ('segundo_factor_para_todos', 'minutos_inactividad')`,
       ),
+      db
+        .prepare(
+          `SELECT p.organizacion_id, a.hasta FROM personas_emergencia p LEFT JOIN accesos_emergencia a
+             ON a.usuario_id = p.usuario_id AND a.organizacion_id = p.organizacion_id
+               AND a.revisado IS NULL AND a.terminado IS NULL AND a.hasta > ?
+           WHERE p.usuario_id = ?`,
+        )
+        .bind(ahora, p.id),
     ]);
   const d: Datos = {
     filas: (orgs?.results ?? []) as FilaOrganizacion[],
@@ -169,6 +179,7 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
     delegados: [],
     derechos: (derechos?.results ?? []) as FilaDerecho[],
     ajustes: leerAjustes(ajustes?.results ?? []),
+    emergencias: (emergencias?.results ?? []) as Datos['emergencias'],
   };
   const filasDelegacion = (delegaciones?.results ?? []) as FilaDelegacion[];
   if (filasDelegacion.length) d.delegados = await comprobarDelegaciones(db, filasDelegacion, ahora);
@@ -225,6 +236,8 @@ function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: strin
     alcances: d.alcances
       .filter(aplica)
       .map((a) => ({ organizacion_id: a.organizacion_id, permisos: leerPermisos(a.permisos) })),
+    // Vale solo en la organización donde se designó, no en las que cuelgan de ella.
+    emergencia: d.emergencias.find((x) => x.organizacion_id === o.id)?.hasta ?? null,
     propios: d.propios.filter(aplica),
     delegados: d.delegados.filter(aplica),
     entornoPrueba: o.entorno === 'prueba',
@@ -289,6 +302,7 @@ export async function cargarContexto(
     null;
 
   const cadenaIds = activa ? cadena(d.filas, activa.o.id).map((o) => o.id) : [];
+  const aqui = d.emergencias.find((x) => x.organizacion_id === activa?.o.id);
   const resueltos = resolverModulos(cadenaIds, d.modulos);
   const ajustes = resolverAjustes(cadenaIds, d.ajustes);
   const derecho = activa ? derechoEfectivo(d.derechos, cadenaIds, ahora.slice(0, 10)) : SIN_DERECHO;
@@ -323,6 +337,11 @@ export async function cargarContexto(
     },
     activos: activa ? limitadosEn(d, activa.o, activa.relacion) : null,
     soporte: activa?.soloSoporte ?? false,
+    emergencia: {
+      designada: aqui !== undefined && activa?.relacion != null,
+      en_alguna: d.emergencias.length > 0,
+      hasta: activa?.relacion ? (aqui?.hasta ?? null) : null,
+    },
     administra,
     audita,
     organizaciones: accesibles.map(({ o }) => ({

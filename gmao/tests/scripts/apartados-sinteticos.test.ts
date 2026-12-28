@@ -73,6 +73,8 @@ describe('apartados generados', () => {
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
       // Cada persona se pone el suyo al entrar.
       ...['segundo_factor', 'codigos_recuperacion'],
+      // Solo se usan en una emergencia.
+      ...['personas_emergencia', 'accesos_emergencia'],
       // Dura un día y sale de usar la aplicación.
       'claves_peticion',
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],

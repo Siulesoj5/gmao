@@ -10,6 +10,7 @@
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+  import AccesoEmergencia from '#lib/features/organizaciones/AccesoEmergencia.svelte';
   import Administradores from '#lib/features/organizaciones/Administradores.svelte';
   import Auditoria from '#lib/features/organizaciones/Auditoria.svelte';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
@@ -402,6 +403,7 @@
           <DerechosUso id={org.id} />
         {:else if pestana === 'administradores'}
           <Administradores id={org.id} />
+          <AccesoEmergencia id={org.id} />
         {:else if pestana === 'permisos'}
           <SimularPermisos id={org.id} />
         {:else}
