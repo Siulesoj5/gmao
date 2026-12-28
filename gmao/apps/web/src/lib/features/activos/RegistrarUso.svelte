@@ -11,15 +11,21 @@
    * calcular el MTBF ni saber cuándo toca un preventivo por uso. Se puede apuntar lo de una sesión o, si la máquina
    * tiene cuentahoras, copiar lo que marca y el programa calcula la diferencia (así no se acumulan errores de suma).
    */
-  let { activoId, horasActuales, alRegistrar }: { activoId: number; horasActuales: number; alRegistrar: () => void } =
-    $props();
+  let {
+    activoId,
+    horasActuales,
+    desfase = 0,
+    alRegistrar,
+  }: { activoId: number; horasActuales: number; desfase?: number; alRegistrar: () => void } = $props();
+  /** Lo que tendría que marcar el cuentahoras: no son las horas de la máquina si se lo han cambiado. */
+  const marca = $derived(Math.round((horasActuales - desfase) * 100) / 100);
   let modo = $state<'sesion' | 'contador'>('sesion');
   let horas = $state<number | null>(null);
   let lectura = $state<number | null>(null);
   let dia = $state(fechaLocal());
   let trabajo = $state('');
   const form = new EstadoForm();
-  const avance = $derived(lectura === null ? null : Math.round((lectura - horasActuales) * 100) / 100);
+  const avance = $derived(lectura === null ? null : Math.round((lectura - marca) * 100) / 100);
 
   function enviar(e: SubmitEvent) {
     e.preventDefault();
@@ -59,14 +65,14 @@
         placeholder="Obligatorio"
         type="number"
         max="10000000"
-        min={horasActuales}
+        min={marca}
         step="0.1"
         required
         bind:value={lectura}
       />
     </label>
     <p class="muted">
-      Apuntadas hasta ahora: {numero(horasActuales)} h.
+      La última vez marcaba {numero(marca)} h.
       {#if avance !== null && avance > 0}Se sumarán <strong>{numero(avance)} h</strong>.{/if}
     </p>
   {/if}

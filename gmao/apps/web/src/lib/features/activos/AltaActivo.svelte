@@ -279,9 +279,10 @@
       </label>
       <label class="campo">
         <span><Icono nombre="gauge" tamano={16} />Criticidad</span>
-        <select bind:value={criticidad}>
+        <select bind:value={criticidad} disabled={!!a?.criticidad_nivel}>
           {#each Object.entries(CRITICIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
         </select>
+        {#if a?.criticidad_nivel}<small class="muted">Sale de su evaluación, en la ficha.</small>{/if}
       </label>
       {#if a}
         {#if pideMotivo}

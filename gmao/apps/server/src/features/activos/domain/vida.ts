@@ -11,6 +11,7 @@ export const TIPOS_EVENTO = [
   'conjunto',
   'criticidad',
   'estado',
+  'contador',
   'baja',
   'reactivacion',
 ] as const;

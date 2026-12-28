@@ -6,6 +6,14 @@ export const CRITICIDADES = {
   C: 'C: poco importante',
 } as const;
 
+/** Los niveles que salen de evaluarla con criterios, con el tono de su chapa. */
+export const NIVELES_CRITICIDAD = {
+  baja: { nombre: 'Baja', tono: 'gris' },
+  media: { nombre: 'Media', tono: 'aviso' },
+  alta: { nombre: 'Alta', tono: 'alerta' },
+  critica: { nombre: 'Crítica', tono: 'alerta' },
+} as const;
+
 export const EVENTOS = {
   alta: 'Alta',
   traslado: 'Traslado',
@@ -13,6 +21,7 @@ export const EVENTOS = {
   conjunto: 'Cambio de conjunto',
   criticidad: 'Cambio de criticidad',
   estado: 'Cambio de estado',
+  contador: 'Cambio de cuentahoras',
   baja: 'Baja',
   reactivacion: 'Vuelve al uso',
 } as const;

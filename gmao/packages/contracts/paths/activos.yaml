@@ -362,6 +362,7 @@
                       - conjunto
                       - criticidad
                       - estado
+                      - contador
                       - baja
                       - reactivacion
                   fecha:
@@ -493,6 +494,432 @@
                 format: date
                 description: Cuándo; hoy si no se dice
             required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/criticidad:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdCriticidad
+    summary: Evaluaciones de criticidad de la máquina
+    description: De la última a la primera, como mucho 20. Cada una con los criterios que valían ese día.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  version:
+                    type: integer
+                    description: La de los criterios
+                  puntos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clave:
+                          type: string
+                        nombre:
+                          type: string
+                        peso:
+                          type: number
+                        puntos:
+                          type: integer
+                      required:
+                        - clave
+                        - nombre
+                        - peso
+                        - puntos
+                  media:
+                    type: number
+                  nivel:
+                    type: string
+                    enum:
+                      - baja
+                      - media
+                      - alta
+                      - critica
+                  por_veto:
+                    type: string
+                    description: Los criterios que por sí solos la hacen crítica
+                  evidencias:
+                    type: string
+                  revisar:
+                    type:
+                      - string
+                      - 'null'
+                  creado:
+                    type: string
+                  persona:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - version
+                  - puntos
+                  - media
+                  - nivel
+                  - por_veto
+                  - evidencias
+                  - revisar
+                  - creado
+                  - persona
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdCriticidad
+    summary: Evaluar la criticidad de la máquina
+    description: Con los criterios de la organización. Cambia la letra de su ficha.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+                description: La de los criterios que se están viendo
+              puntos:
+                type: object
+                description: Los puntos de cada criterio, de 1 a 5, por su clave
+                additionalProperties:
+                  type: integer
+              evidencias:
+                type: string
+              revisar:
+                type:
+                  - string
+                  - 'null'
+                format: date
+            required:
+              - version
+              - puntos
+              - evidencias
+    responses:
+      '201':
+        description: Evaluada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                media:
+                  type: number
+                nivel:
+                  type: string
+                  enum:
+                    - baja
+                    - media
+                    - alta
+                    - critica
+                por_veto:
+                  type: string
+                criticidad:
+                  type: string
+                  enum:
+                    - A
+                    - B
+                    - C
+              required:
+                - media
+                - nivel
+                - por_veto
+                - criticidad
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/criticidad/metodo:
+  get:
+    tags:
+      - activos
+    operationId: getCriticidadMetodo
+    summary: Los criterios de criticidad de la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                criterios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      peso:
+                        type: number
+                      veto:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Desde cuántos puntos hace crítica la máquina por sí solo
+                    required:
+                      - clave
+                      - nombre
+                      - peso
+                      - veto
+                limites:
+                  type: object
+                  properties:
+                    media:
+                      type: number
+                    alta:
+                      type: number
+                    critica:
+                      type: number
+                  required:
+                    - media
+                    - alta
+                    - critica
+                puede_cambiar:
+                  type: boolean
+              required:
+                - version
+                - criterios
+                - limites
+                - puede_cambiar
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putCriticidadMetodo
+    summary: Cambiar los criterios de criticidad
+    description: Quien administra la organización. Vale para las evaluaciones nuevas; las hechas no cambian.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              criterios:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave:
+                      type: string
+                    nombre:
+                      type: string
+                    peso:
+                      type: number
+                    veto:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Desde cuántos puntos hace crítica la máquina por sí solo
+                  required:
+                    - clave
+                    - nombre
+                    - peso
+                    - veto
+              limites:
+                type: object
+                properties:
+                  media:
+                    type: number
+                  alta:
+                    type: number
+                  critica:
+                    type: number
+                required:
+                  - media
+                  - alta
+                  - critica
+              motivo:
+                type: string
+            required:
+              - version
+              - criterios
+              - limites
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/usos:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdUsos
+    summary: Últimas horas apuntadas
+    description: Como mucho 20. Las horas son las que valen, ya corregidas; las apuntadas, las que se pusieron.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  fecha:
+                    type: string
+                  apuntadas:
+                    type: number
+                  horas:
+                    type: number
+                  correccion:
+                    type: string
+                  lectura:
+                    type:
+                      - number
+                      - 'null'
+                  trabajo:
+                    type: string
+                  persona:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - fecha
+                  - apuntadas
+                  - horas
+                  - correccion
+                  - lectura
+                  - trabajo
+                  - persona
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/usos/{uso}/corregir:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdUsosByUsoCorregir
+    summary: Corregir unas horas apuntadas
+    description: El apunte original se conserva.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: uso
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              horas:
+                type: number
+                description: Las buenas
+              motivo:
+                type: string
+            required:
+              - horas
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                horas_uso:
+                  type: number
+                planes:
+                  type: integer
+                  description: Planes por horas en uso, que cambian de fecha
+              required:
+                - horas_uso
+                - planes
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/contador:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdContador
+    summary: Cambiar el cuentahoras
+    description: Le han puesto otro o ha vuelto a cero. Las horas de la máquina se conservan.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              final:
+                type: number
+                description: Lo que marcaba el viejo
+              inicial:
+                type: number
+                description: Lo que marca el nuevo
+              motivo:
+                type: string
+              fecha:
+                type: string
+                format: date
+            required:
+              - final
+              - inicial
               - motivo
     responses:
       '200':

@@ -108,6 +108,16 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1baja
   /api/activos/{id}/reactivar:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1reactivar
+  /api/activos/{id}/criticidad:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1criticidad
+  /api/criticidad/metodo:
+    $ref: ./paths/activos.yaml#/~1api~1criticidad~1metodo
+  /api/activos/{id}/usos:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1usos
+  /api/activos/{id}/usos/{uso}/corregir:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1usos~1{uso}~1corregir
+  /api/activos/{id}/contador:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contador
   /api/activos/{id}/seguridad:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1seguridad
   /api/activos/{id}/uso:

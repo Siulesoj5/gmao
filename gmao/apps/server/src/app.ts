@@ -10,6 +10,7 @@ import { notificaciones } from './features/notificaciones/infra/http.ts';
 import { plan } from './features/plan/infra/http.ts';
 import { produccion } from './features/produccion/infra/http.ts';
 import { rondas } from './features/rondas/infra/http.ts';
+import { metodoCriticidad } from './features/activos/infra/criticidad.ts';
 import { activos } from './features/activos/infra/http.ts';
 import { almacen } from './features/almacen/infra/http.ts';
 import { correctivo } from './features/correctivo/infra/http.ts';
@@ -69,6 +70,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/tareas-automaticas', tareas);
   app.route('/api/taxonomia', taxonomia);
   app.route('/api/activos', activos);
+  app.route('/api/criticidad', metodoCriticidad);
   app.route('/api/modelos', modelos);
   app.route('/api/componentes', componentes);
   app.route('/api/ordenes', ordenes);

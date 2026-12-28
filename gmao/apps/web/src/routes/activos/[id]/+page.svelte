@@ -18,6 +18,8 @@
   import ComponentesMaquina from '#lib/features/componentes/ComponentesMaquina.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
+  import CriticidadMaquina from '#lib/features/activos/CriticidadMaquina.svelte';
+  import HorasMaquina from '#lib/features/activos/HorasMaquina.svelte';
   import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
@@ -256,13 +258,20 @@
 
   <Cargando promesa={activo}>
     {#snippet children(a)}
+      <CriticidadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <HabilitacionesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       {#if sesion.puede('uso.registrar')}
         <div class="uso">
-          <RegistrarUso activoId={a.id} horasActuales={a.horas_uso} alRegistrar={() => version++} />
+          <RegistrarUso
+            activoId={a.id}
+            horasActuales={a.horas_uso}
+            desfase={a.contador_desfase}
+            alRegistrar={() => version++}
+          />
         </div>
       {/if}
+      <HorasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <ComponentesMaquina activo={a} />
     {/snippet}
   </Cargando>

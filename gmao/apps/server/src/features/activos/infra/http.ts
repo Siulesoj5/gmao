@@ -4,15 +4,17 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
+import { nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts';
+import { criticidad } from './criticidad.ts';
+import { uso } from './uso.ts';
 import { sentenciaEvento, vida } from './vida.ts';
-import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
+import { camposActivo, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import {
   type Activo,
@@ -31,6 +33,8 @@ import {
 export const activos = new Hono<AppEnv>();
 activos.use('*', conPermiso('activos.ver'));
 activos.route('/', vida);
+activos.route('/', criticidad);
+activos.route('/', uso);
 
 activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB, c.get('user'))));
 
@@ -207,7 +211,9 @@ activos.put('/:id', async (c) => {
   const a = await buscarActivo(db, param(c), c.get('user'));
   if (b.version !== undefined && b.version !== a.version)
     fail(409, 'Otra persona ha cambiado esta ficha mientras la editabas: ábrela otra vez para ver sus cambios');
-  const f = camposActivo({ ...b, estado: b.estado ?? a.estado });
+  const f = camposActivo({ ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad });
+  if (a.criticidad_nivel !== null && f.criticidad !== a.criticidad)
+    fail(409, 'Su criticidad sale de una evaluación: para cambiarla, evalúala otra vez');
   await comprobar(db, f, c.get('user'), a);
   const nombres = await nombresDe(db, f.ubicacion_id, f.padre_id);
   const eventos = cambiosDeFicha(
@@ -244,30 +250,4 @@ activos.put('/:id', async (c) => {
       : []),
   ]);
   return reply<'putActivosById'>(c, { ok: true });
-});
-
-/** Apunta horas de funcionamiento (y la práctica o el trabajo hecho). Suma al contador de horas del activo. */
-activos.post('/:id/uso', async (c) => {
-  requirePermiso(c, 'uso.registrar');
-  const id = param(c);
-  const activo = await buscarActivo(c.env.DB, id, c.get('user'));
-  const b = await readOpBody<'postActivosByIdUso'>(c);
-  // O las horas de esta sesión, o lo que marca el contador de horas de la máquina.
-  const horas =
-    b.lectura_contador !== undefined && b.lectura_contador !== null
-      ? horasDesdeContador(b.lectura_contador, activo.horas_uso)
-      : horasDeUso(b.horas);
-  const fecha =
-    b.fecha === undefined ? new Date().toISOString().slice(0, 10) : (isoDate(b.fecha) ?? fail(400, 'Fecha no válida'));
-  await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO usos (activo_id, usuario_id, fecha, horas, trabajo) VALUES (?, ?, ?, ?, ?)').bind(
-      id,
-      c.get('user').id,
-      fecha,
-      horas,
-      optionalText(b.trabajo, 200),
-    ),
-    c.env.DB.prepare('UPDATE activos SET horas_uso = horas_uso + ? WHERE id = ?').bind(horas, id),
-  ]);
-  return reply<'postActivosByIdUso'>(c, { ok: true }, 201);
 });

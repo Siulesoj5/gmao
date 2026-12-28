@@ -121,6 +121,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/contador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cambiar el cuentahoras
+         * @description Le han puesto otro o ha vuelto a cero. Las horas de la máquina se conservan.
+         */
+        post: operations["postActivosByIdContador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/criticidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluaciones de criticidad de la máquina
+         * @description De la última a la primera, como mucho 20. Cada una con los criterios que valían ese día.
+         */
+        get: operations["getActivosByIdCriticidad"];
+        put?: never;
+        /**
+         * Evaluar la criticidad de la máquina
+         * @description Con los criterios de la organización. Cambia la letra de su ficha.
+         */
+        post: operations["postActivosByIdCriticidad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/eventos": {
         parameters: {
             query?: never;
@@ -252,6 +296,46 @@ export interface paths {
          * @description Suma las horas al contador de la máquina.
          */
         post: operations["postActivosByIdUso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/usos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Últimas horas apuntadas
+         * @description Como mucho 20. Las horas son las que valen, ya corregidas; las apuntadas, las que se pusieron.
+         */
+        get: operations["getActivosByIdUsos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/usos/{uso}/corregir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corregir unas horas apuntadas
+         * @description El apunte original se conserva.
+         */
+        post: operations["postActivosByIdUsosByUsoCorregir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -897,6 +981,27 @@ export interface paths {
         post?: never;
         /** Quitar un presupuesto */
         delete: operations["deleteCostesPresupuestosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/criticidad/metodo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los criterios de criticidad de la organización */
+        get: operations["getCriticidadMetodo"];
+        /**
+         * Cambiar los criterios de criticidad
+         * @description Quien administra la organización. Vale para las evaluaciones nuevas; las hechas no cambian.
+         */
+        put: operations["putCriticidadMetodo"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3605,8 +3710,15 @@ export interface components {
             codigo: string;
             /** @description Cómo dejarla sin energía, bloqueada y señalizada */
             consignacion: string;
+            /** @description Horas de la máquina menos lo que marca su cuentahoras: no es 0 si se lo han cambiado */
+            contador_desfase: number;
             /** @enum {string} */
             criticidad: "A" | "B" | "C";
+            /**
+             * @description El de su última evaluación; null si no se ha evaluado con criterios
+             * @enum {string|null}
+             */
+            criticidad_nivel: "baja" | "media" | "alta" | "critica" | null;
             epis: string;
             /** @enum {string} */
             estado: "servicio" | "parada" | "baja";
@@ -4586,6 +4698,127 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postActivosByIdContador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    fecha?: string;
+                    /** @description Lo que marcaba el viejo */
+                    final: number;
+                    /** @description Lo que marca el nuevo */
+                    inicial: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdCriticidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creado: string;
+                        evidencias: string;
+                        id: number;
+                        media: number;
+                        /** @enum {string} */
+                        nivel: "baja" | "media" | "alta" | "critica";
+                        persona: string | null;
+                        /** @description Los criterios que por sí solos la hacen crítica */
+                        por_veto: string;
+                        puntos: {
+                            clave: string;
+                            nombre: string;
+                            peso: number;
+                            puntos: number;
+                        }[];
+                        revisar: string | null;
+                        /** @description La de los criterios */
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdCriticidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    evidencias: string;
+                    /** @description Los puntos de cada criterio, de 1 a 5, por su clave */
+                    puntos: {
+                        [key: string]: number;
+                    };
+                    /** Format: date */
+                    revisar?: string | null;
+                    /** @description La de los criterios que se están viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Evaluada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        criticidad: "A" | "B" | "C";
+                        media: number;
+                        /** @enum {string} */
+                        nivel: "baja" | "media" | "alta" | "critica";
+                        por_veto: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getActivosByIdEventos: {
         parameters: {
             query?: never;
@@ -4612,7 +4845,7 @@ export interface operations {
                         motivo: string;
                         persona: string | null;
                         /** @enum {string} */
-                        tipo: "alta" | "traslado" | "codigo" | "conjunto" | "criticidad" | "estado" | "baja" | "reactivacion";
+                        tipo: "alta" | "traslado" | "codigo" | "conjunto" | "criticidad" | "estado" | "contador" | "baja" | "reactivacion";
                     }[];
                 };
             };
@@ -4800,6 +5033,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdUsos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apuntadas: number;
+                        correccion: string;
+                        fecha: string;
+                        horas: number;
+                        id: number;
+                        lectura: number | null;
+                        persona: string | null;
+                        trabajo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdUsosByUsoCorregir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                uso: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Las buenas */
+                    horas: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        horas_uso: number;
+                        /** @description Planes por horas en uso, que cambian de fecha */
+                        planes: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -6744,6 +7045,82 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCriticidadMetodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        criterios: {
+                            clave: string;
+                            nombre: string;
+                            peso: number;
+                            /** @description Desde cuántos puntos hace crítica la máquina por sí solo */
+                            veto: number | null;
+                        }[];
+                        limites: {
+                            alta: number;
+                            critica: number;
+                            media: number;
+                        };
+                        puede_cambiar: boolean;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCriticidadMetodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    criterios: {
+                        clave: string;
+                        nombre: string;
+                        peso: number;
+                        /** @description Desde cuántos puntos hace crítica la máquina por sí solo */
+                        veto: number | null;
+                    }[];
+                    limites: {
+                        alta: number;
+                        critica: number;
+                        media: number;
+                    };
+                    motivo: string;
+                    version: number;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
