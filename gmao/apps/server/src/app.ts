@@ -27,6 +27,7 @@ import { ordenes } from './features/ordenes/infra/http.ts';
 import { planes } from './features/preventivo/infra/http.ts';
 import { salud } from './features/salud/infra/http.ts';
 import { sesion } from './features/sesion/infra/http.ts';
+import { segundoFactor } from './features/sesion/infra/segundo-factor.ts';
 import { requireSession } from './features/sesion/infra/sesion.ts';
 import { taxonomia } from './features/taxonomia/infra/http.ts';
 import { personas } from './features/usuarios/infra/http-personas.ts';
@@ -36,11 +37,13 @@ import { yo } from './features/usuarios/infra/http-yo.ts';
 import { derechos } from './features/derechos/infra/http.ts';
 import { configuracion } from './features/organizaciones/infra/configuracion.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
+import { emergencia } from './features/emergencia/infra/http.ts';
 import { panel } from './features/panel/infra/http.ts';
 import { soporte } from './features/soporte/infra/http.ts';
 import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
 import { auditarDenegacion, correlacion, maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
+import { sinRepetir } from './shared/repetidas.ts';
 import { identidad } from './features/identidad/infra/http.ts';
 
 /**
@@ -51,11 +54,12 @@ import { identidad } from './features/identidad/infra/http.ts';
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use('*', securityHeaders);
-  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession);
+  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession, sinRepetir);
 
   app.route('/api/salud', salud);
   app.route('/api/acerca', acerca);
   app.route('/api', sesion);
+  app.route('/api', segundoFactor);
   app.route('/api', yo);
   app.route('/api/usuarios', usuarios);
   app.route('/api', identidad);
@@ -90,6 +94,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/organizaciones', derechos);
   app.route('/api/organizaciones', organizaciones);
   app.route('/api/organizacion-activa', organizacionActiva);
+  app.route('/api', emergencia);
   app.route('/api/soporte', soporte);
   app.route('/api/sugerencias', sugerencias);
   app.route('/api/panel', panel);

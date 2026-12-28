@@ -964,6 +964,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/emergencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El acceso de emergencia propio en la organización en la que se trabaja */
+        get: operations["getEmergencia"];
+        put?: never;
+        /**
+         * Activar el acceso de emergencia
+         * @description Solo las personas designadas. Entre media hora y 4 horas. Pide haber confirmado la identidad hace poco.
+         */
+        post: operations["postEmergencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emergencia/{id}/revisar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisarlo después, por otra persona que administre */
+        post: operations["postEmergenciaByIdRevisar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/emergencia/{id}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminarlo antes de tiempo */
+        post: operations["postEmergenciaByIdTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entrar": {
         parameters: {
             query?: never;
@@ -978,6 +1033,26 @@ export interface paths {
          * @description Con 5 fallos seguidos para un email (o 30 desde una conexión) en 15 minutos, responde 429.
          */
         post: operations["postEntrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entrar/segundo-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Segundo paso al entrar
+         * @description Con 5 códigos fallidos en 15 minutos, responde 429.
+         */
+        post: operations["postEntrarSegundoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2280,6 +2355,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/emergencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personas de la organización, cuáles están designadas y accesos que ha habido */
+        get: operations["getOrganizacionesByIdEmergencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/emergencia/personas/{persona}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Designar a una persona o dejar de hacerlo */
+        put: operations["putOrganizacionesByIdEmergenciaPersonasByPersona"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/entornos-prueba": {
         parameters: {
             query?: never;
@@ -3306,6 +3415,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{id}/segundo-factor/restablecer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quitar el segundo factor a quien ha perdido el móvil
+         * @description Cierra sus sesiones. Queda en la auditoría.
+         */
+        post: operations["postUsuariosByIdSegundoFactorRestablecer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ver-como": {
         parameters: {
             query?: never;
@@ -3378,6 +3507,107 @@ export interface paths {
          */
         put: operations["putYoPreferencias"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/segundo-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mi segundo factor */
+        get: operations["getYoSegundoFactor"];
+        put?: never;
+        post?: never;
+        /**
+         * Dejar de usar el segundo factor
+         * @description Solo si no es obligatorio para la cuenta.
+         */
+        delete: operations["deleteYoSegundoFactor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/segundo-factor/codigos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Códigos de recuperación nuevos
+         * @description Los de antes dejan de valer.
+         */
+        post: operations["postYoSegundoFactorCodigos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/segundo-factor/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activar el segundo factor con el primer código
+         * @description Devuelve los códigos de recuperación, que no se vuelven a enseñar, y cierra las demás sesiones.
+         */
+        post: operations["postYoSegundoFactorConfirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/segundo-factor/preparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preparar un segundo factor nuevo
+         * @description El que hubiera sigue valiendo hasta confirmar el nuevo.
+         */
+        post: operations["postYoSegundoFactorPreparar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/yo/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar quién soy para una operación sensible
+         * @description Las operaciones sensibles responden 428 si no se ha confirmado en los últimos 10 minutos.
+         */
+        post: operations["postYoVerificar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3490,7 +3720,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
@@ -3617,6 +3847,11 @@ export interface components {
          * @enum {string}
          */
         EstadoOrganizacion: "alta" | "prueba" | "activa" | "suspendida" | "baja" | "archivada" | "eliminada";
+        /**
+         * @description pendiente: ha puesto la contraseña y falta el código. por_configurar: es obligatorio y aún no lo tiene; hasta entonces solo puede configurarlo.
+         * @enum {string}
+         */
+        EstadoSegundoFactor: "no_usa" | "por_configurar" | "pendiente" | "activo";
         /** @description Respuesta de las rutas que crean algo: su id. */
         Id: {
             id: number;
@@ -4056,6 +4291,11 @@ export interface components {
                 modalidad: string | null;
             };
             email: string;
+            /** @description Si está designada para una emergencia en esta organización y hasta cuándo la tiene activada. */
+            emergencia: {
+                designada: boolean;
+                hasta: string | null;
+            };
             especialidad: components["schemas"]["Especialidad"];
             id: number;
             /** @description Los módulos activados en la organización. */
@@ -4084,6 +4324,7 @@ export interface components {
             /** @description El rol de su relación con la organización en la que trabaja ahora (puede ser distinto en cada una). */
             rol_aqui: components["schemas"]["Rol"];
             rol_nombre: string;
+            segundo_factor: components["schemas"]["EstadoSegundoFactor"];
             /** @description Entra con un acceso de soporte (solo lectura, auditado). */
             soporte: boolean;
             /** @description En la «vista de usuario», el administrador que mira. */
@@ -6673,6 +6914,126 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acceso: {
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "en_curso" | "por_revisar" | "revisado";
+                            hasta: string;
+                            id: number;
+                            motivo: string;
+                        } | null;
+                        designada: boolean;
+                        horas_maximas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    horas?: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        hasta: string;
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergenciaByIdRevisar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    justificado: boolean;
+                    nota: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEmergenciaByIdTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postEntrar: {
         parameters: {
             query?: never;
@@ -6685,6 +7046,34 @@ export interface operations {
                 "application/json": {
                     email: string;
                     password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntrarSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description El de la aplicación de autenticación o uno de recuperación */
+                    codigo: string;
                 };
             };
         };
@@ -9662,6 +10051,82 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrganizacionesByIdEmergencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accesos: {
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "en_curso" | "por_revisar" | "revisado";
+                            hasta: string;
+                            id: number;
+                            justificado: boolean | null;
+                            motivo: string;
+                            nota: string;
+                            puede_revisar: boolean;
+                            revisado: string | null;
+                            revisado_por: string | null;
+                            usuario: string;
+                            usuario_id: number;
+                        }[];
+                        personas: {
+                            designada: boolean;
+                            id: number;
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrganizacionesByIdEmergenciaPersonasByPersona: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                persona: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    designada: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrganizacionesByIdEntornosPrueba: {
         parameters: {
             query?: never;
@@ -9773,7 +10238,7 @@ export interface operations {
                                 organizacion_id: number | null;
                                 texto: string;
                                 /** @enum {string} */
-                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "soporte";
+                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "emergencia" | "soporte";
                             }[];
                             permiso: components["schemas"]["Permiso"];
                         }[];
@@ -11931,6 +12396,35 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postUsuariosByIdSegundoFactorRestablecer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postVerComo: {
         parameters: {
             query?: never;
@@ -12048,6 +12542,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preferencias"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getYoSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Los que quedan sin usar */
+                        codigos_recuperacion: number;
+                        desde: string | null;
+                        estado: components["schemas"]["EstadoSegundoFactor"];
+                        obligatorio: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteYoSegundoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postYoSegundoFactorCodigos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigos: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postYoSegundoFactorConfirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigos: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postYoSegundoFactorPreparar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Si ya hay segundo factor */
+                    codigo?: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Para escribirlo a mano en la aplicación */
+                        secreto: string;
+                        /** @description Para el código QR (otpauth://) */
+                        uri: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postYoVerificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Con segundo factor */
+                    codigo?: string;
+                    /** @description Sin segundo factor */
+                    password?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

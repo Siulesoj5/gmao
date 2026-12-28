@@ -7,7 +7,10 @@ info:
   license:
     name: AGPL-3.0-only
     identifier: AGPL-3.0-only
-  description: Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
+  description: |
+    Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
+
+    Cualquier escritura admite la cabecera `Idempotency-Key` (de 16 a 64 letras, cifras, guiones o guiones bajos). Si se repite la misma petición con la misma clave en menos de un día, no se hace otra vez: se devuelve la primera respuesta, con la cabecera `Idempotencia: repetida`. Si todavía no se sabe cómo acabó la primera, responde 409 con `Idempotencia: en-curso`. La misma clave con otra petición responde 422. Las rutas de sesión, cuentas y credenciales no la tienen en cuenta.
 servers:
   - url: /
     description: El mismo origen que la pantalla
@@ -74,6 +77,8 @@ tags:
     description: Cargar datos desde una hoja de cálculo
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
+  - name: emergencia
+    description: Acceso de emergencia temporal, justificado y revisado después
   - name: soporte
     description: Acceso autorizado y auditado del soporte técnico
   - name: sugerencias
@@ -351,6 +356,20 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1estado
   /api/usuarios/{id}/baja:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1baja
+  /api/entrar/segundo-factor:
+    $ref: ./paths/sesion.yaml#/~1api~1entrar~1segundo-factor
+  /api/yo/verificar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1verificar
+  /api/yo/segundo-factor:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor
+  /api/yo/segundo-factor/preparar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1preparar
+  /api/yo/segundo-factor/confirmar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1confirmar
+  /api/yo/segundo-factor/codigos:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1codigos
+  /api/usuarios/{id}/segundo-factor/restablecer:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1segundo-factor~1restablecer
   /api/yo/preferencias:
     $ref: ./paths/usuarios.yaml#/~1api~1yo~1preferencias
   /api/invitaciones:
@@ -421,6 +440,16 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1permisos
   /api/organizacion-activa:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizacion-activa
+  /api/emergencia:
+    $ref: ./paths/emergencia.yaml#/~1api~1emergencia
+  /api/emergencia/{id}/terminar:
+    $ref: ./paths/emergencia.yaml#/~1api~1emergencia~1{id}~1terminar
+  /api/emergencia/{id}/revisar:
+    $ref: ./paths/emergencia.yaml#/~1api~1emergencia~1{id}~1revisar
+  /api/organizaciones/{id}/emergencia:
+    $ref: ./paths/emergencia.yaml#/~1api~1organizaciones~1{id}~1emergencia
+  /api/organizaciones/{id}/emergencia/personas/{persona}:
+    $ref: ./paths/emergencia.yaml#/~1api~1organizaciones~1{id}~1emergencia~1personas~1{persona}
   /api/soporte/solicitudes:
     $ref: ./paths/soporte.yaml#/~1api~1soporte~1solicitudes
   /api/soporte/solicitudes/{id}/resolver:

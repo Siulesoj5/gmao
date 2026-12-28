@@ -427,6 +427,13 @@ function explicar(
         organizacion_id: null,
         hasta: o.hasta,
       };
+    case 'emergencia':
+      return {
+        tipo: 'emergencia',
+        texto: `Acceso de emergencia hasta ${o.hasta} UTC`,
+        organizacion_id: null,
+        hasta: o.hasta,
+      };
     case 'soporte':
       return { tipo: 'soporte', texto: 'Acceso de soporte autorizado', organizacion_id: null, hasta: null };
   }

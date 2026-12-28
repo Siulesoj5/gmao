@@ -71,6 +71,12 @@ describe('apartados generados', () => {
       ...['repuesto_proveedores', 'repuesto_equivalentes'],
       ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
+      // Cada persona se pone el suyo al entrar.
+      ...['segundo_factor', 'codigos_recuperacion'],
+      // Solo se usan en una emergencia.
+      ...['personas_emergencia', 'accesos_emergencia'],
+      // Dura un día y sale de usar la aplicación.
+      'claves_peticion',
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],
       ...['maestro_fichas', 'maestro_codigos_externos', 'maestro_traducciones'],
     ];

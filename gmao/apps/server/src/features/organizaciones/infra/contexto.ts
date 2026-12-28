@@ -19,6 +19,7 @@ import {
   esModulo,
   type ClaveAjuste,
   type Modulo,
+  resolverAjustes,
   resolverModulos,
   type ValorPuesto,
 } from '../domain/herencia.ts';
@@ -82,11 +83,15 @@ interface Datos {
   alcances: { organizacion_id: number; permisos: string }[];
   conSoporte: Set<number>;
   propios: PropioEn[];
+  /** Dónde está designada para una emergencia y, si lo tiene activado, hasta cuándo. */
+  emergencias: { organizacion_id: number; hasta: string | null }[];
   /** Máquinas a las que está limitada, con la organización de cada una. */
   limitados: { activo_id: number; organizacion_id: number }[];
   modulos: ValorPuesto<Modulo, boolean>[];
   /** Delegaciones vigentes en las que es beneficiaria, ya comprobadas contra los permisos de quien las otorgó. */
   delegados: DelegadoEn[];
+  /** Los ajustes que dicen cómo se entra. */
+  ajustes: ValorPuesto<ClaveAjuste, string>[];
   /** Todas las versiones de los derechos de uso (son pocas filas). */
   derechos: FilaDerecho[];
 }
@@ -104,38 +109,51 @@ interface FilaDelegacion {
  * alguien le ha delegado algo: entonces se comprueba que quien lo delegó aún lo tiene).
  */
 async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaciones = true): Promise<Datos> {
-  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos] = await db.batch([
-    db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
-    db
-      .prepare("SELECT organizacion_id, rol, hasta FROM relaciones WHERE usuario_id = ? AND estado = 'activa'")
-      .bind(p.id),
-    db.prepare('SELECT organizacion_id, permisos FROM administradores WHERE usuario_id = ?').bind(p.id),
-    db
-      .prepare(
-        "SELECT DISTINCT organizacion_id FROM accesos_soporte WHERE usuario_id = ? AND estado = 'autorizado' AND hasta > ?",
-      )
-      .bind(p.id, ahora),
-    db
-      .prepare('SELECT organizacion_id, permiso, concedido, hasta FROM usuario_permisos WHERE usuario_id = ?')
-      .bind(p.id),
-    db
-      .prepare(
-        'SELECT x.activo_id, a.organizacion_id FROM usuario_activos x JOIN activos a ON a.id = x.activo_id WHERE x.usuario_id = ?',
-      )
-      .bind(p.id),
-    db.prepare('SELECT organizacion_id, modulo, activo, obligatorio FROM organizacion_modulos'),
-    conDelegaciones
-      ? db
-          .prepare(
-            `SELECT d.id, d.organizacion_id, d.otorgante_id, d.permisos, d.hasta FROM delegaciones d
+  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos, ajustes, emergencias] =
+    await db.batch([
+      db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
+      db
+        .prepare("SELECT organizacion_id, rol, hasta FROM relaciones WHERE usuario_id = ? AND estado = 'activa'")
+        .bind(p.id),
+      db.prepare('SELECT organizacion_id, permisos FROM administradores WHERE usuario_id = ?').bind(p.id),
+      db
+        .prepare(
+          "SELECT DISTINCT organizacion_id FROM accesos_soporte WHERE usuario_id = ? AND estado = 'autorizado' AND hasta > ?",
+        )
+        .bind(p.id, ahora),
+      db
+        .prepare('SELECT organizacion_id, permiso, concedido, hasta FROM usuario_permisos WHERE usuario_id = ?')
+        .bind(p.id),
+      db
+        .prepare(
+          'SELECT x.activo_id, a.organizacion_id FROM usuario_activos x JOIN activos a ON a.id = x.activo_id WHERE x.usuario_id = ?',
+        )
+        .bind(p.id),
+      db.prepare('SELECT organizacion_id, modulo, activo, obligatorio FROM organizacion_modulos'),
+      conDelegaciones
+        ? db
+            .prepare(
+              `SELECT d.id, d.organizacion_id, d.otorgante_id, d.permisos, d.hasta FROM delegaciones d
              JOIN usuarios o ON o.id = d.otorgante_id
              WHERE d.beneficiario_id = ? AND d.revocada IS NULL AND d.desde <= ? AND d.hasta > ?
                AND o.activo = 1 AND (o.vigente_hasta IS NULL OR o.vigente_hasta > ?)`,
-          )
-          .bind(p.id, ahora, ahora, ahora)
-      : db.prepare('SELECT 1 WHERE 0'),
-    sentenciaDerechos(db),
-  ]);
+            )
+            .bind(p.id, ahora, ahora, ahora)
+        : db.prepare('SELECT 1 WHERE 0'),
+      sentenciaDerechos(db),
+      db.prepare(
+        `SELECT organizacion_id, clave, valor, obligatorio FROM organizacion_ajustes
+       WHERE clave IN ('segundo_factor_para_todos', 'minutos_inactividad')`,
+      ),
+      db
+        .prepare(
+          `SELECT p.organizacion_id, a.hasta FROM personas_emergencia p LEFT JOIN accesos_emergencia a
+             ON a.usuario_id = p.usuario_id AND a.organizacion_id = p.organizacion_id
+               AND a.revisado IS NULL AND a.terminado IS NULL AND a.hasta > ?
+           WHERE p.usuario_id = ?`,
+        )
+        .bind(ahora, p.id),
+    ]);
   const d: Datos = {
     filas: (orgs?.results ?? []) as FilaOrganizacion[],
     relaciones: ((relaciones?.results ?? []) as Relacion[]).filter((r) => esRol(r.rol)),
@@ -160,6 +178,8 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
     modulos: leerModulos(modulos?.results ?? []),
     delegados: [],
     derechos: (derechos?.results ?? []) as FilaDerecho[],
+    ajustes: leerAjustes(ajustes?.results ?? []),
+    emergencias: (emergencias?.results ?? []) as Datos['emergencias'],
   };
   const filasDelegacion = (delegaciones?.results ?? []) as FilaDelegacion[];
   if (filasDelegacion.length) d.delegados = await comprobarDelegaciones(db, filasDelegacion, ahora);
@@ -216,6 +236,8 @@ function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: strin
     alcances: d.alcances
       .filter(aplica)
       .map((a) => ({ organizacion_id: a.organizacion_id, permisos: leerPermisos(a.permisos) })),
+    // Vale solo en la organización donde se designó, no en las que cuelgan de ella.
+    emergencia: d.emergencias.find((x) => x.organizacion_id === o.id)?.hasta ?? null,
     propios: d.propios.filter(aplica),
     delegados: d.delegados.filter(aplica),
     entornoPrueba: o.entorno === 'prueba',
@@ -280,7 +302,9 @@ export async function cargarContexto(
     null;
 
   const cadenaIds = activa ? cadena(d.filas, activa.o.id).map((o) => o.id) : [];
+  const aqui = d.emergencias.find((x) => x.organizacion_id === activa?.o.id);
   const resueltos = resolverModulos(cadenaIds, d.modulos);
+  const ajustes = resolverAjustes(cadenaIds, d.ajustes);
   const derecho = activa ? derechoEfectivo(d.derechos, cadenaIds, ahora.slice(0, 10)) : SIN_DERECHO;
 
   return {
@@ -307,8 +331,17 @@ export async function cargarContexto(
       hasta: derecho.hasta,
       fin_gracia: derecho.fin_gracia,
     },
+    seguridad: {
+      segundo_factor_para_todos: ajustes.segundo_factor_para_todos.valor === '1',
+      minutos_inactividad: Number(ajustes.minutos_inactividad.valor),
+    },
     activos: activa ? limitadosEn(d, activa.o, activa.relacion) : null,
     soporte: activa?.soloSoporte ?? false,
+    emergencia: {
+      designada: aqui !== undefined && activa?.relacion != null,
+      en_alguna: d.emergencias.length > 0,
+      hasta: activa?.relacion ? (aqui?.hasta ?? null) : null,
+    },
     administra,
     audita,
     organizaciones: accesibles.map(({ o }) => ({

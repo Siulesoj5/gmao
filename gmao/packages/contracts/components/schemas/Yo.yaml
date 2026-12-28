@@ -21,6 +21,8 @@ properties:
     enum:
       - 0
       - 1
+  segundo_factor:
+    $ref: ./EstadoSegundoFactor.yaml
   viendo_por:
     oneOf:
       - type: object
@@ -89,6 +91,19 @@ properties:
   soporte:
     type: boolean
     description: Entra con un acceso de soporte (solo lectura, auditado).
+  emergencia:
+    type: object
+    description: Si está designada para una emergencia en esta organización y hasta cuándo la tiene activada.
+    properties:
+      designada:
+        type: boolean
+      hasta:
+        type:
+          - string
+          - 'null'
+    required:
+      - designada
+      - hasta
   activos_limitados:
     type: boolean
     description: Solo ve algunas máquinas (permisos por activo).
@@ -141,11 +156,13 @@ required:
   - especialidad
   - permisos
   - debe_cambiar_contrasena
+  - segundo_factor
   - viendo_por
   - organizacion
   - organizaciones
   - modulos
   - soporte
+  - emergencia
   - activos_limitados
   - rol_aqui
   - preferencias

@@ -24,3 +24,6 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban          |
 | [0018](0018-derechos-de-uso-y-cuotas.md)                    | Derechos de uso y cuotas por organización, independientes de los roles                         |
 | [0019](0019-maestros-gobernados.md)                         | Tablas maestras gobernadas: estados, validación, extensiones locales y unidades con conversión |
+| [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                           |
+| [0021](0021-peticiones-repetidas.md)                        | Una escritura repetida se hace una sola vez                                                    |
+| [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                            |

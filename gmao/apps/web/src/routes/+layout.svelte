@@ -3,12 +3,16 @@
   import '@fontsource-variable/inter';
   import '../app.css';
   import { page } from '$app/state';
+  import { alPerderSesion } from '#lib/api/client.ts';
   import type { Snippet } from 'svelte';
   import { altaRapida } from '#lib/features/maestros/alta-rapida.svelte.ts';
   import AltaRapida from '#lib/features/maestros/AltaRapida.svelte';
   import CodigoFuente from '#lib/features/marco/CodigoFuente.svelte';
   import Marco from '#lib/features/marco/Marco.svelte';
   import CambiarContrasena from '#lib/features/sesion/CambiarContrasena.svelte';
+  import CodigoSegundoFactor from '#lib/features/sesion/CodigoSegundoFactor.svelte';
+  import ConfigurarSegundoFactor from '#lib/features/sesion/ConfigurarSegundoFactor.svelte';
+  import ConfirmarIdentidad from '#lib/features/sesion/ConfirmarIdentidad.svelte';
   import { ponerSesion } from '#lib/features/sesion/contexto.ts';
   import AceptarInvitacion from '#lib/features/sesion/AceptarInvitacion.svelte';
   import Entrar from '#lib/features/sesion/Entrar.svelte';
@@ -37,6 +41,7 @@
   }
   aplicarTema(leerTema());
   void sesion.cargar();
+  $effect(() => alPerderSesion(() => sesion.perdida()));
   // El tema guardado en la cuenta manda sobre el de este navegador.
   $effect(() => {
     const t = sesion.yo?.preferencias.tema;
@@ -70,8 +75,12 @@
   <AceptarInvitacion {sesion} codigo={invitacion} alTerminar={olvidarInvitacion} />
 {:else if sesion.estado === 'fuera'}
   <Entrar {sesion} />
+{:else if sesion.yo?.segundo_factor === 'pendiente'}
+  <CodigoSegundoFactor {sesion} />
 {:else if sesion.yo?.debe_cambiar_contrasena}
   <CambiarContrasena {sesion} />
+{:else if sesion.yo?.segundo_factor === 'por_configurar'}
+  <ConfigurarSegundoFactor {sesion} />
 {:else if rapida}
   <main class="rapida">{@render pantalla()}</main>
 {:else}
@@ -79,6 +88,7 @@
 {/if}
 <footer><CodigoFuente /></footer>
 <Avisos />
+<ConfirmarIdentidad {sesion} />
 {#if altaRapida.abierta}
   {#key altaRapida.abierta}
     <AltaRapida que={altaRapida.abierta.que} texto={altaRapida.abierta.texto} />

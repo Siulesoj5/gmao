@@ -146,3 +146,204 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/entrar/segundo-factor:
+  post:
+    tags:
+      - sesion
+    operationId: postEntrarSegundoFactor
+    summary: Segundo paso al entrar
+    description: Con 5 códigos fallidos en 15 minutos, responde 429.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+                description: El de la aplicación de autenticación o uno de recuperación
+            required:
+              - codigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/verificar:
+  post:
+    tags:
+      - sesion
+    operationId: postYoVerificar
+    summary: Confirmar quién soy para una operación sensible
+    description: Las operaciones sensibles responden 428 si no se ha confirmado en los últimos 10 minutos.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+                description: Con segundo factor
+              password:
+                type: string
+                description: Sin segundo factor
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/segundo-factor:
+  get:
+    tags:
+      - sesion
+    operationId: getYoSegundoFactor
+    summary: Mi segundo factor
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  $ref: ../components/schemas/EstadoSegundoFactor.yaml
+                obligatorio:
+                  type: boolean
+                desde:
+                  type:
+                    - string
+                    - 'null'
+                codigos_recuperacion:
+                  type: integer
+                  description: Los que quedan sin usar
+              required:
+                - estado
+                - obligatorio
+                - desde
+                - codigos_recuperacion
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - sesion
+    operationId: deleteYoSegundoFactor
+    summary: Dejar de usar el segundo factor
+    description: Solo si no es obligatorio para la cuenta.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/segundo-factor/preparar:
+  post:
+    tags:
+      - sesion
+    operationId: postYoSegundoFactorPreparar
+    summary: Preparar un segundo factor nuevo
+    description: El que hubiera sigue valiendo hasta confirmar el nuevo.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              password:
+                type: string
+              codigo:
+                type: string
+                description: Si ya hay segundo factor
+            required:
+              - password
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                secreto:
+                  type: string
+                  description: Para escribirlo a mano en la aplicación
+                uri:
+                  type: string
+                  description: Para el código QR (otpauth://)
+              required:
+                - secreto
+                - uri
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/segundo-factor/confirmar:
+  post:
+    tags:
+      - sesion
+    operationId: postYoSegundoFactorConfirmar
+    summary: Activar el segundo factor con el primer código
+    description: Devuelve los códigos de recuperación, que no se vuelven a enseñar, y cierra las demás sesiones.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+            required:
+              - codigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigos:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - codigos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/yo/segundo-factor/codigos:
+  post:
+    tags:
+      - sesion
+    operationId: postYoSegundoFactorCodigos
+    summary: Códigos de recuperación nuevos
+    description: Los de antes dejan de valer.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigos:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - codigos
+      default:
+        $ref: ../components/responses/Error.yaml

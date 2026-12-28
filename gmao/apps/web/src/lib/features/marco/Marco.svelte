@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { fecha, fechaLocal } from '#lib/ui/formato.ts';
+  import { fecha, fechaHora, fechaLocal } from '#lib/ui/formato.ts';
   import { tick, type Snippet } from 'svelte';
   import BotonBusqueda from '../busqueda/BotonBusqueda.svelte';
   import Busqueda from '../busqueda/Busqueda.svelte';
@@ -105,6 +105,12 @@
 {:else if org?.entorno === 'prueba'}
   <div class="aviso-org prueba" role="status">
     Entorno de prueba: los cambios que hagas aquí no afectan a los datos reales.
+  </div>
+{/if}
+{#if yo.emergencia?.hasta && !yo.viendo_por}
+  <div class="aviso-org" role="status">
+    Acceso de emergencia hasta el {fechaHora(yo.emergencia.hasta)}: lo que cambies queda registrado y se revisará.
+    <a href={resolve('/cuenta')}>Terminarlo</a>
   </div>
 {/if}
 {#if avisoDelDerecho}

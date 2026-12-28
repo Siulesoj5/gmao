@@ -6,4 +6,6 @@ enum:
   - sugerencias_anonimas
   - umbral_doble_aprobacion
   - aprobar_cambios_de_riesgo
+  - segundo_factor_para_todos
+  - minutos_inactividad
 description: Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
