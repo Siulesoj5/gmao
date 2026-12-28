@@ -2803,6 +2803,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tareas-automaticas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las tareas automáticas y cómo fue la última vez */
+        get: operations["getTareasAutomaticas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tareas-automaticas/{tarea}/ejecutar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ejecutar una tarea ahora
+         * @description `ok` es falso si ha fallado; el error se ve en la lista.
+         */
+        post: operations["postTareasAutomaticasByTareaEjecutar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taxonomia": {
         parameters: {
             query?: never;
@@ -10952,6 +10989,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTareasAutomaticas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        duracion_ms: number | null;
+                        error: string;
+                        /**
+                         * @description interrumpida: empezó y no llegó a acabar; retrasada: hace más de dos horas que no se hace.
+                         * @enum {string}
+                         */
+                        estado: "sin_ejecutar" | "en_curso" | "bien" | "error" | "interrumpida" | "retrasada";
+                        fallos_seguidos: number;
+                        hechas: number | null;
+                        id: string;
+                        nombre: string;
+                        ultima: string | null;
+                        ultima_buena: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTareasAutomaticasByTareaEjecutar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarea: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

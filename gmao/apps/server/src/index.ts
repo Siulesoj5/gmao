@@ -1,6 +1,6 @@
 import { createApp } from './app.ts';
 import type { Env } from './env.ts';
-import { trabajosProgramados } from './scheduled.ts';
+import { ejecutarProgramados } from './scheduled.ts';
 
 const app = createApp();
 
@@ -9,8 +9,6 @@ export default {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
   scheduled(event, env, ctx) {
     if (env.MAINTENANCE === '1') return;
-    for (const t of trabajosProgramados(new Date(event.scheduledTime))) {
-      ctx.waitUntil(t.run(env).catch((err: unknown) => console.error(`Error en «${t.nombre}»`, err)));
-    }
+    for (const p of ejecutarProgramados(env, new Date(event.scheduledTime))) ctx.waitUntil(p);
   },
 } satisfies ExportedHandler<Env>;

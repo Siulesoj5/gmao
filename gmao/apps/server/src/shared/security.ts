@@ -57,6 +57,7 @@ const RUTAS_ADMINISTRACION = [
   '/api/maestros',
   '/api/taxonomia',
   '/api/ajustes',
+  '/api/tareas-automaticas',
 ];
 
 /**

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
+  import TareasAutomaticas from '#lib/features/organizaciones/TareasAutomaticas.svelte';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -63,3 +64,4 @@
     <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
   </form>
 </Cargando>
+<TareasAutomaticas />

@@ -79,5 +79,5 @@ export const sinRepetir: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /** Tarea programada: olvida las claves de hace más de un día. */
-export const olvidarClaves = (db: D1Database): Promise<D1Result> =>
-  db.prepare("DELETE FROM claves_peticion WHERE creada < datetime('now', '-1 day')").run();
+export const olvidarClaves = async (db: D1Database): Promise<number> =>
+  (await db.prepare("DELETE FROM claves_peticion WHERE creada < datetime('now', '-1 day')").run()).meta.changes;
