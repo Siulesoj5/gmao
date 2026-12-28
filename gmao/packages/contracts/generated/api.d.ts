@@ -1169,6 +1169,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los documentos que ve la persona
+         * @description Quien no los prepara ni los aprueba solo ve los que valen hoy.
+         */
+        get: operations["getDocumentos"];
+        put?: never;
+        /**
+         * Dar de alta un documento
+         * @description Con su primera revisión en borrador.
+         */
+        post: operations["postDocumentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un documento y sus revisiones */
+        get: operations["getDocumentosById"];
+        /** Cambiar la ficha */
+        put: operations["putDocumentosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar y publicar
+         * @description La revisión anterior deja de valer el día en que empieza esta.
+         */
+        post: operations["postDocumentosByIdAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/borrador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar la revisión que se prepara */
+        put: operations["putDocumentosByIdBorrador"];
+        post?: never;
+        /** Descartar la revisión que se prepara */
+        delete: operations["deleteDocumentosByIdBorrador"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/devolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Devolver para corregir */
+        post: operations["postDocumentosByIdDevolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar a aprobar */
+        post: operations["postDocumentosByIdEnviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejar de usarlo */
+        post: operations["postDocumentosByIdRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/revisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Empezar otra revisión */
+        post: operations["postDocumentosByIdRevisiones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/emergencia": {
         parameters: {
             query?: never;
@@ -4100,7 +4248,7 @@ export interface components {
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
          */
-        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar" | "derechos.gestionar";
+        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "documentos.ver" | "documentos.editar" | "documentos.aprobar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar" | "derechos.gestionar";
         /** @description Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización. */
         Persona: {
             /** @enum {integer} */
@@ -4350,7 +4498,7 @@ export interface components {
          * @description Lo que encuentra la búsqueda general.
          * @enum {string}
          */
-        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documento";
+        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documentacion" | "documento";
         /** @description La persona que ha entrado, con la lista de lo que puede hacer. */
         Yo: {
             /** @description Solo ve algunas máquinas (permisos por activo). */
@@ -5132,7 +5280,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo";
+                entidad?: "orden" | "activo" | "revision";
                 id?: number;
             };
             header?: never;
@@ -5178,7 +5326,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo";
+                    entidad: "orden" | "activo" | "revision";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
@@ -7422,6 +7570,470 @@ export interface operations {
                         id: number;
                         nombre: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDocumentos: {
+        parameters: {
+            query?: {
+                /** @description Solo los que valen para esa máquina */
+                activo_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        abierta: {
+                            /** @enum {string} */
+                            estado: "borrador" | "en_revision";
+                            numero: number;
+                        } | null;
+                        caduca: string | null;
+                        codigo: string;
+                        critico: boolean;
+                        fabricante: string;
+                        general: boolean;
+                        id: number;
+                        palabras: string;
+                        /** @description Las máquinas y clases para las que vale */
+                        para: string;
+                        referencia: string;
+                        responsable: string | null;
+                        revisar: string | null;
+                        /** @enum {string} */
+                        situacion: "vigente" | "caducado" | "programado" | "retirado" | "en_revision" | "borrador";
+                        /** @enum {string} */
+                        tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                        titulo: string;
+                        /** @description La revisión que vale hoy */
+                        vigente: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activos?: number[];
+                    clases?: number[];
+                    codigo: string;
+                    /** @description De seguridad: no lo aprueba quien lo prepara */
+                    critico?: boolean;
+                    fabricante?: string;
+                    /** @description Vale para toda la organización */
+                    general?: boolean;
+                    /** @enum {string} */
+                    idioma?: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                    palabras?: string;
+                    /** @enum {string} */
+                    procedencia: "interno" | "fabricante" | "proveedor" | "autoridad" | "externo" | "desconocido";
+                    /** @description La del fabricante o de quien lo edita */
+                    referencia?: string;
+                    responsable_id?: number | null;
+                    /** @enum {string} */
+                    tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDocumentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activos: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        clases: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        codigo: string;
+                        critico: boolean;
+                        eventos: {
+                            creado: string;
+                            id: number;
+                            motivo: string;
+                            numero: number | null;
+                            persona: string | null;
+                            /** @enum {string} */
+                            tipo: "enviada" | "devuelta" | "publicada" | "retirado" | "descartada";
+                        }[];
+                        fabricante: string;
+                        general: boolean;
+                        id: number;
+                        /** @enum {string} */
+                        idioma: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                        /** @description Por qué esta persona no puede aprobar la revisión enviada; vacío si puede */
+                        no_puede_aprobar: string;
+                        palabras: string;
+                        /** @enum {string} */
+                        procedencia: "interno" | "fabricante" | "proveedor" | "autoridad" | "externo" | "desconocido";
+                        puede_editar: boolean;
+                        referencia: string;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        retirado: string | null;
+                        retirado_motivo: string;
+                        revisiones: {
+                            aprobada_por: string | null;
+                            archivos: {
+                                huella: string | null;
+                                id: number;
+                                nombre: string;
+                                tipo: string;
+                            }[];
+                            autor: string | null;
+                            caduca: string | null;
+                            cambios: string;
+                            contenido: string;
+                            emision: string | null;
+                            enlace: string;
+                            /** @enum {string} */
+                            estado: "borrador" | "en_revision" | "publicada";
+                            id: number;
+                            numero: number;
+                            publicada: string | null;
+                            revisar: string | null;
+                            /** @description Es la que vale hoy */
+                            vale: boolean;
+                            vigor_desde: string | null;
+                            /** @description El primer día en que ya no vale */
+                            vigor_hasta: string | null;
+                        }[];
+                        /** @enum {string} */
+                        situacion: "vigente" | "caducado" | "programado" | "retirado" | "en_revision" | "borrador";
+                        /** @enum {string} */
+                        tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                        titulo: string;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putDocumentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activos?: number[];
+                    clases?: number[];
+                    codigo: string;
+                    /** @description De seguridad: no lo aprueba quien lo prepara */
+                    critico?: boolean;
+                    fabricante?: string;
+                    /** @description Vale para toda la organización */
+                    general?: boolean;
+                    /** @enum {string} */
+                    idioma?: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                    palabras?: string;
+                    /** @enum {string} */
+                    procedencia: "interno" | "fabricante" | "proveedor" | "autoridad" | "externo" | "desconocido";
+                    /** @description La del fabricante o de quien lo edita */
+                    referencia?: string;
+                    responsable_id?: number | null;
+                    /** @enum {string} */
+                    tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                    titulo: string;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    caduca?: string | null;
+                    /** Format: date */
+                    revisar?: string | null;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                    /** Format: date */
+                    vigor_desde?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putDocumentosByIdBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cambios: string;
+                    contenido?: string;
+                    /** Format: date */
+                    emision?: string | null;
+                    /** @description Dirección https del original */
+                    enlace?: string;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDocumentosByIdBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Nunca se había publicado y se ha borrado el documento entero */
+                        borrado: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdDevolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdEnviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    riesgo?: boolean;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Personas con trabajos abiertos a las que se avisa */
+                        avisados: number;
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdRevisiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Qué cambia y por qué */
+                    cambios: string;
+                    /** @description Con el texto y los archivos de la última */
+                    copiar?: boolean;
+                    /** @description La que se estaba viendo */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

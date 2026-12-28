@@ -3,8 +3,8 @@ import { notificar, type Notificacion } from './notificar.ts';
 
 /**
  * Lo que se comprueba en la tarea programada para avisar sin que nadie tenga que mirar: pedidos que no han llegado en
- * la fecha prevista, inspecciones obligatorias que caducan en 30 días o menos y acciones de mejora vencidas. Cada
- * aviso lleva una clave, así que no se repite.
+ * la fecha prevista, inspecciones obligatorias y documentos que caducan o hay que revisar en 30 días o menos, y acciones
+ * de mejora vencidas. Cada aviso lleva una clave, así que no se repite.
  */
 export async function revisarAvisos(db: D1Database, hoy: string): Promise<number> {
   const ns: Notificacion[] = [];
@@ -67,6 +67,38 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       clave: `accion:${a.id}:${a.fecha_limite}`,
     });
   }
+  const { results: docs } = await db
+    .prepare(
+      `SELECT d.id, d.codigo, d.titulo, d.organizacion_id, d.responsable_id, r.revisar, r.caduca FROM documentos d
+       JOIN documento_revisiones r ON r.documento_id = d.id
+       WHERE r.estado = 'publicada' AND r.vigor_desde <= ?1 AND (r.vigor_hasta IS NULL OR r.vigor_hasta > ?1)
+         AND (r.revisar <= ?2 OR r.caduca <= ?2)`,
+    )
+    .bind(hoy, limite)
+    .all<{
+      id: number;
+      codigo: string;
+      titulo: string;
+      organizacion_id: number;
+      responsable_id: number | null;
+      revisar: string | null;
+      caduca: string | null;
+    }>();
+  for (const d of docs)
+    for (const [que, dia] of [
+      ['caduca', d.caduca],
+      ['hay que revisarlo', d.revisar],
+    ] as const) {
+      if (dia === null || dia > limite) continue;
+      ns.push({
+        para: d.responsable_id ? [d.responsable_id] : 'documentos.editar',
+        organizacion: d.organizacion_id,
+        tipo: 'documento',
+        texto: `${d.codigo} «${d.titulo}»: ${que} el ${dia}`,
+        enlace: `/documentos/${d.id}`,
+        clave: `documento:${d.id}:${que}:${dia}`,
+      });
+    }
   await notificar(db, ...ns);
   return ns.length;
 }

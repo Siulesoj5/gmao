@@ -1,0 +1,868 @@
+# documentos: Manuales, planos y procedimientos con revisiones
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/documentos:
+  get:
+    tags:
+      - documentos
+    operationId: getDocumentos
+    summary: Los documentos que ve la persona
+    description: Quien no los prepara ni los aprueba solo ve los que valen hoy.
+    parameters:
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Solo los que valen para esa máquina
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  titulo:
+                    type: string
+                  tipo:
+                    type: string
+                    enum:
+                      - manual
+                      - plano
+                      - esquema
+                      - ficha
+                      - certificado
+                      - instruccion
+                      - procedimiento
+                      - protocolo
+                      - software
+                      - registro
+                      - normativa
+                      - otro
+                  fabricante:
+                    type: string
+                  referencia:
+                    type: string
+                  palabras:
+                    type: string
+                  general:
+                    type: boolean
+                  critico:
+                    type: boolean
+                  responsable:
+                    type:
+                      - string
+                      - 'null'
+                  para:
+                    type: string
+                    description: Las máquinas y clases para las que vale
+                  situacion:
+                    type: string
+                    enum:
+                      - vigente
+                      - caducado
+                      - programado
+                      - retirado
+                      - en_revision
+                      - borrador
+                  vigente:
+                    type:
+                      - integer
+                      - 'null'
+                    description: La revisión que vale hoy
+                  revisar:
+                    type:
+                      - string
+                      - 'null'
+                  caduca:
+                    type:
+                      - string
+                      - 'null'
+                  abierta:
+                    type:
+                      - object
+                      - 'null'
+                    properties:
+                      numero:
+                        type: integer
+                      estado:
+                        type: string
+                        enum:
+                          - borrador
+                          - en_revision
+                    required:
+                      - numero
+                      - estado
+                required:
+                  - id
+                  - codigo
+                  - titulo
+                  - tipo
+                  - fabricante
+                  - referencia
+                  - palabras
+                  - general
+                  - critico
+                  - responsable
+                  - para
+                  - situacion
+                  - vigente
+                  - revisar
+                  - caduca
+                  - abierta
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentos
+    summary: Dar de alta un documento
+    description: Con su primera revisión en borrador.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              titulo:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - manual
+                  - plano
+                  - esquema
+                  - ficha
+                  - certificado
+                  - instruccion
+                  - procedimiento
+                  - protocolo
+                  - software
+                  - registro
+                  - normativa
+                  - otro
+              procedencia:
+                type: string
+                enum:
+                  - interno
+                  - fabricante
+                  - proveedor
+                  - autoridad
+                  - externo
+                  - desconocido
+              idioma:
+                type: string
+                enum:
+                  - es
+                  - ca
+                  - en
+                  - de
+                  - fr
+                  - it
+                  - pt
+                  - otro
+              fabricante:
+                type: string
+              referencia:
+                type: string
+                description: La del fabricante o de quien lo edita
+              palabras:
+                type: string
+              general:
+                type: boolean
+                description: Vale para toda la organización
+              critico:
+                type: boolean
+                description: 'De seguridad: no lo aprueba quien lo prepara'
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              activos:
+                type: array
+                items:
+                  type: integer
+              clases:
+                type: array
+                items:
+                  type: integer
+            required:
+              - codigo
+              - titulo
+              - tipo
+              - procedencia
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}:
+  get:
+    tags:
+      - documentos
+    operationId: getDocumentosById
+    summary: Un documento y sus revisiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                titulo:
+                  type: string
+                tipo:
+                  type: string
+                  enum:
+                    - manual
+                    - plano
+                    - esquema
+                    - ficha
+                    - certificado
+                    - instruccion
+                    - procedimiento
+                    - protocolo
+                    - software
+                    - registro
+                    - normativa
+                    - otro
+                procedencia:
+                  type: string
+                  enum:
+                    - interno
+                    - fabricante
+                    - proveedor
+                    - autoridad
+                    - externo
+                    - desconocido
+                idioma:
+                  type: string
+                  enum:
+                    - es
+                    - ca
+                    - en
+                    - de
+                    - fr
+                    - it
+                    - pt
+                    - otro
+                fabricante:
+                  type: string
+                referencia:
+                  type: string
+                palabras:
+                  type: string
+                general:
+                  type: boolean
+                critico:
+                  type: boolean
+                responsable_id:
+                  type:
+                    - integer
+                    - 'null'
+                responsable:
+                  type:
+                    - string
+                    - 'null'
+                retirado:
+                  type:
+                    - string
+                    - 'null'
+                retirado_motivo:
+                  type: string
+                version:
+                  type: integer
+                situacion:
+                  type: string
+                  enum:
+                    - vigente
+                    - caducado
+                    - programado
+                    - retirado
+                    - en_revision
+                    - borrador
+                activos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - id
+                      - codigo
+                      - nombre
+                clases:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    required:
+                      - id
+                      - nombre
+                revisiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      numero:
+                        type: integer
+                      estado:
+                        type: string
+                        enum:
+                          - borrador
+                          - en_revision
+                          - publicada
+                      cambios:
+                        type: string
+                      contenido:
+                        type: string
+                      enlace:
+                        type: string
+                      emision:
+                        type:
+                          - string
+                          - 'null'
+                      vigor_desde:
+                        type:
+                          - string
+                          - 'null'
+                      vigor_hasta:
+                        type:
+                          - string
+                          - 'null'
+                        description: El primer día en que ya no vale
+                      revisar:
+                        type:
+                          - string
+                          - 'null'
+                      caduca:
+                        type:
+                          - string
+                          - 'null'
+                      autor:
+                        type:
+                          - string
+                          - 'null'
+                      publicada:
+                        type:
+                          - string
+                          - 'null'
+                      aprobada_por:
+                        type:
+                          - string
+                          - 'null'
+                      vale:
+                        type: boolean
+                        description: Es la que vale hoy
+                      archivos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            nombre:
+                              type: string
+                            tipo:
+                              type: string
+                            huella:
+                              type:
+                                - string
+                                - 'null'
+                          required:
+                            - id
+                            - nombre
+                            - tipo
+                            - huella
+                    required:
+                      - id
+                      - numero
+                      - estado
+                      - cambios
+                      - contenido
+                      - enlace
+                      - emision
+                      - vigor_desde
+                      - vigor_hasta
+                      - revisar
+                      - caduca
+                      - autor
+                      - publicada
+                      - aprobada_por
+                      - vale
+                      - archivos
+                eventos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      numero:
+                        type:
+                          - integer
+                          - 'null'
+                      tipo:
+                        type: string
+                        enum:
+                          - enviada
+                          - devuelta
+                          - publicada
+                          - retirado
+                          - descartada
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      persona:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - numero
+                      - tipo
+                      - motivo
+                      - creado
+                      - persona
+                puede_editar:
+                  type: boolean
+                no_puede_aprobar:
+                  type: string
+                  description: Por qué esta persona no puede aprobar la revisión enviada; vacío si puede
+              required:
+                - id
+                - codigo
+                - titulo
+                - tipo
+                - procedencia
+                - idioma
+                - fabricante
+                - referencia
+                - palabras
+                - general
+                - critico
+                - responsable_id
+                - responsable
+                - retirado
+                - retirado_motivo
+                - version
+                - situacion
+                - activos
+                - clases
+                - revisiones
+                - eventos
+                - puede_editar
+                - no_puede_aprobar
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - documentos
+    operationId: putDocumentosById
+    summary: Cambiar la ficha
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              titulo:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - manual
+                  - plano
+                  - esquema
+                  - ficha
+                  - certificado
+                  - instruccion
+                  - procedimiento
+                  - protocolo
+                  - software
+                  - registro
+                  - normativa
+                  - otro
+              procedencia:
+                type: string
+                enum:
+                  - interno
+                  - fabricante
+                  - proveedor
+                  - autoridad
+                  - externo
+                  - desconocido
+              idioma:
+                type: string
+                enum:
+                  - es
+                  - ca
+                  - en
+                  - de
+                  - fr
+                  - it
+                  - pt
+                  - otro
+              fabricante:
+                type: string
+              referencia:
+                type: string
+                description: La del fabricante o de quien lo edita
+              palabras:
+                type: string
+              general:
+                type: boolean
+                description: Vale para toda la organización
+              critico:
+                type: boolean
+                description: 'De seguridad: no lo aprueba quien lo prepara'
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+              activos:
+                type: array
+                items:
+                  type: integer
+              clases:
+                type: array
+                items:
+                  type: integer
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - codigo
+              - titulo
+              - tipo
+              - procedencia
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/revisiones:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosByIdRevisiones
+    summary: Empezar otra revisión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              cambios:
+                type: string
+                description: Qué cambia y por qué
+              copiar:
+                type: boolean
+                description: Con el texto y los archivos de la última
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - cambios
+              - version
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/borrador:
+  put:
+    tags:
+      - documentos
+    operationId: putDocumentosByIdBorrador
+    summary: Cambiar la revisión que se prepara
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              cambios:
+                type: string
+              contenido:
+                type: string
+              enlace:
+                type: string
+                description: Dirección https del original
+              emision:
+                type:
+                  - string
+                  - 'null'
+                format: date
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - cambios
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - documentos
+    operationId: deleteDocumentosByIdBorrador
+    summary: Descartar la revisión que se prepara
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                borrado:
+                  type: boolean
+                  description: Nunca se había publicado y se ha borrado el documento entero
+              required:
+                - borrado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/enviar:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosByIdEnviar
+    summary: Enviar a aprobar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/devolver:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosByIdDevolver
+    summary: Devolver para corregir
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - motivo
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/aprobar:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosByIdAprobar
+    summary: Aprobar y publicar
+    description: La revisión anterior deja de valer el día en que empieza esta.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vigor_desde:
+                type: string
+                format: date
+              revisar:
+                type:
+                  - string
+                  - 'null'
+                format: date
+              caduca:
+                type:
+                  - string
+                  - 'null'
+                format: date
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/retirar:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosByIdRetirar
+    summary: Dejar de usarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              riesgo:
+                type: boolean
+              version:
+                type: integer
+                description: La que se estaba viendo
+            required:
+              - motivo
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                avisados:
+                  type: integer
+                  description: Personas con trabajos abiertos a las que se avisa
+              required:
+                - ok
+                - avisados
+      default:
+        $ref: ../components/responses/Error.yaml

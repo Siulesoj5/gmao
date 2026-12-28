@@ -20,6 +20,7 @@
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import CriticidadMaquina from '#lib/features/activos/CriticidadMaquina.svelte';
   import HorasMaquina from '#lib/features/activos/HorasMaquina.svelte';
+  import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
   import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
@@ -273,6 +274,9 @@
       {/if}
       <HorasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <ComponentesMaquina activo={a} />
+      {#if sesion.puede('documentos.ver')}
+        <DocumentosMaquina activoId={a.id} puedeEditar={sesion.puede('documentos.editar')} />
+      {/if}
     {/snippet}
   </Cargando>
 

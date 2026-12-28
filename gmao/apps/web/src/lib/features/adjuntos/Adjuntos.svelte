@@ -8,14 +8,20 @@
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import ZonaSoltar from './ZonaSoltar.svelte';
 
-  /** Fotos y documentos de una orden o una máquina: verlos, añadir (con la cámara del móvil o arrastrándolos) y borrar. */
+  /** Fotos y archivos de una orden, una máquina o la revisión de un documento: verlos, añadir (con la cámara del móvil o arrastrándolos) y borrar. */
   let {
     entidad,
     id,
     yo,
     puedeSubir,
     puedeBorrarTodo = false,
-  }: { entidad: 'orden' | 'activo'; id: number; yo: number; puedeSubir: boolean; puedeBorrarTodo?: boolean } = $props();
+  }: {
+    entidad: 'orden' | 'activo' | 'revision';
+    id: number;
+    yo: number;
+    puedeSubir: boolean;
+    puedeBorrarTodo?: boolean;
+  } = $props();
 
   let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
   let ampliada = $state<number | null>(null);
@@ -87,7 +93,7 @@
 <section class="adjuntos" class:no-imprimir={lista.length === 0}>
   {#snippet contenido()}
     <div class="fila cabeza">
-      <h3>Fotos y documentos</h3>
+      <h3>{entidad === 'revision' ? 'Archivos' : 'Fotos y documentos'}</h3>
       {#if puedeSubir}
         <label class="btn">
           {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
@@ -107,7 +113,7 @@
     {#if lista.length === 0}
       <p class="muted">
         Sin fotos ni documentos.{entidad === 'activo'
-          ? ' Aquí van el manual, los esquemas, la placa de características o el certificado CE.'
+          ? ' Aquí van la placa de características y otras fotos. Los manuales y planos, mejor en «Documentos», con su revisión.'
           : ''}
       </p>
     {:else}

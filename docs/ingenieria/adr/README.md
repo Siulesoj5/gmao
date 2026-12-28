@@ -32,3 +32,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0026](0026-vida-de-las-maquinas.md)                        | Traslados, códigos y bajas de las máquinas quedan en su historial, con motivo                  |
 | [0027](0027-criticidad-con-criterios.md)                    | La criticidad de una máquina se evalúa con criterios, pesos y vetos                            |
 | [0028](0028-contador-de-horas.md)                           | Las horas se corrigen sin borrar y siguen al cambiar el cuentahoras                            |
+| [0029](0029-documentos-con-revisiones.md)                   | Los documentos tienen revisiones que se aprueban, y solo vale una cada día                     |

@@ -7,19 +7,38 @@ import { readOpBody, reply } from '../../../shared/contract.ts';
 import { sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, param, text } from '../../../shared/http.ts';
+import { filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
+import { valeHoy } from '../../documentos/domain/documento.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import { ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
 import { controlar } from '../domain/control.ts';
 
 /**
- * Fotos y documentos de órdenes y máquinas. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
+ * Fotos y archivos de órdenes, máquinas y revisiones de documentos. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
  * contenido que actúa por su cuenta se retiene hasta que alguien lo libera (ADR 0024). Se monta en /api/adjuntos.
  */
 export const adjuntos = new Hono<AppEnv>();
 
-/** ¿Puede esta persona ver (y, si `subir`, añadir) los adjuntos de esa orden o máquina? */
+/** Los archivos de una revisión no cambian desde que se envía a aprobar. */
+const EN_BORRADOR = "EXISTS (SELECT 1 FROM documento_revisiones WHERE id = ? AND estado = 'borrador')";
+
+/** ¿Puede esta persona ver (y, si `subir`, añadir) los adjuntos de esa orden, máquina o revisión de un documento? */
 async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number, subir: boolean): Promise<void> {
   const u = c.get('user');
   const db = c.env.DB;
+  if (entidad === 'revision') {
+    requirePermiso(c, subir ? 'documentos.editar' : 'documentos.ver');
+    const r = await db
+      .prepare(
+        `SELECT r.estado FROM documento_revisiones r JOIN documentos d ON d.id = r.documento_id
+         WHERE r.id = ? AND ${filtroDocumentos(u)}${veTodo(u) ? '' : ` AND ${valeHoy('r')}`}`,
+      )
+      .bind(id)
+      .first<{ estado: string }>();
+    if (!r) fail(404, 'Ese documento no existe');
+    if (subir && r.estado !== 'borrador') fail(409, 'Esta revisión ya no se puede cambiar: empieza otra');
+    return;
+  }
   if (entidad === 'activo') {
     requirePermiso(c, subir ? 'activos.editar' : 'activos.ver');
     if (
@@ -94,14 +113,16 @@ adjuntos.post('/', async (c) => {
     .prepare('SELECT COUNT(*) AS n FROM adjuntos WHERE entidad = ? AND entidad_id = ?')
     .bind(entidad, id)
     .first<{ n: number }>();
-  if ((n?.n ?? 0) >= 30) fail(409, 'Como mucho, 30 archivos por orden o máquina');
-  const fila = await db
+  if ((n?.n ?? 0) >= 30) fail(409, 'Como mucho, 30 archivos en cada sitio');
+  const alta = db
     .prepare(
       `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por, huella, retenido)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido)
-    .first<{ id: number }>();
+    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido);
+  // Mientras llegaba el archivo, otra persona puede haber enviado la revisión a aprobar.
+  const hechas = await db.batch<{ id: number }>(entidad === 'revision' ? [exigir(db, EN_BORRADOR, id), alta] : [alta]);
+  const fila = hechas.at(-1)!.results[0];
   if (retenido)
     await auditar(c, { accion: 'adjunto.retenido', objeto: `adjunto:${fila!.id}`, detalle: retenido }).run();
   return reply<'postAdjuntos'>(c, { id: fila!.id, retenido }, 201);
@@ -127,7 +148,10 @@ async function buscar(db: D1Database, id: number): Promise<FilaArchivo> {
 }
 
 const gestiona = (c: Context<AppEnv>, entidad: Entidad): boolean =>
-  tiene(c.get('user'), entidad === 'activo' ? 'activos.editar' : 'ordenes.planificar');
+  tiene(
+    c.get('user'),
+    ({ activo: 'activos.editar', orden: 'ordenes.planificar', revision: 'documentos.editar' } as const)[entidad],
+  );
 
 const comprobarRetenido = (a: Pick<FilaArchivo, 'retenido' | 'liberado'>): void => {
   if (a.retenido && !a.liberado) fail(403, `Este archivo está retenido: ${a.retenido}`);
@@ -177,7 +201,7 @@ adjuntos.get('/:id', async (c) => {
   });
 });
 
-/** Dejar que se abra un archivo retenido: quien gestiona la máquina o planifica la orden, con un motivo. */
+/** Dejar que se abra un archivo retenido: quien gestiona la máquina o el documento, o planifica la orden, con un motivo. */
 adjuntos.post('/:id/liberar', async (c) => {
   const db = c.env.DB;
   const a = await buscar(db, param(c));
@@ -212,12 +236,13 @@ adjuntos.delete('/:id', async (c) => {
       estado: string | null;
     }>();
   if (!a) fail(404, 'Ese archivo no existe');
-  await comprobarAcceso(c, a.entidad, a.entidad_id, false);
+  await comprobarAcceso(c, a.entidad, a.entidad_id, a.entidad === 'revision');
   if (!gestiona(c, a.entidad)) {
     if (a.subido_por !== u.id) fail(403, 'Solo borras lo que has subido tú');
     if (a.estado === 'cerrada') fail(409, 'La orden está cerrada: sus archivos solo los borra quien planifica');
   }
   await db.batch([
+    ...(a.entidad === 'revision' ? [exigir(db, EN_BORRADOR, a.entidad_id)] : []),
     db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)),
     auditar(c, {
       accion: 'adjunto.borrado',

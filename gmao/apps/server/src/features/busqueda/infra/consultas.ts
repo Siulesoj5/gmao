@@ -1,3 +1,4 @@
+import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
 import { filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { numeroPedido, palabras, plano, sqlPlano } from '../domain/texto.ts';
@@ -205,7 +206,19 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       donde: `s.organizacion_id = ${org}${tiene(u, 'sugerencias.gestionar') ? '' : ` AND s.usuario_id = ${yo}`}`,
       orden: 's.id DESC',
     };
-  // Un documento se ve si se ve la máquina o la orden a la que está unido.
+  if (tiene(u, 'documentos.ver'))
+    f.documentacion = {
+      id: 'd.id',
+      codigo: 'd.codigo',
+      titulo: 'd.titulo',
+      detalle: "trim(d.fabricante || ' ' || d.referencia)",
+      enlace: "'/documentos/' || d.id",
+      desde: 'documentos d',
+      donde: filtroDocumentos(u),
+      otros: ['d.palabras'],
+      orden: 'd.titulo',
+    };
+  // Un archivo suelto se ve si se ve la máquina o la orden a la que está unido.
   const deMaquina = veActivos ? `(d.entidad = 'activo' AND ${activos})` : null;
   const deOrden = suyas ? `(d.entidad = 'orden' AND ${suyas})` : null;
   const visibles = [deMaquina, deOrden].filter(Boolean).join(' OR ');

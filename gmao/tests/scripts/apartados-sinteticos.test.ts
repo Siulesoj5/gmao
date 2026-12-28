@@ -77,6 +77,8 @@ describe('apartados generados', () => {
       ...['personas_emergencia', 'accesos_emergencia'],
       // Salen de cambiar las máquinas en la aplicación.
       ...['activo_eventos', 'activo_alias', 'criticidad_metodos', 'criticidad_evaluaciones'],
+      // Los escribe cada organización.
+      ...['documentos', 'documento_ambitos', 'documento_revisiones', 'documento_eventos'],
       // Sale de las tareas de cada hora.
       'tareas_ejecuciones',
       // Dura un día y sale de usar la aplicación.

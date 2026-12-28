@@ -11,6 +11,9 @@ enum:
   - ordenes.ejecutar
   - preventivo.ver
   - preventivo.gestionar
+  - documentos.ver
+  - documentos.editar
+  - documentos.aprobar
   - taxonomia.ver
   - indicadores.ver
   - maestros.gestionar

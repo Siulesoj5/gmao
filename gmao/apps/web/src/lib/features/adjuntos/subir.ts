@@ -30,10 +30,14 @@ async function reducir(archivo: File): Promise<Blob> {
 }
 
 /**
- * Sube una foto (reducida antes en el propio móvil) o un PDF a una orden o una máquina. Devuelve por qué se ha retenido,
+ * Sube una foto (reducida antes en el propio móvil) o un PDF a una orden, una máquina o la revisión de un documento. Devuelve por qué se ha retenido,
  * o '' si se puede abrir.
  */
-export async function subirArchivo(entidad: 'orden' | 'activo', id: number, archivo: File): Promise<string> {
+export async function subirArchivo(
+  entidad: 'orden' | 'activo' | 'revision',
+  id: number,
+  archivo: File,
+): Promise<string> {
   let blob: Blob = archivo;
   let tipo: Tipo;
   let nombre = archivo.name || 'foto.jpg';

@@ -1,5 +1,6 @@
 import { filtroActivos, filtroOrg, orgDe } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
 import { METRICAS } from '../../derechos/domain/reglas.ts';
 import {
   accion,
@@ -1650,7 +1651,120 @@ const ORGANIZACION: Record<string, TablaDatos> = {
   },
 };
 
+const TIPOS_DOCUMENTO = {
+  manual: 'Manual',
+  plano: 'Plano',
+  esquema: 'Esquema',
+  ficha: 'Ficha técnica',
+  certificado: 'Certificado',
+  instruccion: 'Instrucción',
+  procedimiento: 'Procedimiento',
+  protocolo: 'Protocolo',
+  software: 'Programa o copia de seguridad',
+  registro: 'Registro',
+  normativa: 'Normativa',
+  otro: 'Otro',
+};
+const EVENTOS_DOCUMENTO = {
+  enviada: 'Enviada a aprobar',
+  devuelta: 'Devuelta para corregir',
+  publicada: 'Aprobada',
+  retirado: 'Retirado',
+  descartada: 'Descartada',
+};
+const DOCUMENTO = texto('Documento', "d.codigo || ' · ' || d.titulo");
+const FICHA_DOCUMENTO = "'/documentos/' || d.id";
+const deDocumento = (u: SessionUser) => filtroDocumentos(u, 'd');
+
 const REGISTROS: Record<string, TablaDatos> = {
+  documentos: {
+    nombre: 'Documentos',
+    uso: 'Manuales, planos, certificados y procedimientos. Sus revisiones están en otra tabla.',
+    cubre: ['documentos'],
+    permiso: 'documentos.ver',
+    desde: 'documentos d',
+    filtro: deDocumento,
+    columnas: [
+      texto('Código', 'd.codigo'),
+      texto('Título', 'd.titulo'),
+      opcion('Tipo', 'd.tipo', TIPOS_DOCUMENTO),
+      texto('De dónde viene', 'd.procedencia'),
+      texto('Idioma', 'd.idioma'),
+      texto('Fabricante', 'd.fabricante'),
+      texto('Referencia', 'd.referencia'),
+      texto('Palabras clave', 'd.palabras'),
+      siNo('Para todo', 'd.general'),
+      siNo('De seguridad', 'd.critico'),
+      persona('Responsable', 'd.responsable_id'),
+      sello('Retirado', 'd.retirado'),
+      texto('Por qué se retiró', 'd.retirado_motivo'),
+      sello('Alta', 'd.creado'),
+    ],
+    orden: 'd.codigo',
+    pantalla: '/documentos',
+    enlace: FICHA_DOCUMENTO,
+  },
+  documento_ambitos: {
+    nombre: 'Para qué vale cada documento',
+    uso: 'Las máquinas y las clases de máquina de cada documento.',
+    cubre: ['documento_ambitos'],
+    permiso: 'documentos.ver',
+    desde: `documento_ambitos x JOIN documentos d ON d.id = x.documento_id LEFT JOIN activos a ON a.id = x.activo_id
+      LEFT JOIN tax_clases k ON k.id = x.clase_id`,
+    filtro: (u) => `(${deDocumento(u)} AND (x.activo_id IS NULL OR ${deActivo(u)}))`,
+    columnas: [DOCUMENTO, MAQUINA, texto('Clase', 'k.nombre')],
+    orden: 'd.codigo, x.id',
+    pantalla: '/documentos',
+    enlace: FICHA_DOCUMENTO,
+  },
+  documento_revisiones: {
+    nombre: 'Revisiones de los documentos',
+    uso: 'Cada versión de un documento: quién la preparó, quién la aprobó y desde cuándo vale.',
+    cubre: ['documento_revisiones'],
+    permiso: 'documentos.editar',
+    desde: 'documento_revisiones x JOIN documentos d ON d.id = x.documento_id',
+    filtro: deDocumento,
+    columnas: [
+      DOCUMENTO,
+      num('Revisión', 'x.numero'),
+      opcion('Estado', 'x.estado', { borrador: 'Borrador', en_revision: 'Por aprobar', publicada: 'Aprobada' }),
+      texto('Qué cambia', 'x.cambios'),
+      texto('Enlace', 'x.enlace'),
+      fecha('Fecha del documento', 'x.emision'),
+      fecha('Vale desde', 'x.vigor_desde'),
+      fecha('Vale hasta', 'x.vigor_hasta'),
+      fecha('Próxima revisión', 'x.revisar'),
+      fecha('Caduca', 'x.caduca'),
+      persona('La preparó', 'x.autor_id'),
+      sello('Enviada', 'x.enviada'),
+      persona('La envió', 'x.enviada_por'),
+      sello('Aprobada', 'x.publicada'),
+      persona('La aprobó', 'x.aprobada_por'),
+      sello('Creada', 'x.creado'),
+    ],
+    orden: 'd.codigo, x.numero DESC',
+    pantalla: '/documentos',
+    enlace: FICHA_DOCUMENTO,
+  },
+  documento_eventos: {
+    nombre: 'Historial de los documentos',
+    uso: 'Envíos, devoluciones, aprobaciones y retiradas.',
+    cubre: ['documento_eventos'],
+    permiso: 'documentos.editar',
+    desde: 'documento_eventos x JOIN documentos d ON d.id = x.documento_id',
+    filtro: deDocumento,
+    columnas: [
+      DOCUMENTO,
+      num('Revisión', 'x.numero'),
+      opcion('Qué pasó', 'x.tipo', EVENTOS_DOCUMENTO),
+      texto('Por qué', 'x.motivo'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/documentos',
+    enlace: FICHA_DOCUMENTO,
+  },
   adjuntos_maquinas: {
     nombre: 'Documentos de las máquinas',
     uso: 'Las fotos y los documentos guardados en cada máquina. El archivo se abre en su ficha.',
@@ -1898,6 +2012,14 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     organizacion_id: 'Solo salen los de la organización en la que se trabaja',
   },
   adjuntos: { datos: 'El archivo: se abre desde su ficha' },
+  documentos: {
+    organizacion_id: 'Solo salen los de la organización en la que se trabaja',
+    version: 'Control de cambios a la vez',
+  },
+  documento_revisiones: {
+    contenido: 'El texto: se lee en su ficha',
+    manifiesto: 'Los archivos y su huella: se ven en su ficha',
+  },
   notificaciones: { clave: 'Evita avisos repetidos' },
   activos: {
     copia_de: 'De dónde se copió en un entorno de prueba',
