@@ -41,6 +41,7 @@ import { soporte } from './features/soporte/infra/http.ts';
 import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
 import { auditarDenegacion, correlacion, maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
+import { sinRepetir } from './shared/repetidas.ts';
 import { identidad } from './features/identidad/infra/http.ts';
 
 /**
@@ -51,7 +52,7 @@ import { identidad } from './features/identidad/infra/http.ts';
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   app.use('*', securityHeaders);
-  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession);
+  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession, sinRepetir);
 
   app.route('/api/salud', salud);
   app.route('/api/acerca', acerca);

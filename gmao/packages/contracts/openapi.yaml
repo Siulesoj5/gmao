@@ -7,7 +7,10 @@ info:
   license:
     name: AGPL-3.0-only
     identifier: AGPL-3.0-only
-  description: Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
+  description: |
+    Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
+
+    Cualquier escritura admite la cabecera `Idempotency-Key` (de 16 a 64 letras, cifras, guiones o guiones bajos). Si se repite la misma petición con la misma clave en menos de un día, no se hace otra vez: se devuelve la primera respuesta, con la cabecera `Idempotencia: repetida`. Si todavía no se sabe cómo acabó la primera, responde 409 con `Idempotencia: en-curso`. La misma clave con otra petición responde 422. Las rutas de sesión, cuentas y credenciales no la tienen en cuenta.
 servers:
   - url: /
     description: El mismo origen que la pantalla

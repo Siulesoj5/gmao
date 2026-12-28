@@ -1710,6 +1710,7 @@ export const INTERNAS: Readonly<Record<string, string>> = {
   intentos_fallidos: 'Frena los ataques a las contraseñas; quien lo viera sabría cómo esquivarlo.',
   segundo_factor: 'La clave de los códigos con los que entra cada persona.',
   codigos_recuperacion: 'Los códigos para entrar sin el móvil.',
+  claves_peticion: 'Copia de respuestas de un solo día, para no guardar dos veces lo mismo.',
   credenciales_tecnicas: 'Las llaves de las integraciones.',
 };
 
