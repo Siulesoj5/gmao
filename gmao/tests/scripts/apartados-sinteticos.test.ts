@@ -72,6 +72,7 @@ describe('apartados generados', () => {
       ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],
+      ...['maestro_fichas', 'maestro_codigos_externos', 'maestro_traducciones'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

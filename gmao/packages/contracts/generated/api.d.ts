@@ -1227,7 +1227,7 @@ export interface paths {
         put?: never;
         /**
          * Añadir un código
-         * @description Administradores.
+         * @description La organización central añade al catálogo común (pendiente de validar si la instalación lo pide); quien administra otra organización lo propone, o añade un código propio de ella con `local`.
          */
         post: operations["postMaestrosByLista"];
         delete?: never;
@@ -1255,6 +1255,186 @@ export interface paths {
          * @description Administradores. Si se usa, responde 409: hay que darlo de baja.
          */
         delete: operations["deleteMaestrosByListaByCodigo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/{codigo}/consolidar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consolidar un código con otro que es el mismo (queda obsoleto; lo que ya lo usaba no cambia) */
+        post: operations["postMaestrosByListaByCodigoConsolidar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/{codigo}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cambiar el estado de un código (validar, rechazar, suspender, dejar obsoleto, archivar…)
+         * @description Validar uno pendiente lo hace otra persona que no lo propuso. Dejarlo sin uso pide motivo.
+         */
+        post: operations["postMaestrosByListaByCodigoEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/{codigo}/externos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los códigos de otros sistemas que corresponden a este */
+        get: operations["getMaestrosByListaByCodigoExternos"];
+        put?: never;
+        /** Apuntar el código de otro sistema (uno por sistema; en cada sistema, de un solo código propio) */
+        post: operations["postMaestrosByListaByCodigoExternos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/{codigo}/externos/{sistema}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar el código de un sistema */
+        delete: operations["deleteMaestrosByListaByCodigoExternosBySistema"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/{codigo}/traducciones/{idioma}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner (o quitar, vacío) el nombre del código en otro idioma; el código no cambia */
+        put: operations["putMaestrosByListaByCodigoTraduccionesByIdioma"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/correspondencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El código propio que corresponde a uno de otro sistema */
+        get: operations["getMaestrosByListaCorrespondencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/duplicados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parejas de códigos que pueden ser el mismo, para revisarlas (nunca se juntan solas) */
+        get: operations["getMaestrosByListaDuplicados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cargar códigos desde una hoja de cálculo, con errores y posibles duplicados antes de crear nada
+         * @description Con algún error no se crea nada; con `validar`, solo se comprueba. Los posibles duplicados se avisan, pero no paran la carga.
+         */
+        post: operations["postMaestrosByListaImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/unidades/{codigo}/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar la magnitud de una unidad y cómo se pasa a la unidad base */
+        put: operations["putMaestrosUnidadesByCodigoConversion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/unidades/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pasar un valor de una unidad a otra de la misma magnitud
+         * @description Entre magnitudes distintas, o entre unidades que solo cuentan, responde 409.
+         */
+        get: operations["getMaestrosUnidadesConversion"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3430,6 +3610,8 @@ export interface components {
          * @enum {string}
          */
         EstadoCuenta: "activa" | "suspendida" | "bloqueada" | "baja";
+        /** @enum {string} */
+        EstadoMaestro: "borrador" | "pendiente" | "activo" | "suspendido" | "obsoleto" | "archivado";
         /**
          * @description Ver features/organizaciones/domain/estados.ts.
          * @enum {string}
@@ -3451,6 +3633,8 @@ export interface components {
                 nombre: string;
             }[];
         };
+        /** @enum {string} */
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas";
         ModeloEntrada: {
@@ -4440,6 +4624,8 @@ export interface operations {
                     "application/json": {
                         codigo_fuente: string;
                         nombre_taller: string;
+                        /** @description Los códigos nuevos del catálogo común los valida otra persona. */
+                        validar_maestros: boolean;
                     };
                 };
             };
@@ -4459,6 +4645,8 @@ export interface operations {
                     /** @description Empieza por https:// o '' */
                     codigo_fuente?: string;
                     nombre_taller?: string;
+                    /** @description Si no llega, se deja como está. */
+                    validar_maestros?: boolean;
                 };
             };
         };
@@ -7060,10 +7248,15 @@ export interface operations {
     };
     getMaestrosByLista: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Con 1, también los archivados. */
+                archivados?: string;
+                /** @description Con un idioma (en, fr…), el nombre en ese idioma si lo tiene. */
+                idioma?: string;
+            };
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: components["schemas"]["ListaMaestra"];
             };
             cookie?: never;
         };
@@ -7082,14 +7275,37 @@ export interface operations {
                             /** @enum {integer} */
                             activo: 0 | 1;
                             codigo: string;
+                            /** @description Solo en las unidades. valor en la base = valor × factor + desplazamiento. */
+                            conversion: {
+                                desplazamiento: number;
+                                dimension: string;
+                                factor: number | null;
+                            } | null;
                             detalle: string | null;
+                            estado: components["schemas"]["EstadoMaestro"];
+                            /** @description Cuántos códigos de otros sistemas le corresponden. */
+                            externos: number;
+                            /** @description La organización de la que es el código propio, o null si es del catálogo común. */
+                            local: string | null;
                             nombre: string;
                             numero: number | null;
+                            propuesto_por: string | null;
+                            puede_cambiar: boolean;
+                            /** @description Consolidado con otro, el código que se usa en su lugar. */
+                            sustituido_por: string | null;
+                            traducciones: {
+                                [key: string]: string;
+                            };
                             usos: number;
                         }[];
                         nombre: string;
                         /** @description Nombre del número de más de cada fila (cada cuántos meses), o null */
                         numero: string | null;
+                        /** @description Puede añadir códigos propios de su organización. */
+                        puede_local: boolean;
+                        puede_proponer: boolean;
+                        /** @description Los códigos nuevos del catálogo común los valida otra persona. */
+                        validar: boolean;
                     };
                 };
             };
@@ -7101,7 +7317,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: components["schemas"]["ListaMaestra"];
             };
             cookie?: never;
         };
@@ -7110,6 +7326,8 @@ export interface operations {
                 "application/json": {
                     codigo: string;
                     detalle?: string;
+                    /** @description Código propio de la organización (solo lo ven ella y las de debajo). */
+                    local?: boolean;
                     nombre: string;
                     numero?: number | null;
                 };
@@ -7122,7 +7340,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ok"];
+                    "application/json": {
+                        estado: components["schemas"]["EstadoMaestro"];
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -7134,7 +7355,7 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: components["schemas"]["ListaMaestra"];
             };
             cookie?: never;
         };
@@ -7167,7 +7388,7 @@ export interface operations {
             header?: never;
             path: {
                 codigo: string;
-                lista: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+                lista: components["schemas"]["ListaMaestra"];
             };
             cookie?: never;
         };
@@ -7180,6 +7401,360 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaestrosByListaByCodigoConsolidar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description El código que se usa en su lugar. */
+                    en: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaestrosByListaByCodigoEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estado: components["schemas"]["EstadoMaestro"];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosByListaByCodigoExternos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        autor: string | null;
+                        codigo_externo: string;
+                        creado: string;
+                        sistema: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaestrosByListaByCodigoExternos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo_externo: string;
+                    sistema: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMaestrosByListaByCodigoExternosBySistema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+                sistema: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMaestrosByListaByCodigoTraduccionesByIdioma: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                idioma: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosByListaCorrespondencia: {
+        parameters: {
+            query: {
+                codigo: string;
+                sistema: string;
+            };
+            header?: never;
+            path: {
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosByListaDuplicados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        a: {
+                            codigo: string;
+                            estado: components["schemas"]["EstadoMaestro"];
+                            local: string | null;
+                            nombre: string;
+                            usos: number;
+                        };
+                        b: {
+                            codigo: string;
+                            estado: components["schemas"]["EstadoMaestro"];
+                            local: string | null;
+                            nombre: string;
+                            usos: number;
+                        };
+                        motivo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaestrosByListaImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    local?: boolean;
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        avisos: {
+                            aviso: string;
+                            fila: number;
+                        }[];
+                        creadas: number;
+                        errores: {
+                            error: string;
+                            fila: number;
+                        }[];
+                        estado: components["schemas"]["EstadoMaestro"];
+                        total: number;
+                        validas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMaestrosUnidadesByCodigoConversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desplazamiento?: number | null;
+                    dimension: string;
+                    factor?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosUnidadesConversion: {
+        parameters: {
+            query: {
+                /** @description Código o símbolo de la unidad. */
+                desde: string;
+                hasta: string;
+                valor: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        resultado: number;
+                        valor: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

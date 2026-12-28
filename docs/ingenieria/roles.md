@@ -46,6 +46,8 @@ soporte, y mientras dura solo mira.
 la instalación o lo que puede usar cada organización (ADR 0018). Solo
 valen si vienen de la organización central (la persona es de ella o tiene allí un alcance) y nunca en un entorno de
 prueba. El administrador de una planta tiene todo lo demás en su planta.
+En las tablas maestras propone códigos al catálogo común (quedan pendientes hasta que los valida otra persona desde
+la central) y añade los propios de su organización, que solo ven ella y las de debajo (ADR 0019).
 
 Permisos por ámbito (ADR 0012):
 

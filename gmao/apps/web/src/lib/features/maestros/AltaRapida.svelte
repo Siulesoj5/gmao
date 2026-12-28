@@ -114,13 +114,17 @@
     altaRapida.cerrar({ id: x.id, codigo: x.codigo, nombre: x.nombre });
   }
 
+  /** Lo propuesto al catálogo común queda pendiente de validar: no se elige hasta que esté en uso. */
+  let pendiente = false;
   async function crear(): Promise<number> {
     const b = { codigo: codigo.trim(), nombre: nombre.trim() };
+    pendiente = false;
     if (q.tipo === 'maestro') {
-      await api('POST', '/api/maestros/{lista}', {
+      const r = await api('POST', '/api/maestros/{lista}', {
         params: { lista: q.lista },
         body: { ...b, ...(datos.detalle ? { detalle: detalle.trim() } : {}) },
       });
+      pendiente = r.estado !== 'activo';
       olvidarLista(q.lista);
       return 0;
     }
@@ -142,6 +146,11 @@
     e.preventDefault();
     void form.run(async () => {
       const id = await crear();
+      if (pendiente) {
+        avisos.ok('Propuesto: se podrá elegir cuando otra persona lo valide');
+        altaRapida.cerrar(null);
+        return;
+      }
       avisos.ok('Añadido a la lista');
       altaRapida.cerrar({ id, codigo: codigo.trim(), nombre: nombre.trim() });
     });

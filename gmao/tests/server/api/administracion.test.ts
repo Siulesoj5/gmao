@@ -189,8 +189,18 @@ describe('ámbito central y entornos de prueba', () => {
     expect(yo.data.permisos).toContain('usuarios.gestionar');
     expect(yo.data.permisos).not.toContain('catalogos.gestionar');
     const moneda = { codigo: 'JPY', nombre: 'Yen', detalle: '¥' };
-    const local = await s.request('POST', '/api/maestros/monedas', { as: adminNorte, body: moneda });
-    expect(local.status).toBe(403);
+    // Un código del catálogo común solo lo propone: queda pendiente hasta que la central lo valide.
+    const propuesta = await s.api('POST', '/api/maestros/{lista}', {
+      as: adminNorte,
+      params: { lista: 'monedas' },
+      body: moneda,
+    });
+    expect(propuesta.data).toEqual({ ok: true, estado: 'pendiente' });
+    const validar = await s.request('POST', '/api/maestros/monedas/JPY/estado', {
+      as: adminNorte,
+      body: { estado: 'activo' },
+    });
+    expect(validar.status).toBe(403);
     expect((await s.request('PUT', '/api/ajustes', { as: adminNorte, body: { nombre_taller: 'Mío' } })).status).toBe(
       403,
     );
@@ -198,10 +208,10 @@ describe('ámbito central y entornos de prueba', () => {
     expect((await s.api('POST', '/api/ubicaciones', { as: adminNorte, body: { nombre: 'Nave Norte' } })).status).toBe(
       201,
     );
-    // La administración central sí cambia los catálogos.
+    // La administración central sí cambia los catálogos: valida la propuesta.
     expect(
-      (await s.api('POST', '/api/maestros/{lista}', { as: admin, params: { lista: 'monedas' }, body: moneda })).status,
-    ).toBe(201);
+      (await s.request('POST', '/api/maestros/monedas/JPY/estado', { as: admin, body: { estado: 'activo' } })).status,
+    ).toBe(200);
     // El intento denegado queda en la auditoría de la planta, sin datos de más.
     await s.settle();
     const [denegado] = await apuntes(s, "accion = 'acceso.denegado' AND usuario_id = ?", adminNorte.id);

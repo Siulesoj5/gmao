@@ -12,26 +12,19 @@
         in: path
         required: true
         schema:
+          $ref: ../components/schemas/ListaMaestra.yaml
+      - name: idioma
+        in: query
+        required: false
+        description: Con un idioma (en, fr…), el nombre en ese idioma si lo tiene.
+        schema:
           type: string
-          enum:
-            - especialidades
-            - familias
-            - magnitudes
-            - modos
-            - mecanismos
-            - causas
-            - deteccion
-            - reparaciones
-            - riesgos
-            - epis
-            - unidades
-            - inspecciones
-            - monedas
-            - centros_coste
-            - motivos_externalizacion
-            - habilitaciones
-            - tipologias
-            - niveles_organizacion
+      - name: archivados
+        in: query
+        required: false
+        description: Con 1, también los archivados.
+        schema:
+          type: string
     responses:
       '200':
         description: Correcto
@@ -76,6 +69,49 @@
                           - 1
                       usos:
                         type: integer
+                      estado:
+                        $ref: ../components/schemas/EstadoMaestro.yaml
+                      local:
+                        type:
+                          - string
+                          - 'null'
+                        description: La organización de la que es el código propio, o null si es del catálogo común.
+                      propuesto_por:
+                        type:
+                          - string
+                          - 'null'
+                      sustituido_por:
+                        type:
+                          - string
+                          - 'null'
+                        description: Consolidado con otro, el código que se usa en su lugar.
+                      externos:
+                        type: integer
+                        description: Cuántos códigos de otros sistemas le corresponden.
+                      traducciones:
+                        type: object
+                        additionalProperties:
+                          type: string
+                      conversion:
+                        type:
+                          - object
+                          - 'null'
+                        description: Solo en las unidades. valor en la base = valor × factor + desplazamiento.
+                        properties:
+                          dimension:
+                            type: string
+                          factor:
+                            type:
+                              - number
+                              - 'null'
+                          desplazamiento:
+                            type: number
+                        required:
+                          - dimension
+                          - factor
+                          - desplazamiento
+                      puede_cambiar:
+                        type: boolean
                     required:
                       - codigo
                       - nombre
@@ -83,10 +119,29 @@
                       - numero
                       - activo
                       - usos
+                      - estado
+                      - local
+                      - propuesto_por
+                      - sustituido_por
+                      - externos
+                      - traducciones
+                      - conversion
+                      - puede_cambiar
+                validar:
+                  type: boolean
+                  description: Los códigos nuevos del catálogo común los valida otra persona.
+                puede_proponer:
+                  type: boolean
+                puede_local:
+                  type: boolean
+                  description: Puede añadir códigos propios de su organización.
               required:
                 - nombre
                 - detalle
                 - numero
+                - validar
+                - puede_proponer
+                - puede_local
                 - filas
       default: &a2
         $ref: ../components/responses/Error.yaml
@@ -95,7 +150,9 @@
       - maestros
     operationId: postMaestrosByLista
     summary: Añadir un código
-    description: Administradores.
+    description: >-
+      La organización central añade al catálogo común (pendiente de validar si la instalación lo pide); quien administra
+      otra organización lo propone, o añade un código propio de ella con `local`.
     parameters:
       - *a1
     requestBody:
@@ -115,6 +172,9 @@
                 type:
                   - integer
                   - 'null'
+              local:
+                type: boolean
+                description: Código propio de la organización (solo lo ven ella y las de debajo).
             required:
               - codigo
               - nombre
@@ -123,8 +183,16 @@
         description: Creado
         content:
           application/json:
-            schema: &a3
-              $ref: ../components/schemas/Ok.yaml
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                estado:
+                  $ref: ../components/schemas/EstadoMaestro.yaml
+              required:
+                - ok
+                - estado
       default: *a2
 /api/maestros/{lista}/{codigo}:
   put:
@@ -164,7 +232,8 @@
         description: Correcto
         content:
           application/json:
-            schema: *a3
+            schema: &a3
+              $ref: ../components/schemas/Ok.yaml
       default: *a2
   delete:
     tags:
