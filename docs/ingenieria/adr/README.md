@@ -27,3 +27,5 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                           |
 | [0021](0021-peticiones-repetidas.md)                        | Una escritura repetida se hace una sola vez                                                    |
 | [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                            |
+| [0030](0030-roles-propios.md)                               | Roles propios de cada organización a partir de los roles del programa                          |
+| [0031](0031-restricciones-por-campo.md)                     | Restricciones por campo: ver o cambiar un dato concreto pide un permiso                        |

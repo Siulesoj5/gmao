@@ -152,6 +152,11 @@
                 type: string
               rol:
                 $ref: ../components/schemas/Rol.yaml
+              rol_propio_id:
+                type:
+                  - integer
+                  - 'null'
+                description: Un rol propio de la organización (su plantilla pasa a ser el rol), o null para quitarlo.
               especialidad:
                 $ref: ../components/schemas/Especialidad.yaml
               activo:

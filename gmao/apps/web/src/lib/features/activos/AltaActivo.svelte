@@ -16,6 +16,7 @@
   import { normalizar } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { CRITICIDADES, ESTADOS_ACTIVO } from './etiquetas.ts';
+  import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
 
   /**
    * Alta o cambio de una máquina (ficha de la tabla maestra de activos). La clase de equipo decide qué elementos se
@@ -138,6 +139,7 @@
       }
     });
   }
+  void restricciones.cargar();
 </script>
 
 <PaginaFormulario
@@ -216,8 +218,10 @@
   </label>
   <label class="campo">
     <span><Icono nombre="hash" tamano={16} />N.º de serie</span><input
-      placeholder="Añadir"
+      placeholder={restricciones.oculto('activos', 'numero_serie') ? 'Restringido' : 'Añadir'}
       maxlength="80"
+      disabled={restricciones.fijo('activos', 'numero_serie')}
+      title={restricciones.fijo('activos', 'numero_serie') ? 'Restringido en esta organización' : undefined}
       bind:value={numero_serie}
     />
   </label>
@@ -240,7 +244,16 @@
   {/if}
   <label class="campo">
     <span><Icono nombre="euro" tamano={16} />Valor de reposición (€)</span>
-    <input placeholder="Añadir" type="number" max="100000000" min="0" step="0.01" bind:value={valor_reposicion} />
+    <input
+      placeholder={restricciones.oculto('activos', 'valor_reposicion') ? 'Restringido' : 'Añadir'}
+      type="number"
+      max="100000000"
+      min="0"
+      step="0.01"
+      disabled={restricciones.fijo('activos', 'valor_reposicion')}
+      title={restricciones.fijo('activos', 'valor_reposicion') ? 'Restringido en esta organización' : undefined}
+      bind:value={valor_reposicion}
+    />
   </label>
   <label class="campo">
     <span><Icono nombre="timer" tamano={16} />Ciclo ideal por pieza (s)</span>

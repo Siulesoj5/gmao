@@ -48,16 +48,29 @@
     .catch(() => []);
   void especialidades.then((l) => (nombresEsp = Object.fromEntries(l.map((x) => [x.codigo, x.nombre]))));
 
-  async function cambiar(cambios: { rol?: Rol; especialidad?: string }) {
+  /** Los roles propios que se pueden dar aquí (ADR 0030); sin permiso para verlos, ninguno. */
+  const rolesPropios = api('GET', '/api/roles')
+    .then((r) => r.roles.filter((x) => x.activo))
+    .catch(() => []);
+
+  async function cambiar(cambios: { rol?: Rol; especialidad?: string; rol_propio_id?: number | null }) {
     const [antes] = await datos;
     try {
       await api('PATCH', '/api/usuarios/{id}', { params: { id }, body: cambios });
-      if (antes)
+      if (antes) {
+        // Deshacer un rol propio vuelve al que tenía: su rol propio o su rol del programa.
+        const deshacer =
+          cambios.rol_propio_id === undefined
+            ? comoEstaba(antes, cambios)
+            : antes.rol_propio_id
+              ? { rol_propio_id: antes.rol_propio_id }
+              : { rol: antes.rol, rol_propio_id: null };
         avisos.hecho(
           'Guardado',
-          () => api('PATCH', '/api/usuarios/{id}', { params: { id }, body: comoEstaba(antes, cambios) }),
+          () => api('PATCH', '/api/usuarios/{id}', { params: { id }, body: deshacer }),
           () => version++,
         );
+      }
       version++;
     } catch (e) {
       avisos.error(e instanceof Error ? e.message : 'No se ha podido guardar');
@@ -116,6 +129,23 @@
                   {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
                 </select>
               </label>
+              {#await rolesPropios then propios}
+                {#if propios.length || p.rol_propio_id}
+                  <label class="campo">
+                    <span><Icono nombre="shield-check" tamano={16} />Rol propio</span>
+                    <select
+                      value={p.rol_propio_id ?? ''}
+                      onchange={(e) =>
+                        cambiar({ rol_propio_id: e.currentTarget.value ? Number(e.currentTarget.value) : null })}
+                    >
+                      <option value="">Ninguno: el rol tal cual</option>
+                      {#each propios as r (r.id)}
+                        <option value={r.id}>{r.nombre} (parte de {ROLES[r.plantilla]})</option>
+                      {/each}
+                    </select>
+                  </label>
+                {/if}
+              {/await}
               {#if llevaEspecialidad(p.rol)}
                 <label class="campo">
                   <span><Icono nombre="wrench" tamano={16} />Especialidad</span>

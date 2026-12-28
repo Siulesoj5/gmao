@@ -1,3 +1,5 @@
+import { comprobarEscritura } from '../../restricciones/domain/reglas.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import { Hono } from 'hono';
 import { nowStamp } from '../../../shared/http.ts';
 import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
@@ -106,24 +108,31 @@ importar.post('/activos', async (c) => {
     db.prepare('SELECT codigo FROM activos').all<{ codigo: string }>(),
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
+  // Un campo restringido (ADR 0031) solo se carga si se puede cambiar.
+  const l = await limites(db, c.get('user'), 'activos');
   const { buenas, errores } = validarFilas(
     filas,
     (f) => {
-      const a = camposActivo({
-        ...f,
-        clase_id: opcion(f.clase, clases.results, 'clase de equipo'),
-        ubicacion_id: opcion(f.ubicacion, ubis, 'ubicación'),
-        criticidad:
-          typeof f.criticidad === 'string' && f.criticidad.trim() ? f.criticidad.trim().toUpperCase() : undefined,
-        anio: numeroCelda(f.anio),
-        valor_reposicion: numeroCelda(f.valor_reposicion),
-        ciclo_ideal_s: numeroCelda(f.ciclo_ideal_s),
-        estado: 'servicio',
-        proveedor_id: null,
-        padre_id: null,
-        centro_coste: null,
-        modelo_id: null,
-      });
+      const a = comprobarEscritura(
+        'activos',
+        camposActivo({
+          ...f,
+          clase_id: opcion(f.clase, clases.results, 'clase de equipo'),
+          ubicacion_id: opcion(f.ubicacion, ubis, 'ubicación'),
+          criticidad:
+            typeof f.criticidad === 'string' && f.criticidad.trim() ? f.criticidad.trim().toUpperCase() : undefined,
+          anio: numeroCelda(f.anio),
+          valor_reposicion: numeroCelda(f.valor_reposicion),
+          ciclo_ideal_s: numeroCelda(f.ciclo_ideal_s),
+          estado: 'servicio',
+          proveedor_id: null,
+          padre_id: null,
+          centro_coste: null,
+          modelo_id: null,
+        }),
+        null,
+        l,
+      );
       if (a.clase_id === null) throw new ApiException(400, 'Falta la clase de equipo');
       if (ocupados.has(a.codigo)) throw new ApiException(409, `Ya hay una máquina con el código ${a.codigo}`);
       return a;

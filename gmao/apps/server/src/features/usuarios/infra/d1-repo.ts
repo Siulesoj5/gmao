@@ -35,6 +35,8 @@ export interface FilaPersona {
   email: string;
   /** El rol en esta organización. */
   rol: Rol;
+  /** Su rol propio aquí, si tiene uno (ADR 0030). */
+  rol_propio_id: number | null;
   especialidad: Especialidad | '';
   activo: 0 | 1;
   ultima_conexion: string | null;
@@ -62,7 +64,7 @@ export interface FilaPersona {
 const COLUMNAS_PERSONA = `u.id, u.nombre, u.email, r.rol, u.especialidad, u.activo, u.ultima_conexion, r.telefono,
   r.puesto, u.coste_hora, u.horas_semana, r.notas, u.organizacion_id, u.tipologia, u.estado_cuenta, u.vigente_hasta,
   u.responsable_id, u.tecnica, u.finalidad, r.email_contacto, r.funciones, r.hasta AS relacion_hasta,
-  r.estado AS relacion_estado, (u.organizacion_id = r.organizacion_id) AS principal`;
+  r.estado AS relacion_estado, (u.organizacion_id = r.organizacion_id) AS principal, r.rol_propio_id`;
 
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
@@ -160,6 +162,7 @@ export const COLUMNAS_CUENTA = [
 /** Columnas de la relación con una organización (la ficha profesional de allí). */
 export const COLUMNAS_RELACION = [
   'rol',
+  'rol_propio_id',
   'puesto',
   'telefono',
   'email_contacto',

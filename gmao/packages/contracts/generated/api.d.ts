@@ -2820,6 +2820,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/restricciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los campos que se pueden restringir y cómo están en la organización (propia o heredada) */
+        get: operations["getRestricciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/restricciones/{recurso}/{campo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner en esta organización el permiso que hace falta para ver o para cambiar un campo */
+        put: operations["putRestriccionesByRecursoByCampo"];
+        post?: never;
+        /** Quitar la restricción que puso esta organización */
+        delete: operations["deleteRestriccionesByRecursoByCampo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/restricciones/mias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los campos que la persona no ve o no puede cambiar en la organización en la que trabaja */
+        get: operations["getRestriccionesMias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las plantillas y los roles propios que se ven desde la organización (los suyos y los de las de encima) */
+        get: operations["getRoles"];
+        put?: never;
+        /**
+         * Crear un rol propio de la organización a partir de una plantilla
+         * @description Nadie añade un permiso que no tiene. Los permisos centrales no se añaden.
+         */
+        post: operations["postRoles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar un rol propio de esta organización (no la plantilla ni el de otra)
+         * @description Si alguien lo tiene, quitarle permisos o desactivarlo pide motivo.
+         */
+        put: operations["putRolesById"];
+        post?: never;
+        /** Borrar un rol propio que no tiene nadie */
+        delete: operations["deleteRolesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rondas": {
         parameters: {
             query?: never;
@@ -4056,6 +4150,8 @@ export interface components {
             relacion_hasta: string | null;
             responsable_id: number | null;
             rol: components["schemas"]["Rol"];
+            /** @description Su rol propio en esta organización, si tiene uno (el rol es su plantilla). */
+            rol_propio_id: number | null;
             /** @enum {integer} */
             tecnica: 0 | 1;
             telefono: string;
@@ -10238,7 +10334,7 @@ export interface operations {
                                 organizacion_id: number | null;
                                 texto: string;
                                 /** @enum {string} */
-                                tipo: "rol" | "propio" | "alcance" | "delegacion" | "emergencia" | "soporte";
+                                tipo: "rol" | "rol_propio" | "propio" | "alcance" | "delegacion" | "emergencia" | "soporte";
                             }[];
                             permiso: components["schemas"]["Permiso"];
                         }[];
@@ -11113,6 +11209,267 @@ export interface operations {
             path: {
                 id: number;
                 lectura: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getRestricciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campos: {
+                            cambiar: components["schemas"]["Permiso"] | null;
+                            campo: string;
+                            heredada: boolean;
+                            motivo: string;
+                            nombre: string;
+                            organizacion: string | null;
+                            organizacion_id: number | null;
+                            recurso: string;
+                            ver: components["schemas"]["Permiso"] | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putRestriccionesByRecursoByCampo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campo: string;
+                recurso: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cambiar?: components["schemas"]["Permiso"] | null;
+                    motivo: string;
+                    ver?: components["schemas"]["Permiso"] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteRestriccionesByRecursoByCampo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campo: string;
+                recurso: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getRestriccionesMias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activos: {
+                            fijos: string[];
+                            ocultos: string[];
+                        };
+                        personas: {
+                            fijos: string[];
+                            ocultos: string[];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Los que solo valen desde la organización central y no se añaden a un rol propio. */
+                        centrales: components["schemas"]["Permiso"][];
+                        permisos: components["schemas"]["Permiso"][];
+                        plantillas: {
+                            nombre: string;
+                            permisos: components["schemas"]["Permiso"][];
+                            rol: components["schemas"]["Rol"];
+                        }[];
+                        roles: {
+                            activo: boolean;
+                            actualizado: string;
+                            anadidos: components["schemas"]["Permiso"][];
+                            descripcion: string;
+                            /** @description Es de una organización de encima; se cambia allí. */
+                            heredado: boolean;
+                            id: number;
+                            nombre: string;
+                            organizacion: string;
+                            organizacion_id: number;
+                            permisos: components["schemas"]["Permiso"][];
+                            personas: number;
+                            plantilla: components["schemas"]["Rol"];
+                            quitados: components["schemas"]["Permiso"][];
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Lo que cambia de la plantilla. concedido true lo añade; false lo quita. */
+                    cambios: {
+                        concedido: boolean;
+                        permiso: components["schemas"]["Permiso"];
+                    }[];
+                    descripcion?: string;
+                    nombre: string;
+                    plantilla: components["schemas"]["Rol"];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putRolesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    /** @description Lo que cambia de la plantilla. concedido true lo añade; false lo quita. */
+                    cambios?: {
+                        concedido: boolean;
+                        permiso: components["schemas"]["Permiso"];
+                    }[];
+                    descripcion?: string;
+                    motivo?: string;
+                    nombre?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteRolesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
             };
             cookie?: never;
         };
@@ -12057,6 +12414,8 @@ export interface operations {
                     relacion_hasta?: string | null;
                     responsable_id?: number | null;
                     rol?: components["schemas"]["Rol"];
+                    /** @description Un rol propio de la organización (su plantilla pasa a ser el rol), o null para quitarlo. */
+                    rol_propio_id?: number | null;
                     telefono?: string;
                     tipologia?: string;
                     vigente_hasta?: string | null;

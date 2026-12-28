@@ -92,7 +92,7 @@ describe('menú según los permisos', () => {
     ]);
   });
 
-  it('solo con los permisos de administración salen Tablas maestras, Personas, Organizaciones y Configuración', () => {
+  it('solo con los permisos de administración salen Tablas maestras, Personas, Roles, Organizaciones, Restricciones y Configuración', () => {
     expect(
       paginas(['maestros.gestionar', 'usuarios.gestionar', 'ajustes.gestionar', 'organizaciones.gestionar']),
     ).toEqual([
@@ -100,8 +100,10 @@ describe('menú según los permisos', () => {
       'Personas',
       'Invitaciones',
       'Cuentas técnicas',
+      'Roles propios',
       'Tablas maestras',
       'Organizaciones',
+      'Restricciones por campo',
       'Configuración',
     ]);
   });

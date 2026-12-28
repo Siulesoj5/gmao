@@ -89,7 +89,9 @@ export const NO_DELEGABLES: readonly Permiso[] = [
  */
 export function delegables(e: EvaluacionPermisos): Permiso[] {
   return e.permisos.filter(
-    (p) => !NO_DELEGABLES.includes(p) && (e.origenes[p] ?? []).some((o) => o.tipo === 'rol' || o.tipo === 'propio'),
+    (p) =>
+      !NO_DELEGABLES.includes(p) &&
+      (e.origenes[p] ?? []).some((o) => o.tipo === 'rol' || o.tipo === 'rol_propio' || o.tipo === 'propio'),
   );
 }
 

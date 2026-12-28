@@ -49,6 +49,11 @@ prueba. El administrador de una planta tiene todo lo demás en su planta.
 En las tablas maestras propone códigos al catálogo común (quedan pendientes hasta que los valida otra persona desde
 la central) y añade los propios de su organización, que solo ven ella y las de debajo (ADR 0019).
 
+Roles propios (ADR 0030): quien gestiona las personas de una organización crea roles a partir de los del programa,
+añadiendo o quitando permisos (nunca uno que no tiene ni uno central), y los da a las personas de ella y de las de
+debajo. Restricciones por campo (ADR 0031): quien la administra puede pedir un permiso más para ver o cambiar el
+número de serie o el valor de reposición de las máquinas y el coste por hora de las personas.
+
 Permisos por ámbito (ADR 0012):
 
 - Los permisos del rol valen en la organización de la relación y en las que cuelgan de ella. Una persona puede tener

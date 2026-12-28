@@ -9,6 +9,8 @@ import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
 import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
+import { comprobarEscritura, ocultar } from '../../restricciones/domain/reglas.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import {
   type Activo,
@@ -26,12 +28,21 @@ import {
 export const activos = new Hono<AppEnv>();
 activos.use('*', conPermiso('activos.ver'));
 
-activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB, c.get('user'))));
+// Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.
+activos.get('/', async (c) => {
+  const [filas, l] = await Promise.all([
+    listarActivos(c.env.DB, c.get('user')),
+    limites(c.env.DB, c.get('user'), 'activos'),
+  ]);
+  return reply<'getActivos'>(c, ocultar('activos', filas, l));
+});
 
 /** Lo que abre la etiqueta QR de la máquina: el activo por su código. */
-activos.get('/codigo/:codigo', async (c) =>
-  reply<'getActivosCodigoByCodigo'>(c, await activoPorCodigo(c.env.DB, c.req.param('codigo'), c.get('user'))),
-);
+activos.get('/codigo/:codigo', async (c) => {
+  const a = await activoPorCodigo(c.env.DB, c.req.param('codigo'), c.get('user'));
+  const [visto] = ocultar('activos', [a], await limites(c.env.DB, c.get('user'), 'activos'));
+  return reply<'getActivosCodigoByCodigo'>(c, visto!);
+});
 
 activos.get('/:id', async (c) => {
   const db = c.env.DB;
@@ -63,8 +74,9 @@ activos.get('/:id', async (c) => {
       .bind(a.id)
       .all<{ id: number; codigo: string; nombre: string }>(),
   ]);
+  const [visto] = ocultar('activos', [a], await limites(db, c.get('user'), 'activos'));
   return reply<'getActivosById'>(c, {
-    ...a,
+    ...visto!,
     riesgos: riesgos.results,
     habilitaciones: habilitaciones.results,
     personas_habilitadas: personas.results,
@@ -162,7 +174,12 @@ async function comprobar(
 
 activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
-  const f = camposActivo(await readOpBody<'postActivos'>(c));
+  const f = comprobarEscritura(
+    'activos',
+    camposActivo(await readOpBody<'postActivos'>(c)),
+    null,
+    await limites(c.env.DB, c.get('user'), 'activos'),
+  );
   await comprobar(c.env.DB, f, c.get('user'));
   await comprobarCuotaAlta(c.env.DB, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10));
   const fila = await c.env.DB.prepare(
@@ -186,8 +203,14 @@ activos.post('/:id/modelo', async (c) => {
 activos.put('/:id', async (c) => {
   requirePermiso(c, 'activos.editar');
   const id = param(c);
-  const f = camposActivo(await readOpBody<'putActivosById'>(c));
-  await comprobar(c.env.DB, f, c.get('user'), await buscarActivo(c.env.DB, id, c.get('user')));
+  const actual = await buscarActivo(c.env.DB, id, c.get('user'));
+  const f = comprobarEscritura(
+    'activos',
+    camposActivo(await readOpBody<'putActivosById'>(c)),
+    actual,
+    await limites(c.env.DB, c.get('user'), 'activos'),
+  );
+  await comprobar(c.env.DB, f, c.get('user'), actual);
   const r = await c.env.DB.prepare(
     `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
   )

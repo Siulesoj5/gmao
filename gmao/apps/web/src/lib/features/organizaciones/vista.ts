@@ -171,6 +171,7 @@ export function porGrupoPermiso(filas: readonly FilaPermiso[]): { grupo: string;
 /** La pastilla de «De dónde sale» de cada origen de un permiso. */
 export function chapaOrigen(o: { tipo: string; hasta: string | null }): { nombre: string; tono: string } {
   if (o.tipo === 'rol') return { nombre: 'Rol', tono: 'gris' };
+  if (o.tipo === 'rol_propio') return { nombre: 'Rol propio', tono: 'violeta' };
   if (o.tipo === 'propio')
     return o.hasta ? { nombre: 'Propio temporal', tono: 'aviso' } : { nombre: 'Propio', tono: 'violeta' };
   if (o.tipo === 'alcance') return { nombre: 'Alcance', tono: '' };

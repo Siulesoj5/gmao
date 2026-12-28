@@ -34,6 +34,10 @@ export const TIPOS_NOTIFICACION = [
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 
+/** Si el rol propio (activo) de la relación `r` añade o quita el permiso: se completa con `concedido`. */
+const AJUSTE_ROL = `SELECT 1 FROM rol_propio_permisos a JOIN roles_propios p ON p.id = a.rol_id
+  WHERE a.rol_id = r.rol_propio_id AND p.activo = 1 AND p.plantilla = r.rol AND a.permiso = ?`;
+
 /** Los roles que tienen un permiso, para la consulta SQL. */
 export const rolesCon = (permiso: Permiso): string[] => ROLES.filter((r) => permisosDe(r).includes(permiso));
 
@@ -60,9 +64,22 @@ export function sentenciasNotificar(db: D1Database, n: Notificacion): D1Prepared
         `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
          SELECT DISTINCT u.id, ?, ?, ?, ? FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
          WHERE u.activo = 1 AND u.id <> ? AND r.estado = 'activa' AND (r.hasta IS NULL OR r.hasta > datetime('now'))
-           AND (? IS NULL OR r.organizacion_id = ?) AND r.rol IN (${roles.map(() => '?').join(', ')})`,
+           AND (? IS NULL OR r.organizacion_id = ?)
+           AND ((r.rol IN (${roles.map(() => '?').join(', ')}) AND NOT EXISTS (${AJUSTE_ROL} AND a.concedido = 0))
+             OR EXISTS (${AJUSTE_ROL} AND a.concedido = 1))`,
       )
-      .bind(n.tipo, n.texto, enlace, clave, salvo, n.organizacion ?? null, n.organizacion ?? null, ...roles),
+      .bind(
+        n.tipo,
+        n.texto,
+        enlace,
+        clave,
+        salvo,
+        n.organizacion ?? null,
+        n.organizacion ?? null,
+        ...roles,
+        n.para,
+        n.para,
+      ),
   ];
 }
 

@@ -29,6 +29,10 @@ tags:
     description: Invitaciones, cuentas técnicas y delegaciones temporales
   - name: derechos
     description: Derechos de uso de cada organización (modalidad, vigencia, módulos) y cuotas con su consumo
+  - name: roles
+    description: Roles propios de cada organización, a partir de los roles del programa
+  - name: restricciones
+    description: Restricciones por campo (qué permiso hace falta para ver o cambiar un campo)
   - name: taxonomia
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
@@ -398,6 +402,16 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}
   /api/organizaciones/{id}/estado:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
+  /api/restricciones/mias:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones~1mias
+  /api/restricciones:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones
+  /api/restricciones/{recurso}/{campo}:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones~1{recurso}~1{campo}
+  /api/roles:
+    $ref: ./paths/roles.yaml#/~1api~1roles
+  /api/roles/{id}:
+    $ref: ./paths/roles.yaml#/~1api~1roles~1{id}
   /api/organizaciones/{id}/derechos:
     $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1derechos
   /api/organizaciones/{id}/derechos/simular:

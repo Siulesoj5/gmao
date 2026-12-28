@@ -1,0 +1,191 @@
+# Roles propios de cada organización: parten de un rol del programa y le añaden o le quitan permisos.
+/api/roles:
+  get:
+    tags:
+      - roles
+    operationId: getRoles
+    summary: Las plantillas y los roles propios que se ven desde la organización (los suyos y los de las de encima)
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plantillas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      rol:
+                        $ref: ../components/schemas/Rol.yaml
+                      nombre:
+                        type: string
+                      permisos:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Permiso.yaml
+                    required: [rol, nombre, permisos]
+                permisos:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Permiso.yaml
+                centrales:
+                  type: array
+                  description: Los que solo valen desde la organización central y no se añaden a un rol propio.
+                  items:
+                    $ref: ../components/schemas/Permiso.yaml
+                roles:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      plantilla:
+                        $ref: ../components/schemas/Rol.yaml
+                      descripcion:
+                        type: string
+                      activo:
+                        type: boolean
+                      organizacion_id:
+                        type: integer
+                      organizacion:
+                        type: string
+                      heredado:
+                        type: boolean
+                        description: Es de una organización de encima; se cambia allí.
+                      anadidos:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Permiso.yaml
+                      quitados:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Permiso.yaml
+                      permisos:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Permiso.yaml
+                      personas:
+                        type: integer
+                      actualizado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        nombre,
+                        plantilla,
+                        descripcion,
+                        activo,
+                        organizacion_id,
+                        organizacion,
+                        heredado,
+                        anadidos,
+                        quitados,
+                        permisos,
+                        personas,
+                        actualizado,
+                      ]
+              required: [plantillas, permisos, centrales, roles]
+      default: &error
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - roles
+    operationId: postRoles
+    summary: Crear un rol propio de la organización a partir de una plantilla
+    description: Nadie añade un permiso que no tiene. Los permisos centrales no se añaden.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              plantilla:
+                $ref: ../components/schemas/Rol.yaml
+              descripcion:
+                type: string
+              cambios: &cambios
+                type: array
+                description: Lo que cambia de la plantilla. concedido true lo añade; false lo quita.
+                items:
+                  type: object
+                  properties:
+                    permiso:
+                      $ref: ../components/schemas/Permiso.yaml
+                    concedido:
+                      type: boolean
+                  required: [permiso, concedido]
+            required: [nombre, plantilla, cambios]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default: *error
+/api/roles/{id}:
+  put:
+    tags:
+      - roles
+    operationId: putRolesById
+    summary: Cambiar un rol propio de esta organización (no la plantilla ni el de otra)
+    description: Si alguien lo tiene, quitarle permisos o desactivarlo pide motivo.
+    parameters:
+      - &id
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              descripcion:
+                type: string
+              cambios: *cambios
+              activo:
+                type: boolean
+              motivo:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default: *error
+  delete:
+    tags:
+      - roles
+    operationId: deleteRolesById
+    summary: Borrar un rol propio que no tiene nadie
+    parameters:
+      - *id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default: *error
