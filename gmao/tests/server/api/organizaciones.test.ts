@@ -182,6 +182,7 @@ describe('estados y configuración', () => {
 describe('administradores con alcance', () => {
   it('administra solo su planta y solo da permisos que tiene', async () => {
     const { s, admin, norte, sur, jefaNorte } = await preparar();
+    await s.conSegundoFactor(jefaNorte.id);
     const r = await s.api('PUT', '/api/organizaciones/{id}/administradores', {
       as: admin,
       params: { id: norte },
@@ -336,6 +337,10 @@ describe('datos de demostración', () => {
     const yo = await s.api('GET', '/api/yo', { cookie });
     expect(yo.data.organizacion?.nombre).toBe('Planta Norte');
     expect(yo.data.organizaciones.length).toBeGreaterThanOrEqual(4);
+    // Quien administra configura su segundo factor antes de seguir.
+    expect(yo.data.segundo_factor).toBe('por_configurar');
+    await s.conSegundoFactor(yo.data.id);
+    await s.db.prepare("UPDATE sesiones SET segundo_factor = datetime('now')").run();
     const activos = await s.api('GET', '/api/activos', { cookie });
     expect(activos.data.length).toBeGreaterThan(5);
     expect(activos.data.find((a) => a.codigo === 'DEMO-TOR1')?.padre_codigo).toBe('DEMO-LIN1');

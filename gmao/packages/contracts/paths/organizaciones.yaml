@@ -1309,6 +1309,7 @@
                                 - propio
                                 - alcance
                                 - delegacion
+                                - emergencia
                                 - soporte
                             texto:
                               type: string

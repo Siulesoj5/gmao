@@ -806,3 +806,36 @@
               $ref: ../components/schemas/Preferencias.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/segundo-factor/restablecer:
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdSegundoFactorRestablecer
+    summary: Quitar el segundo factor a quien ha perdido el móvil
+    description: Cierra sus sesiones. Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

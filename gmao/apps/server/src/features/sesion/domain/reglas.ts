@@ -16,7 +16,7 @@ export const RUTAS_PUBLICAS = new Set([
 ]);
 
 /** Con la contraseña inicial solo se puede ver la propia cuenta, cambiar la contraseña o salir. */
-const CON_CONTRASENA_TEMPORAL = new Set(['/api/yo', '/api/yo/contrasena', '/api/salir']);
+const CON_CONTRASENA_TEMPORAL = new Set(['/api/yo', '/api/yo/contrasena', '/api/entrar/segundo-factor', '/api/salir']);
 export const permitidaConContrasenaTemporal = (path: string): boolean => CON_CONTRASENA_TEMPORAL.has(path);
 
 /** En la «vista de usuario» solo se lee; lo único que se puede hacer es salir de ella o de la sesión. */
@@ -38,7 +38,16 @@ const ES_LECTURA = (method: string) => method === 'GET' || method === 'HEAD';
 const empiezaPor = (path: string, rutas: readonly string[]) =>
   rutas.some((r) => path === r || path.startsWith(`${r}/`));
 /** Lo que se puede hacer aunque no se pueda cambiar nada: salir, cambiar de organización o la propia contraseña. */
-const SIEMPRE = ['/api/salir', '/api/organizacion-activa', '/api/yo/contrasena', '/api/ver-como', '/api/soporte'];
+const SIEMPRE = [
+  '/api/salir',
+  '/api/organizacion-activa',
+  '/api/yo/contrasena',
+  '/api/yo/segundo-factor',
+  '/api/yo/verificar',
+  '/api/ver-como',
+  '/api/soporte',
+  '/api/emergencia',
+];
 /** La administración de las organizaciones sigue funcionando en una organización suspendida o en baja. */
 const ADMINISTRACION = ['/api/organizaciones'];
 

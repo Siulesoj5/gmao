@@ -147,16 +147,37 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
     return { status: res.status, headers: res.headers, data };
   }
 
-  /** Abre una sesión directamente en la base de datos y devuelve su cookie. */
+  /**
+   * Abre una sesión directamente en la base de datos y devuelve su cookie. Está recién verificada y con el segundo
+   * factor comprobado; quien lo necesita, lo tiene ya configurado (así las pruebas de otras cosas no lo repiten).
+   */
   async function sesionPara(usuarioId: number): Promise<string> {
     const token = randomHex(32);
     const caduca = new Date(Date.now() + 86_400_000).toISOString();
-    await db
-      .prepare('INSERT INTO sesiones (token_hash, usuario_id, caduca) VALUES (?, ?, ?)')
-      .bind(await sha256(token), usuarioId, caduca)
-      .run();
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO sesiones (token_hash, usuario_id, caduca, segundo_factor, verificada, ultima_actividad)
+           VALUES (?, ?, ?, datetime('now'), datetime('now'), datetime('now'))`,
+        )
+        .bind(await sha256(token), usuarioId, caduca),
+      db
+        .prepare(
+          `INSERT INTO segundo_factor (usuario_id, confirmado)
+           SELECT id, datetime('now') FROM usuarios WHERE id = ? AND rol IN ('administrador', 'plataforma', 'soporte')
+           ON CONFLICT DO NOTHING`,
+        )
+        .bind(usuarioId),
+    ]);
     return `gmao_sesion=${token}`;
   }
+
+  /** Da por configurado el segundo factor de alguien a quien se le dan permisos de administración. */
+  const conSegundoFactor = (usuarioId: number) =>
+    db
+      .prepare("INSERT INTO segundo_factor (usuario_id, confirmado) VALUES (?, datetime('now')) ON CONFLICT DO NOTHING")
+      .bind(usuarioId)
+      .run();
 
   /** Crea una persona activa, con su contraseña ya puesta y una sesión abierta. Por defecto, operador de mecánica. */
   async function persona(
@@ -237,7 +258,7 @@ export function createTestServer(options: { env?: Partial<Env> } = {}) {
   /** Espera a lo que la app dejó pendiente con `waitUntil` (por ejemplo, apuntar la última conexión). */
   const settle = () => Promise.all(pending.splice(0));
 
-  return { app, db, env, request, api, persona, maquina, organizacion, sesionPara, settle };
+  return { app, db, env, request, api, persona, maquina, organizacion, sesionPara, conSegundoFactor, settle };
 }
 
 export type TestServer = ReturnType<typeof createTestServer>;

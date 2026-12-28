@@ -197,6 +197,15 @@ export const puede = (rol: Rol, permiso: Permiso): boolean => MATRIZ[rol].includ
 export const PERMISOS_SOPORTE: readonly Permiso[] = MATRIZ.consulta;
 
 /**
+ * Lo que da un acceso de emergencia: el trabajo de la organización entero, pero nada que dé acceso a otros, cambie la
+ * organización, toque lo que es común a todas o enseñe la auditoría (ver features/emergencia).
+ */
+export const PERMISOS_EMERGENCIA: readonly Permiso[] = PERMISOS.filter(
+  (p) =>
+    !PERMISOS_CENTRALES.includes(p) && !['usuarios.gestionar', 'organizaciones.gestionar', 'auditoria.ver'].includes(p),
+);
+
+/**
  * Permisos propios de una persona: además de los de su rol (concedido) o prohibidos (no concedido). Una concesión
  * puede caducar (`hasta`, en UTC con el formato de SQLite): a partir de ese momento deja de valer sin tocar el rol.
  */
@@ -212,6 +221,7 @@ export type OrigenPermiso =
   | { tipo: 'propio'; hasta: string | null }
   | { tipo: 'alcance'; organizacion_id: number }
   | { tipo: 'delegacion'; otorgante_id: number; hasta: string }
+  | { tipo: 'emergencia'; hasta: string }
   | { tipo: 'soporte' };
 
 /** Un permiso que otra persona ha delegado en esta, ya comprobado (vigente y el otorgante aún lo tiene). */
@@ -246,8 +256,9 @@ export interface AlcanceAplicable {
  * 2. Los de cada alcance de administración que cubra esa organización.
  * 3. Los de consulta, si tiene un acceso de soporte autorizado y vigente para ella.
  * 4. Los que otra persona le ha delegado allí, si sigue teniendo relación con la organización (`enSuRama`).
- * 5. Una prohibición (permiso propio no concedido) prevalece sobre todo lo anterior, venga de donde venga.
- * 6. Los permisos de ámbito central solo valen si la fuente está en la organización central, y nunca dentro de un
+ * 5. Los de un acceso de emergencia en curso, si sigue teniendo relación con la organización.
+ * 6. Una prohibición (permiso propio no concedido) prevalece sobre todo lo anterior, venga de donde venga.
+ * 7. Los permisos de ámbito central solo valen si la fuente está en la organización central, y nunca dentro de un
  *    entorno de prueba.
  * Ante la duda, no se concede: lo que no sale de ninguna fuente no se tiene.
  */
@@ -258,6 +269,8 @@ export function evaluarPermisos(x: {
   rolCentral?: boolean;
   alcances: readonly AlcanceAplicable[];
   soporte: boolean;
+  /** Hasta cuándo tiene un acceso de emergencia en esta organización (ya comprobado). */
+  emergencia?: string | null;
   propios: readonly PermisoPropio[];
   /** Permisos delegados por otras personas en esta organización (ya comprobados). */
   delegados?: readonly PermisoDelegado[];
@@ -289,6 +302,8 @@ export function evaluarPermisos(x: {
     for (const d of x.delegados ?? [])
       if (!x.ahora || d.hasta > x.ahora)
         anadir(d.permiso, { tipo: 'delegacion', otorgante_id: d.otorgante_id, hasta: d.hasta }, false);
+  if (x.enSuRama && x.emergencia)
+    for (const p of PERMISOS_EMERGENCIA) anadir(p, { tipo: 'emergencia', hasta: x.emergencia }, false);
   if (x.soporte) for (const p of PERMISOS_SOPORTE) anadir(p, { tipo: 'soporte' }, true);
   // Las prohibiciones valen también fuera de su rama (son de la persona en esa organización, no del rol).
   for (const p of x.propios) {
