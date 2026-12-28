@@ -81,6 +81,9 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
 `lib/ui/toast.svelte.ts`). Solo se deshace el último cambio.
 
 - Casi todo se deshace desde la pantalla, volviendo a guardar los datos de antes con las mismas rutas y permisos.
+- De cada foto o documento se guarda su SHA-256, que se comprueba al abrirlo. Un PDF con programas, o que no se puede
+  comprobar, queda retenido hasta que lo libera quien gestiona la máquina o la orden
+  ([ADR 0024](adr/0024-archivos-protegidos.md)).
 - El estado de una orden lo deshace el servidor (`POST /api/ordenes/{id}/deshacer`): solo quien hizo el cambio, en los
   dos minutos siguientes, y queda en el historial.
 - No llevan «Deshacer», a propósito: terminar y cerrar órdenes, movimientos y pedidos de almacén, medidas y horas de

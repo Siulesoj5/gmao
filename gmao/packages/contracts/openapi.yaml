@@ -106,6 +106,8 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
   /api/adjuntos:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
+  /api/adjuntos/{id}/liberar:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1liberar
   /api/adjuntos/{id}:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}
   /api/ajustes:

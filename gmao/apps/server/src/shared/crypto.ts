@@ -44,7 +44,9 @@ export async function verifyPassword(password: string, hash: string, salt: strin
   return diff === 0;
 }
 
-/** SHA-256 de un texto, en hexadecimal. Se usa para guardar tokens sin guardarlos tal cual. */
-export async function sha256(text: string): Promise<string> {
-  return toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+/** SHA-256 de un texto o de unos bytes, en hexadecimal. Con él se guardan los tokens sin guardarlos tal cual. */
+export async function sha256(datos: string | Uint8Array<ArrayBuffer>): Promise<string> {
+  return toHex(
+    await crypto.subtle.digest('SHA-256', typeof datos === 'string' ? new TextEncoder().encode(datos) : datos),
+  );
 }
