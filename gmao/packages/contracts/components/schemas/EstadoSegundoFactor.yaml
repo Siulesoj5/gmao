@@ -1,0 +1,9 @@
+type: string
+enum:
+  - no_usa
+  - por_configurar
+  - pendiente
+  - activo
+description: >-
+  pendiente: ha puesto la contraseña y falta el código. por_configurar: es obligatorio y aún no lo tiene; hasta entonces
+  solo puede configurarlo.

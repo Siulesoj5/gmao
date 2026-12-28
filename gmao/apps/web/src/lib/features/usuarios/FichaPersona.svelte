@@ -108,6 +108,15 @@
     }
   }
 
+  /** Ha perdido el móvil y los códigos: se le quita el segundo factor y lo configura otra vez al entrar. */
+  function restablecerFactor() {
+    void formCuenta.run(async () => {
+      await api('POST', '/api/usuarios/{id}/segundo-factor/restablecer', { params: { id: p.id }, body: { motivo } });
+      avisos.ok(`Segundo factor de ${p.nombre} restablecido: sus sesiones se han cerrado`);
+      motivo = '';
+    });
+  }
+
   function estado(nuevo: 'activa' | 'suspendida' | 'bloqueada') {
     void formCuenta.run(async () => {
       await api('POST', '/api/usuarios/{id}/estado', { params: { id: p.id }, body: { estado: nuevo, motivo } });
@@ -345,6 +354,17 @@
           {:else}
             <button class="btn" type="button" disabled={formCuenta.ocupado} onclick={() => estado('activa')}>
               Reactivar
+            </button>
+          {/if}
+          {#if !p.tecnica}
+            <button
+              class="btn"
+              type="button"
+              title="Si ha perdido el móvil y los códigos de recuperación. Pide motivo."
+              disabled={formCuenta.ocupado || !motivo}
+              onclick={restablecerFactor}
+            >
+              Restablecer el segundo factor
             </button>
           {/if}
           <button class="btn peligro" type="button" disabled={formCuenta.ocupado || !motivo} onclick={darDeBaja}>

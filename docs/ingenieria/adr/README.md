@@ -23,3 +23,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0016](0016-modelos-y-componentes.md)                       | Modelos de máquina y componentes montados                                                      |
 | [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban          |
 | [0018](0018-derechos-de-uso-y-cuotas.md)                    | Derechos de uso y cuotas por organización, independientes de los roles                         |
+| [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                           |

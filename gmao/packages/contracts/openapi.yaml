@@ -329,6 +329,20 @@ paths:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1estado
   /api/usuarios/{id}/baja:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1baja
+  /api/entrar/segundo-factor:
+    $ref: ./paths/sesion.yaml#/~1api~1entrar~1segundo-factor
+  /api/yo/verificar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1verificar
+  /api/yo/segundo-factor:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor
+  /api/yo/segundo-factor/preparar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1preparar
+  /api/yo/segundo-factor/confirmar:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1confirmar
+  /api/yo/segundo-factor/codigos:
+    $ref: ./paths/sesion.yaml#/~1api~1yo~1segundo-factor~1codigos
+  /api/usuarios/{id}/segundo-factor/restablecer:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1segundo-factor~1restablecer
   /api/yo/preferencias:
     $ref: ./paths/usuarios.yaml#/~1api~1yo~1preferencias
   /api/invitaciones:

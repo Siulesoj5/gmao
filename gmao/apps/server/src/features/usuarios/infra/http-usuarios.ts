@@ -22,6 +22,7 @@ import {
 } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
+import { quitarSegundoFactor } from '../../sesion/infra/segundo-factor.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { comprobarCambio, llevaEspecialidad } from '../domain/cambios.ts';
 import { checkEmail, checkPassword } from '../domain/credenciales.ts';
@@ -370,6 +371,36 @@ usuarios.put('/:id/permisos', async (c) => {
     }),
   ]);
   return reply<'putUsuariosByIdPermisos'>(c, { ok: true });
+});
+
+/**
+ * Quita el segundo factor a quien ha perdido el móvil y los códigos de recuperación: cierra sus sesiones y, al entrar
+ * con su contraseña, tendrá que configurarlo otra vez si lo necesita. Nadie se lo quita a sí mismo por aquí.
+ */
+usuarios.post('/:id/segundo-factor/restablecer', async (c) => {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const p = (await buscarPersona(db, param(c), orgDe(u))) ?? fail(404, 'Esa persona no existe');
+  if (!p.principal) fail(403, SOLO_PRINCIPAL);
+  if (p.id === u.id) fail(400, 'El tuyo se cambia desde tu cuenta');
+  const b = await readOpBody<'postUsuariosByIdSegundoFactorRestablecer'>(c);
+  const motivo = text(b.motivo, 'el motivo', 300);
+  if (!(await db.prepare('SELECT 1 FROM segundo_factor WHERE usuario_id = ?').bind(p.id).first()))
+    fail(409, 'Esa persona no tiene segundo factor');
+  await db.batch([
+    ...quitarSegundoFactor(db, p.id),
+    db.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(p.id),
+    auditar(c, { accion: 'segundo_factor.restablecido', modulo: 'sesion', objeto: `usuario:${p.id}`, motivo }),
+    ...sentenciasNotificar(db, {
+      para: 'organizaciones.gestionar',
+      tipo: 'alarma',
+      texto: `${u.nombre} ha restablecido el segundo factor de ${p.nombre}`,
+      enlace: '/usuarios',
+      organizacion: orgDe(u),
+      salvo: u.id,
+    }),
+  ]);
+  return reply<'postUsuariosByIdSegundoFactorRestablecer'>(c, { ok: true });
 });
 
 /** Cierra todas las sesiones abiertas de una persona (por ejemplo, si ha perdido el móvil). Queda en la auditoría. */

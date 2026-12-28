@@ -21,6 +21,8 @@ properties:
     enum:
       - 0
       - 1
+  segundo_factor:
+    $ref: ./EstadoSegundoFactor.yaml
   viendo_por:
     oneOf:
       - type: object
@@ -141,6 +143,7 @@ required:
   - especialidad
   - permisos
   - debe_cambiar_contrasena
+  - segundo_factor
   - viendo_por
   - organizacion
   - organizaciones

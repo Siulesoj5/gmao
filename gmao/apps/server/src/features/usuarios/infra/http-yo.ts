@@ -1,5 +1,4 @@
-import { soloLecturaPorDerecho } from '../../derechos/domain/reglas.ts';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { reply } from '../../../shared/contract.ts';
 import { verifyPassword } from '../../../shared/crypto.ts';
@@ -7,6 +6,9 @@ import { fail } from '../../../shared/errors.ts';
 import { readBody } from '../../../shared/http.ts';
 import { strongPassword } from '../domain/credenciales.ts';
 import { ROL_NOMBRES } from '../domain/roles.ts';
+import { soloLecturaPorDerecho } from '../../derechos/domain/reglas.ts';
+import type { EstadoSegundoFactor } from '../../sesion/domain/proteccion.ts';
+import { estadoDe } from '../../sesion/infra/sesion.ts';
 import { comprobarPreferencias, leerPreferencias } from '../../identidad/domain/reglas.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
 import { NOMBRES_MODULOS } from '../../organizaciones/domain/herencia.ts';
@@ -29,6 +31,7 @@ yo.get('/yo', async (c) => {
     especialidad: u.especialidad,
     permisos: u.permisos,
     debe_cambiar_contrasena: u.debe_cambiar_contrasena,
+    segundo_factor: segundoFactorDe(c),
     viendo_por: u.viendo_por ?? null,
     organizacion: u.org
       ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte || soloLecturaPorDerecho(u.derecho) }
@@ -49,6 +52,12 @@ yo.get('/yo', async (c) => {
   });
 });
 
+/** En la «vista de usuario» no se pide nada: la sesión es la de quien mira, que ya ha entrado del todo. */
+function segundoFactorDe(c: Context<AppEnv>): EstadoSegundoFactor {
+  const s = c.get('sesion');
+  return s && !c.get('viewer') ? estadoDe(s, c.get('user')) : 'no_usa';
+}
+
 /** Preferencias de presentación (idioma, tema, densidad). Solo las permitidas: ninguna toca la seguridad. */
 yo.put('/yo/preferencias', async (c) => {
   const u = c.get('user');
@@ -61,7 +70,7 @@ yo.put('/yo/preferencias', async (c) => {
   return reply<'putYoPreferencias'>(c, todas);
 });
 
-/** Con la contraseña temporal no se pide la actual; si no, sí. */
+/** Con la contraseña temporal no se pide la actual; si no, sí. Las demás sesiones abiertas se cierran. */
 yo.post('/yo/contrasena', async (c) => {
   const u = c.get('user');
   const b = await readBody<{ password: string; actual?: string }>(c);
@@ -71,6 +80,6 @@ yo.post('/yo/contrasena', async (c) => {
       guardada && (await verifyPassword(String(b.actual ?? ''), guardada.password_hash, guardada.password_salt));
     if (!ok) fail(400, 'La contraseña actual no es correcta');
   }
-  await cambiarContrasena(c.env.DB, u.id, strongPassword(b.password, u));
+  await cambiarContrasena(c.env.DB, u.id, strongPassword(b.password, u), c.get('sesion')?.token_hash ?? '');
   return reply<'postYoContrasena'>(c, { ok: true });
 });

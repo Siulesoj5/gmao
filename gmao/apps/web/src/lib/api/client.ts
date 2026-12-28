@@ -110,6 +110,24 @@ export async function datosListos(): Promise<void> {
   while (enVuelo > 0) await respiro(10);
 }
 
+let confirmar: (() => Promise<boolean>) | null = null;
+/** Quién pregunta a la persona cuando el servidor pide confirmar que es ella (428). Devuelve cómo dejar de hacerlo. */
+export function alPedirConfirmacion(f: () => Promise<boolean>): () => void {
+  confirmar = f;
+  return () => {
+    if (confirmar === f) confirmar = null;
+  };
+}
+
+let sesionPerdida: (() => void) | null = null;
+/** A quién se avisa si el servidor dice que ya no hay sesión (401). Devuelve cómo dejar de hacerlo. */
+export function alPerderSesion(f: () => void): () => void {
+  sesionPerdida = f;
+  return () => {
+    if (sesionPerdida === f) sesionPerdida = null;
+  };
+}
+
 function leerJson(texto: string): unknown {
   try {
     return JSON.parse(texto);
@@ -142,11 +160,16 @@ export async function api<M extends Method, P extends PathsFor<Lowercase<M>>>(
   }
   const url = buildUrl(String(path), options.params, options.query);
   // Con un `fetcher` propio (la sesión, las pruebas) se pregunta siempre al servidor.
-  const res = await (method !== 'GET'
-    ? escribir(options.fetcher ?? fetch, url, init)
-    : options.fetcher
-      ? pedir(options.fetcher, url, init)
-      : consultar(url, init));
+  const enviar = () =>
+    method !== 'GET'
+      ? escribir(options.fetcher ?? fetch, url, init)
+      : options.fetcher
+        ? pedir(options.fetcher, url, init)
+        : consultar(url, init);
+  let res = await enviar();
+  // Una operación sensible: se confirma la identidad y se repite la misma petición, una vez.
+  if (res.status === 428 && confirmar && (await confirmar())) res = await enviar();
+  if (res.status === 401 && !options.fetcher) sesionPerdida?.();
   const data = leerJson(res.texto);
   if (!res.ok) {
     const message =

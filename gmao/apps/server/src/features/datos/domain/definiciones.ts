@@ -1349,6 +1349,8 @@ const ORGANIZACION: Record<string, TablaDatos> = {
         umbral_aprobacion_gasto: 'Gasto que no hace falta aprobar',
         sugerencias_anonimas: 'Sugerencias anónimas',
         umbral_doble_aprobacion: 'Gasto que piden dos aprobaciones',
+        segundo_factor_para_todos: 'Segundo factor para todas las personas',
+        minutos_inactividad: 'Minutos sin usar para cerrar la sesión',
         aprobar_cambios_de_riesgo: 'Otra persona aprueba los cambios de riesgo',
       }),
       texto('Valor', 'x.valor'),
@@ -1706,6 +1708,8 @@ export const TABLAS: Readonly<Record<string, TablaDatos>> = Object.assign({}, ..
 export const INTERNAS: Readonly<Record<string, string>> = {
   sesiones: 'Quien viera una sesión abierta podría hacerse pasar por esa persona.',
   intentos_fallidos: 'Frena los ataques a las contraseñas; quien lo viera sabría cómo esquivarlo.',
+  segundo_factor: 'La clave de los códigos con los que entra cada persona.',
+  codigos_recuperacion: 'Los códigos para entrar sin el móvil.',
   credenciales_tecnicas: 'Las llaves de las integraciones.',
 };
 

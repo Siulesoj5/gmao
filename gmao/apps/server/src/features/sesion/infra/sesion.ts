@@ -4,8 +4,8 @@ import type { AppEnv } from '../../../env.ts';
 import { randomHex, sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp } from '../../../shared/http.ts';
-import { auditar } from '../../../shared/auditoria.ts';
-import type { PersonaSesion, SessionUser } from '../../../shared/user.ts';
+import { auditar, sentenciaAuditoria } from '../../../shared/auditoria.ts';
+import type { PersonaSesion, SesionAbierta, SessionUser } from '../../../shared/user.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
 import { motivoModuloCerrado } from '../../../shared/acceso.ts';
 import { motivoSoloLectura, soloLecturaPorDerecho } from '../../derechos/domain/reglas.ts';
@@ -22,7 +22,25 @@ import {
   RUTAS_PUBLICAS,
   tocaApuntarConexion,
 } from '../domain/reglas.ts';
-import { apuntarConexion, guardarSesion, personaActiva, personaDeCredencial, personaDeSesion } from './d1-repo.ts';
+import {
+  caducadaPorInactividad,
+  cuentaComoActividad,
+  esSensible,
+  type EstadoSegundoFactor,
+  estadoSegundoFactor,
+  permitidaSinSegundoFactor,
+  segundoFactorObligatorio,
+  tocaApuntarActividad,
+  verificadaHacePoco,
+} from '../domain/proteccion.ts';
+import {
+  apuntarActividad,
+  apuntarConexion,
+  guardarSesion,
+  personaActiva,
+  personaDeCredencial,
+  personaDeSesion,
+} from './d1-repo.ts';
 
 type C = Context<AppEnv>;
 
@@ -32,7 +50,7 @@ const esHttps = (c: C) => new URL(c.req.url).protocol === 'https:';
 export async function abrirSesion(c: C, usuarioId: number): Promise<void> {
   const token = randomHex(32);
   const caduca = new Date(Date.now() + DIAS_SESION * 86_400_000);
-  await guardarSesion(c.env.DB, await sha256(token), usuarioId, caduca);
+  await guardarSesion(c.env.DB, await sha256(token), usuarioId, caduca, nowStamp());
   setCookie(c, COOKIE_SESION, token, {
     httpOnly: true,
     secure: esHttps(c),
@@ -66,8 +84,9 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, COOKIE_SESION);
   // Las cuentas técnicas (integraciones) no tienen cookie: mandan su credencial en «Authorization: Bearer …».
   const credencial = token ? null : /^Bearer ([0-9a-f]{64})$/.exec(c.req.header('authorization') ?? '')?.[1];
-  const persona = token
-    ? await personaDeSesion(c.env.DB, await sha256(token), new Date())
+  const conSesion = token ? await personaDeSesion(c.env.DB, await sha256(token), new Date()) : null;
+  const persona: PersonaSesion | null = token
+    ? conSesion
     : credencial
       ? await personaDeCredencial(c.env.DB, await sha256(credencial), new Date())
       : null;
@@ -82,6 +101,19 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
     ...(await cargarContexto(c.env.DB, p, org, nowStamp())),
   });
   const user = await conContexto(persona);
+  if (conSesion) {
+    const estado = await comprobarSesion(c, conSesion, user);
+    if (estado === 'pendiente') {
+      // Con la contraseña sola no se ve en qué organizaciones trabaja ni qué puede hacer.
+      c.set('user', { ...user, org: null, permisos: [], organizaciones: [], administra: [], audita: [] });
+      return next();
+    }
+    if (estado === 'por_configurar') {
+      c.set('user', user);
+      return next();
+    }
+  } else if (esSensible(c.req.method, c.req.path))
+    fail(403, 'Esto solo lo puede hacer una persona, no una integración');
   const verComo = Number(getCookie(c, COOKIE_VER_COMO) || 0);
   const otra =
     verComo && !persona.tecnica && user.rol === 'administrador' && verComo !== user.id
@@ -109,6 +141,48 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   comprobarOrganizacion(c);
   await next();
 };
+
+/** Inactividad, segundo factor y, en las operaciones sensibles, haber confirmado la identidad hace poco. */
+async function comprobarSesion(c: C, s: SesionAbierta, user: SessionUser): Promise<EstadoSegundoFactor> {
+  const db = c.env.DB;
+  const ahora = Date.now();
+  if (caducadaPorInactividad(s.ultima_actividad, user.seguridad.minutos_inactividad, ahora)) {
+    await db.batch([
+      db.prepare('DELETE FROM sesiones WHERE token_hash = ?').bind(s.token_hash),
+      sentenciaAuditoria(db, {
+        organizacion_id: user.org?.id ?? null,
+        usuario_id: user.id,
+        accion: 'sesion.inactividad',
+        objeto: `usuario:${user.id}`,
+        correlacion: c.get('correlacion') ?? '',
+      }),
+    ]);
+    fail(401, 'La sesión se ha cerrado por no usarla: vuelve a entrar');
+  }
+  if (cuentaComoActividad(c.req.method, c.req.path) && tocaApuntarActividad(s.ultima_actividad, ahora))
+    c.executionCtx.waitUntil(
+      apuntarActividad(db, s.token_hash, nowStamp(new Date(ahora))).catch((err: unknown) => console.error(err)),
+    );
+  c.set('sesion', s);
+  const estado = estadoDe(s, user);
+  if (!permitidaSinSegundoFactor(estado, c.req.path))
+    fail(
+      403,
+      estado === 'pendiente' ? 'Falta el código del segundo factor' : 'Antes tienes que configurar el segundo factor',
+    );
+  // 428: la petición es buena, pero antes hay que confirmar quién la hace. La pantalla lo pide y la repite.
+  if (esSensible(c.req.method, c.req.path) && !verificadaHacePoco(s.verificada, ahora))
+    fail(428, 'Confirma que eres tú para seguir');
+  return estado;
+}
+
+/** En qué punto está el segundo factor de esta sesión. */
+export const estadoDe = (s: SesionAbierta, user: SessionUser): EstadoSegundoFactor =>
+  estadoSegundoFactor({
+    configurado: Boolean(s.factor_configurado),
+    comprobado: s.segundo_factor !== null,
+    obligatorio: segundoFactorObligatorio(user, user),
+  });
 
 /** Módulo apagado, organización en solo lectura y auditoría de lo que mira el soporte. */
 function comprobarOrganizacion(c: C): void {

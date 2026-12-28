@@ -94,6 +94,24 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  segundo_factor_para_todos: {
+    nombre: 'Todas las personas entran con segundo factor',
+    ayuda: 'Quien administra lo usa siempre, aunque aquí ponga que no.',
+    tipo: 'si_no',
+    categoria: 'organizativo',
+    riesgo: 'alto',
+    defecto: '0',
+  },
+  minutos_inactividad: {
+    nombre: 'Tiempo sin usar el programa tras el que hay que volver a entrar',
+    tipo: 'entero',
+    categoria: 'organizativo',
+    riesgo: 'alto',
+    defecto: '480',
+    min: 15,
+    max: 10080,
+    unidad: 'minutos',
+  },
 } as const satisfies Record<string, DefinicionAjuste>;
 export type ClaveAjuste = keyof typeof AJUSTES;
 export const CLAVES_AJUSTE = Object.keys(AJUSTES) as ClaveAjuste[];

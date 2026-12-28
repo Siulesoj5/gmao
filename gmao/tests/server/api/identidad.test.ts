@@ -290,6 +290,7 @@ describe('invitaciones', () => {
   it('sin permiso no se invita, ni se da un rol con permisos que no se tienen', async () => {
     const { s, norte, adminNorte } = await preparar();
     const jefa = await s.persona({ rol: 'responsable', organizacion_id: norte });
+    await s.conSegundoFactor(jefa.id);
     const sinPermiso = await s.api('POST', '/api/invitaciones', {
       as: jefa,
       body: { email: 'x@ejemplo.org', rol: 'operador' },
@@ -485,6 +486,7 @@ describe('cuentas técnicas', () => {
   it('no se crea una cuenta técnica con un rol que da más de lo que tiene quien la crea, ni sin responsable', async () => {
     const { s, norte, adminNorte } = await preparar();
     const jefa = await s.persona({ rol: 'responsable', organizacion_id: norte });
+    await s.conSegundoFactor(jefa.id);
     await s.api('PUT', '/api/usuarios/{id}/permisos', {
       as: adminNorte,
       params: { id: jefa.id },

@@ -40,6 +40,24 @@ export class Sesion {
     await this.cargar();
   }
 
+  /** El código que falta después de la contraseña. */
+  async segundoFactor(codigo: string): Promise<void> {
+    await api('POST', '/api/entrar/segundo-factor', { body: { codigo }, fetcher: this.fetcher });
+    await this.cargar();
+  }
+
+  /** Confirmar la identidad antes de una operación sensible. */
+  async verificar(con: { codigo: string } | { password: string }): Promise<void> {
+    await api('POST', '/api/yo/verificar', { body: con, fetcher: this.fetcher });
+  }
+
+  /** El servidor ha cerrado la sesión (por no usarla, o desde otro sitio): se vuelve a la pantalla de entrar. */
+  perdida(): void {
+    if (this.estado !== 'dentro') return;
+    this.yo = null;
+    this.estado = 'fuera';
+  }
+
   /** `demo`: carga además los datos de demostración (un grupo con varias plantas). */
   async primeraCuenta(nombre: string, email: string, password: string, demo = false): Promise<void> {
     await api('POST', '/api/primera-cuenta', { body: { nombre, email, password, demo }, fetcher: this.fetcher });

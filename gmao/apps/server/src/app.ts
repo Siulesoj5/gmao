@@ -26,6 +26,7 @@ import { ordenes } from './features/ordenes/infra/http.ts';
 import { planes } from './features/preventivo/infra/http.ts';
 import { salud } from './features/salud/infra/http.ts';
 import { sesion } from './features/sesion/infra/http.ts';
+import { segundoFactor } from './features/sesion/infra/segundo-factor.ts';
 import { requireSession } from './features/sesion/infra/sesion.ts';
 import { taxonomia } from './features/taxonomia/infra/http.ts';
 import { personas } from './features/usuarios/infra/http-personas.ts';
@@ -55,6 +56,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/salud', salud);
   app.route('/api/acerca', acerca);
   app.route('/api', sesion);
+  app.route('/api', segundoFactor);
   app.route('/api', yo);
   app.route('/api/usuarios', usuarios);
   app.route('/api', identidad);

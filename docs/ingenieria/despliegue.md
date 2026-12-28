@@ -20,12 +20,26 @@ npm ci
 npx wrangler d1 create gmao                       # crea la base de datos y enseña su id
 # pon ese id en apps/server/wrangler.toml (database_id)
 npx wrangler d1 migrations apply gmao --remote -c apps/server/wrangler.toml
+openssl rand -base64 32 | npx wrangler secret put CLAVE_SECRETOS -c apps/server/wrangler.toml
 npm run build                                     # compila la pantalla en apps/web/build
 npm run deploy -w apps/server                     # sube el Worker con la pantalla
 ```
 
 Al abrir la dirección que da Cloudflare (`https://gmao.<tu-subdominio>.workers.dev`), el programa pide crear la cuenta
 de administrador. Después, en Configuración, pon el enlace al código fuente (licencia AGPL).
+
+`CLAVE_SECRETOS` cifra los secretos del segundo factor. Guarda una copia fuera de Cloudflare: sin ella hay que
+restablecer el segundo factor de todas las personas.
+
+## Si el único administrador se queda fuera
+
+Si ha perdido el móvil y los códigos de recuperación, y no hay nadie más que administre, se quita su segundo factor en la
+base de datos. La próxima vez que entre con su contraseña tendrá que configurarlo de nuevo:
+
+```sh
+npx wrangler d1 execute gmao --remote -c apps/server/wrangler.toml --command \
+  "DELETE FROM segundo_factor WHERE usuario_id = (SELECT id FROM usuarios WHERE email = 'su@email')"
+```
 
 ## Actualizar
 

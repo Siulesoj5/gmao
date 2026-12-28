@@ -203,12 +203,20 @@ export async function actualizarPersona(
   if (stmts.length) await db.batch(stmts);
 }
 
-export async function cambiarContrasena(db: D1Database, id: number, password: string): Promise<void> {
+/** Cambia la contraseña y cierra las sesiones de la persona, menos la que está usando. */
+export async function cambiarContrasena(
+  db: D1Database,
+  id: number,
+  password: string,
+  sesionActual: string,
+): Promise<void> {
   const { hash, salt } = await hashPassword(password);
-  await db
-    .prepare('UPDATE usuarios SET password_hash = ?, password_salt = ?, debe_cambiar_contrasena = 0 WHERE id = ?')
-    .bind(hash, salt, id)
-    .run();
+  await db.batch([
+    db
+      .prepare('UPDATE usuarios SET password_hash = ?, password_salt = ?, debe_cambiar_contrasena = 0 WHERE id = ?')
+      .bind(hash, salt, id),
+    db.prepare('DELETE FROM sesiones WHERE usuario_id = ? AND token_hash <> ?').bind(id, sesionActual),
+  ]);
 }
 
 /**

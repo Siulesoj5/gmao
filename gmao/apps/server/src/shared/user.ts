@@ -21,6 +21,18 @@ export interface PersonaSesion {
   tecnica: 0 | 1;
 }
 
+/** Lo que se sabe de la sesión abierta, además de quién es. Los sellos van en UTC. */
+export interface SesionAbierta {
+  token_hash: string;
+  /** Tiene el segundo factor configurado. */
+  factor_configurado: 0 | 1;
+  /** Cuándo se comprobó el segundo factor en esta sesión. */
+  segundo_factor: string | null;
+  /** Cuándo confirmó por última vez que es ella. */
+  verificada: string | null;
+  ultima_actividad: string | null;
+}
+
 /** La organización en la que está trabajando la persona en esta petición. */
 export interface OrganizacionActiva {
   id: number;
@@ -54,6 +66,8 @@ export interface ContextoPersona {
   modulos: Record<Modulo, boolean>;
   /** El derecho de uso que vale hoy en esa organización (ver features/derechos). */
   derecho: DerechoContexto;
+  /** Lo que pide la organización para entrar (ajustes de configuración). */
+  seguridad: { segundo_factor_para_todos: boolean; minutos_inactividad: number };
   /** Las máquinas a las que está limitada (permisos por activo), o null si ve todas las de la organización. */
   activos: number[] | null;
   /** Entra solo gracias a un acceso de soporte autorizado: solo lectura y todo queda en la auditoría. */
