@@ -101,6 +101,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar de baja una máquina
+         * @description Conserva su historial y para sus planes.
+         */
+        post: operations["postActivosByIdBaja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La vida de la máquina
+         * @description De lo más reciente a lo más antiguo, como mucho 200.
+         */
+        get: operations["getActivosByIdEventos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/habilitaciones": {
         parameters: {
             query?: never;
@@ -135,6 +175,46 @@ export interface paths {
          * @description Responsables y administradores. No cambia los que ya están.
          */
         post: operations["postActivosByIdModelo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que se quedaría a medias al darla de baja
+         * @description Órdenes sin acabar, planes en uso y máquinas que forman parte de ella.
+         */
+        get: operations["getActivosByIdPendientes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/reactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Volver a poner en uso una máquina de baja
+         * @description Sus planes siguen parados.
+         */
+        post: operations["postActivosByIdReactivar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3556,6 +3636,8 @@ export interface components {
             ubicacion_id: number | null;
             /** @description Euros que costaría una nueva equivalente */
             valor_reposicion: number | null;
+            /** @description Sube con cada cambio de la ficha */
+            version: number;
         };
         ActivoEntrada: {
             anio?: number | null;
@@ -3570,6 +3652,11 @@ export interface components {
             /** @enum {string} */
             estado?: "servicio" | "parada" | "baja";
             fabricante?: string;
+            /**
+             * Format: date
+             * @description Al cambiar: cuándo pasó; hoy si no se dice
+             */
+            fecha_cambio?: string;
             /** Format: date */
             fecha_puesta_servicio?: string | null;
             /** Format: date */
@@ -3577,6 +3664,8 @@ export interface components {
             modelo?: string;
             /** @description Su modelo. El fabricante y el nombre del modelo salen de él */
             modelo_id?: number | null;
+            /** @description Al cambiar: por qué. Obligatorio si cambia de sitio o de código */
+            motivo?: string;
             nombre: string;
             notas?: string;
             /** @description Solo en el GMAO del taller; nunca se envía a la base global */
@@ -3588,6 +3677,8 @@ export interface components {
             ubicacion_id?: number | null;
             /** @description Euros que costaría una nueva equivalente */
             valor_reposicion?: number | null;
+            /** @description Al cambiar: la versión que se estaba viendo. Si ya no es esa, no se guarda */
+            version?: number;
         };
         /** @description Respuesta de cualquier ruta cuando algo falla (shared/errors.ts). */
         ApiError: {
@@ -4457,6 +4548,77 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postActivosByIdBaja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Se sabe que tiene órdenes sin acabar o máquinas que forman parte de ella */
+                    con_pendientes?: boolean;
+                    /** @description Qué se hace con ella: venta, desguace, almacén… */
+                    destino: string;
+                    /**
+                     * Format: date
+                     * @description Cuándo; hoy si no se dice
+                     */
+                    fecha?: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdEventos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        antes: string;
+                        creado: string;
+                        despues: string;
+                        fecha: string;
+                        id: number;
+                        motivo: string;
+                        persona: string | null;
+                        /** @enum {string} */
+                        tipo: "alta" | "traslado" | "codigo" | "conjunto" | "criticidad" | "estado" | "baja" | "reactivacion";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putActivosByIdHabilitaciones: {
         parameters: {
             query?: never;
@@ -4511,6 +4673,67 @@ export interface operations {
                         planes: number;
                         repuestos: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdPendientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordenes: number;
+                        partes: number;
+                        planes: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdReactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description Cuándo; hoy si no se dice
+                     */
+                    fecha?: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

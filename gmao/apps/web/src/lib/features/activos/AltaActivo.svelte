@@ -48,6 +48,11 @@
   let notas = $state(a?.notas ?? '');
   let padre_id = $state(a?.padre_id ?? 0);
   let centro_coste = $state(a?.centro_coste ?? '');
+  let motivo = $state('');
+  /** Trasladarla o cambiarle el código queda en su historial, con el porqué. */
+  const pideMotivo = $derived(
+    a !== null && (codigo.trim().toUpperCase() !== a.codigo || (ubicacion_id || null) !== a.ubicacion_id),
+  );
   const form = new EstadoForm();
   const sesion = leerSesion();
   let clases = $state.raw<Respuesta<'/api/taxonomia'>['clases']>([]);
@@ -124,10 +129,17 @@
     void form.run(async () => {
       const body = cuerpo();
       if (a) {
-        await api('PUT', '/api/activos/{id}', { params: { id: a.id }, body });
+        await api('PUT', '/api/activos/{id}', {
+          params: { id: a.id },
+          body: { ...body, version: a.version, ...(pideMotivo ? { motivo: motivo.trim() } : {}) },
+        });
         avisos.hecho(
           'Máquina guardada',
-          () => api('PUT', '/api/activos/{id}', { params: { id: a.id }, body: antes }),
+          () =>
+            api('PUT', '/api/activos/{id}', {
+              params: { id: a.id },
+              body: { ...antes, motivo: 'Se deshace el cambio' },
+            }),
           () => recargar(a.id),
         );
         alGuardar(a.id);
@@ -272,10 +284,20 @@
         </select>
       </label>
       {#if a}
+        {#if pideMotivo}
+          <label class="campo">
+            <span><Icono nombre="file-text" tamano={16} />Por qué cambia</span>
+            <input required maxlength="300" placeholder="De sitio o de código" bind:value={motivo} />
+          </label>
+        {/if}
         <label class="campo">
           <span><Icono nombre="activity" tamano={16} />Estado</span>
           <select bind:value={estado}>
-            {#each Object.entries(ESTADOS_ACTIVO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+            {#each Object.entries(ESTADOS_ACTIVO).filter(([v]) => (v === 'baja') === (a.estado === 'baja')) as [v, n] (v)}<option
+                value={v}
+              >
+                {n}
+              </option>{/each}
           </select>
         </label>
       {/if}

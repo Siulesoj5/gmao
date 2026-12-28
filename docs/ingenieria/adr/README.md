@@ -29,3 +29,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0023](0023-registro-de-tareas-automaticas.md)              | Las tareas automáticas quedan registradas, se reintentan y avisan si fallan                    |
 | [0024](0024-archivos-protegidos.md)                         | Los archivos llevan huella y los PDF sospechosos se retienen                                   |
 | [0025](0025-copias-de-seguridad.md)                         | Copias de seguridad cifradas, fuera de Cloudflare y comprobadas                                |
+| [0026](0026-vida-de-las-maquinas.md)                        | Traslados, códigos y bajas de las máquinas quedan en su historial, con motivo                  |

@@ -103,6 +103,9 @@ properties:
       - integer
       - 'null'
     description: Su modelo. El fabricante y el nombre del modelo salen de él
+  version:
+    type: integer
+    description: Sube con cada cambio de la ficha
 required:
   - id
   - codigo
@@ -132,3 +135,4 @@ required:
   - padre_codigo
   - centro_coste
   - modelo_id
+  - version

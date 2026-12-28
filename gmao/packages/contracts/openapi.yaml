@@ -100,6 +100,14 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
   /api/activos/{id}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
+  /api/activos/{id}/eventos:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1eventos
+  /api/activos/{id}/pendientes:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1pendientes
+  /api/activos/{id}/baja:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1baja
+  /api/activos/{id}/reactivar:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1reactivar
   /api/activos/{id}/seguridad:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1seguridad
   /api/activos/{id}/uso:

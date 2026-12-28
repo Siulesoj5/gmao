@@ -328,3 +328,178 @@
                 - planes
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/eventos:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdEventos
+    summary: La vida de la máquina
+    description: De lo más reciente a lo más antiguo, como mucho 200.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum:
+                      - alta
+                      - traslado
+                      - codigo
+                      - conjunto
+                      - criticidad
+                      - estado
+                      - baja
+                      - reactivacion
+                  fecha:
+                    type: string
+                  antes:
+                    type: string
+                  despues:
+                    type: string
+                  motivo:
+                    type: string
+                  persona:
+                    type:
+                      - string
+                      - 'null'
+                  creado:
+                    type: string
+                required:
+                  - id
+                  - tipo
+                  - fecha
+                  - antes
+                  - despues
+                  - motivo
+                  - persona
+                  - creado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/pendientes:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdPendientes
+    summary: Lo que se quedaría a medias al darla de baja
+    description: Órdenes sin acabar, planes en uso y máquinas que forman parte de ella.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: integer
+                planes:
+                  type: integer
+                partes:
+                  type: integer
+              required:
+                - ordenes
+                - planes
+                - partes
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/baja:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdBaja
+    summary: Dar de baja una máquina
+    description: Conserva su historial y para sus planes.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              fecha:
+                type: string
+                format: date
+                description: Cuándo; hoy si no se dice
+              destino:
+                type: string
+                description: 'Qué se hace con ella: venta, desguace, almacén…'
+              con_pendientes:
+                type: boolean
+                description: Se sabe que tiene órdenes sin acabar o máquinas que forman parte de ella
+            required:
+              - motivo
+              - destino
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/reactivar:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdReactivar
+    summary: Volver a poner en uso una máquina de baja
+    description: Sus planes siguen parados.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              fecha:
+                type: string
+                format: date
+                description: Cuándo; hoy si no se dice
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

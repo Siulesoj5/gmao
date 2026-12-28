@@ -75,6 +75,8 @@ describe('apartados generados', () => {
       ...['segundo_factor', 'codigos_recuperacion'],
       // Solo se usan en una emergencia.
       ...['personas_emergencia', 'accesos_emergencia'],
+      // Salen de cambiar las máquinas en la aplicación.
+      ...['activo_eventos', 'activo_alias'],
       // Sale de las tareas de cada hora.
       'tareas_ejecuciones',
       // Dura un día y sale de usar la aplicación.

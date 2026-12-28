@@ -123,6 +123,7 @@ ordenes.post('/', async (c) => {
   const db = c.env.DB;
   const b = await readOpBody<'postOrdenes'>(c);
   const activo = await buscarActivo(db, Number(b.activo_id) || fail(400, 'Elige la máquina'), c.get('user'));
+  if (activo.estado === 'baja') fail(409, 'Esa máquina está de baja: vuelve a ponerla en uso antes de abrirle órdenes');
   const planifica = tiene(u, 'ordenes.planificar');
   const tipo: Tipo = planifica ? oneOf(b.tipo ?? 'correctiva', TIPOS, 'Tipo') : 'correctiva';
   const asignado = planifica ? optionalId(b.asignado_id, 'Persona asignada') : null;

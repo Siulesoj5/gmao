@@ -18,6 +18,7 @@
   import ComponentesMaquina from '#lib/features/componentes/ComponentesMaquina.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
+  import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
@@ -323,6 +324,12 @@
     puedeSubir={sesion.puede('activos.editar')}
     puedeBorrarTodo={sesion.puede('activos.editar')}
   />
+
+  <Cargando promesa={activo}>
+    {#snippet children(a)}
+      <VidaMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+    {/snippet}
+  </Cargando>
 
   <h2>Órdenes de esta máquina</h2>
   <Cargando promesa={ordenes}>

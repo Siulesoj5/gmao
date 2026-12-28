@@ -103,7 +103,7 @@ importar.post('/activos', async (c) => {
   const [clases, ubis, existentes] = await Promise.all([
     db.prepare('SELECT id, codigo, nombre FROM tax_clases').all<Opcion & { id: number }>(),
     ubicaciones(db, orgDe(c.get('user'))),
-    db.prepare('SELECT codigo FROM activos').all<{ codigo: string }>(),
+    db.prepare('SELECT codigo FROM activos UNION SELECT codigo FROM activo_alias').all<{ codigo: string }>(),
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
   const { buenas, errores } = validarFilas(

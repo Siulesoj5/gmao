@@ -64,6 +64,16 @@ const ESTADOS_ORDEN = {
   cerrada: 'Cerrada',
   cancelada: 'Cancelada',
 };
+const EVENTOS_MAQUINA = {
+  alta: 'Alta',
+  traslado: 'Traslado',
+  codigo: 'Cambio de código',
+  conjunto: 'Cambio de conjunto',
+  criticidad: 'Cambio de criticidad',
+  estado: 'Cambio de estado',
+  baja: 'Baja',
+  reactivacion: 'Vuelve al uso',
+};
 const FRECUENCIAS = { dias: 'Días', meses: 'Meses', horas: 'Horas de uso' };
 const TIPOS_TAREA = { check: 'Comprobar', medida: 'Medir' };
 const CATEGORIAS = {
@@ -177,6 +187,39 @@ const MAQUINAS: Record<string, TablaDatos> = {
     orden: 'x.fabricante, x.nombre, m.id',
     pantalla: '/modelos',
     enlace: FICHA_MODELO,
+  },
+  activo_eventos: {
+    nombre: 'Vida de cada máquina',
+    uso: 'Altas, traslados, cambios de código, bajas y vueltas al uso, con su fecha y su motivo.',
+    cubre: ['activo_eventos'],
+    permiso: 'activos.ver',
+    desde: 'activo_eventos x JOIN activos a ON a.id = x.activo_id',
+    filtro: deActivo,
+    columnas: [
+      MAQUINA,
+      fecha('Cuándo', 'x.fecha'),
+      opcion('Qué pasó', 'x.tipo', EVENTOS_MAQUINA),
+      texto('Antes', 'x.antes'),
+      texto('Después', 'x.despues'),
+      texto('Por qué', 'x.motivo'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Apuntado', 'x.creado'),
+    ],
+    orden: 'x.fecha DESC, x.id DESC',
+    pantalla: '/activos',
+    enlace: FICHA_ACTIVO,
+  },
+  activo_alias: {
+    nombre: 'Códigos antiguos de las máquinas',
+    uso: 'Los que ya no usan. Su etiqueta QR sigue llevando a la máquina.',
+    cubre: ['activo_alias'],
+    permiso: 'activos.ver',
+    desde: 'activo_alias x JOIN activos a ON a.id = x.activo_id',
+    filtro: deActivo,
+    columnas: [texto('Código antiguo', 'x.codigo'), MAQUINA, fecha('Hasta', 'x.hasta')],
+    orden: 'x.codigo',
+    pantalla: '/activos',
+    enlace: FICHA_ACTIVO,
   },
   activo_riesgos: {
     nombre: 'Riesgos de cada máquina',
@@ -1806,6 +1849,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
   notificaciones: { clave: 'Evita avisos repetidos' },
   activos: {
     copia_de: 'De dónde se copió en un entorno de prueba',
+    version: 'Control de cambios a la vez',
     modelo_id: 'Se ve en el fabricante y el modelo, que son los de su ficha',
   },
   organizaciones: { version: 'Control de cambios a la vez' },

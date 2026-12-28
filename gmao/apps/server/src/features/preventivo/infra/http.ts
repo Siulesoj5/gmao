@@ -75,6 +75,7 @@ planes.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const b = await readOpBody<'postPlanes'>(c);
   const activo = await buscarActivo(c.env.DB, Number(b.activo_id) || fail(400, 'Elige la máquina'), c.get('user'));
+  if (activo.estado === 'baja') fail(409, 'Esa máquina está de baja: no se le ponen planes');
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const x = await extrasPlan(c.env.DB, b);
