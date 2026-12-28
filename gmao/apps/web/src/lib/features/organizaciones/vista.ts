@@ -387,6 +387,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'emergencia.uso': 'Cambió algo con un acceso de emergencia',
   'emergencia.terminada': 'Terminó un acceso de emergencia',
   'emergencia.revisada': 'Revisó un acceso de emergencia',
+  'tarea.ejecutada': 'Ejecutó una tarea automática',
   'delegacion.alta': 'Delegó sus permisos',
   'delegacion.revocada': 'Quitó una delegación',
   'cuenta_tecnica.alta': 'Creó una cuenta técnica',
