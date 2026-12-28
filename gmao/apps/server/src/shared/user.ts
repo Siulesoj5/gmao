@@ -1,3 +1,4 @@
+import type { EstadoDerecho } from '../features/derechos/domain/reglas.ts';
 import type { Modulo } from '../features/organizaciones/domain/herencia.ts';
 import type { EstadoOrganizacion } from '../features/organizaciones/domain/estados.ts';
 import type { Especialidad, Permiso, Rol } from '../features/usuarios/domain/roles.ts';
@@ -29,6 +30,18 @@ export interface OrganizacionActiva {
   entorno: 'produccion' | 'prueba';
 }
 
+/** Lo que la persona necesita saber del derecho de uso de su organización. */
+export interface DerechoContexto {
+  estado: EstadoDerecho;
+  modalidad: string | null;
+  /** Organización de práctica (formación, demostración): no cambia los catálogos comunes. */
+  ficticia: boolean;
+  /** Los módulos que entran en el derecho, o null si todos. */
+  modulos: Modulo[] | null;
+  hasta: string | null;
+  fin_gracia: string | null;
+}
+
 /** Lo que el servidor calcula en cada petición: dónde trabaja la persona y qué puede hacer allí. */
 export interface ContextoPersona {
   /** null si no puede entrar en ninguna organización (por ejemplo, la suya está archivada). */
@@ -37,7 +50,10 @@ export interface ContextoPersona {
   rol_aqui: Rol;
   /** Sus permisos en esa organización (rol, alcances de administración, soporte y permisos propios). */
   permisos: Permiso[];
+  /** Los módulos que puede usar: activados en la configuración y dentro del derecho de uso. */
   modulos: Record<Modulo, boolean>;
+  /** El derecho de uso que vale hoy en esa organización (ver features/derechos). */
+  derecho: DerechoContexto;
   /** Las máquinas a las que está limitada (permisos por activo), o null si ve todas las de la organización. */
   activos: number[] | null;
   /** Entra solo gracias a un acceso de soporte autorizado: solo lectura y todo queda en la auditoría. */

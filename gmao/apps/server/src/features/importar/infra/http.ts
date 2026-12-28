@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { nowStamp } from '../../../shared/http.ts';
+import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
@@ -128,6 +130,8 @@ importar.post('/activos', async (c) => {
     },
     (a) => a.codigo,
   );
+  if (buenas.length)
+    await comprobarCuotaAlta(db, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10), buenas.length);
   const r = await terminar(db, b.validar === true, filas.length, buenas, errores, () =>
     buenas.map((a) =>
       db

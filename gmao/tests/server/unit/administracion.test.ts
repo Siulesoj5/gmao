@@ -104,6 +104,7 @@ describe('evaluación de permisos', () => {
       'organizaciones.gestionar',
       'auditoria.ver',
       'catalogos.gestionar',
+      'derechos.gestionar',
     ]);
     for (const p of ['activos.ver', 'ordenes.ver_todas', 'usuarios.gestionar', 'costes.ver'] as const)
       expect(r.permisos).not.toContain(p);

@@ -97,6 +97,41 @@ properties:
     description: El rol de su relación con la organización en la que trabaja ahora (puede ser distinto en cada una).
   preferencias:
     $ref: ./Preferencias.yaml
+  derecho:
+    type: object
+    description: >-
+      El derecho de uso que vale hoy en la organización. sin_derecho: no hay ninguno (no se restringe nada); gracia: ha
+      pasado el fin pero aún se trabaja; caducado, suspendido o por_empezar: solo lectura.
+    properties:
+      estado:
+        type: string
+        enum:
+          - sin_derecho
+          - vigente
+          - gracia
+          - caducado
+          - por_empezar
+          - suspendido
+      modalidad:
+        type:
+          - string
+          - 'null'
+      ficticia:
+        type: boolean
+      hasta:
+        type:
+          - string
+          - 'null'
+      fin_gracia:
+        type:
+          - string
+          - 'null'
+    required:
+      - estado
+      - modalidad
+      - ficticia
+      - hasta
+      - fin_gracia
 required:
   - id
   - nombre
@@ -114,4 +149,5 @@ required:
   - activos_limitados
   - rol_aqui
   - preferencias
+  - derecho
 description: La persona que ha entrado, con la lista de lo que puede hacer.

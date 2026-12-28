@@ -24,6 +24,8 @@ tags:
     description: La propia cuenta y la gestión de personas
   - name: identidad
     description: Invitaciones, cuentas técnicas y delegaciones temporales
+  - name: derechos
+    description: Derechos de uso de cada organización (modalidad, vigencia, módulos) y cuotas con su consumo
   - name: taxonomia
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
@@ -355,6 +357,16 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}
   /api/organizaciones/{id}/estado:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
+  /api/organizaciones/{id}/derechos:
+    $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1derechos
+  /api/organizaciones/{id}/derechos/simular:
+    $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1derechos~1simular
+  /api/organizaciones/{id}/cuotas/{metrica}:
+    $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1cuotas~1{metrica}
+  /api/organizaciones/{id}/consumo:
+    $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1consumo
+  /api/organizaciones/{id}/consumo/ajustes:
+    $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1consumo~1ajustes
   /api/organizaciones/{id}/configuracion:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion
   /api/organizaciones/{id}/configuracion/versiones:

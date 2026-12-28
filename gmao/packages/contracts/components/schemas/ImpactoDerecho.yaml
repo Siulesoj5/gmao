@@ -1,0 +1,25 @@
+# Lo que pasa al cambiar un derecho de uso. Nunca se borra ningún dato.
+type: object
+properties:
+  pierde:
+    type: array
+    description: Módulos que hoy se pueden usar y con el derecho nuevo no.
+    items:
+      type: object
+      properties:
+        modulo:
+          $ref: ./Modulo.yaml
+        nombre:
+          type: string
+        activado:
+          type: boolean
+          description: Está activado en la configuración (se usa ahora).
+      required: [modulo, nombre, activado]
+  heredan:
+    type: array
+    description: Organizaciones de debajo, sin derecho propio, a las que también afecta.
+    items:
+      type: string
+  nota:
+    type: string
+required: [pierde, heredan, nota]

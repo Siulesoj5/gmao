@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
@@ -119,6 +120,7 @@ identidad.post('/invitaciones', async (c) => {
   const dias = b.dias === undefined ? DIAS_INVITACION : Number(b.dias);
   if (!Number.isInteger(dias) || dias < 1 || dias > DIAS_MAXIMOS_INVITACION)
     fail(400, `Una invitación vale entre 1 y ${DIAS_MAXIMOS_INVITACION} días`);
+  await comprobarCuotaAlta(db, org, 'personas', ahora.slice(0, 10));
   const ya = await db
     .prepare(
       `SELECT 1 FROM relaciones r JOIN usuarios x ON x.id = r.usuario_id
@@ -244,6 +246,8 @@ identidad.post('/invitaciones/aceptar', async (c) => {
     throw err;
   }
   const ahora = nowStamp();
+  // Al aceptar se vuelve a mirar la cuota: entre la invitación y hoy se han podido dar de alta otras personas.
+  await comprobarCuotaAlta(db, i.organizacion_id, 'personas', ahora.slice(0, 10));
   const existente = await db
     .prepare(
       `SELECT id, password_hash, password_salt, tecnica, estado_cuenta, vigente_hasta FROM usuarios
@@ -367,6 +371,7 @@ identidad.post('/cuentas-tecnicas', async (c) => {
   comprobarRolQueSeDa(u, rol);
   const responsable_id = optionalId(b.responsable_id, 'Responsable') ?? fail(400, 'Falta el responsable');
   await comprobarResponsable(db, org, responsable_id);
+  await comprobarCuotaAlta(db, org, 'cuentas_tecnicas', nowStamp().slice(0, 10));
   const { hash } = await hashPassword(randomHex(32));
   const id = await crearPersona(db, {
     organizacion_id: org,

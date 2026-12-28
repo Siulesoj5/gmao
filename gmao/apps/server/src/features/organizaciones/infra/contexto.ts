@@ -1,4 +1,6 @@
 import type { ContextoPersona, PersonaSesion } from '../../../shared/user.ts';
+import { derechoEfectivo, type FilaDerecho, moduloPermitido, SIN_DERECHO } from '../../derechos/domain/reglas.ts';
+import { sentenciaDerechos } from '../../derechos/infra/repo.ts';
 import { delegables, relacionPara } from '../../identidad/domain/reglas.ts';
 import {
   esPermiso,
@@ -85,6 +87,8 @@ interface Datos {
   modulos: ValorPuesto<Modulo, boolean>[];
   /** Delegaciones vigentes en las que es beneficiaria, ya comprobadas contra los permisos de quien las otorgó. */
   delegados: DelegadoEn[];
+  /** Todas las versiones de los derechos de uso (son pocas filas). */
+  derechos: FilaDerecho[];
 }
 
 interface FilaDelegacion {
@@ -100,7 +104,7 @@ interface FilaDelegacion {
  * alguien le ha delegado algo: entonces se comprueba que quien lo delegó aún lo tiene).
  */
 async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaciones = true): Promise<Datos> {
-  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones] = await db.batch([
+  const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos] = await db.batch([
     db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
     db
       .prepare("SELECT organizacion_id, rol, hasta FROM relaciones WHERE usuario_id = ? AND estado = 'activa'")
@@ -130,6 +134,7 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
           )
           .bind(p.id, ahora, ahora, ahora)
       : db.prepare('SELECT 1 WHERE 0'),
+    sentenciaDerechos(db),
   ]);
   const d: Datos = {
     filas: (orgs?.results ?? []) as FilaOrganizacion[],
@@ -154,6 +159,7 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
     limitados: (activos?.results ?? []) as { activo_id: number; organizacion_id: number }[],
     modulos: leerModulos(modulos?.results ?? []),
     delegados: [],
+    derechos: (derechos?.results ?? []) as FilaDerecho[],
   };
   const filasDelegacion = (delegaciones?.results ?? []) as FilaDelegacion[];
   if (filasDelegacion.length) d.delegados = await comprobarDelegaciones(db, filasDelegacion, ahora);
@@ -275,6 +281,7 @@ export async function cargarContexto(
 
   const cadenaIds = activa ? cadena(d.filas, activa.o.id).map((o) => o.id) : [];
   const resueltos = resolverModulos(cadenaIds, d.modulos);
+  const derecho = activa ? derechoEfectivo(d.derechos, cadenaIds, ahora.slice(0, 10)) : SIN_DERECHO;
 
   return {
     org: activa
@@ -288,7 +295,18 @@ export async function cargarContexto(
       : null,
     rol_aqui: activa?.relacion?.rol ?? p.rol,
     permisos: activa?.permisos ?? [],
-    modulos: Object.fromEntries(Object.entries(resueltos).map(([k, v]) => [k, v.valor])) as Record<Modulo, boolean>,
+    // Un módulo se usa si está activado en la configuración y entra en el derecho de uso.
+    modulos: Object.fromEntries(
+      Object.entries(resueltos).map(([k, v]) => [k, v.valor && moduloPermitido(derecho, k as Modulo)]),
+    ) as Record<Modulo, boolean>,
+    derecho: {
+      estado: derecho.estado,
+      modalidad: derecho.modalidad,
+      ficticia: derecho.ficticia,
+      modulos: derecho.modulos,
+      hasta: derecho.hasta,
+      fin_gracia: derecho.fin_gracia,
+    },
     activos: activa ? limitadosEn(d, activa.o, activa.relacion) : null,
     soporte: activa?.soloSoporte ?? false,
     administra,

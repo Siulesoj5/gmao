@@ -7,7 +7,9 @@ import { nowStamp } from '../../../shared/http.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import type { PersonaSesion, SessionUser } from '../../../shared/user.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
-import { MODULOS, moduloDeRuta } from '../../organizaciones/domain/herencia.ts';
+import { motivoModuloCerrado } from '../../../shared/acceso.ts';
+import { motivoSoloLectura, soloLecturaPorDerecho } from '../../derechos/domain/reglas.ts';
+import { moduloDeRuta } from '../../organizaciones/domain/herencia.ts';
 import { cargarContexto } from '../../organizaciones/infra/contexto.ts';
 import {
   bloqueoEscritura,
@@ -112,11 +114,11 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
 function comprobarOrganizacion(c: C): void {
   const u = c.get('user');
   const modulo = moduloDeRuta(c.req.path);
-  if (modulo && !u.modulos[modulo])
-    fail(403, `El módulo «${MODULOS[modulo].nombre}» no está activado en esta organización`);
+  if (modulo && !u.modulos[modulo]) fail(403, motivoModuloCerrado(u, modulo));
   const motivo = bloqueoEscritura(c.req.method, c.req.path, {
     soloLectura: u.org ? soloLectura(u.org.estado) : false,
     soporte: u.soporte,
+    derecho: u.org && soloLecturaPorDerecho(u.derecho) ? motivoSoloLectura(u.derecho) : null,
   });
   if (motivo) fail(403, motivo);
   if (u.soporte && u.org) {

@@ -33,15 +33,17 @@ La fuente de verdad es `gmao/apps/server/src/features/usuarios/domain/roles.ts`.
 | Ver la auditoría (`auditoria.ver`)                                |       ✓       |             |         |          |          |         |     ✓      |
 | Ver el panel de control (`panel.ver`)                             |       ✓       |      ✓      |         |          |    ✓     |         |            |
 | Catálogos comunes de toda la instalación (`catalogos.gestionar`)  |       ✓       |             |         |          |          |         |     ✓      |
+| Derechos de uso y cuotas (`derechos.gestionar`)                   |       ✓       |             |         |          |          |         |     ✓      |
 
 El soporte no tiene ningún permiso propio. Mientras un administrador de una organización le autoriza el acceso,
 tiene en ella los de solo consulta.
 
-La administración de la plataforma (ADR 0013) administra organizaciones, catálogos comunes, ajustes generales y la
-auditoría, sin ningún permiso de mantenimiento. Para mirar los datos de una organización pide un acceso, como el
+La administración de la plataforma (ADR 0013) administra organizaciones, catálogos comunes, ajustes generales,
+derechos de uso y la auditoría, sin ningún permiso de mantenimiento. Para mirar los datos de una organización pide un acceso, como el
 soporte, y mientras dura solo mira.
 
-Ámbito central (ADR 0013): `catalogos.gestionar` y `ajustes.gestionar` cambian lo común a toda la instalación. Solo
+Ámbito central (ADR 0013): `catalogos.gestionar`, `ajustes.gestionar` y `derechos.gestionar` cambian lo común a toda
+la instalación o lo que puede usar cada organización (ADR 0018). Solo
 valen si vienen de la organización central (la persona es de ella o tiene allí un alcance) y nunca en un entorno de
 prueba. El administrador de una planta tiene todo lo demás en su planta.
 

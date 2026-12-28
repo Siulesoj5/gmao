@@ -2014,6 +2014,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/consumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El consumo de la organización por métrica, medido cada mes y con sus correcciones */
+        get: operations["getOrganizacionesByIdConsumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/consumo/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Corregir el consumo de un mes, con motivo (se añade la corrección; lo medido no se cambia) */
+        post: operations["postOrganizacionesByIdConsumoAjustes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/cuotas/{metrica}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner, cambiar o quitar (aviso y límite vacíos) una cuota */
+        put: operations["putOrganizacionesByIdCuotasByMetrica"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/derechos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El derecho de uso de la organización, sus versiones y sus cuotas con el consumo */
+        get: operations["getOrganizacionesByIdDerechos"];
+        put?: never;
+        /** Poner un derecho de uso nuevo (una versión más, con fecha de efecto) */
+        post: operations["postOrganizacionesByIdDerechos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/derechos/simular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver qué pasaría con un derecho de uso nuevo, sin guardarlo */
+        post: operations["postOrganizacionesByIdDerechosSimular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/entornos-prueba": {
         parameters: {
             query?: never;
@@ -3231,6 +3317,69 @@ export interface components {
             credencial: string;
             id: number;
         };
+        DerechoUso: {
+            /** @description Los módulos que puede incluir un derecho, con los que necesita cada uno. */
+            catalogo_modulos: {
+                modulo: components["schemas"]["Modulo"];
+                nombre: string;
+                requiere: components["schemas"]["Modulo"][];
+            }[];
+            /** @description Las cuotas que valen para la organización (las suyas y las de arriba), con el consumo de cada una. */
+            cuotas: {
+                aviso: number | null;
+                consumo: number;
+                de: string;
+                duro: boolean;
+                limite: number | null;
+                metrica: components["schemas"]["MetricaConsumo"];
+                /** @enum {string} */
+                nivel: "normal" | "aviso" | "lleno";
+                nombre: string;
+                propia: boolean;
+            }[];
+            /** @description El derecho que vale hoy (puede venir de una organización de arriba). */
+            efectivo: {
+                /** @description La organización en la que está puesto. */
+                de: string | null;
+                /** @enum {string} */
+                estado: "sin_derecho" | "vigente" | "gracia" | "caducado" | "por_empezar" | "suspendido";
+                /** @description Modalidad de formación o demostración (no cuenta en el consumo ni cambia catálogos comunes). */
+                ficticia: boolean;
+                fin_gracia: string | null;
+                hasta: string | null;
+                modalidad: string | null;
+                /** @description Los módulos que permite; null, todos. */
+                modulos: components["schemas"]["Modulo"][] | null;
+                propio: boolean;
+            };
+            modalidades: {
+                codigo: string;
+                ficticia: boolean;
+                nombre: string;
+            }[];
+            puede_gestionar: boolean;
+            /** @description Las versiones del derecho puesto en esta organización, de la última a la primera. No se cambian. */
+            versiones: {
+                autor: string | null;
+                creado: string;
+                desde: string;
+                dias_gracia: number;
+                efectivo_desde: string;
+                /** @enum {string} */
+                estado: "activo" | "suspendido";
+                hasta: string | null;
+                modalidad: string;
+                modulos: components["schemas"]["Modulo"][] | null;
+                motivo: string;
+                /** @enum {string} */
+                origen: "contrato" | "prueba" | "convenio" | "interno";
+                /** @description Tiene fecha de efecto futura. */
+                programada: boolean;
+                responsable: string | null;
+                version: number;
+                vigente: boolean;
+            }[];
+        };
         /** @description Lo que cambia en un módulo o un ajuste entre dos configuraciones. `null` en un lado: ahí no estaba puesto en la propia organización (se heredaba). */
         DiferenciaConfiguracion: {
             antes: components["schemas"]["PuestoConfiguracion"];
@@ -3245,6 +3394,24 @@ export interface components {
          * @enum {string}
          */
         Entorno: "produccion" | "prueba";
+        EntradaDerecho: {
+            /** @description Inicio (AAAA-MM-DD); vacío, hoy. */
+            desde?: string;
+            dias_gracia?: number;
+            /** @description Desde cuándo vale esta versión (hoy o después); vacío, hoy. */
+            efectivo_desde?: string;
+            /** @enum {string} */
+            estado?: "activo" | "suspendido";
+            /** @description Fin (AAAA-MM-DD); vacío, sin fin. */
+            hasta?: string | null;
+            modalidad: string;
+            /** @description Los módulos que permite; null, todos. */
+            modulos?: components["schemas"]["Modulo"][] | null;
+            motivo?: string;
+            /** @enum {string} */
+            origen?: "contrato" | "prueba" | "convenio" | "interno";
+            responsable_id?: number | null;
+        };
         /** @description Un repuesto que sirve igual que otro, con lo que hay disponible en la organización. */
         Equivalente: {
             codigo: string;
@@ -3272,6 +3439,20 @@ export interface components {
         Id: {
             id: number;
         };
+        ImpactoDerecho: {
+            /** @description Organizaciones de debajo, sin derecho propio, a las que también afecta. */
+            heredan: string[];
+            nota: string;
+            /** @description Módulos que hoy se pueden usar y con el derecho nuevo no. */
+            pierde: {
+                /** @description Está activado en la configuración (se usa ahora). */
+                activado: boolean;
+                modulo: components["schemas"]["Modulo"];
+                nombre: string;
+            }[];
+        };
+        /** @enum {string} */
+        MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas";
         ModeloEntrada: {
             activo?: boolean;
             clase_id: number;
@@ -3424,7 +3605,7 @@ export interface components {
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
          */
-        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar";
+        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar" | "derechos.gestionar";
         /** @description Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización. */
         Persona: {
             /** @enum {integer} */
@@ -3681,6 +3862,15 @@ export interface components {
             activos_limitados: boolean;
             /** @enum {integer} */
             debe_cambiar_contrasena: 0 | 1;
+            /** @description El derecho de uso que vale hoy en la organización. sin_derecho: no hay ninguno (no se restringe nada); gracia: ha pasado el fin pero aún se trabaja; caducado, suspendido o por_empezar: solo lectura. */
+            derecho: {
+                /** @enum {string} */
+                estado: "sin_derecho" | "vigente" | "gracia" | "caducado" | "por_empezar" | "suspendido";
+                ficticia: boolean;
+                fin_gracia: string | null;
+                hasta: string | null;
+                modalidad: string | null;
+            };
             email: string;
             especialidad: components["schemas"]["Especialidad"];
             id: number;
@@ -8706,6 +8896,192 @@ export interface operations {
                     "application/json": {
                         diferencias: components["schemas"]["DiferenciaConfiguracion"][];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdConsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Lo que hay ahora, contado en los datos. */
+                        ahora: number;
+                        ajustes: {
+                            autor: string | null;
+                            cantidad: number;
+                            creado: string;
+                            motivo: string;
+                            periodo: string;
+                        }[];
+                        metrica: components["schemas"]["MetricaConsumo"];
+                        nombre: string;
+                        periodos: {
+                            correcciones: number;
+                            medido: number | null;
+                            periodo: string;
+                            total: number;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdConsumoAjustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cantidad: number;
+                    metrica: components["schemas"]["MetricaConsumo"];
+                    motivo: string;
+                    /** @description El mes (AAAA-MM). */
+                    periodo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrganizacionesByIdCuotasByMetrica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                metrica: components["schemas"]["MetricaConsumo"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aviso?: number | null;
+                    /** @description Con límite duro no se da de alta más al llegar; si no, solo se avisa. */
+                    duro?: boolean;
+                    limite?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdDerechos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DerechoUso"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdDerechos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaDerecho"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactoDerecho"] & {
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdDerechosSimular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaDerecho"];
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactoDerecho"];
                 };
             };
             default: components["responses"]["Error"];

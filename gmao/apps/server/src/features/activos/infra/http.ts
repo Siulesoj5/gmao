@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
+import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
+import { isoDate, nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
@@ -163,6 +164,7 @@ activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
   const f = camposActivo(await readOpBody<'postActivos'>(c));
   await comprobar(c.env.DB, f, c.get('user'));
+  await comprobarCuotaAlta(c.env.DB, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10));
   const fila = await c.env.DB.prepare(
     `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
      VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')}, ?) RETURNING id`,

@@ -19,6 +19,7 @@ export const PERMISOS_ADMINISTRACION = [
   ['usuarios.gestionar', 'Gestionar personas'],
   ['maestros.gestionar', 'Ubicaciones y almacenes de la organización'],
   ['catalogos.gestionar', 'Catálogos comunes de toda la instalación (solo desde la organización central)'],
+  ['derechos.gestionar', 'Derechos de uso y cuotas de las organizaciones (solo desde la organización central)'],
   ['ajustes.gestionar', 'Ajustes generales (solo desde la organización central)'],
   ['auditoria.ver', 'Ver la auditoría'],
   ['compras.aprobar', 'Aprobar gastos (permiso económico)'],

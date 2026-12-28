@@ -71,6 +71,7 @@ describe('apartados generados', () => {
       ...['repuesto_proveedores', 'repuesto_equivalentes'],
       ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
+      ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });
