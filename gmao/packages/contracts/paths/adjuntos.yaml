@@ -48,6 +48,14 @@
                       - 'null'
                   creado:
                     type: string
+                  huella:
+                    type:
+                      - string
+                      - 'null'
+                    description: SHA-256 del archivo; null si se subió antes de guardarla y aún no se ha abierto.
+                  retenido:
+                    type: string
+                    description: Por qué no se puede abrir; vacío si se puede.
                 required:
                   - id
                   - nombre
@@ -56,6 +64,8 @@
                   - subido_por
                   - subido_por_id
                   - creado
+                  - huella
+                  - retenido
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -101,7 +111,16 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Id.yaml
+              type: object
+              properties:
+                id:
+                  type: integer
+                retenido:
+                  type: string
+                  description: Por qué se ha retenido; vacío si se puede abrir.
+              required:
+                - id
+                - retenido
       default:
         $ref: ../components/responses/Error.yaml
 /api/adjuntos/{id}:
@@ -136,6 +155,8 @@
             schema:
               type: string
               format: binary
+      '304':
+        description: Es el que ya tiene el navegador (`If-None-Match`)
       default:
         $ref: ../components/responses/Error.yaml
   delete:
@@ -143,13 +164,46 @@
       - adjuntos
     operationId: deleteAdjuntosById
     summary: Borrar un archivo
-    description: Quien lo subió, o quien gestiona la máquina o planifica la orden.
+    description: Quien lo subió, o quien gestiona la máquina o planifica la orden. Con la orden cerrada, solo quien planifica.
     parameters:
       - name: id
         in: path
         required: true
         schema:
           type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/adjuntos/{id}/liberar:
+  post:
+    tags:
+      - adjuntos
+    operationId: postAdjuntosByIdLiberar
+    summary: Dejar que se abra un archivo retenido
+    description: Quien gestiona la máquina o planifica la orden, con un motivo.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required:
+              - motivo
     responses:
       '200':
         description: Correcto

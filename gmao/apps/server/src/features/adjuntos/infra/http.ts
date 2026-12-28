@@ -2,12 +2,18 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
+import { sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
-import { oneOf, param } from '../../../shared/http.ts';
+import { nowStamp, oneOf, param, text } from '../../../shared/http.ts';
 import { ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
+import { controlar } from '../domain/control.ts';
 
-/** Fotos y documentos de órdenes y máquinas. Se monta en /api/adjuntos. */
+/**
+ * Fotos y documentos de órdenes y máquinas. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
+ * contenido que actúa por su cuenta se retiene hasta que alguien lo libera (ADR 0024). Se monta en /api/adjuntos.
+ */
 export const adjuntos = new Hono<AppEnv>();
 
 /** ¿Puede esta persona ver (y, si `subir`, añadir) los adjuntos de esa orden o máquina? */
@@ -50,7 +56,8 @@ adjuntos.get('/', async (c) => {
   const id = Number(c.req.query('id')) || fail(400, 'Falta el id');
   await comprobarAcceso(c, entidad, id, false);
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.nombre, a.tipo, a.tamano, u.nombre AS subido_por, a.subido_por AS subido_por_id, a.creado
+    `SELECT a.id, a.nombre, a.tipo, a.tamano, u.nombre AS subido_por, a.subido_por AS subido_por_id, a.creado, a.huella,
+       CASE WHEN a.liberado IS NULL THEN COALESCE(a.retenido, '') ELSE '' END AS retenido
      FROM adjuntos a LEFT JOIN usuarios u ON u.id = a.subido_por
      WHERE a.entidad = ? AND a.entidad_id = ? ORDER BY a.id`,
   )
@@ -63,6 +70,8 @@ adjuntos.get('/', async (c) => {
       subido_por: string | null;
       subido_por_id: number | null;
       creado: string;
+      huella: string | null;
+      retenido: string;
     }>();
   return reply<'getAdjuntos'>(c, results);
 });
@@ -74,6 +83,13 @@ adjuntos.post('/', async (c) => {
   await comprobarAcceso(c, entidad, id, true);
   const { tipo, datos } = leerArchivo(b.tipo, b.datos);
   const db = c.env.DB;
+  const huella = await sha256(datos);
+  const repetido = await db
+    .prepare('SELECT nombre FROM adjuntos WHERE entidad = ? AND entidad_id = ? AND huella = ?')
+    .bind(entidad, id, huella)
+    .first<{ nombre: string }>();
+  if (repetido) fail(409, `Ese archivo ya está aquí, con el nombre «${repetido.nombre}»`);
+  const retenido = await controlar(tipo, datos);
   const n = await db
     .prepare('SELECT COUNT(*) AS n FROM adjuntos WHERE entidad = ? AND entidad_id = ?')
     .bind(entidad, id)
@@ -81,51 +97,133 @@ adjuntos.post('/', async (c) => {
   if ((n?.n ?? 0) >= 30) fail(409, 'Como mucho, 30 archivos por orden o máquina');
   const fila = await db
     .prepare(
-      `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por, huella, retenido)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id)
+    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido)
     .first<{ id: number }>();
-  return reply<'postAdjuntos'>(c, { id: fila!.id }, 201);
+  if (retenido)
+    await auditar(c, { accion: 'adjunto.retenido', objeto: `adjunto:${fila!.id}`, detalle: retenido }).run();
+  return reply<'postAdjuntos'>(c, { id: fila!.id, retenido }, 201);
 });
 
-/** El archivo en sí. Se sirve con su tipo, para verlo en el navegador, y nunca como página. */
+interface FilaArchivo {
+  id: number;
+  entidad: Entidad;
+  entidad_id: number;
+  nombre: string;
+  tipo: string;
+  huella: string | null;
+  retenido: string | null;
+  liberado: string | null;
+}
+
+async function buscar(db: D1Database, id: number): Promise<FilaArchivo> {
+  const a = await db
+    .prepare('SELECT id, entidad, entidad_id, nombre, tipo, huella, retenido, liberado FROM adjuntos WHERE id = ?')
+    .bind(id)
+    .first<FilaArchivo>();
+  return a ?? fail(404, 'Ese archivo no existe');
+}
+
+const gestiona = (c: Context<AppEnv>, entidad: Entidad): boolean =>
+  tiene(c.get('user'), entidad === 'activo' ? 'activos.editar' : 'ordenes.planificar');
+
+const comprobarRetenido = (a: Pick<FilaArchivo, 'retenido' | 'liberado'>): void => {
+  if (a.retenido && !a.liberado) fail(403, `Este archivo está retenido: ${a.retenido}`);
+};
+
+/**
+ * El archivo en sí. Se sirve con su tipo, para verlo en el navegador, y nunca como página. El navegador lo guarda, pero
+ * pregunta cada vez: así, quien pierde el permiso deja de verlo al momento.
+ */
 adjuntos.get('/:id', async (c) => {
-  const a = await c.env.DB.prepare('SELECT entidad, entidad_id, nombre, tipo, datos FROM adjuntos WHERE id = ?')
-    .bind(param(c))
-    .first<{
-      entidad: Entidad;
-      entidad_id: number;
-      nombre: string;
-      tipo: string;
-      datos: ArrayBuffer | number[] | Uint8Array;
-    }>();
-  if (!a) fail(404, 'Ese archivo no existe');
+  const db = c.env.DB;
+  const a = await buscar(db, param(c));
   await comprobarAcceso(c, a.entidad, a.entidad_id, false);
+  comprobarRetenido(a);
+  const cabeceras = (huella: string) => ({ etag: `"${huella}"`, 'cache-control': 'private, no-cache' });
+  if (a.huella && c.req.header('if-none-match')?.replace(/^W\//, '') === `"${a.huella}"`)
+    return new Response(null, { status: 304, headers: cabeceras(a.huella) });
+
+  const fila = await db
+    .prepare('SELECT datos FROM adjuntos WHERE id = ?')
+    .bind(a.id)
+    .first<{ datos: ArrayBuffer | number[] | Uint8Array }>();
+  if (!fila) return fail(404, 'Ese archivo no existe');
   // D1 devuelve los BLOB como lista de bytes; se copian a un ArrayBuffer propio para la respuesta.
-  const datos = Uint8Array.from(a.datos instanceof ArrayBuffer ? new Uint8Array(a.datos) : a.datos).buffer;
-  return new Response(datos, {
+  const datos = Uint8Array.from(fila.datos instanceof ArrayBuffer ? new Uint8Array(fila.datos) : fila.datos);
+  const huella = await sha256(datos);
+  if (a.huella === null) {
+    // De antes de guardar huellas: se comprueba ahora, la primera vez que se abre.
+    const retenido = await controlar(a.tipo, datos);
+    await db
+      .prepare('UPDATE adjuntos SET huella = ?, retenido = ? WHERE id = ? AND huella IS NULL')
+      .bind(huella, retenido, a.id)
+      .run();
+    comprobarRetenido({ retenido, liberado: null });
+  } else if (a.huella !== huella) {
+    await auditar(c, { accion: 'adjunto.alterado', objeto: `adjunto:${a.id}`, resultado: 'error' }).run();
+    fail(409, 'Este archivo ha cambiado desde que se subió y no se puede dar por bueno: avisa a quien administra');
+  }
+  return new Response(datos.buffer, {
     headers: {
+      ...cabeceras(huella),
       'content-type': a.tipo,
       'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.nombre)}`,
-      'cache-control': 'private, max-age=3600',
       'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
       'x-content-type-options': 'nosniff',
     },
   });
 });
 
+/** Dejar que se abra un archivo retenido: quien gestiona la máquina o planifica la orden, con un motivo. */
+adjuntos.post('/:id/liberar', async (c) => {
+  const db = c.env.DB;
+  const a = await buscar(db, param(c));
+  await comprobarAcceso(c, a.entidad, a.entidad_id, false);
+  if (!gestiona(c, a.entidad)) fail(403, 'No tienes permiso para esto');
+  if (!a.retenido || a.liberado) fail(409, 'Ese archivo no está retenido');
+  const motivo = text((await readOpBody<'postAdjuntosByIdLiberar'>(c)).motivo, 'el motivo', 300);
+  await db.batch([
+    db
+      .prepare('UPDATE adjuntos SET liberado = ?, liberado_por = ?, liberado_motivo = ? WHERE id = ?')
+      .bind(nowStamp(), c.get('user').id, motivo, a.id),
+    auditar(c, { accion: 'adjunto.liberado', objeto: `adjunto:${a.id}`, detalle: a.nombre, motivo }),
+  ]);
+  return reply<'postAdjuntosByIdLiberar'>(c, { ok: true });
+});
+
 adjuntos.delete('/:id', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
   const a = await db
-    .prepare('SELECT entidad, entidad_id, subido_por FROM adjuntos WHERE id = ?')
+    .prepare(
+      `SELECT x.entidad, x.entidad_id, x.subido_por, x.nombre, x.huella, o.estado FROM adjuntos x
+       LEFT JOIN ordenes o ON x.entidad = 'orden' AND o.id = x.entidad_id WHERE x.id = ?`,
+    )
     .bind(param(c))
-    .first<{ entidad: Entidad; entidad_id: number; subido_por: number | null }>();
+    .first<{
+      entidad: Entidad;
+      entidad_id: number;
+      subido_por: number | null;
+      nombre: string;
+      huella: string | null;
+      estado: string | null;
+    }>();
   if (!a) fail(404, 'Ese archivo no existe');
   await comprobarAcceso(c, a.entidad, a.entidad_id, false);
-  const gestiona = a.entidad === 'activo' ? tiene(u, 'activos.editar') : tiene(u, 'ordenes.planificar');
-  if (a.subido_por !== u.id && !gestiona) fail(403, 'Solo borras lo que has subido tú');
-  await db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)).run();
+  if (!gestiona(c, a.entidad)) {
+    if (a.subido_por !== u.id) fail(403, 'Solo borras lo que has subido tú');
+    if (a.estado === 'cerrada') fail(409, 'La orden está cerrada: sus archivos solo los borra quien planifica');
+  }
+  await db.batch([
+    db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)),
+    auditar(c, {
+      accion: 'adjunto.borrado',
+      objeto: `adjunto:${param(c)}`,
+      detalle: `${a.nombre}, de ${a.entidad} ${a.entidad_id}. SHA-256: ${a.huella ?? 'sin calcular'}`,
+    }),
+  ]);
   return reply<'deleteAdjuntosById'>(c, { ok: true });
 });

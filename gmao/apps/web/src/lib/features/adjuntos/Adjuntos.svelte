@@ -48,7 +48,8 @@
       let subidos = 0;
       for (const a of validos) {
         try {
-          await subirArchivo(entidad, id, a);
+          const retenido = await subirArchivo(entidad, id, a);
+          if (retenido) fallos.push(`«${a.name}» se ha guardado pero queda retenido: ${retenido}`);
           subidos++;
         } catch (e) {
           fallos.push(`«${a.name}»: ${mensajeDeError(e)}`);
@@ -66,6 +67,17 @@
     if (!confirm(`¿Borrar «${a.nombre}»?`)) return;
     void form.run(async () => {
       await api('DELETE', '/api/adjuntos/{id}', { params: { id: a.id } });
+      await recargar();
+    });
+  }
+  let motivos = $state<Record<number, string>>({});
+  function liberar(a: (typeof lista)[number]) {
+    void form.run(async () => {
+      await api('POST', '/api/adjuntos/{id}/liberar', {
+        params: { id: a.id },
+        body: { motivo: (motivos[a.id] ?? '').trim() },
+      });
+      avisos.ok('Ya se puede abrir');
       await recargar();
     });
   }
@@ -102,7 +114,9 @@
       <ul>
         {#each lista as a (a.id)}
           <li>
-            {#if a.tipo.startsWith('image/')}
+            {#if a.retenido}
+              <span class="pdf retenido">Retenido</span>
+            {:else if a.tipo.startsWith('image/')}
               <button
                 type="button"
                 class="miniatura si-imprimir"
@@ -116,7 +130,26 @@
               <a class="pdf" href={url(a)} target="_blank" rel="noopener">PDF</a>
             {/if}
             <span class="pie">
-              <span>{a.nombre}</span>
+              <span title={a.huella ? `Huella SHA-256: ${a.huella}` : undefined}>{a.nombre}</span>
+              {#if a.retenido}
+                <span>No se puede abrir: {a.retenido}.</span>
+                {#if puedeBorrarTodo}
+                  <input
+                    placeholder="Por qué es de fiar"
+                    aria-label="Por qué es de fiar {a.nombre}"
+                    maxlength="300"
+                    bind:value={motivos[a.id]}
+                  />
+                  <button
+                    class="btn"
+                    type="button"
+                    disabled={form.ocupado || !motivos[a.id]?.trim()}
+                    onclick={() => liberar(a)}
+                  >
+                    Permitir abrirlo
+                  </button>
+                {/if}
+              {/if}
               <span class="muted">
                 <span {...conFicha(a.subido_por_id, a.subido_por)}>{a.subido_por ?? '—'}</span> · {fechaHora(a.creado)}
               </span>
@@ -167,7 +200,16 @@
     margin: 8px 0 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    align-items: start;
     gap: 12px;
+  }
+  li,
+  .pie {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pie input {
+    min-width: 0;
+    width: 100%;
   }
   li {
     display: grid;
@@ -196,6 +238,10 @@
     border-radius: 6px;
     font-weight: 700;
     text-decoration: none;
+  }
+  .retenido {
+    color: var(--muted);
+    border: 1px dashed currentColor;
   }
   .pie {
     display: grid;

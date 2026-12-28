@@ -29,8 +29,11 @@ async function reducir(archivo: File): Promise<Blob> {
   );
 }
 
-/** Sube una foto (reducida antes en el propio móvil) o un PDF a una orden o una máquina. */
-export async function subirArchivo(entidad: 'orden' | 'activo', id: number, archivo: File): Promise<void> {
+/**
+ * Sube una foto (reducida antes en el propio móvil) o un PDF a una orden o una máquina. Devuelve por qué se ha retenido,
+ * o '' si se puede abrir.
+ */
+export async function subirArchivo(entidad: 'orden' | 'activo', id: number, archivo: File): Promise<string> {
   let blob: Blob = archivo;
   let tipo: Tipo;
   let nombre = archivo.name || 'foto.jpg';
@@ -41,7 +44,8 @@ export async function subirArchivo(entidad: 'orden' | 'activo', id: number, arch
     nombre = nombre.replace(/\.[^.]+$/, '') + '.jpg';
   } else throw new ApiError(400, 'Solo se pueden subir fotos o PDF');
   if (blob.size > TAMANO_MAXIMO) throw new ApiError(413, 'El archivo pasa de 1,5 MB');
-  await api('POST', '/api/adjuntos', {
+  const r = await api('POST', '/api/adjuntos', {
     body: { entidad, entidad_id: id, nombre, tipo, datos: aBase64(await blob.arrayBuffer()) },
   });
+  return r.retenido;
 }

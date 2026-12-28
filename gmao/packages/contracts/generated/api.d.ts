@@ -226,9 +226,29 @@ export interface paths {
         post?: never;
         /**
          * Borrar un archivo
-         * @description Quien lo subió, o quien gestiona la máquina o planifica la orden.
+         * @description Quien lo subió, o quien gestiona la máquina o planifica la orden. Con la orden cerrada, solo quien planifica.
          */
         delete: operations["deleteAdjuntosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adjuntos/{id}/liberar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dejar que se abra un archivo retenido
+         * @description Quien gestiona la máquina o planifica la orden, con un motivo.
+         */
+        post: operations["postAdjuntosByIdLiberar"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4605,8 +4625,12 @@ export interface operations {
                 content: {
                     "application/json": {
                         creado: string;
+                        /** @description SHA-256 del archivo; null si se subió antes de guardarla y aún no se ha abierto. */
+                        huella: string | null;
                         id: number;
                         nombre: string;
+                        /** @description Por qué no se puede abrir; vacío si se puede. */
+                        retenido: string;
                         subido_por: string | null;
                         subido_por_id: number | null;
                         tamano: number;
@@ -4645,7 +4669,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Id"];
+                    "application/json": {
+                        id: number;
+                        /** @description Por qué se ha retenido; vacío si se puede abrir. */
+                        retenido: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -4674,6 +4702,13 @@ export interface operations {
                     "image/webp": string;
                 };
             };
+            /** @description Es el que ya tiene el navegador (`If-None-Match`) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             default: components["responses"]["Error"];
         };
     };
@@ -4687,6 +4722,35 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAdjuntosByIdLiberar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
