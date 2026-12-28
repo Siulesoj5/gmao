@@ -392,6 +392,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'adjunto.liberado': 'Liberó un archivo retenido',
   'adjunto.borrado': 'Borró un archivo',
   'adjunto.alterado': 'Un archivo no coincide con el que se subió',
+  'copia.restaurada': 'Se restauró una copia de seguridad',
   'delegacion.alta': 'Delegó sus permisos',
   'delegacion.revocada': 'Quitó una delegación',
   'cuenta_tecnica.alta': 'Creó una cuenta técnica',

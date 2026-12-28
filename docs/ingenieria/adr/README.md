@@ -28,3 +28,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                            |
 | [0023](0023-registro-de-tareas-automaticas.md)              | Las tareas automáticas quedan registradas, se reintentan y avisan si fallan                    |
 | [0024](0024-archivos-protegidos.md)                         | Los archivos llevan huella y los PDF sospechosos se retienen                                   |
+| [0025](0025-copias-de-seguridad.md)                         | Copias de seguridad cifradas, fuera de Cloudflare y comprobadas                                |

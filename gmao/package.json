@@ -24,6 +24,7 @@
     "verify": "npm run lint && npm run format:check && npm run contracts:check && npm run check && npm test",
     "pretest": "npm run sync -w apps/web",
     "pretest:watch": "npm run sync -w apps/web",
+    "copia": "node --disable-warning=ExperimentalWarning scripts/copias/cli.mjs",
     "contracts:types": "node scripts/generate-api-types.mjs",
     "contracts:check": "node scripts/generate-api-types.mjs --check"
   },
