@@ -217,7 +217,38 @@
                           usuario:
                             type: [string, 'null']
                         required: [id, fecha, valor, punto_id, punto, activo, evaluacion, nota, usuario]
-                  required: [puede_cambiar, actuaciones, impactos]
+                    derivas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          referencia:
+                            type: number
+                          medidas:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                fecha:
+                                  type: string
+                                error:
+                                  type: number
+                              required: [fecha, error]
+                          por_ano:
+                            type: [number, 'null']
+                          llega:
+                            type: [string, 'null']
+                        required: [referencia, medidas, por_ano, llega]
+                    sugerencia:
+                      type: [object, 'null']
+                      properties:
+                        meses:
+                          type: integer
+                        motivo:
+                          type: string
+                          enum: [llego_mal, deriva, llega_bien]
+                      required: [meses, motivo]
+                  required: [puede_cambiar, actuaciones, impactos, derivas, sugerencia]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -460,6 +491,437 @@
               nota:
                 type: string
             required: [evaluacion, nota]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/estudios:
+  get:
+    tags:
+      - instrumentos
+    operationId: getInstrumentosByIdEstudios
+    summary: Estudios para saber si uno se puede fiar de un aparato
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum: [repetir, sesgo, estabilidad]
+                  titulo:
+                    type: string
+                  fecha:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [abierto, cerrado, anulado]
+                  decision:
+                    type: [string, 'null']
+                    enum: [sirve, con_limites, no_sirve, null]
+                required: [id, tipo, titulo, fecha, estado, decision]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - instrumentos
+    operationId: postInstrumentosByIdEstudios
+    summary: Preparar un estudio de medición
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [repetir, sesgo, estabilidad]
+              titulo:
+                type: string
+              fecha:
+                type: string
+              personas:
+                type: array
+                items:
+                  type: string
+              piezas:
+                type: integer
+              repeticiones:
+                type: integer
+              referencia:
+                type: [number, 'null']
+              tolerancia:
+                type: [number, 'null']
+              diseno:
+                type: string
+              supuestos:
+                type: string
+            required: [tipo, titulo, fecha, repeticiones, diseno]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/estudios/{estudio}:
+  get:
+    tags:
+      - instrumentos
+    operationId: getInstrumentosByIdEstudiosByEstudio
+    summary: Un estudio de medición, con lo que sale
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: estudio
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                instrumento_id:
+                  type: integer
+                instrumento:
+                  type: string
+                unidad:
+                  type: string
+                tipo:
+                  type: string
+                  enum: [repetir, sesgo, estabilidad]
+                titulo:
+                  type: string
+                fecha:
+                  type: string
+                personas:
+                  type: array
+                  items:
+                    type: string
+                piezas:
+                  type: integer
+                repeticiones:
+                  type: integer
+                referencia:
+                  type: [number, 'null']
+                tolerancia:
+                  type: [number, 'null']
+                diseno:
+                  type: string
+                supuestos:
+                  type: string
+                estado:
+                  type: string
+                  enum: [abierto, cerrado, anulado]
+                decision:
+                  type: [string, 'null']
+                  enum: [sirve, con_limites, no_sirve, null]
+                conclusion:
+                  type: string
+                cerrado:
+                  type: [string, 'null']
+                cerrado_por:
+                  type: [string, 'null']
+                medidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      persona:
+                        type: integer
+                      pieza:
+                        type: integer
+                      repeticion:
+                        type: integer
+                      valor:
+                        type: number
+                      fecha:
+                        type: [string, 'null']
+                    required: [persona, pieza, repeticion, valor, fecha]
+                repetir:
+                  type: [object, 'null']
+                  properties:
+                    repetibilidad:
+                      type: number
+                    reproducibilidad:
+                      type: number
+                    interaccion:
+                      type: number
+                    conjunta:
+                      type: number
+                    piezas:
+                      type: number
+                    total:
+                      type: number
+                    p_interaccion:
+                      type: number
+                    sobre_total:
+                      type: number
+                    sobre_tolerancia:
+                      type: [number, 'null']
+                    categorias:
+                      type: integer
+                    veredicto:
+                      type: string
+                      enum: [bien, depende, mal]
+                    pocos:
+                      type: boolean
+                  required:
+                    [
+                      repetibilidad,
+                      reproducibilidad,
+                      interaccion,
+                      conjunta,
+                      piezas,
+                      total,
+                      p_interaccion,
+                      sobre_total,
+                      sobre_tolerancia,
+                      categorias,
+                      veredicto,
+                      pocos,
+                    ]
+                sesgo:
+                  type: [object, 'null']
+                  properties:
+                    media:
+                      type: number
+                    sesgo:
+                      type: number
+                    desviacion:
+                      type: number
+                    t:
+                      type: [number, 'null']
+                    p:
+                      type: number
+                    desde:
+                      type: number
+                    hasta:
+                      type: number
+                    veredicto:
+                      type: string
+                      enum: [bien, depende, mal]
+                    pocos:
+                      type: boolean
+                  required: [media, sesgo, desviacion, t, p, desde, hasta, veredicto, pocos]
+                estabilidad:
+                  type: [object, 'null']
+                  properties:
+                    principal:
+                      type: object
+                      properties:
+                        centro:
+                          type: number
+                        puntos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              numero:
+                                type: integer
+                              valor:
+                                type: number
+                              lic:
+                                type: number
+                              lsc:
+                                type: number
+                              apartado:
+                                type: boolean
+                              senales:
+                                type: array
+                                items:
+                                  type: string
+                                  enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+                            required: [numero, valor, lic, lsc, apartado, senales]
+                      required: [centro, puntos]
+                    variacion:
+                      type: object
+                      properties:
+                        centro:
+                          type: number
+                        puntos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              numero:
+                                type: integer
+                              valor:
+                                type: number
+                              lic:
+                                type: number
+                              lsc:
+                                type: number
+                              apartado:
+                                type: boolean
+                              senales:
+                                type: array
+                                items:
+                                  type: string
+                                  enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+                            required: [numero, valor, lic, lsc, apartado, senales]
+                      required: [centro, puntos]
+                    veredicto:
+                      type: string
+                      enum: [bien, depende, mal]
+                    pocos:
+                      type: boolean
+                  required: [principal, variacion, veredicto, pocos]
+                puede:
+                  type: boolean
+              required:
+                [
+                  id,
+                  instrumento_id,
+                  instrumento,
+                  unidad,
+                  tipo,
+                  titulo,
+                  fecha,
+                  personas,
+                  piezas,
+                  repeticiones,
+                  referencia,
+                  tolerancia,
+                  diseno,
+                  supuestos,
+                  estado,
+                  decision,
+                  conclusion,
+                  cerrado,
+                  cerrado_por,
+                  medidas,
+                  repetir,
+                  sesgo,
+                  estabilidad,
+                  puede,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/estudios/{estudio}/medidas:
+  put:
+    tags:
+      - instrumentos
+    operationId: putInstrumentosByIdEstudiosByEstudioMedidas
+    summary: Guardar las medidas de un estudio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: estudio
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              medidas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    persona:
+                      type: integer
+                    pieza:
+                      type: integer
+                    repeticion:
+                      type: integer
+                    valor:
+                      type: number
+                    fecha:
+                      type: [string, 'null']
+                  required: [persona, pieza, repeticion, valor]
+            required: [medidas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/estudios/{estudio}/estado:
+  post:
+    tags:
+      - instrumentos
+    operationId: postInstrumentosByIdEstudiosByEstudioEstado
+    summary: Cerrar o anular un estudio de medición
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: estudio
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [cerrar, anular]
+              decision:
+                type: [string, 'null']
+                enum: [sirve, con_limites, no_sirve, null]
+              conclusion:
+                type: string
+            required: [accion, conclusion]
     responses:
       '200':
         description: Correcto

@@ -385,6 +385,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'indicadores.cierre': 'Volvió a calcular un mes cerrado',
   'instrumentos.crear': 'Dio de alta un aparato de medida',
   'instrumentos.cambiar': 'Cambió un aparato de medida',
+  'instrumentos.estudio': 'Cerró o anuló un estudio de medición',
   'instrumentos.actuacion': 'Apuntó o anuló una calibración',
   'valoraciones.modelo': 'Cambió con qué se valora a los proveedores',
   'valoraciones.decidir': 'Aprobó o descartó la valoración de un proveedor',

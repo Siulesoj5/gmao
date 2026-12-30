@@ -83,3 +83,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0080](0080-pruebas-de-calidad.md) | Lo de calidad lleva sus fotos y certificados, y muchas medidas se apuntan con una hoja |
 | [0081](0081-sistema-de-calidad.md) | Los procesos, lo que hay que cumplir y los riesgos se apuntan y se repasan |
 | [0082](0082-objetivos-y-revision.md) | Los objetivos se miden solos y la dirección repasa con las cifras delante |
+| [0083](0083-fiarse-de-las-medidas.md) | Se comprueba si un aparato da medidas de fiar en el trabajo de cada día |

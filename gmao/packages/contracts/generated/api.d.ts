@@ -3092,6 +3092,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instrumentos/{id}/estudios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estudios para saber si uno se puede fiar de un aparato */
+        get: operations["getInstrumentosByIdEstudios"];
+        put?: never;
+        /** Preparar un estudio de medición */
+        post: operations["postInstrumentosByIdEstudios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un estudio de medición, con lo que sale */
+        get: operations["getInstrumentosByIdEstudiosByEstudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar o anular un estudio de medición */
+        post: operations["postInstrumentosByIdEstudiosByEstudioEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Guardar las medidas de un estudio */
+        put: operations["putInstrumentosByIdEstudiosByEstudioMedidas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instrumentos/{id}/impactos/{impacto}": {
         parameters: {
             query?: never;
@@ -16843,6 +16912,15 @@ export interface operations {
                             usuario: string | null;
                             vence: string | null;
                         }[];
+                        derivas: {
+                            llega: string | null;
+                            medidas: {
+                                error: number;
+                                fecha: string;
+                            }[];
+                            por_ano: number | null;
+                            referencia: number;
+                        }[];
                         impactos: {
                             activo: string;
                             /** @enum {string|null} */
@@ -16856,6 +16934,11 @@ export interface operations {
                             valor: number;
                         }[];
                         puede_cambiar: boolean;
+                        sugerencia: {
+                            meses: number;
+                            /** @enum {string} */
+                            motivo: "llego_mal" | "deriva" | "llega_bien";
+                        } | null;
                     };
                 };
             };
@@ -17006,6 +17089,259 @@ export interface operations {
                     /** @enum {string} */
                     estado: "en_uso" | "fuera_servicio" | "retirado";
                     motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInstrumentosByIdEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        decision: "sirve" | "con_limites" | "no_sirve" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "anulado";
+                        fecha: string;
+                        id: number;
+                        /** @enum {string} */
+                        tipo: "repetir" | "sesgo" | "estabilidad";
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    diseno: string;
+                    fecha: string;
+                    personas?: string[];
+                    piezas?: number;
+                    referencia?: number | null;
+                    repeticiones: number;
+                    supuestos?: string;
+                    /** @enum {string} */
+                    tipo: "repetir" | "sesgo" | "estabilidad";
+                    titulo: string;
+                    tolerancia?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInstrumentosByIdEstudiosByEstudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        decision: "sirve" | "con_limites" | "no_sirve" | null;
+                        diseno: string;
+                        estabilidad: {
+                            pocos: boolean;
+                            principal: {
+                                centro: number;
+                                puntos: {
+                                    apartado: boolean;
+                                    lic: number;
+                                    lsc: number;
+                                    numero: number;
+                                    senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                    valor: number;
+                                }[];
+                            };
+                            variacion: {
+                                centro: number;
+                                puntos: {
+                                    apartado: boolean;
+                                    lic: number;
+                                    lsc: number;
+                                    numero: number;
+                                    senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                    valor: number;
+                                }[];
+                            };
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "anulado";
+                        fecha: string;
+                        id: number;
+                        instrumento: string;
+                        instrumento_id: number;
+                        medidas: {
+                            fecha: string | null;
+                            persona: number;
+                            pieza: number;
+                            repeticion: number;
+                            valor: number;
+                        }[];
+                        personas: string[];
+                        piezas: number;
+                        puede: boolean;
+                        referencia: number | null;
+                        repeticiones: number;
+                        repetir: {
+                            categorias: number;
+                            conjunta: number;
+                            interaccion: number;
+                            p_interaccion: number;
+                            piezas: number;
+                            pocos: boolean;
+                            repetibilidad: number;
+                            reproducibilidad: number;
+                            sobre_tolerancia: number | null;
+                            sobre_total: number;
+                            total: number;
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        sesgo: {
+                            desde: number;
+                            desviacion: number;
+                            hasta: number;
+                            media: number;
+                            p: number;
+                            pocos: boolean;
+                            sesgo: number;
+                            t: number | null;
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        supuestos: string;
+                        /** @enum {string} */
+                        tipo: "repetir" | "sesgo" | "estabilidad";
+                        titulo: string;
+                        tolerancia: number | null;
+                        unidad: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdEstudiosByEstudioEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "cerrar" | "anular";
+                    conclusion: string;
+                    /** @enum {string|null} */
+                    decision?: "sirve" | "con_limites" | "no_sirve" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInstrumentosByIdEstudiosByEstudioMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    medidas: {
+                        fecha?: string | null;
+                        persona: number;
+                        pieza: number;
+                        repeticion: number;
+                        valor: number;
+                    }[];
                 };
             };
         };

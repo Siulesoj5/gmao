@@ -96,6 +96,8 @@ describe('apartados generados', () => {
         'instrumento_actuaciones',
         'instrumento_resultados',
         'instrumento_impactos',
+        'msa_estudios',
+        'msa_medidas',
         'no_conformidades',
         'calidad_listas',
         'control_planes',
