@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
   import CabeceraIndicadores from '#lib/features/indicadores/CabeceraIndicadores.svelte';
-  import { OBJETIVOS } from '#lib/features/indicadores/panel.ts';
+  import { objetivosDe } from '#lib/features/indicadores/panel.ts';
   import {
     cuentasMes,
     fraseResumen,
@@ -66,11 +66,13 @@
       verCostes ? api('GET', '/api/costes', { query: { anio } }) : Promise.resolve(null),
       verPreventivo ? api('GET', '/api/planes') : Promise.resolve([]),
       verMejora ? api('GET', '/api/acciones', { query: { abiertas: '1' } }) : Promise.resolve([]),
-    ]).then(([r, ra, ordenes, pareto, oee, costes, planes, acciones]) => {
+      api('GET', '/api/indicadores/objetivos', { query: { dia: actual.hasta } }).then(objetivosDe),
+    ]).then(([r, ra, ordenes, pareto, oee, costes, planes, acciones, objetivos]) => {
       const limite = sumarDias(actual.hasta, 60);
       return {
         r,
         ra,
+        objetivos,
         cuentas: cuentasMes(ordenes, mes),
         parada: pareto.barras.filter((b) => b.valor > 0).slice(0, 5),
         oee: oee.planta,
@@ -144,23 +146,30 @@
           a: d.r.disponibilidad,
           b: d.ra.disponibilidad,
           u: '%',
-          obj: OBJETIVOS.disponibilidad,
+          obj: d.objetivos.disponibilidad ?? null,
           sube: true,
         },
         { n: 'MTBF (tiempo medio entre fallos)', a: d.r.mtbf, b: d.ra.mtbf, u: 'h', obj: null, sube: true },
-        { n: 'MTTR (tiempo medio de reparación)', a: d.r.mttr, b: d.ra.mttr, u: 'h', obj: OBJETIVOS.mttr, sube: false },
+        {
+          n: 'MTTR (tiempo medio de reparación)',
+          a: d.r.mttr,
+          b: d.ra.mttr,
+          u: 'h',
+          obj: d.objetivos.mttr ?? null,
+          sube: false,
+        },
         {
           n: 'Preventivo sobre las horas de mantenimiento',
           a: d.r.porcentaje_preventivo,
           b: d.ra.porcentaje_preventivo,
           u: '%',
-          obj: OBJETIVOS.preventivo,
+          obj: d.objetivos.preventivo ?? null,
           sube: true,
         },
         { n: 'Averías', a: d.r.fallos, b: d.ra.fallos, u: '', obj: null, sube: false },
         { n: 'Horas de parada por avería', a: d.r.horas_parada, b: d.ra.horas_parada, u: 'h', obj: null, sube: false },
       ]}
-      <p class="en-resumen"><strong>En resumen:</strong> {fraseResumen(d.r, d.ra, OBJETIVOS)}</p>
+      <p class="en-resumen"><strong>En resumen:</strong> {fraseResumen(d.r, d.ra, d.objetivos)}</p>
 
       <section>
         <h2>Indicadores</h2>

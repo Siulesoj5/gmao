@@ -11,6 +11,7 @@ describe('indicadores (MTBF, MTTR, disponibilidad)', () => {
       indicadores({
         horasFuncionamiento: 1000,
         fallos: 4,
+        fallosConParada: 4,
         horasParadaFallos: 10,
         horasTrabajoPreventivo: 30,
         horasTrabajoTotal: 50,
@@ -25,6 +26,7 @@ describe('indicadores (MTBF, MTTR, disponibilidad)', () => {
       indicadores({
         horasFuncionamiento: 500,
         fallos: 3,
+        fallosConParada: 3,
         horasParadaFallos: 7,
         horasTrabajoPreventivo: 1,
         horasTrabajoTotal: 3,
@@ -37,6 +39,7 @@ describe('indicadores (MTBF, MTTR, disponibilidad)', () => {
       indicadores({
         horasFuncionamiento: 200,
         fallos: 0,
+        fallosConParada: 0,
         horasParadaFallos: 0,
         horasTrabajoPreventivo: 0,
         horasTrabajoTotal: 0,
@@ -48,6 +51,7 @@ describe('indicadores (MTBF, MTTR, disponibilidad)', () => {
     const r = indicadores({
       horasFuncionamiento: 0,
       fallos: 0,
+      fallosConParada: 0,
       horasParadaFallos: 0,
       horasTrabajoPreventivo: 0,
       horasTrabajoTotal: 0,

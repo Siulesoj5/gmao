@@ -14,7 +14,7 @@
     chispa,
     cumple,
     mesesEntre,
-    OBJETIVOS,
+    objetivosDe,
     periodoAnterior,
     PERIODOS,
     rangoPeriodo,
@@ -85,6 +85,7 @@
       ? Promise.all([
           api('GET', '/api/indicadores/resumen', { query: filtro }),
           api('GET', '/api/indicadores/resumen', { query: { ...periodoAnterior(rango), activo_id: filtro.activo_id } }),
+          api('GET', '/api/indicadores/objetivos', { query: { dia: rango.hasta } }).then(objetivosDe),
         ])
       : null,
   );
@@ -223,13 +224,16 @@
     {#snippet children(datos)}
       {@const r = datos[0][0]}
       {@const ra = datos[0][1]}
+      {@const objetivos = datos[0][2]}
+      {@const conObjetivo = (k: string) =>
+        objetivos[k] === undefined ? 'sin objetivo' : `objetivo ${numero(objetivos[k])} %`}
       {@const lista = datos[1]}
       {@const serie = (f: (m: (typeof lista)[number]) => number | null) => chispa(lista.map(f), 120, 30)}
       {@const cMtbf = comparar(r.mtbf, ra.mtbf, true, 'h', frente)}
       {@const cMttr = comparar(r.mttr, ra.mttr, false, 'h', frente)}
       {@const cFallos = comparar(r.fallos, ra.fallos, false, '', frente)}
-      {@const okDisp = cumple(r.disponibilidad, OBJETIVOS.disponibilidad, true)}
-      {@const okPrev = cumple(r.porcentaje_preventivo, OBJETIVOS.preventivo, true)}
+      {@const okDisp = cumple(r.disponibilidad, objetivos.disponibilidad, true)}
+      {@const okPrev = cumple(r.porcentaje_preventivo, objetivos.preventivo, true)}
       {@const tono = (c: { tono: string } | null) =>
         c ? (c.tono === 'mejor' ? 'bien' : c.tono === 'peor' ? 'mal' : '') : ''}
       {@const tonoOk = (ok: boolean | null) => (ok === null ? '' : ok ? 'bien' : 'mal')}
@@ -239,7 +243,7 @@
           'MTBF',
           'UNE-EN 13306',
           h(r.mtbf, 'h', 0),
-          cMtbf?.texto ?? 'sin averías para calcularlo',
+          cMtbf?.texto ?? (r.mtbf === null ? 'faltan datos para calcularlo' : 'antes no había datos'),
           tono(cMtbf),
           serie((m) => m.r.mtbf),
         )}
@@ -247,7 +251,7 @@
           'MTTR',
           'UNE-EN 13306',
           h(r.mttr, 'h'),
-          cMttr?.texto ?? 'sin averías para calcularlo',
+          cMttr?.texto ?? (r.mttr === null ? 'faltan datos para calcularlo' : 'antes no había datos'),
           tono(cMttr),
           serie((m) => m.r.mttr),
         )}
@@ -255,7 +259,7 @@
           'Disponibilidad',
           'UNE-EN 13306',
           h(r.disponibilidad, '%', 2),
-          `objetivo ${OBJETIVOS.disponibilidad} %`,
+          conObjetivo('disponibilidad'),
           tonoOk(okDisp),
           serie((m) => m.r.disponibilidad),
         )}
@@ -263,7 +267,7 @@
           'Preventivo',
           'UNE-EN 15341',
           h(r.porcentaje_preventivo, '%', 0),
-          `objetivo ${OBJETIVOS.preventivo} % de las horas`,
+          conObjetivo('preventivo'),
           tonoOk(okPrev),
           serie((m) => m.r.porcentaje_preventivo),
         )}
@@ -282,14 +286,14 @@
       </p>
 
       {@const dispMin = Math.floor(
-        Math.min(OBJETIVOS.disponibilidad, ...lista.map((m) => m.r.disponibilidad ?? 100)) - 2,
+        Math.min(objetivos.disponibilidad ?? 100, ...lista.map((m) => m.r.disponibilidad ?? 100)) - 2,
       )}
       <div class="graficas">
         {#snippet gDisp()}
           <BarrasMes
             meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.disponibilidad }))}
             unidad="%"
-            objetivo={OBJETIVOS.disponibilidad}
+            objetivo={objetivos.disponibilidad}
             minimo={Math.max(0, dispMin)}
           />
         {/snippet}
@@ -304,7 +308,7 @@
             meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.mttr }))}
             unidad="h"
             color="#7c3aed"
-            objetivo={OBJETIVOS.mttr}
+            objetivo={objetivos.mttr}
           />
         {/snippet}
         {#snippet gPrev()}
@@ -312,7 +316,7 @@
             meses={lista.map((m) => ({ clave: m.clave, etiqueta: m.etiqueta, valor: m.r.porcentaje_preventivo }))}
             unidad="%"
             color="#0e7490"
-            objetivo={OBJETIVOS.preventivo}
+            objetivo={objetivos.preventivo}
           />
         {/snippet}
         {@render grafica('activity', 'Disponibilidad', '%', gDisp)}
