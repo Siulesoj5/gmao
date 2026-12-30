@@ -34,6 +34,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/inventarios': 'inventario físico recuento comprobar máquinas etiquetas qr',
   '/documentos': 'manuales planos esquemas certificados documentación instrucciones',
   '/taxonomia': 'iso 14224 taxonomía modos causas mecanismos códigos fallos',
+  '/entregas': 'epi equipos proteccion prestamo entregar devolver dotacion casco guantes botas talla quien tiene',
   '/ausencias': 'vacaciones bajas suplente sustituto no está falta permiso',
   '/usuarios': 'usuarios técnicos operarios trabajadores cuentas roles permisos habilitaciones',
   '/almacen/solicitudes': 'pedir comprar compras necesidad aprobar solicitud',

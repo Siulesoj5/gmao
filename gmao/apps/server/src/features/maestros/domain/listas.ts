@@ -92,6 +92,8 @@ export const LISTAS = {
     usos: [
       `SELECT COUNT(*) FROM activos
        WHERE instr(', ' || epis || ',', ', ' || (SELECT e.nombre FROM epis e WHERE e.codigo = ?) || ',') > 0`,
+      'SELECT COUNT(*) FROM repuestos WHERE epi = ?',
+      'SELECT COUNT(*) FROM dotacion_lineas WHERE epi = ?',
     ],
   },
   unidades: {
