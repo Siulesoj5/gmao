@@ -1,0 +1,16 @@
+type: object
+description: Cuánto de cada cosa se copia (o se copiaría) a un entorno de prueba.
+properties:
+  ubicaciones:
+    type: integer
+  activos:
+    type: integer
+  almacenes:
+    type: integer
+  existencias:
+    type: integer
+  planes:
+    type: integer
+  puntos:
+    type: integer
+required: [ubicaciones, activos, almacenes, existencias, planes, puntos]

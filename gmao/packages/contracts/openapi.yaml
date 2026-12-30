@@ -114,6 +114,8 @@ tags:
     description: Producción por turno y OEE
   - name: importar
     description: Cargar datos desde una hoja de cálculo
+  - name: transferencias
+    description: Ampliar un entorno de prueba con lo nuevo de su organización real (simular, aprobar, conciliar, deshacer)
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -665,6 +667,14 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/organizaciones/{id}/transferencias:
+    $ref: ./paths/transferencias.yaml#/~1api~1organizaciones~1{id}~1transferencias
+  /api/organizaciones/{id}/transferencias/{tid}/aprobar:
+    $ref: ./paths/transferencias.yaml#/~1api~1organizaciones~1{id}~1transferencias~1{tid}~1aprobar
+  /api/organizaciones/{id}/transferencias/{tid}/rechazar:
+    $ref: ./paths/transferencias.yaml#/~1api~1organizaciones~1{id}~1transferencias~1{tid}~1rechazar
+  /api/organizaciones/{id}/transferencias/{tid}/deshacer:
+    $ref: ./paths/transferencias.yaml#/~1api~1organizaciones~1{id}~1transferencias~1{tid}~1deshacer
   /api/organizaciones/{id}/auditoria:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1auditoria
   /api/organizaciones/{id}/auditoria/historial:

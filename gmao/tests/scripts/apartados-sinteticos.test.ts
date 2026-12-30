@@ -124,6 +124,7 @@ describe('apartados generados', () => {
       // Salen de activar conectores y de lo que mandan.
       ...['integraciones', 'integracion_eventos'],
       ...['importaciones', 'importacion_altas'],
+      'transferencias',
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

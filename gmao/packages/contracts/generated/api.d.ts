@@ -4064,6 +4064,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/transferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las transferencias de la organización a sus entornos de prueba, las últimas primero */
+        get: operations["getOrganizacionesByIdTransferencias"];
+        put?: never;
+        /**
+         * Simular una transferencia a un entorno de prueba de la organización
+         * @description Calcula el manifiesto (cuánto de cada cosa nueva se copiaría) y deja la transferencia propuesta, a la espera de que la apruebe otra persona. No copia nada. Solo hacia un entorno de prueba de esta organización.
+         */
+        post: operations["postOrganizacionesByIdTransferencias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/transferencias/{tid}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar y hacer una transferencia propuesta, y conciliarla
+         * @description La aprueba otra persona que administre la organización, no quien la propuso. Si lo que se copiaría ha cambiado desde la simulación, responde 409 y hay que volver a simular.
+         */
+        post: operations["postOrganizacionesByIdTransferenciasByTidAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/transferencias/{tid}/deshacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deshacer una transferencia hecha, si nadie ha trabajado con lo copiado */
+        post: operations["postOrganizacionesByIdTransferenciasByTidDeshacer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/transferencias/{tid}/rechazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar una transferencia propuesta */
+        post: operations["postOrganizacionesByIdTransferenciasByTidRechazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/panel": {
         parameters: {
             query?: never;
@@ -5676,6 +5751,15 @@ export interface components {
             responsable_id?: number | null;
             titulo: string;
         };
+        /** @description Cuánto de cada cosa se copia (o se copiaría) a un entorno de prueba. */
+        CopiaEntorno: {
+            activos: number;
+            almacenes: number;
+            existencias: number;
+            planes: number;
+            puntos: number;
+            ubicaciones: number;
+        };
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
@@ -6378,6 +6462,15 @@ export interface components {
             };
             total: number;
             validas: number;
+        };
+        /** @description Lo copiado por una transferencia y su conciliación: lo que hay en el destino tiene que coincidir con el manifiesto, y el origen no tiene que haber cambiado. */
+        ResultadoTransferencia: {
+            conciliacion: {
+                coincide: boolean;
+                encontrado: components["schemas"]["CopiaEntorno"];
+                origen_intacto: boolean;
+            };
+            copiado: components["schemas"]["CopiaEntorno"];
         };
         /**
          * @description Ver features/usuarios/domain/roles.ts.
@@ -16557,6 +16650,166 @@ export interface operations {
                             porcentaje: number;
                             total: number;
                         };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdTransferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deshecha: string | null;
+                        destino: string;
+                        destino_id: number;
+                        /** @enum {string} */
+                        estado: "propuesta" | "hecha" | "rechazada" | "deshecha";
+                        id: number;
+                        manifiesto: components["schemas"]["CopiaEntorno"];
+                        motivo: string;
+                        motivo_cierre: string | null;
+                        origen_id: number;
+                        propuesta: string;
+                        propuesta_por: string | null;
+                        resuelta: string | null;
+                        resuelta_por: string | null;
+                        resultado: components["schemas"]["ResultadoTransferencia"] | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdTransferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    destino_id: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Propuesta */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        manifiesto: components["schemas"]["CopiaEntorno"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdTransferenciasByTidAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                tid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoTransferencia"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdTransferenciasByTidDeshacer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                tid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deshecha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdTransferenciasByTidRechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                tid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Rechazada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

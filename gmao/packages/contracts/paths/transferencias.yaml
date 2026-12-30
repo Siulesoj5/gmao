@@ -1,0 +1,247 @@
+# transferencias: Ampliar un entorno de prueba con lo nuevo de su organización real (simular, aprobar, conciliar, deshacer)
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/organizaciones/{id}/transferencias:
+  get:
+    tags:
+      - transferencias
+    operationId: getOrganizacionesByIdTransferencias
+    summary: Las transferencias de la organización a sus entornos de prueba, las últimas primero
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  origen_id:
+                    type: integer
+                  destino_id:
+                    type: integer
+                  destino:
+                    type: string
+                  estado:
+                    type: string
+                    enum:
+                      - propuesta
+                      - hecha
+                      - rechazada
+                      - deshecha
+                  motivo:
+                    type: string
+                  manifiesto:
+                    $ref: ../components/schemas/CopiaEntorno.yaml
+                  resultado:
+                    oneOf:
+                      - $ref: ../components/schemas/ResultadoTransferencia.yaml
+                      - type: 'null'
+                  propuesta:
+                    type: string
+                  propuesta_por:
+                    type:
+                      - string
+                      - 'null'
+                  resuelta:
+                    type:
+                      - string
+                      - 'null'
+                  resuelta_por:
+                    type:
+                      - string
+                      - 'null'
+                  deshecha:
+                    type:
+                      - string
+                      - 'null'
+                  motivo_cierre:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - origen_id
+                  - destino_id
+                  - destino
+                  - estado
+                  - motivo
+                  - manifiesto
+                  - resultado
+                  - propuesta
+                  - propuesta_por
+                  - resuelta
+                  - resuelta_por
+                  - deshecha
+                  - motivo_cierre
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - transferencias
+    operationId: postOrganizacionesByIdTransferencias
+    summary: Simular una transferencia a un entorno de prueba de la organización
+    description:
+      Calcula el manifiesto (cuánto de cada cosa nueva se copiaría) y deja la transferencia propuesta, a la espera
+      de que la apruebe otra persona. No copia nada. Solo hacia un entorno de prueba de esta organización.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              destino_id:
+                type: integer
+              motivo:
+                type: string
+                maxLength: 300
+            required:
+              - destino_id
+              - motivo
+    responses:
+      '201':
+        description: Propuesta
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                manifiesto:
+                  $ref: ../components/schemas/CopiaEntorno.yaml
+              required:
+                - id
+                - manifiesto
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/transferencias/{tid}/aprobar:
+  post:
+    tags:
+      - transferencias
+    operationId: postOrganizacionesByIdTransferenciasByTidAprobar
+    summary: Aprobar y hacer una transferencia propuesta, y conciliarla
+    description:
+      La aprueba otra persona que administre la organización, no quien la propuso. Si lo que se copiaría ha cambiado
+      desde la simulación, responde 409 y hay que volver a simular.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: tid
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Hecha
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ResultadoTransferencia.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/transferencias/{tid}/rechazar:
+  post:
+    tags:
+      - transferencias
+    operationId: postOrganizacionesByIdTransferenciasByTidRechazar
+    summary: Rechazar una transferencia propuesta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: tid
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                maxLength: 300
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Rechazada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/transferencias/{tid}/deshacer:
+  post:
+    tags:
+      - transferencias
+    operationId: postOrganizacionesByIdTransferenciasByTidDeshacer
+    summary: Deshacer una transferencia hecha, si nadie ha trabajado con lo copiado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: tid
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                maxLength: 300
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Deshecha
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
