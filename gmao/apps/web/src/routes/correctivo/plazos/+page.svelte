@@ -12,6 +12,7 @@
   let politica = $state.raw<Politica | null>(null);
   let matriz = $state<number[][]>([]);
   let horas = $state<Record<string, number | null>>({});
+  let laboral = $state<Record<number, boolean>>({});
   let motivo = $state('');
   let error = $state('');
   const form = new EstadoForm();
@@ -21,6 +22,7 @@
       const p = await api('GET', '/api/plazos-atencion');
       matriz = p.matriz.map((f) => [...f]);
       horas = Object.fromEntries(p.plazos.map((x) => [`${x.prioridad}${x.hito}`, x.horas]));
+      laboral = Object.fromEntries([1, 2, 3, 4].map((x) => [x, p.plazos.some((y) => y.prioridad === x && y.laboral)]));
       motivo = '';
       politica = p;
     } catch (e) {
@@ -35,7 +37,7 @@
       const plazos = [1, 2, 3, 4].flatMap((prioridad) =>
         NOMBRES.flatMap((hito) => {
           const h = horas[`${prioridad}${hito}`];
-          return h ? [{ prioridad, hito, horas: h }] : [];
+          return h ? [{ prioridad, hito, horas: h, laboral: laboral[prioridad] ?? false }] : [];
         }),
       );
       await api('PUT', '/api/plazos-atencion', {
@@ -52,8 +54,8 @@
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if politica}
   <p>
-    Las horas se cuentan seguidas desde que se avisa, también de noche y en festivo. Si se pasa un plazo, el programa
-    avisa a quien planifica y a quien tenga la orden. Un día después, también a quien administra.
+    Las horas se cuentan desde que se avisa. Si se pasa un plazo, el programa avisa a quien planifica y a quien tenga la
+    orden. Un día después, también a quien administra.
   </p>
   {#if !politica.version}<p>Todavía no hay ningún plazo puesto.</p>{/if}
   {#if politica.heredada_de}<p class="muted">Ahora valen los de {politica.heredada_de}.</p>{/if}
@@ -65,7 +67,7 @@
         <table>
           <thead>
             <tr>
-              <th>Prioridad</th>{#each NOMBRES as h (h)}<th>{HITOS[h]}</th>{/each}
+              <th>Prioridad</th>{#each NOMBRES as h (h)}<th>{HITOS[h]}</th>{/each}<th>Cómo se cuentan</th>
             </tr>
           </thead>
           <tbody>
@@ -84,11 +86,26 @@
                     />
                   </td>
                 {/each}
+                <td>
+                  <select
+                    aria-label="Cómo se cuentan, prioridad {PRIORIDADES[p]}"
+                    disabled={!politica.con_horario}
+                    bind:value={laboral[p]}
+                  >
+                    <option value={false}>Seguidas, también de noche</option>
+                    <option value={true}>Solo el horario del taller</option>
+                  </select>
+                </td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+      <p>
+        <a href={resolve('/correctivo/horario')}>Horario del taller y festivos</a>{politica.con_horario
+          ? ''
+          : '. Ponlo antes si quieres que las noches y los días cerrados no cuenten.'}
+      </p>
     </fieldset>
     <fieldset disabled={!politica.puede_cambiar}>
       <legend>Qué prioridad sale</legend>

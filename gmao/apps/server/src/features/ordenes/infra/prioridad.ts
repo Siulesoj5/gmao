@@ -7,7 +7,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { optionalInteger, optionalText, param } from '../../../shared/http.ts';
 import { MATRIZ_INICIAL, matrizANumeros, pideMotivo, prioridadSugerida } from '../../atencion/domain/politica.ts';
 import { politicaDe } from '../../atencion/infra/http.ts';
-import { CUMPLIDO, sentenciasPlazos } from '../../atencion/infra/plazos.ts';
+import { CUMPLIDO, sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
 import { puedeVer } from './acceso.ts';
 import { buscarOrden, type FilaOrden } from './d1-repo.ts';
 
@@ -46,7 +46,7 @@ export async function sentenciasPrioridad(
           db
             .prepare('INSERT INTO orden_prioridades (orden_id, de, a, motivo, usuario_id) VALUES (?, ?, ?, ?, ?)')
             .bind(o.id, o.prioridad, nueva.prioridad, nueva.motivo, u.id),
-          ...sentenciasPlazos(db, o.id),
+          ...sentenciasPlazos(db, o.id, await vencimientosLaborales(db, o.activo_id, o.creada)),
         ]
       : []),
   ];

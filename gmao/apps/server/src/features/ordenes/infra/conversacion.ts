@@ -5,7 +5,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalId, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
-import { sentenciasPlazos } from '../../atencion/infra/plazos.ts';
+import { sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import type { Permiso } from '../../usuarios/domain/roles.ts';
 import { ABIERTAS, type Estado } from '../domain/estados.ts';
@@ -152,7 +152,7 @@ conversacion.post('/:id/unir', async (c) => {
            riesgo = MAX(riesgo, ?) WHERE id = ?`,
       )
       .bind(o.prioridad, o.maquina_parada, o.riesgo, otra.id),
-    ...sentenciasPlazos(db, otra.id),
+    ...sentenciasPlazos(db, otra.id, await vencimientosLaborales(db, otra.activo_id, otra.creada)),
     sentenciaVolverAServicio(db, o.id, o.activo_id),
     apunteHistorial(db, o.id, u.id, 'aviso', 'cancelada', `Repetido: sigue en la orden ${otra.id}`),
     ...(o.solicitante_id === null

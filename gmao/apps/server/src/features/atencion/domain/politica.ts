@@ -19,6 +19,8 @@ export interface Plazo {
   prioridad: number;
   hito: Hito;
   horas: number;
+  /** Solo cuenta el horario del taller. */
+  laboral: boolean;
 }
 
 export const matrizANumeros = (m: string): number[][] =>
@@ -51,13 +53,15 @@ export function leerPlazos(v: unknown): Plazo[] {
     if (![1, 2, 3, 4].includes(prioridad)) fail(400, 'La prioridad de un plazo no es válida');
     if (!(horas >= 0.25 && horas <= HORAS_MAXIMAS))
       fail(400, `Un plazo va de un cuarto de hora a ${HORAS_MAXIMAS} horas`);
-    return { prioridad, hito, horas };
+    return { prioridad, hito, horas, laboral: x.laboral === true };
   });
   if (new Set(plazos.map((p) => `${p.prioridad}${p.hito}`)).size !== plazos.length) fail(400, 'Hay un plazo repetido');
   for (const a of plazos)
     for (const b of plazos) {
       if (a.prioridad === b.prioridad && HITOS.indexOf(a.hito) < HITOS.indexOf(b.hito) && a.horas > b.horas)
         fail(400, 'Revisar va antes que empezar, y empezar antes que resolver: comprueba las horas');
+      if (a.prioridad === b.prioridad && a.laboral !== b.laboral)
+        fail(400, 'Los plazos de una misma prioridad se cuentan todos igual');
       if (a.hito === b.hito && a.prioridad < b.prioridad && a.horas > b.horas)
         fail(400, 'Lo más prioritario no puede tener más tiempo que lo que lo es menos');
     }

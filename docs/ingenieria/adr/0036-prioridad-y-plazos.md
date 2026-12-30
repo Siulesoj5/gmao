@@ -32,7 +32,7 @@ días sin mirar.
 
 ## Consecuencias
 
-- Las horas se cuentan seguidas, también de noche y en festivo. Contar solo el horario del taller necesita un calendario
-  laboral, que todavía no existe.
+- Las horas se cuentan seguidas, también de noche y en festivo. Desde [0056](0056-calendario-laboral.md) se puede contar solo el horario del taller necesita un calendario
+  laboral.
 - El aviso puede llegar hasta una hora después de pasarse el plazo.
 - Las averías de antes no tienen plazos.

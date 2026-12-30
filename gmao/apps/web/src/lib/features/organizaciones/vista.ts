@@ -414,6 +414,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'adjunto.borrado': 'Borró un archivo',
   'adjunto.alterado': 'Un archivo no coincide con el que se subió',
   'activo.criticidad': 'Evaluó la criticidad de una máquina',
+  'calendario.cambio': 'Cambió el horario del taller',
   'plazos.cambio': 'Cambió las prioridades o los plazos de las averías',
   'activo.plantilla': 'Cambió los datos que se piden a una clase de máquina',
   'activo.tecnica': 'Cambió los datos técnicos de una máquina',

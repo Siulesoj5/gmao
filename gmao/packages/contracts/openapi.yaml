@@ -102,6 +102,8 @@ tags:
     description: Lo que llega y hay que mirar antes de usarlo
   - name: atencion
     description: Prioridad de las averías y plazos para atenderlas
+  - name: calendario
+    description: El horario del taller y los días especiales
   - name: inventarios
     description: Inventario físico de las máquinas
   - name: documentos
@@ -219,6 +221,8 @@ paths:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1traslados
   /api/almacen/movimientos/{id}/corregir:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1movimientos~1{id}~1corregir
+  /api/calendario:
+    $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:
     $ref: ./paths/atencion.yaml#/~1api~1plazos-atencion
   /api/inventarios:
