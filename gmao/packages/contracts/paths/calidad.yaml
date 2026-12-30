@@ -1,0 +1,306 @@
+/api/no-conformidades:
+  get:
+    tags:
+      - calidad
+    operationId: getNoConformidades
+    summary: No conformidades
+    parameters:
+      - name: activo_id
+        in: query
+        schema:
+          type: integer
+      - name: orden_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/NoConformidad.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidades
+    summary: Apuntar una no conformidad
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              origen:
+                type: string
+                enum: [trabajo, recepcion, proveedor, medicion, auditoria, cliente, otro]
+              detectada:
+                type: string
+              descripcion:
+                type: string
+              requisito:
+                type: string
+              evidencia:
+                type: string
+              contencion:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+              orden_id:
+                type: [integer, 'null']
+              proveedor_id:
+                type: [integer, 'null']
+            required: [titulo, origen, detectada, descripcion, requisito]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}:
+  get:
+    tags:
+      - calidad
+    operationId: getNoConformidadesById
+    summary: Una no conformidad con sus acciones y sus cambios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/NoConformidad.yaml
+                - type: object
+                  properties:
+                    descripcion:
+                      type: string
+                    requisito:
+                      type: string
+                    evidencia:
+                      type: string
+                    orden_id:
+                      type: [integer, 'null']
+                    proveedor_id:
+                      type: [integer, 'null']
+                    proveedor:
+                      type: [string, 'null']
+                    contencion:
+                      type: string
+                    alcance:
+                      type: string
+                    disposicion:
+                      type: [string, 'null']
+                      enum: [correccion, retrabajo, devolucion, desecho, concesion, null]
+                    disposicion_detalle:
+                      type: string
+                    necesita_accion:
+                      type: [integer, 'null']
+                      enum: [0, 1, null]
+                    necesita_motivo:
+                      type: string
+                    analisis_id:
+                      type: [integer, 'null']
+                    analisis:
+                      type: [string, 'null']
+                    duplicada_de:
+                      type: [integer, 'null']
+                    puede_cambiar:
+                      type: boolean
+                    acciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          titulo:
+                            type: string
+                          descripcion:
+                            type: string
+                          criterio:
+                            type: string
+                          responsable_id:
+                            type: [integer, 'null']
+                          responsable:
+                            type: [string, 'null']
+                          fecha_limite:
+                            type: [string, 'null']
+                          fecha_original:
+                            type: [string, 'null']
+                          prorroga_motivo:
+                            type: string
+                          estado:
+                            type: string
+                            enum: [pendiente, en_curso, hecha, descartada]
+                          eficacia:
+                            type: string
+                            enum: ['', eficaz, no_eficaz]
+                        required:
+                          [
+                            id,
+                            titulo,
+                            descripcion,
+                            criterio,
+                            responsable_id,
+                            responsable,
+                            fecha_limite,
+                            fecha_original,
+                            prorroga_motivo,
+                            estado,
+                            eficacia,
+                          ]
+                    cambios:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          que:
+                            type: string
+                            enum: [creada, cambiada, cerrada, reabierta, duplicada]
+                          detalle:
+                            type: string
+                          usuario:
+                            type: [string, 'null']
+                          creado:
+                            type: string
+                        required: [que, detalle, usuario, creado]
+                    falta:
+                      type: array
+                      description: Lo que falta para cerrarla
+                      items:
+                        type: string
+                  required:
+                    [
+                      descripcion,
+                      requisito,
+                      evidencia,
+                      orden_id,
+                      proveedor_id,
+                      proveedor,
+                      contencion,
+                      alcance,
+                      disposicion,
+                      disposicion_detalle,
+                      necesita_accion,
+                      necesita_motivo,
+                      analisis_id,
+                      analisis,
+                      duplicada_de,
+                      puede_cambiar,
+                      acciones,
+                      cambios,
+                      falta,
+                    ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - calidad
+    operationId: putNoConformidadesById
+    summary: Cambiar una no conformidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              requisito:
+                type: string
+              evidencia:
+                type: string
+              gravedad:
+                type: [string, 'null']
+                enum: [menor, mayor, critica, null]
+              contencion:
+                type: string
+              alcance:
+                type: string
+              disposicion:
+                type: [string, 'null']
+                enum: [correccion, retrabajo, devolucion, desecho, concesion, null]
+              disposicion_detalle:
+                type: string
+              necesita_accion:
+                type: [boolean, 'null']
+              necesita_motivo:
+                type: string
+              analisis_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              fecha_objetivo:
+                type: [string, 'null']
+            required: [titulo, descripcion, requisito]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/estado:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdEstado
+    summary: Cerrarla, volver a abrirla o decir que está repetida
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [abierta, cerrada, duplicada]
+              texto:
+                type: string
+              duplicada_de:
+                type: [integer, 'null']
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

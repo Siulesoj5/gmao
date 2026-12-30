@@ -381,6 +381,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'maestros.borrado': 'Borró un código de una tabla maestra',
   'servicios.elegir_oferta': 'Eligió una oferta',
   'servicios.reclamar': 'Reclamó a un proveedor',
+  'calidad.crear': 'Apuntó una no conformidad',
+  'calidad.estado': 'Cerró o reabrió una no conformidad',
   'cargos.crear': 'Apuntó un gasto',
   'cargos.anular': 'Anuló un gasto',
   'coberturas.crear': 'Creó un contrato o una garantía',

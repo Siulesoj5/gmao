@@ -1,0 +1,222 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { api } from '#lib/api/client.ts';
+  import Acciones from '#lib/features/calidad/Acciones.svelte';
+  import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
+  import { DISPOSICIONES, ESTADOS, type Ficha, GRAVEDADES, ORIGENES, QUE } from '#lib/features/calidad/vista.ts';
+  import Cargando from '#lib/ui/Cargando.svelte';
+  import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { fecha, fechaHora } from '#lib/ui/formato.ts';
+  import { avisos } from '#lib/ui/toast.svelte.ts';
+
+  /** Una no conformidad: qué pasó, qué se decidió, qué se hace para evitarla y qué falta para cerrarla. */
+  const params = $derived({ id: Number(page.params.id) });
+  let ficha = $state.raw<Ficha | null>(null);
+  let editando = $state(false);
+  let pasando = $state<'abierta' | 'duplicada' | null>(null);
+  let texto = $state('');
+  let otra = $state(0);
+  const form = new EstadoForm();
+  const leer = async () => {
+    ficha = await api('GET', '/api/no-conformidades/{id}', { params });
+  };
+  const carga = $derived((void params, leer()));
+  const otras = $derived(pasando === 'duplicada' ? api('GET', '/api/no-conformidades') : null);
+  const pasar = (estado: Ficha['estado']) =>
+    form.run(async () => {
+      const body = { estado, texto: texto.trim(), ...(estado === 'duplicada' ? { duplicada_de: otra } : {}) };
+      await api('POST', '/api/no-conformidades/{id}/estado', { params, body });
+      avisos.ok('Hecho');
+      [pasando, texto] = [null, ''];
+      await leer();
+    });
+</script>
+
+<p><a href={resolve('/no-conformidades')}>← No conformidades</a></p>
+<Cargando promesa={carga}>
+  {#if ficha}
+    {@const x = ficha}
+    <h1>{x.titulo}</h1>
+    <p>
+      <span class="chapa {ESTADOS[x.estado].tono}">{ESTADOS[x.estado].nombre}</span>
+      {#if x.gravedad}<span class="chapa {GRAVEDADES[x.gravedad].tono}">{GRAVEDADES[x.gravedad].nombre}</span>{/if}
+      N.º {x.id} · {ORIGENES[x.origen]} · {fecha(x.detectada)}
+    </p>
+    {#if x.duplicada_de}
+      <p>
+        Es la misma que la <a href={resolve('/no-conformidades/[id]', { id: String(x.duplicada_de) })}>
+          número {x.duplicada_de}
+        </a>, que es la que sigue.
+      </p>
+    {/if}
+
+    {#if editando}
+      <Tratamiento
+        ficha={x}
+        alGuardar={() => {
+          editando = false;
+          void leer();
+        }}
+        alCancelar={() => (editando = false)}
+      />
+    {:else}
+      {#if x.estado === 'abierta'}
+        <section class="falta">
+          {#if x.falta.length}
+            <strong>Para cerrarla falta:</strong>
+            <ul>
+              {#each x.falta as f (f)}<li>{f}</li>{/each}
+            </ul>
+          {:else}<strong>Ya está todo hecho: se puede cerrar.</strong>{/if}
+          {#if x.puede_cambiar}
+            <div class="fila">
+              {#if !x.falta.length}
+                <button class="btn primario" type="button" disabled={form.ocupado} onclick={() => pasar('cerrada')}>
+                  Cerrar
+                </button>
+              {/if}
+              <button class="btn" class:primario={x.falta.length} type="button" onclick={() => (editando = true)}>
+                Completar
+              </button>
+              <button class="btn sutil" type="button" onclick={() => (pasando = 'duplicada')}>Está repetida</button>
+            </div>
+          {/if}
+        </section>
+      {:else if x.puede_cambiar && !pasando}
+        <button class="btn" type="button" onclick={() => (pasando = 'abierta')}>Volver a abrirla</button>
+      {/if}
+      {#if pasando}
+        <form
+          onsubmit={(e) => {
+            e.preventDefault();
+            if (pasando) void pasar(pasando);
+          }}
+        >
+          {#if pasando === 'duplicada'}
+            <label>
+              Es la misma que
+              <select required bind:value={otra}>
+                {#await otras then l}
+                  {#each (l ?? []).filter((o) => o.id !== x.id && o.estado !== 'duplicada') as o (o.id)}
+                    <option value={o.id}>{o.id} · {o.titulo}</option>
+                  {/each}
+                {/await}
+              </select>
+            </label>
+          {:else}
+            <label>Por qué se vuelve a abrir <input required maxlength="1000" bind:value={texto} /></label>
+          {/if}
+          <div class="fila">
+            <button class="btn primario" disabled={form.ocupado || (pasando === 'duplicada' && !otra)}>Guardar</button>
+            <button class="btn sutil" type="button" onclick={() => (pasando = null)}>Cancelar</button>
+          </div>
+        </form>
+      {/if}
+      {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+
+      <h2>Qué ha pasado</h2>
+      <p class="texto">{x.descripcion}</p>
+      <dl>
+        {@render dato('Qué se incumple', x.requisito)}
+        {@render dato('Cómo se sabe', x.evidencia)}
+        {#if x.activo_id}
+          <dt>Máquina</dt>
+          <dd>
+            <a href={resolve('/activos/[id]', { id: String(x.activo_id) })}>{x.activo_codigo}</a>
+            {#if x.orden_id}
+              (<a href={resolve('/ordenes/[id]', { id: String(x.orden_id) })}>orden {x.orden_id}</a>)
+            {/if}
+          </dd>
+        {/if}
+        {@render dato('Proveedor', x.proveedor)}
+      </dl>
+
+      <h2>Qué se hace con ello</h2>
+      <dl>
+        {@render dato('Nada más verlo', x.contencion)}
+        {@render dato('A qué más puede afectar', x.alcance)}
+        {@render dato(
+          'Con lo que está mal',
+          x.disposicion &&
+            `${DISPOSICIONES[x.disposicion]}${x.disposicion_detalle ? `: ${x.disposicion_detalle}` : ''}`,
+        )}
+        {@render dato('Quién la lleva', x.responsable)}
+        {@render dato('Cerrada antes del', x.fecha_objetivo && fecha(x.fecha_objetivo))}
+        {@render dato(
+          'Quitar la causa',
+          x.necesita_accion === null
+            ? null
+            : x.necesita_accion
+              ? 'Sí, para que no se repita'
+              : `No hace falta: ${x.necesita_motivo}`,
+        )}
+        {#if x.analisis_id}
+          <dt>Análisis de la causa</dt>
+          <dd><a href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a></dd>
+        {/if}
+      </dl>
+
+      <h2>Acciones para que no se repita</h2>
+      {#key x}<Acciones ficha={x} alCambiar={() => void leer()} />{/key}
+
+      <h2>Cambios</h2>
+      <ul>
+        {#each x.cambios as z, i (i)}
+          <li>
+            <strong>{QUE[z.que]}</strong>
+            {z.usuario ? `por ${z.usuario}` : ''} · {fechaHora(z.creado)}
+            {#if z.detalle}<div class="muted">{z.detalle}</div>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/if}
+</Cargando>
+
+{#snippet dato(nombre: string, valor: string | null)}
+  <dt>{nombre}</dt>
+  <dd class:muted={!valor}>{valor || 'Sin apuntar'}</dd>
+{/snippet}
+
+<style>
+  .falta {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--hoja);
+  }
+  .falta ul {
+    margin: 8px 0 12px;
+  }
+  ul {
+    padding-left: 20px;
+  }
+  .texto,
+  dd {
+    white-space: pre-line;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    max-width: 760px;
+    gap: 8px 16px;
+    margin: 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+  form {
+    display: grid;
+    gap: 12px;
+    max-width: 560px;
+    margin: 12px 0;
+  }
+  label {
+    display: grid;
+    gap: 4px;
+  }
+</style>

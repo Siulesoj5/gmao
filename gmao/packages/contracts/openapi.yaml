@@ -69,6 +69,8 @@ tags:
     description: Contratos de mantenimiento y garantías
   - name: servicios
     description: Ofertas, tiempos y reclamaciones de los proveedores
+  - name: calidad
+    description: No conformidades
   - name: almacen
     description: Almacén de repuestos
   - name: plan
@@ -118,6 +120,12 @@ tags:
   - name: busqueda
     description: Búsqueda general (Ctrl+K)
 paths:
+  /api/no-conformidades:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades
+  /api/no-conformidades/{id}:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}
+  /api/no-conformidades/{id}/estado:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1estado
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
   /api/acciones/{id}:

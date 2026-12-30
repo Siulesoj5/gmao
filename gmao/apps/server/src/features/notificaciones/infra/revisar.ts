@@ -132,6 +132,25 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       clave: `contrato:${x.id}:${vence}`,
     });
   }
+  const { results: calidad } = await db
+    .prepare(
+      `SELECT id, titulo, organizacion_id, responsable_id, fecha_objetivo FROM no_conformidades
+       WHERE estado = 'abierta' AND fecha_objetivo < ?`,
+    )
+    .bind(hoy)
+    .all<{
+      id: number;
+      titulo: string;
+      organizacion_id: number;
+      responsable_id: number | null;
+      fecha_objetivo: string;
+    }>();
+  for (const x of calidad)
+    ns.push({
+      ...{ para: x.responsable_id ? [x.responsable_id] : 'ordenes.planificar', organizacion: x.organizacion_id },
+      ...{ tipo: 'accion', texto: `La no conformidad «${x.titulo}» tenía que estar cerrada el ${x.fecha_objetivo}` },
+      ...{ enlace: `/no-conformidades/${x.id}`, clave: `no_conformidad:${x.id}:${x.fecha_objetivo}` },
+    });
   const { results: sinRespuesta } = await db
     .prepare(
       `SELECT x.id, x.orden_id, p.nombre AS proveedor, a.organizacion_id FROM reclamaciones x
