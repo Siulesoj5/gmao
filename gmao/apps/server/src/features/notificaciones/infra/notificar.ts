@@ -36,6 +36,7 @@ export const TIPOS_NOTIFICACION = [
   'plazo',
   'compra',
   'contrato',
+  'copia',
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 

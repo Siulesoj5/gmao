@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   abrir,
+  comprobarDestino,
   diferencias,
   empaquetar,
   leerClave,
@@ -97,6 +98,21 @@ describe('copias de seguridad', () => {
     expect(db.prepare("SELECT detalle FROM auditoria WHERE accion = 'copia.restaurada'").get()).toEqual({
       detalle: 'Copia del 2026-12-28T10:00:00.000Z',
     });
+  });
+
+  it('una copia de una instalación de pruebas no se restaura sobre producción', () => {
+    const { manifiesto } = copiar();
+    expect(manifiesto.entorno).toBe('produccion');
+    expect(() => comprobarDestino(manifiesto, 'produccion')).not.toThrow();
+    const prueba = montar(sql);
+    prueba.exec("INSERT INTO ajustes (clave, valor) VALUES ('entorno', 'prueba')");
+    const deprueba = empaquetar(volcar(prueba), { nombre: 'pruebas', remota: false }, clave).manifiesto;
+    expect(deprueba.entorno).toBe('prueba');
+    expect(() => comprobarDestino(deprueba, 'produccion')).toThrow('no se restaura sobre producción');
+    expect(() => comprobarDestino(deprueba, 'prueba')).not.toThrow();
+    // Las copias de antes de guardar el entorno son de producción.
+    expect(() => comprobarDestino({}, 'prueba')).not.toThrow();
+    expect(() => comprobarDestino(deprueba, 'otro' as 'prueba')).toThrow('El entorno de destino');
   });
 
   it('no hace copias de una base de datos vacía', () => {
