@@ -45,6 +45,150 @@
               $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/prevision:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesPrevision
+    summary: Lo que va a tocar en los próximos meses, en horas de trabajo y en repuestos
+    description: Supone que cada vez se hace el día que toca. No crea órdenes.
+    parameters:
+      - name: meses
+        in: query
+        description: Cuántos meses, contando el de hoy
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 12
+          default: 6
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                hasta:
+                  type: string
+                meses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                        description: AAAA-MM
+                      veces:
+                        type: integer
+                      horas:
+                        type: number
+                      capacidad:
+                        type: number
+                        description: Horas que pueden dar los técnicos ese mes
+                    required: [mes, veces, horas, capacidad]
+                especialidades:
+                  type: array
+                  description: Las horas de cada especialidad, mes a mes
+                  items:
+                    type: object
+                    properties:
+                      especialidad:
+                        type: string
+                      horas:
+                        type: array
+                        items:
+                          type: number
+                    required: [especialidad, horas]
+                planes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      activo_nombre:
+                        type: string
+                      especialidad:
+                        type: string
+                      horas:
+                        type:
+                          - number
+                          - 'null'
+                        description: Lo que lleva cada vez, según su gama
+                      primera:
+                        type: string
+                      veces:
+                        type: array
+                        description: Cuántas veces toca cada mes
+                        items:
+                          type: integer
+                    required: [id, titulo, activo_id, activo_codigo, activo_nombre, especialidad, horas, primera, veces]
+                sin_uso:
+                  type: array
+                  description: Los planes por horas de máquinas de las que no se sabe cuánto se usan
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      activo_nombre:
+                        type: string
+                    required: [id, titulo, activo_id, activo_codigo, activo_nombre]
+                repuestos:
+                  type:
+                    - array
+                    - 'null'
+                  description: Null si no se puede ver el almacén
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      necesario:
+                        type: number
+                      disponible:
+                        type: number
+                        description: Lo que hay menos lo reservado
+                      en_camino:
+                        type: number
+                      faltan:
+                        type: number
+                      falta_el:
+                        type:
+                          - string
+                          - 'null'
+                        description: El primer día en que no llega lo que hay
+                      pedir_antes:
+                        type:
+                          - string
+                          - 'null'
+                        description: Ese día menos el plazo del proveedor
+                    required:
+                      [id, codigo, descripcion, unidad, necesario, disponible, en_camino, faltan, falta_el, pedir_antes]
+              required: [hoy, hasta, meses, especialidades, planes, sin_uso, repuestos]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/planes/{id}:
   get:
     tags:

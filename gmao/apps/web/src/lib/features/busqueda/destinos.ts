@@ -26,6 +26,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/averias': 'fallos roturas correctivo mtbf mttr csv',
   '/ordenes': 'ot trabajos tareas partes',
   '/preventivo': 'preventivo revisiones engrase frecuencia sistemático',
+  '/preventivo/prevision': 'carga de trabajo horas repuestos próximos meses anual',
   '/rondas': 'lecturas mediciones inspección',
   '/plan': 'semana calendario carga programar reparto',
   '/procedimientos': 'instrucciones checklist pasos',

@@ -20,6 +20,7 @@ import {
 import { cambiosDe } from '../domain/cambios.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { prevision } from './prevision.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
@@ -89,6 +90,9 @@ planes.get('/', async (c) => {
     results.map((p) => conFechas(p, d)),
   );
 });
+
+/** Lo que va a tocar en los próximos meses: horas de trabajo y repuestos. */
+planes.get('/prevision', (c) => prevision(c, COLUMNAS, DESDE));
 
 /** La ficha de un plan: cuándo toca, sus órdenes con si se hicieron a tiempo y todo lo que se le ha cambiado. */
 planes.get('/:id', async (c) => {

@@ -3588,6 +3588,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/prevision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que va a tocar en los próximos meses, en horas de trabajo y en repuestos
+         * @description Supone que cada vez se hace el día que toca. No crea órdenes.
+         */
+        get: operations["getPlanesPrevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plantillas-tecnicas/{clase}": {
         parameters: {
             query?: never;
@@ -14329,6 +14349,83 @@ export interface operations {
                         condicionales: number;
                         creadas: number;
                         sistematicas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanesPrevision: {
+        parameters: {
+            query?: {
+                /** @description Cuántos meses, contando el de hoy */
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Las horas de cada especialidad, mes a mes */
+                        especialidades: {
+                            especialidad: string;
+                            horas: number[];
+                        }[];
+                        hasta: string;
+                        hoy: string;
+                        meses: {
+                            /** @description Horas que pueden dar los técnicos ese mes */
+                            capacidad: number;
+                            horas: number;
+                            /** @description AAAA-MM */
+                            mes: string;
+                            veces: number;
+                        }[];
+                        planes: {
+                            activo_codigo: string;
+                            activo_id: number;
+                            activo_nombre: string;
+                            especialidad: string;
+                            /** @description Lo que lleva cada vez, según su gama */
+                            horas: number | null;
+                            id: number;
+                            primera: string;
+                            titulo: string;
+                            /** @description Cuántas veces toca cada mes */
+                            veces: number[];
+                        }[];
+                        /** @description Null si no se puede ver el almacén */
+                        repuestos: {
+                            codigo: string;
+                            descripcion: string;
+                            /** @description Lo que hay menos lo reservado */
+                            disponible: number;
+                            en_camino: number;
+                            /** @description El primer día en que no llega lo que hay */
+                            falta_el: string | null;
+                            faltan: number;
+                            id: number;
+                            necesario: number;
+                            /** @description Ese día menos el plazo del proveedor */
+                            pedir_antes: string | null;
+                            unidad: string;
+                        }[] | null;
+                        /** @description Los planes por horas de máquinas de las que no se sabe cuánto se usan */
+                        sin_uso: {
+                            activo_codigo: string;
+                            activo_id: number;
+                            activo_nombre: string;
+                            id: number;
+                            titulo: string;
+                        }[];
                     };
                 };
             };

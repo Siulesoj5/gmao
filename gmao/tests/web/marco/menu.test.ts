@@ -75,6 +75,7 @@ describe('menú según los permisos', () => {
       'Historial de averías',
       'Órdenes de trabajo',
       'Planes',
+      'Previsión',
       'Gamas de trabajo',
       'Codificación de averías',
       'Almacén',

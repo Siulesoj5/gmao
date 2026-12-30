@@ -5,6 +5,7 @@ import {
   frecuenciaTexto,
   grupoDe,
   mesesDelAnio,
+  nombreMes,
   porMaquina,
   porVencimiento,
   relativo,
@@ -132,4 +133,9 @@ describe('la ficha de un plan', () => {
       ]),
     ).toEqual({ total: 2, bien: 1 });
   });
+});
+
+it('dice el mes de la previsión', () => {
+  expect(nombreMes('2027-01')).toBe('Enero de 2027');
+  expect(nombreMes('2026-12', true)).toBe('dic');
 });

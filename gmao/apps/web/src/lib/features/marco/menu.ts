@@ -10,6 +10,7 @@ export type Ruta =
   | '/plan'
   | '/correctivo'
   | '/preventivo'
+  | '/preventivo/prevision'
   | '/averias'
   | '/rondas'
   | '/procedimientos'
@@ -115,6 +116,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'planes',
       paginas: [
         { ruta: '/preventivo', nombre: 'Planes', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/preventivo/prevision', nombre: 'Previsión', permiso: 'preventivo.ver', modulo: 'preventivo' },
         { ruta: '/rondas', nombre: 'Rondas de medida', permiso: 'preventivo.medir', modulo: 'rondas' },
       ],
     },

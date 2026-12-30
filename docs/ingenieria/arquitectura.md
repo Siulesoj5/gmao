@@ -104,6 +104,8 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   ([ADR 0038](adr/0038-solicitudes-y-revision-de-lo-que-llega.md)).
 - Un plan toca por fecha, por horas o por lo que llegue antes, y se aplaza con motivo. Cada orden guarda el día que le tocaba,
   y con eso se cuenta lo que se hace a tiempo ([ADR 0039](adr/0039-cuando-toca-un-plan.md)).
+- La previsión (`GET /api/planes/prevision`) repite cada plan sobre el papel, suponiendo que se hace el día que toca, y suma horas
+  y repuestos por mes. No guarda nada ni crea órdenes.
 - De cada foto o documento se guarda su SHA-256, que se comprueba al abrirlo. Un PDF con programas, o que no se puede
   comprobar, queda retenido hasta que lo libera quien gestiona la máquina o la orden
   ([ADR 0024](adr/0024-archivos-protegidos.md)).
