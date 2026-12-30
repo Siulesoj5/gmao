@@ -32,7 +32,9 @@ import {
 import { ponerCookieOrganizacion } from '../../sesion/infra/sesion.ts';
 import { comprobarPadre, dentroDe, ruta } from '../domain/arbol.ts';
 import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
-import { comprobarPaso, comprobarRequisitos, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
+import { comprobarPaso, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
+import { comprobarRequisitos, pasosPuestaEnMarcha, preparacion } from '../domain/puesta-en-marcha.ts';
+import { datosParaActivar, datosPuestaEnMarcha } from './puesta-en-marcha.ts';
 import { leerPermisos, simularPermisos } from './contexto.ts';
 import { administrada, apunte, auditar, type Fila, todas } from './comun.ts';
 import { copiarAPrueba } from './copia.ts';
@@ -215,11 +217,7 @@ organizaciones.post('/:id/estado', async (c) => {
   const estado = oneOf(b.estado, ESTADOS_ORGANIZACION, 'Estado');
   comprobarPaso(org.estado, estado);
   const motivo = optionalText(b.motivo, 300);
-  const padre = filas.find((o) => o.id === org.padre_id) ?? null;
-  comprobarRequisitos(org.estado, estado, motivo, {
-    responsable: org.responsable_id !== null && (await personaActiva(db, org.responsable_id)) !== null,
-    estadoPadre: padre?.estado ?? null,
-  });
+  comprobarRequisitos(org.estado, estado, motivo, await datosParaActivar(db, filas, org));
   const stmts: D1PreparedStatement[] = [
     db
       .prepare('UPDATE organizaciones SET estado = ?, estado_desde = ?, version = version + 1 WHERE id = ?')
@@ -250,6 +248,20 @@ organizaciones.post('/:id/estado', async (c) => {
   }
   await db.batch(stmts);
   return reply<'postOrganizacionesByIdEstado'>(c, { ok: true, estado });
+});
+
+/**
+ * Puesta en marcha: los pasos para dejar lista la organización, cuáles son obligatorios, cuáles están hechos y su
+ * estado de preparación. Lo obligatorio es lo mismo que se comprueba al pasarla de «en alta» a prueba o activa.
+ */
+organizaciones.get('/:id/puesta-en-marcha', async (c) => {
+  const { org, filas } = await administrada(c);
+  const pasos = pasosPuestaEnMarcha(await datosPuestaEnMarcha(c.env.DB, filas, org));
+  return reply<'getOrganizacionesByIdPuestaEnMarcha'>(c, {
+    estado: org.estado,
+    pasos,
+    preparacion: preparacion(pasos),
+  });
 });
 
 /** Quién administra la organización y con qué permisos (los alcances puestos en ella misma). */

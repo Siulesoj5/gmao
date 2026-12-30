@@ -534,6 +534,8 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1aplicar
   /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1archivar
+  /api/organizaciones/{id}/puesta-en-marcha:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1puesta-en-marcha
   /api/organizaciones/{id}/administradores:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:

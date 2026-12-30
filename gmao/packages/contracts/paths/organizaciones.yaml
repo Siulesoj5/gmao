@@ -187,7 +187,8 @@
     summary: Cambiar el estado de la organización
     description: >-
       Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar
-      piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
+      piden un motivo; pasar a prueba o a activa pide lo obligatorio de la puesta en marcha (persona responsable, la de
+      arriba en uso y un derecho de uso que deje trabajar). Queda en la auditoría.
     parameters:
       - name: id
         in: path
@@ -973,6 +974,75 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/puesta-en-marcha:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdPuestaEnMarcha
+    summary: Puesta en marcha de la organización
+    description: >-
+      Los pasos para dejarla lista, cuáles son obligatorios y cuáles están hechos, y su estado de preparación. Mientras
+      falte un paso obligatorio no puede pasar de «en alta» a prueba ni a activa.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  $ref: ../components/schemas/EstadoOrganizacion.yaml
+                pasos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum: [responsable, arriba, derecho, configuracion, personas, ubicaciones]
+                      nombre:
+                        type: string
+                      obligatorio:
+                        type: boolean
+                      hecho:
+                        type: boolean
+                      detalle:
+                        type: string
+                      falta:
+                        type: string
+                      apartado:
+                        type: [string, 'null']
+                        enum: [datos, configuracion, derechos, administradores, null]
+                      ruta:
+                        type: [string, 'null']
+                    required: [clave, nombre, obligatorio, hecho, detalle, falta, apartado, ruta]
+                preparacion:
+                  type: object
+                  properties:
+                    estado:
+                      type: string
+                      enum: [lista, usable, incompleta]
+                    hechos:
+                      type: integer
+                    total:
+                      type: integer
+                    porcentaje:
+                      type: integer
+                    falta:
+                      type: array
+                      items:
+                        type: string
+                  required: [estado, hechos, total, porcentaje, falta]
+              required: [estado, pasos, preparacion]
       default:
         $ref: ../components/responses/Error.yaml
 /api/organizaciones/{id}/administradores:

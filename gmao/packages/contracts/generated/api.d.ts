@@ -3129,7 +3129,7 @@ export interface paths {
         put?: never;
         /**
          * Cambiar el estado de la organización
-         * @description Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
+         * @description Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo; pasar a prueba o a activa pide lo obligatorio de la puesta en marcha (persona responsable, la de arriba en uso y un derecho de uso que deje trabajar). Queda en la auditoría.
          */
         post: operations["postOrganizacionesByIdEstado"];
         delete?: never;
@@ -3150,6 +3150,26 @@ export interface paths {
          * @description Usa el mismo cálculo que el servidor en cada petición. Con `permiso`, `decision` dice si podría hacer esa acción. Solo para personas de las organizaciones que se administran.
          */
         get: operations["getOrganizacionesByIdPermisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/puesta-en-marcha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Puesta en marcha de la organización
+         * @description Los pasos para dejarla lista, cuáles son obligatorios y cuáles están hechos, y su estado de preparación. Mientras falte un paso obligatorio no puede pasar de «en alta» a prueba ni a activa.
+         */
+        get: operations["getOrganizacionesByIdPuestaEnMarcha"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12940,6 +12960,51 @@ export interface operations {
                         }[];
                         soporte: boolean;
                         usuario_id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdPuestaEnMarcha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        estado: components["schemas"]["EstadoOrganizacion"];
+                        pasos: {
+                            /** @enum {string|null} */
+                            apartado: "datos" | "configuracion" | "derechos" | "administradores" | null;
+                            /** @enum {string} */
+                            clave: "responsable" | "arriba" | "derecho" | "configuracion" | "personas" | "ubicaciones";
+                            detalle: string;
+                            falta: string;
+                            hecho: boolean;
+                            nombre: string;
+                            obligatorio: boolean;
+                            ruta: string | null;
+                        }[];
+                        preparacion: {
+                            /** @enum {string} */
+                            estado: "lista" | "usable" | "incompleta";
+                            falta: string[];
+                            hechos: number;
+                            porcentaje: number;
+                            total: number;
+                        };
                     };
                 };
             };

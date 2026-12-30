@@ -16,6 +16,7 @@
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
+  import PuestaEnMarcha from '#lib/features/organizaciones/PuestaEnMarcha.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
@@ -51,7 +52,7 @@
   type Org = Respuesta<'/api/organizaciones'>[number];
   let orgs = $state<Org[]>([]);
   let cargando = $state(true);
-  type Apartado = 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria';
+  type Apartado = 'marcha' | 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria';
   let pestana = $state<Apartado>('configuracion');
 
   const elegida = $derived(Number(page.url.searchParams.get('org')) || null);
@@ -72,6 +73,16 @@
   }
   void cargar();
   const org = $derived(orgs.find((o) => o.id === elegida) ?? null);
+  // Una organización en alta se abre por su puesta en marcha: es lo que queda por hacer. Solo al abrirla, no a cada
+  // recarga, para no sacar a nadie del apartado en el que está.
+  let abiertaPorMarcha: number | null = null;
+  $effect(() => {
+    if (org && org.id !== abiertaPorMarcha) {
+      abiertaPorMarcha = org.id;
+      if (org.estado === 'alta') pestana = 'marcha';
+      else if (pestana === 'marcha') pestana = 'configuracion';
+    }
+  });
   // Orden del árbol: por la ruta («Grupo › Empresa › Planta»), así cada una sale debajo de la suya.
   const ordenadas = $derived([...orgs].sort((a, b) => a.ruta.localeCompare(b.ruta, 'es')));
   const padreDe = (o: Org) => orgs.find((x) => x.id === o.padre_id) ?? null;
@@ -224,6 +235,7 @@
   }
 
   const APARTADOS: { valor: Apartado; nombre: string; icono: NombreIcono }[] = [
+    { valor: 'marcha', nombre: 'Puesta en marcha', icono: 'list-checks' },
     { valor: 'datos', nombre: 'Datos', icono: 'file-text' },
     { valor: 'configuracion', nombre: 'Módulos y ajustes', icono: 'toggle-right' },
     { valor: 'derechos', nombre: 'Derecho de uso', icono: 'key-round' },
@@ -301,7 +313,10 @@
         {#each ordenadas as o (o.id)}<option value={String(o.id)}>{o.ruta}</option>{/each}
       </select>
     </label>
-    <p class="muted">Empieza «en alta»: solo entra quien la administra hasta que se active.</p>
+    <p class="muted">
+      Empieza «en alta»: solo entra quien la administra. Al crearla se abre su puesta en marcha, con lo que falta para
+      empezar a usarla.
+    </p>
   </PaginaFormulario>
 {:else if verAuditoria}
   <CabeceraAdministracion actual="auditoria" />
@@ -341,7 +356,9 @@
 
     <div class="documento">
       <div class="contenido">
-        {#if pestana === 'datos'}
+        {#if pestana === 'marcha'}
+          <PuestaEnMarcha id={org.id} recargas={org.version} alIr={(a) => (pestana = a)} alEmpezar={pasarA} />
+        {:else if pestana === 'datos'}
           <form class="formulario" onsubmit={guardarDatos}>
             <label class="campo">
               <span><Icono nombre="tag" tamano={16} />Nombre</span><input
@@ -511,7 +528,7 @@
             {#if org.pasos_con_motivo.length}Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo y
               quedan en la auditoría.{/if}
             {#if (org.estado === 'alta' || org.estado === 'prueba') && !org.responsable_id}
-              Para empezar a usarla hace falta una persona responsable (en Datos).
+              Lo que falta para empezar a usarla está en Puesta en marcha.
             {/if}
             {#if org.pasos.includes('eliminada')}Eliminar borra los datos personales de su gente y no se puede deshacer.{/if}
           </p>
