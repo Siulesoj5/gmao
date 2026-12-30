@@ -71,6 +71,8 @@ tags:
     description: Avisos a cada persona
   - name: adjuntos
     description: Fotos y documentos
+  - name: plantillas-tecnicas
+    description: Datos técnicos que se piden a cada clase de máquina
   - name: inventarios
     description: Inventario físico de las máquinas
   - name: documentos

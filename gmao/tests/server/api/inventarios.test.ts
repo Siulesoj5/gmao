@@ -57,7 +57,7 @@ describe('inventario de máquinas', () => {
     expect((await mirar('https://gmao.example/m/A-1')).data).toMatchObject({ codigo: 'A-1', resultado: 'localizada' });
     expect((await mirar('NADA')).status).toBe(404);
     expect((await mirar('B-1', { ubicacion_id: 903, condicion: 'danada' })).data.resultado).toBe('otro_sitio');
-    expect((await mirar('F-1')).data).toMatchObject({ prevista: false, resultado: 'otro_sitio' });
+    expect((await mirar('F-1')).data).toMatchObject({ prevista: false, resultado: 'localizada' });
     expect((await mirar('F-1', { no_esta: true })).status).toBe(400);
     expect((await mirar('C-1', { no_esta: true })).data.resultado).toBe('no_localizada');
     expect((await ver()).recuento).toEqual({
@@ -100,7 +100,9 @@ describe('inventario de máquinas', () => {
 
   it('otra organización no lo ve', async () => {
     const { s, params } = await taller();
-    await s.db.prepare("INSERT INTO organizaciones (id, codigo, nombre) VALUES (50, 'OTRA', 'Otra')").run();
+    await s.db
+      .prepare("INSERT INTO organizaciones (id, codigo, nombre, estado) VALUES (50, 'OTRA', 'Otra', 'activa')")
+      .run();
     const ajeno = await s.persona({ rol: 'responsable', organizacion_id: 50 });
     expect((await s.api('GET', '/api/inventarios/{id}', { as: ajeno, params })).status).toBe(404);
     expect((await s.api('GET', '/api/inventarios', { as: ajeno })).data).toEqual([]);

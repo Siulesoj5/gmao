@@ -3,7 +3,7 @@
 /api/plantillas-tecnicas/{clase}:
   get:
     tags:
-      - activos
+      - plantillas-tecnicas
     operationId: getPlantillasTecnicasByClase
     summary: Datos técnicos que se piden a una clase
     parameters:
@@ -78,7 +78,7 @@
         $ref: ../components/responses/Error.yaml
   put:
     tags:
-      - activos
+      - plantillas-tecnicas
     operationId: putPlantillasTecnicasByClase
     summary: Cambiar los datos que se piden
     description: Los valores ya puestos no se borran ni se convierten.
@@ -154,7 +154,7 @@
 /api/plantillas-tecnicas/{clase}/impacto:
   post:
     tags:
-      - activos
+      - plantillas-tecnicas
     operationId: postPlantillasTecnicasByClaseImpacto
     summary: Ver qué pasaría al cambiarlos
     parameters:

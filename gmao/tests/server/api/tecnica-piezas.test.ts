@@ -49,7 +49,12 @@ describe('datos técnicos de una máquina', () => {
   it('mientras no tiene el suyo, enseña el de su modelo', async () => {
     const { s, tec, id } = await taller();
     await s.db.batch([
-      s.db.prepare("INSERT INTO modelos_maquina (id, fabricante, nombre, potencia_kw) VALUES (77, 'F', 'M', 5.5)"),
+      s.db
+        .prepare(
+          `INSERT INTO modelos_maquina (id, clase_id, fabricante, nombre, potencia_kw)
+         SELECT 77, clase_id, 'F', 'M', 5.5 FROM activos WHERE id = ?`,
+        )
+        .bind(id),
       s.db.prepare('UPDATE activos SET modelo_id = 77 WHERE id = ?').bind(id),
     ]);
     const t = (await s.api('GET', '/api/activos/{id}/tecnica', { as: tec, params: { id } })).data;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api, type Respuesta } from '#lib/api/client.ts';
@@ -36,7 +37,7 @@
   }
   $effect(() => {
     const id = clase;
-    if (id) void form.run(() => leer(id));
+    if (id) untrack(() => void form.run(() => leer(id)));
   });
 
   const anadir = () =>

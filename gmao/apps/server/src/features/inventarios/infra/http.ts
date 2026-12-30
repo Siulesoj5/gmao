@@ -186,7 +186,7 @@ inventarios.post('/:id/comprobar', async (c) => {
   const esperada = linea ? linea.esperada_id : a.ubicacion_id;
   const dicha = optionalId(b.ubicacion_id, 'Dónde está');
   await ubicacionExiste(db, dicha, u);
-  const vista = noEsta ? null : (dicha ?? (linea?.prevista ? esperada : (i.ubicacion_id ?? esperada)));
+  const vista = noEsta ? null : (dicha ?? esperada);
   const resultado = resultadoDe(noEsta, esperada, vista);
   const ruta = vista === null ? '' : (await nombresDe(db, vista, null)).ubicacion;
   await db.batch([
