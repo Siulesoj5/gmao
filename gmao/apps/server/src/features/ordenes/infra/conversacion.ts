@@ -89,7 +89,7 @@ conversacion.post('/:id/mensajes', async (c) => {
   const aviso = (para: number[] | 'ordenes.planificar', que: string) =>
     sentenciasNotificar(db, {
       para,
-      ...(para === 'ordenes.planificar' ? { organizacion: orgDe(u) } : {}),
+      organizacion: orgDe(u),
       tipo: 'conversacion',
       texto: `${que} (orden ${o.id}, ${o.activo_codigo}): ${texto}`.slice(0, 300),
       enlace: `/ordenes/${o.id}`,

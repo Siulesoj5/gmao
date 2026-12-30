@@ -250,9 +250,11 @@ export function listarAsignables(db: D1Database, org: number) {
          (SELECT COUNT(*) FROM ordenes o WHERE o.asignado_id = u.id
             AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS ordenes_abiertas,
          (SELECT COALESCE(SUM(o.horas_estimadas), 0) FROM ordenes o WHERE o.asignado_id = u.id
-            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS horas_pendientes
+            AND o.estado IN ('asignada', 'en_curso', 'en_espera')) AS horas_pendientes,
+         (SELECT x.desde || ' ' || x.hasta FROM ausencias x WHERE x.usuario_id = u.id AND x.organizacion_id = ?1
+            AND x.hasta >= date('now') ORDER BY x.desde LIMIT 1) AS ausencia
        FROM relaciones r JOIN usuarios u ON u.id = r.usuario_id
-       WHERE u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ? AND r.estado = 'activa'
+       WHERE u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ?1 AND r.estado = 'activa'
          AND (r.hasta IS NULL OR r.hasta > datetime('now'))
          AND r.rol IN ('tecnico', 'responsable', 'administrador')
        ORDER BY r.rol = 'tecnico' DESC, u.nombre`,
@@ -266,6 +268,7 @@ export function listarAsignables(db: D1Database, org: number) {
       horas_semana: number;
       ordenes_abiertas: number;
       horas_pendientes: number;
+      ausencia: string | null;
     }>()
     .then((r) => r.results);
 }

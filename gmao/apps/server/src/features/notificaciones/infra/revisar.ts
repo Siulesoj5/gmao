@@ -56,15 +56,16 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   }
   const { results: acciones } = await db
     .prepare(
-      `SELECT id, titulo, responsable_id, fecha_limite FROM acciones
+      `SELECT id, titulo, responsable_id, fecha_limite, organizacion_id FROM acciones
        WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite IS NOT NULL AND fecha_limite < ?
          AND responsable_id IS NOT NULL`,
     )
     .bind(hoy)
-    .all<{ id: number; titulo: string; responsable_id: number; fecha_limite: string }>();
+    .all<{ id: number; titulo: string; responsable_id: number; fecha_limite: string; organizacion_id: number }>();
   for (const a of acciones) {
     ns.push({
       para: [a.responsable_id],
+      organizacion: a.organizacion_id,
       tipo: 'accion',
       texto: `La acción «${a.titulo}» venció el ${a.fecha_limite}`,
       enlace: '/mejora',

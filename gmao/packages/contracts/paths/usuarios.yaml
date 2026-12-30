@@ -244,6 +244,17 @@
                     items:
                       type: string
                     description: 'Con activo_id: las habilitaciones que le faltan para esa máquina'
+                  no_esta:
+                    description: La ausencia de ahora o la siguiente
+                    type:
+                      - object
+                      - 'null'
+                    properties:
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                    required: [desde, hasta]
                 required:
                   - id
                   - nombre
@@ -253,6 +264,7 @@
                   - ordenes_abiertas
                   - horas_pendientes
                   - le_falta
+                  - no_esta
       default:
         $ref: ../components/responses/Error.yaml
     parameters:

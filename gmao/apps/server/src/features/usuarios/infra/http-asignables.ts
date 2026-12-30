@@ -40,6 +40,9 @@ asignables.get('/', async (c) => {
     : new Map<number, string[]>();
   return reply<'getAsignables'>(
     c,
-    personas.map((p) => ({ ...p, le_falta: faltas.get(p.id) ?? [] })),
+    personas.map(({ ausencia, ...p }) => {
+      const [desde, hasta] = ausencia?.split(' ') ?? [];
+      return { ...p, le_falta: faltas.get(p.id) ?? [], no_esta: desde && hasta ? { desde, hasta } : null };
+    }),
   );
 });

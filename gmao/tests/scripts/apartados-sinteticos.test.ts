@@ -111,6 +111,7 @@ describe('apartados generados', () => {
         'orden_prioridades',
         'politicas_atencion',
         'calendarios',
+        'ausencias',
         'politica_plazos',
         'orden_documentos',
       ],

@@ -1,6 +1,12 @@
+import { fecha } from '#lib/ui/formato.ts';
+
 /** Nombres de los roles y estado de las habilitaciones, para las pantallas de personal. */
 
 export type Rol = 'administrador' | 'responsable' | 'tecnico' | 'operador' | 'consulta' | 'soporte' | 'plataforma';
+
+/** « · no está del 1/8 al 15/8», para los selectores de a quién se asigna. */
+export const noEsta = (a: { desde: string; hasta: string } | null): string =>
+  a ? ` · no está del ${fecha(a.desde)} al ${fecha(a.hasta)}` : '';
 
 /** Las mismas figuras que define el servidor (features/usuarios/domain/roles.ts), en el orden en que se agrupan. */
 export const ROLES: Record<Rol, string> = {

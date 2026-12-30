@@ -98,6 +98,7 @@ describe('menú según los permisos', () => {
       'Mi resumen',
       'Rondas de medida',
       'Plan semanal',
+      'Ausencias',
     ]);
   });
 

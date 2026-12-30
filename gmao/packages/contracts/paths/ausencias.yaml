@@ -1,0 +1,99 @@
+# ausencias: quién no está unos días y quién le sustituye
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/ausencias:
+  get:
+    tags:
+      - ausencias
+    operationId: getAusencias
+    summary: Las ausencias de ahora y las que vienen
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  usuario_id:
+                    type: integer
+                  persona:
+                    type: string
+                  desde:
+                    type: string
+                    format: date
+                  hasta:
+                    type: string
+                    format: date
+                  suplente_id:
+                    type:
+                      - integer
+                      - 'null'
+                  suplente:
+                    type:
+                      - string
+                      - 'null'
+                  ordenes_abiertas:
+                    type: integer
+                required: [id, usuario_id, persona, desde, hasta, suplente_id, suplente, ordenes_abiertas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ausencias
+    operationId: postAusencias
+    summary: Apuntar que alguien no va a estar
+    description: No se pide el motivo.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+              desde:
+                type: string
+                format: date
+              hasta:
+                type: string
+                format: date
+              suplente_id:
+                type:
+                  - integer
+                  - 'null'
+            required: [usuario_id, desde, hasta]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ausencias/{id}:
+  delete:
+    tags:
+      - ausencias
+    operationId: deleteAusenciasById
+    summary: Quitar una ausencia, porque ha vuelto antes o era un error
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
