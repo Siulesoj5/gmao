@@ -83,6 +83,8 @@ tags:
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
     description: Acceso de emergencia temporal, justificado y revisado después
+  - name: tareas
+    description: Tareas automáticas de cada hora, cómo han ido y volver a intentarlas
   - name: soporte
     description: Acceso autorizado y auditado del soporte técnico
   - name: sugerencias
@@ -110,6 +112,8 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
   /api/adjuntos:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
+  /api/adjuntos/{id}/liberar:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1liberar
   /api/adjuntos/{id}:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}
   /api/ajustes:
@@ -454,6 +458,10 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1permisos
   /api/organizacion-activa:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizacion-activa
+  /api/tareas-automaticas:
+    $ref: ./paths/tareas.yaml#/~1api~1tareas-automaticas
+  /api/tareas-automaticas/{tarea}/ejecutar:
+    $ref: ./paths/tareas.yaml#/~1api~1tareas-automaticas~1{tarea}~1ejecutar
   /api/emergencia:
     $ref: ./paths/emergencia.yaml#/~1api~1emergencia
   /api/emergencia/{id}/terminar:

@@ -1,0 +1,90 @@
+# tareas: Tareas automáticas de cada hora, cómo han ido y volver a intentarlas
+/api/tareas-automaticas:
+  get:
+    tags:
+      - tareas
+    operationId: getTareasAutomaticas
+    summary: Las tareas automáticas y cómo fue la última vez
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  nombre:
+                    type: string
+                  estado:
+                    type: string
+                    description: 'interrumpida: empezó y no llegó a acabar; retrasada: hace más de dos horas que no se hace.'
+                    enum:
+                      - sin_ejecutar
+                      - en_curso
+                      - bien
+                      - error
+                      - interrumpida
+                      - retrasada
+                  ultima:
+                    type:
+                      - string
+                      - 'null'
+                  ultima_buena:
+                    type:
+                      - string
+                      - 'null'
+                  duracion_ms:
+                    type:
+                      - integer
+                      - 'null'
+                  hechas:
+                    type:
+                      - integer
+                      - 'null'
+                  fallos_seguidos:
+                    type: integer
+                  error:
+                    type: string
+                required:
+                  - id
+                  - nombre
+                  - estado
+                  - ultima
+                  - ultima_buena
+                  - duracion_ms
+                  - hechas
+                  - fallos_seguidos
+                  - error
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/tareas-automaticas/{tarea}/ejecutar:
+  post:
+    tags:
+      - tareas
+    operationId: postTareasAutomaticasByTareaEjecutar
+    summary: Ejecutar una tarea ahora
+    description: '`ok` es falso si ha fallado; el error se ve en la lista.'
+    parameters:
+      - name: tarea
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml

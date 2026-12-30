@@ -75,6 +75,8 @@ describe('apartados generados', () => {
       ...['segundo_factor', 'codigos_recuperacion'],
       // Solo se usan en una emergencia.
       ...['personas_emergencia', 'accesos_emergencia'],
+      // Sale de las tareas de cada hora.
+      'tareas_ejecuciones',
       // Dura un día y sale de usar la aplicación.
       'claves_peticion',
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],

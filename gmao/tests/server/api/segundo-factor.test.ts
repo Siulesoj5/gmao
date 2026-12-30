@@ -1,11 +1,18 @@
-import { describe, expect, it } from 'vitest';
-import { deBase32, hotp, pasoDe } from '../../../apps/server/src/features/sesion/domain/totp.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deBase32, hotp, pasoDe, SEGUNDOS_PASO } from '../../../apps/server/src/features/sesion/domain/totp.ts';
 import { cookieFrom, createTestServer, GOOD_PASSWORD, type TestServer } from '../support/server.ts';
 
 type Persona = Awaited<ReturnType<TestServer['persona']>>;
 
 /** El código que enseñaría la aplicación. `mas`: el del paso siguiente, porque cada uno vale una sola vez. */
 const codigoDe = (secreto: string, mas = 0) => hotp(deBase32(secreto), pasoDe(Date.now()) + mas);
+
+// El reloj se para a mitad de un paso: si no, el paso puede cambiar entre calcular un código y enviarlo.
+beforeEach(() => {
+  const paso = SEGUNDOS_PASO * 1000;
+  vi.useFakeTimers({ toFake: ['Date'], now: Math.floor(Date.now() / paso) * paso + paso / 2 });
+});
+afterEach(() => void vi.useRealTimers());
 
 async function entrar(s: TestServer, p: Persona): Promise<string> {
   const r = await s.request('POST', '/api/entrar', { body: { email: p.email, password: p.password } });

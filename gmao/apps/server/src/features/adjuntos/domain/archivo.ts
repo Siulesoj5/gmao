@@ -17,7 +17,7 @@ export const TAMANO_MAXIMO = 1_572_864;
 export function leerArchivo(
   tipo: unknown,
   base64: unknown,
-): { tipo: (typeof TIPOS_ADMITIDOS)[number]; datos: Uint8Array } {
+): { tipo: (typeof TIPOS_ADMITIDOS)[number]; datos: Uint8Array<ArrayBuffer> } {
   if (typeof tipo !== 'string' || !(TIPOS_ADMITIDOS as readonly string[]).includes(tipo))
     fail(400, 'Solo se admiten fotos (JPEG, PNG, WebP) y PDF');
   if (typeof base64 !== 'string' || !base64) fail(400, 'Falta el archivo');

@@ -41,6 +41,41 @@ npx wrangler d1 execute gmao --remote -c apps/server/wrangler.toml --command \
   "DELETE FROM segundo_factor WHERE usuario_id = (SELECT id FROM usuarios WHERE email = 'su@email')"
 ```
 
+## Copias de seguridad
+
+Se hacen con `npm run copia`, desde `gmao/`. Lo que guarda y por qué está en el
+[ADR 0025](adr/0025-copias-de-seguridad.md).
+
+```sh
+openssl rand -base64 32                           # una vez: es la clave de las copias
+export CLAVE_COPIAS='…'                           # guárdala fuera de Cloudflare y del equipo donde estén las copias
+npm run copia -- crear --remote --carpeta ~/copias-gmao
+npm run copia -- comprobar ~/copias-gmao/gmao-….gmaocopia
+```
+
+Lleva cada copia a un sitio que no dependa de la cuenta de Cloudflare y donde quien usa el GMAO no pueda borrarla. Para
+hacerlas solas, programa la orden `crear` en un equipo de la empresa, fuera de horas de trabajo.
+
+**Ensayo.** Cada pocos meses, y antes de fiarse de las copias, restaura una en una base de datos nueva. No toca la buena:
+
+```sh
+npx wrangler d1 create gmao-ensayo
+npm run copia -- restaurar ~/copias-gmao/gmao-….gmaocopia --destino gmao-ensayo --remote --confirmar gmao-ensayo
+```
+
+Lo que ha tardado queda en `registro.jsonl`, al lado de la copia. Después borra la base de datos del ensayo.
+
+**Si se pierde todo**, restaura igual en una base de datos nueva, pon su id en `wrangler.toml`, vuelve a poner la misma
+`CLAVE_SECRETOS` y despliega. Todas las personas tienen que entrar de nuevo y hay que dar otra credencial a cada
+integración.
+
+**Si lo que falla es algo de estos días** (una migración, un borrado), es más rápido volver atrás en la misma base de datos.
+Se pierde lo que se haya hecho desde ese momento:
+
+```sh
+npx wrangler d1 time-travel restore gmao --timestamp 2026-12-28T10:00:00Z -c apps/server/wrangler.toml
+```
+
 ## Actualizar
 
-Cada versión nueva: `npm run build`, aplicar las migraciones nuevas (`migrations apply … --remote`) y `npm run deploy`.
+Antes de aplicar migraciones, haz una copia. Cada versión nueva: `npm run build`, aplicar las migraciones nuevas (`migrations apply … --remote`) y `npm run deploy`.

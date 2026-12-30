@@ -234,3 +234,7 @@ node_modules/
 
 # Salida del generador de datos sintéticos (gmao/scripts/datos-sinteticos)
 gmao/datos-sinteticos/
+
+# Copias de seguridad (gmao/scripts/copias)
+gmao/copias/
+*.gmaocopia

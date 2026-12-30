@@ -353,6 +353,84 @@ describe('fotos y documentos', () => {
     expect((await s.api('DELETE', '/api/adjuntos/{id}', { as: otro, params: { id: sub.data.id } })).status).toBe(404);
     expect((await s.api('DELETE', '/api/adjuntos/{id}', { as: op, params: { id: sub.data.id } })).status).toBe(200);
   });
+
+  it('guarda la huella, avisa del repetido y no sirve un archivo cambiado por detrás', async () => {
+    const { s, jefe, torno } = await escenario();
+    const subir = (nombre: string, texto: string) =>
+      s.api('POST', '/api/adjuntos', {
+        as: jefe,
+        body: { entidad: 'activo', entidad_id: torno, nombre, tipo: 'application/pdf', datos: btoa(texto) },
+      });
+    const sub = await subir('manual.pdf', '%PDF-1.4 abc');
+    expect(sub.data.retenido).toBe('');
+    const repetido = await subir('copia.pdf', '%PDF-1.4 abc');
+    expect(repetido.status).toBe(409);
+    expect(JSON.stringify(repetido.data)).toContain('manual.pdf');
+
+    const lista = await s.api('GET', '/api/adjuntos', { as: jefe, query: { entidad: 'activo', id: torno } });
+    // printf '%s' '%PDF-1.4 abc' | sha256sum
+    expect(lista.data[0]?.huella).toBe('fbbd78ac134cb95d752e79844b9419b78ba99009e8dfac26934b9b0d3b73634c');
+    const ruta = `/api/adjuntos/${sub.data.id}`;
+    const uno = await s.request('GET', ruta, { as: jefe });
+    expect(uno.headers.get('cache-control')).toBe('private, no-cache');
+    expect(uno.headers.get('etag')).toBe(`"${lista.data[0]?.huella}"`);
+
+    await s.db.prepare("UPDATE adjuntos SET datos = x'255044462d' WHERE id = ?").bind(sub.data.id).run();
+    expect((await s.request('GET', ruta, { as: jefe })).status).toBe(409);
+    const alterado = await s.db.prepare("SELECT 1 FROM auditoria WHERE accion = 'adjunto.alterado'").first();
+    expect(alterado).not.toBeNull();
+  });
+
+  it('retiene un PDF con programas hasta que alguien con permiso lo libera, y anota cada paso', async () => {
+    const { s, jefe, op, torno } = await escenario();
+    const o = await s.api('POST', '/api/ordenes', { as: op, body: { activo_id: torno, titulo: 'Fuga' } });
+    const sub = await s.api('POST', '/api/adjuntos', {
+      as: op,
+      body: {
+        entidad: 'orden',
+        entidad_id: o.data.id,
+        nombre: 'raro.pdf',
+        tipo: 'application/pdf',
+        datos: btoa('%PDF-1.4 << /S /JavaScript >>'),
+      },
+    });
+    expect(sub.data.retenido).toBe('lleva programas dentro');
+    const params = { id: sub.data.id };
+    const ruta = `/api/adjuntos/${sub.data.id}`;
+    expect((await s.request('GET', ruta, { as: jefe })).status).toBe(403);
+    const liberar = (as: typeof op, motivo: string) =>
+      s.api('POST', '/api/adjuntos/{id}/liberar', { as, params, body: { motivo } });
+    expect((await liberar(op, 'Es mío')).status).toBe(403);
+    expect((await liberar(jefe, ' ')).status).toBe(400);
+    expect((await liberar(jefe, 'Es del fabricante')).status).toBe(200);
+    expect((await liberar(jefe, 'Otra vez')).status).toBe(409);
+    expect((await s.request('GET', ruta, { as: op })).status).toBe(200);
+
+    // Con la orden cerrada, quien lo subió ya no lo quita.
+    await s.db.prepare("UPDATE ordenes SET estado = 'cerrada' WHERE id = ?").bind(o.data.id).run();
+    expect((await s.api('DELETE', '/api/adjuntos/{id}', { as: op, params })).status).toBe(409);
+    expect((await s.api('DELETE', '/api/adjuntos/{id}', { as: jefe, params })).status).toBe(200);
+    const pasos = await s.db
+      .prepare('SELECT accion FROM auditoria WHERE objeto = ? ORDER BY id')
+      .bind(`adjunto:${sub.data.id}`)
+      .all<{ accion: string }>();
+    expect(pasos.results.map((p) => p.accion)).toEqual(['adjunto.retenido', 'adjunto.liberado', 'adjunto.borrado']);
+  });
+
+  it('lo subido antes de guardar huellas se comprueba la primera vez que se abre', async () => {
+    const { s, jefe, torno } = await escenario();
+    const viejo = await s.db
+      .prepare(
+        `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos)
+         VALUES ('activo', ?, 'viejo.pdf', 'application/pdf', 20, CAST('%PDF-1.4 /S /Launch ' AS BLOB)) RETURNING id`,
+      )
+      .bind(torno)
+      .first<{ id: number }>();
+    expect((await s.request('GET', `/api/adjuntos/${viejo!.id}`, { as: jefe })).status).toBe(403);
+    const lista = await s.api('GET', '/api/adjuntos', { as: jefe, query: { entidad: 'activo', id: torno } });
+    expect(lista.data[0]?.retenido).toBe('intenta abrir otros programas');
+    expect(lista.data[0]?.huella).toHaveLength(64);
+  });
 });
 
 describe('rondas de medida', () => {

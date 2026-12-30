@@ -1,6 +1,7 @@
 import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '../domain/condicion.ts';
 import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
-import { crearOrden, sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
+import { sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
 
 /** Solo se generan órdenes en las organizaciones en uso (en prueba o activas), no en las suspendidas o de baja. */
@@ -60,7 +61,14 @@ export async function generarPreventivas(
       comentario: p.tipo_inspeccion ? 'Generada por la inspección obligatoria' : 'Generada por el plan preventivo',
     }),
   );
-  if (stmts.length) await db.batch(stmts);
+  // Otra ejecución a la vez (la tarea de cada hora y el botón) puede haber creado ya alguna: entonces no se crea ninguna.
+  const sinOrden = exigir(
+    db,
+    `NOT EXISTS (SELECT 1 FROM ordenes WHERE plan_id IN (SELECT value FROM json_each(?))
+       AND estado NOT IN ('cerrada', 'cancelada'))`,
+    JSON.stringify(toca.map((p) => p.id)),
+  );
+  if (stmts.length) await db.batch([sinOrden, ...stmts]);
   return toca.length;
 }
 
@@ -152,7 +160,7 @@ export async function generarCondicionales(
     ]
       .filter(Boolean)
       .join('\n\n');
-    const id = await crearOrden(db, {
+    const crear = sentenciasCrearOrden(db, {
       activo_id: p.activo_id,
       punto_id: p.id,
       tipo: 'preventiva',
@@ -165,6 +173,15 @@ export async function generarCondicionales(
       comentario:
         modalidad === 'condicional' ? 'Generada por una medida en alarma' : 'Generada por la previsión de la tendencia',
     });
+    const [, fila] = await db.batch<{ id: number }>([
+      exigir(
+        db,
+        `NOT EXISTS (SELECT 1 FROM ordenes WHERE punto_id = ? AND estado NOT IN ('terminada', 'cerrada', 'cancelada'))`,
+        p.id,
+      ),
+      ...crear,
+    ]);
+    const id = fila!.results[0]!.id;
     await notificar(db, {
       para: 'ordenes.planificar',
       organizacion: p.organizacion_id,
