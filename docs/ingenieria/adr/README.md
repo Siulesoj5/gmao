@@ -70,5 +70,6 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0063](0063-restaurar-una-organizacion.md)                  | Restaurar una sola organización, coherente y validada, solo en una base de pruebas                 |
 | [0064](0064-versiones-y-retirada.md)                        | Versión instalada, compatibilidad del esquema, notas de publicación y retirada con aviso           |
 | [0065](0065-migraciones-ensayadas.md)                       | Migraciones con copia previa, ensayo en la copia y comprobación después                            |
+| [0066](0066-expedientes-de-soporte.md)                      | Expedientes de soporte con plazos y escalado, y mantenimiento técnico de la plataforma             |
 | [0070](0070-versiones-de-plan.md)                           | Lo que dice un plan se cambia por versiones, y puede hacer falta que otra persona lo apruebe       |
 | [0071](0071-auditorias.md)                                  | Una auditoría no acaba con el informe, sino cuando se resuelve lo que salió                        |

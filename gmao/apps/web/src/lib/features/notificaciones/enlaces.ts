@@ -14,6 +14,7 @@ const FICHAS = [
   '/modelos/[id]',
   '/no-conformidades/[id]',
   '/preventivo/planes/[id]',
+  '/soporte/[id]',
 ] as const;
 const PAGINAS = [
   ...['/administracion', '/almacen', '/almacen/revisiones', '/configuracion', '/cuenta', '/indicadores/cierres'],

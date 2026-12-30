@@ -71,6 +71,7 @@ import { retencion } from './features/organizaciones/infra/retencion.ts';
 import { copias } from './features/copias/infra/http.ts';
 import { continuidad } from './features/continuidad/infra/http.ts';
 import { avisoRetirada, version } from './features/version/infra/http.ts';
+import { expedientes } from './features/expedientes/infra/http.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -154,6 +155,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/copias', copias);
   app.route('/api/continuidad', continuidad);
   app.route('/api/version', version);
+  app.route('/api/expedientes', expedientes);
   // Las operaciones en bloque cambian cada ficha con la misma API, como la persona que las pide.
   app.route(
     '/api/masivas',
