@@ -109,4 +109,6 @@ npx wrangler d1 time-travel restore gmao --timestamp 2026-12-28T10:00:00Z -c app
 
 ## Actualizar
 
+En «Versión y novedades» se ve qué versión está instalada y, para quien gestiona los ajustes, si a la base de datos le falta alguna migración ([ADR 0064](adr/0064-versiones-y-retirada.md)).
+
 Antes de aplicar migraciones, haz una copia. Cada versión nueva: `npm run build`, aplicar las migraciones nuevas (`migrations apply … --remote`) y `npm run deploy`.

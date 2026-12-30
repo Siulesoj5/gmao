@@ -128,6 +128,8 @@ tags:
     description: Lo que informa el programa de copias de seguridad y si hay que avisar
   - name: continuidad
     description: Plan de continuidad, servicios críticos y simulaciones de recuperación
+  - name: version
+    description: Versión instalada, compatibilidad y notas de publicación
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -703,6 +705,8 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/version:
+    $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:
     $ref: ./paths/continuidad.yaml#/~1api~1continuidad
   /api/continuidad/servicios:

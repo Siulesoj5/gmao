@@ -93,6 +93,12 @@
         sinonimos: `organización empresa planta ${o.ruta}`,
         hacer: () => cambiar(o.id),
       })),
+    {
+      nombre: 'Versión y novedades',
+      icono: 'info' as const,
+      sinonimos: 'versión novedades notas publicación acerca de actualización',
+      hacer: () => irDesdeBusqueda(resolve('/version')),
+    },
     { nombre: 'Salir', icono: 'log-out' as const, sinonimos: 'cerrar sesión desconectar', hacer: salir },
   ]);
 </script>
