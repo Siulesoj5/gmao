@@ -65,6 +65,24 @@ npm run copia -- restaurar ~/copias-gmao/gmao-….gmaocopia --destino gmao-ensay
 
 Lo que ha tardado queda en `registro.jsonl`, al lado de la copia. Después borra la base de datos del ensayo.
 
+**Aviso si una falla.** Para que el programa sepa cómo van las copias, crea una cuenta técnica con un rol que gestione
+los ajustes y pasa su credencial al programa de copias. Cada copia, comprobación y restauración, buena o mala, se
+informa al programa; si la última copia falla, si la última comprobación o restauración falla o si pasan más de 26
+horas sin una copia buena, avisa una vez al día a quien gestiona los ajustes. Se ve en Configuración, con lo informado.
+No se manda la copia ni su clave.
+
+```sh
+export GMAO_API='https://…'                       # la dirección del programa
+export GMAO_CREDENCIAL='…'                        # la de la cuenta técnica de las copias
+npm run copia -- crear --remote --carpeta ~/copias-gmao
+```
+
+**Pruebas y producción.** Una instalación de pruebas se marca con el ajuste `entorno` = `prueba`
+(`npx wrangler d1 execute <base> --remote --command "INSERT INTO ajustes (clave, valor) VALUES ('entorno', 'prueba')"`).
+Sus copias lo llevan y `restaurar` se niega a ponerlas sobre producción antes de tocar el destino. El destino es de
+producción con `--remote` y de pruebas sin él; `--entorno-destino prueba` dice que una base de Cloudflare es de
+pruebas, y lo restaurado en pruebas queda marcado como de pruebas.
+
 **Si se pierde todo**, restaura igual en una base de datos nueva, pon su id en `wrangler.toml`, vuelve a poner la misma
 `CLAVE_SECRETOS` y despliega. Todas las personas tienen que entrar de nuevo y hay que dar otra credencial a cada
 integración.

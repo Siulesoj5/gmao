@@ -1,0 +1,145 @@
+# copias: Lo que informa el programa de copias de seguridad y si hay que avisar
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/copias:
+  get:
+    tags:
+      - copias
+    operationId: getCopias
+    summary: Lo que ha informado el programa de copias (las 50 últimas) y si hay algo que avisar
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registro:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      operacion:
+                        type: string
+                        enum:
+                          - crear
+                          - comprobar
+                          - restaurar
+                      resultado:
+                        type: string
+                        enum:
+                          - bien
+                          - mal
+                      copia:
+                        type: string
+                      origen:
+                        type: string
+                      entorno:
+                        type: string
+                        enum:
+                          - produccion
+                          - prueba
+                      bytes:
+                        type:
+                          - integer
+                          - 'null'
+                      segundos:
+                        type:
+                          - number
+                          - 'null'
+                      detalle:
+                        type: string
+                      creado:
+                        type: string
+                    required:
+                      - id
+                      - operacion
+                      - resultado
+                      - copia
+                      - origen
+                      - entorno
+                      - bytes
+                      - segundos
+                      - detalle
+                      - creado
+                max_horas:
+                  type: number
+                  description: Horas sin una copia buena a partir de las que se avisa
+                alerta:
+                  type:
+                    - string
+                    - 'null'
+                  description: Lo que hay que avisar, si algo va mal
+              required:
+                - registro
+                - max_horas
+                - alerta
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/copias/registro:
+  post:
+    tags:
+      - copias
+    operationId: postCopiasRegistro
+    summary: Informar de una copia, comprobación o restauración (lo manda el programa de copias)
+    description:
+      Solo con una cuenta técnica que pueda gestionar los ajustes. No se manda la copia ni su clave, solo lo que
+      pasó.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              operacion:
+                type: string
+                enum:
+                  - crear
+                  - comprobar
+                  - restaurar
+              resultado:
+                type: string
+                enum:
+                  - bien
+                  - mal
+              copia:
+                type: string
+                maxLength: 200
+              origen:
+                type: string
+                maxLength: 100
+              entorno:
+                type: string
+                enum:
+                  - produccion
+                  - prueba
+              bytes:
+                type: integer
+                minimum: 0
+              segundos:
+                type: number
+                minimum: 0
+              detalle:
+                type: string
+                maxLength: 500
+            required:
+              - operacion
+              - resultado
+              - entorno
+    responses:
+      '201':
+        description: Apuntado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml

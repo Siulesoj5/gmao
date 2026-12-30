@@ -126,6 +126,8 @@ describe('apartados generados', () => {
       ...['importaciones', 'importacion_altas'],
       'transferencias',
       ...['politicas_retencion', 'bloqueos_retencion'],
+      // Lo informa el programa de copias.
+      'copias_registro',
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

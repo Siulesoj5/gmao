@@ -2,6 +2,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import TareasAutomaticas from '#lib/features/organizaciones/TareasAutomaticas.svelte';
+  import CopiasSeguridad from '#lib/features/organizaciones/CopiasSeguridad.svelte';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -75,6 +76,7 @@
   </form>
 </Cargando>
 <TareasAutomaticas />
+<CopiasSeguridad />
 
 <style>
   .casilla {
