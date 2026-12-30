@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Caracteristica,
+  completarMuestreo,
   elegirPiezas,
+  etapasDe,
+  fallaEnEtapas,
   evaluar,
   resumir,
-  tamanoMuestra,
+  repartir,
 } from '../../../apps/server/src/features/calidad/domain/control.ts';
 
 const base: Caracteristica = {
@@ -53,20 +56,22 @@ describe('si una medida vale', () => {
 });
 
 describe('la muestra', () => {
-  const tabla = {
+  const tabla = completarMuestreo({
     modo: 'tabla' as const,
     filas: [
       { hasta: 50, n: 8, ac: 0 },
       { hasta: 500, n: 50, ac: 2 },
     ],
-  };
+  });
   it('sale de la fila de esa cantidad, y si se miran todas no se admite ninguna mala', () => {
-    expect(tamanoMuestra(tabla, 50)).toEqual({ n: 8, ac: 0 });
-    expect(tamanoMuestra(tabla, 51)).toEqual({ n: 50, ac: 2 });
-    expect(tamanoMuestra(tabla, 501)).toBeNull();
-    expect(tamanoMuestra(tabla, 5)).toEqual({ n: 5, ac: 0 });
-    expect(tamanoMuestra({ modo: 'fija', filas: [{ hasta: null, n: 10, ac: 1 }] }, 10)).toEqual({ n: 10, ac: 0 });
-    expect(tamanoMuestra({ modo: 'todo', filas: [] }, 2.5)).toEqual({ n: 3, ac: 0 });
+    expect(etapasDe(tabla, 50)).toEqual([{ n: 8, ac: 0, re: 1 }]);
+    expect(etapasDe(tabla, 51)).toEqual([{ n: 50, ac: 2, re: 3 }]);
+    expect(etapasDe(tabla, 501)).toBeNull();
+    expect(etapasDe(tabla, 5)).toEqual([{ n: 5, ac: 0, re: 1 }]);
+    expect(etapasDe(completarMuestreo({ modo: 'fija', filas: [{ hasta: null, n: 10, ac: 1 }] }), 10)).toEqual([
+      { n: 10, ac: 0, re: 1 },
+    ]);
+    expect(etapasDe(completarMuestreo({ modo: 'todo', filas: [] }), 2.5)).toEqual([{ n: 3, ac: 0, re: 1 }]);
   });
   it('las piezas son distintas, están entre las que hay y salen igual con la misma semilla', () => {
     const p = elegirPiezas(500, 50, 1234);
@@ -94,21 +99,97 @@ describe('qué sale del conjunto', () => {
     { pieza, clave: 'd', resultado: d },
     { pieza, clave: 'g', resultado: g },
   ];
+  const admite = (ac: number) => ({ ac, re: ac + 1, cuenta: 'piezas' as const });
   it('se admiten hasta Ac piezas malas; una crítica mal no se admite nunca', () => {
-    expect(resumir(cs, [1, 2, 3], 1, [...m(1, 'no_conforme'), ...m(2, 'conforme'), ...m(3, 'conforme')])).toEqual({
-      ...{ resultado: 'conforme', faltan: 0, malas: 1, dudosas: 0 },
+    expect(
+      resumir(cs, [1, 2, 3], admite(1), [...m(1, 'no_conforme'), ...m(2, 'conforme'), ...m(3, 'conforme')]),
+    ).toEqual({
+      ...{ resultado: 'conforme', faltan: 0, malas: 1, dudosas: 0, sigue: false },
     });
-    expect(resumir(cs, [1, 2], 0, [...m(1, 'no_conforme'), ...m(2, 'conforme')]).resultado).toBe('no_conforme');
-    expect(resumir(cs, [1, 2], 5, [...m(1, 'conforme', 'no_conforme'), ...m(2, 'conforme')]).resultado).toBe(
+    expect(resumir(cs, [1, 2], admite(0), [...m(1, 'no_conforme'), ...m(2, 'conforme')]).resultado).toBe('no_conforme');
+    expect(resumir(cs, [1, 2], admite(5), [...m(1, 'conforme', 'no_conforme'), ...m(2, 'conforme')]).resultado).toBe(
       'no_conforme',
     );
   });
   it('si falta algo no se sabe, salvo que ya haya demasiadas malas', () => {
-    expect(resumir(cs, [1, 2], 0, m(1, 'conforme'))).toMatchObject({ resultado: null, faltan: 2 });
-    expect(resumir(cs, [1, 2], 0, m(1, 'no_conforme'))).toMatchObject({ resultado: 'no_conforme', faltan: 2 });
+    expect(resumir(cs, [1, 2], admite(0), m(1, 'conforme'))).toMatchObject({ resultado: null, faltan: 2 });
+    expect(resumir(cs, [1, 2], admite(0), m(1, 'no_conforme'))).toMatchObject({ resultado: 'no_conforme', faltan: 2 });
   });
   it('las dudosas cuentan como malas posibles', () => {
-    expect(resumir(cs, [1, 2], 0, [...m(1, 'indeterminado'), ...m(2, 'conforme')]).resultado).toBe('indeterminado');
-    expect(resumir(cs, [1, 2], 1, [...m(1, 'indeterminado'), ...m(2, 'conforme')]).resultado).toBe('conforme');
+    expect(resumir(cs, [1, 2], admite(0), [...m(1, 'indeterminado'), ...m(2, 'conforme')]).resultado).toBe(
+      'indeterminado',
+    );
+    expect(resumir(cs, [1, 2], admite(1), [...m(1, 'indeterminado'), ...m(2, 'conforme')]).resultado).toBe('conforme');
+  });
+  it('entre aceptar y rechazar hay que mirar más, si está todo medido', () => {
+    const doble = { ac: 0, re: 2, cuenta: 'piezas' as const };
+    expect(resumir(cs, [1, 2], doble, [...m(1, 'no_conforme'), ...m(2, 'conforme')])).toMatchObject({
+      ...{ resultado: null, faltan: 0, sigue: true },
+    });
+    expect(resumir(cs, [1, 2], doble, m(1, 'no_conforme'))).toMatchObject({ resultado: null, faltan: 2, sigue: false });
+    // Con una dudosa podrían ser 2 malas y rechazarse: no se sabe si hay que seguir.
+    expect(resumir(cs, [1, 2], doble, [...m(1, 'no_conforme'), ...m(2, 'indeterminado')])).toMatchObject({
+      ...{ resultado: 'indeterminado', sigue: false },
+    });
+  });
+  it('contando fallos, una pieza con dos cosas mal son dos', () => {
+    const dos = [
+      { clave: 'd', critica: false },
+      { clave: 'g', critica: false },
+    ];
+    const medidas = m(1, 'no_conforme', 'no_conforme');
+    expect(resumir(dos, [1], { ac: 1, re: 2, cuenta: 'fallos' }, medidas)).toMatchObject({
+      resultado: 'no_conforme',
+      malas: 2,
+    });
+    expect(resumir(dos, [1], { ac: 1, re: 2, cuenta: 'piezas' }, medidas)).toMatchObject({
+      resultado: 'conforme',
+      malas: 1,
+    });
+  });
+});
+
+describe('las tandas', () => {
+  const doble = completarMuestreo({
+    modo: 'fija',
+    filas: [{ hasta: null, n: 5, ac: 0, re: 2, mas: [{ n: 5, ac: 1, re: 2 }] }],
+  });
+  it('si entre todas se miran todas las que hay, se miran de una vez y no se admite ninguna mal', () => {
+    expect(etapasDe(doble, 11)).toHaveLength(2);
+    expect(etapasDe(doble, 10)).toEqual([{ n: 10, ac: 0, re: 1 }]);
+  });
+  it('cada pieza sale en una sola tanda, y siempre las mismas; con una tanda, como antes', () => {
+    const r = repartir(100, [{ n: 5 }, { n: 8 }, { n: 3 }], 77);
+    expect(r.map((x) => x.length)).toEqual([5, 8, 3]);
+    expect(new Set(r.flat()).size).toBe(16);
+    expect(repartir(100, [{ n: 5 }, { n: 8 }, { n: 3 }], 77)).toEqual(r);
+    expect(repartir(100, [{ n: 5 }], 77)).toEqual([elegirPiezas(100, 5, 77)]);
+  });
+  it('todas las piezas tienen la misma probabilidad de salir en la primera', () => {
+    const veces = Array<number>(10).fill(0);
+    for (let s = 0; s < 10_000; s++) for (const p of repartir(10, [{ n: 2 }, { n: 3 }], s)[0]!) veces[p - 1]!++;
+    // Se esperan 2000 por pieza, con una desviación típica de √(10 000 · 0,2 · 0,8) = 40.
+    for (const v of veces) expect(Math.abs(v - 2000)).toBeLessThan(40 * 5);
+  });
+  it('dice qué no cuadra', () => {
+    expect(
+      fallaEnEtapas([
+        { n: 5, ac: 0, re: 2 },
+        { n: 5, ac: 1, re: 2 },
+      ]),
+    ).toBeNull();
+    expect(
+      fallaEnEtapas([
+        { n: 5, ac: 0, re: 1 },
+        { n: 5, ac: 1, re: 2 },
+      ]),
+    ).toMatch(/mirar más/);
+    expect(
+      fallaEnEtapas([
+        { n: 5, ac: 1, re: 3 },
+        { n: 5, ac: 0, re: 1 },
+      ]),
+    ).toMatch(/no puede bajar/);
+    expect(fallaEnEtapas([{ n: 5, ac: 1, re: 3 }])).toMatch(/última/);
   });
 });

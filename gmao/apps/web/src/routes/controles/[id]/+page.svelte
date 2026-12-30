@@ -41,6 +41,7 @@
       await leer();
     });
   const terminar = () => hacer(() => api('POST', '/api/controles/{id}/terminar', { params }));
+  const otraTanda = () => hacer(() => api('POST', '/api/controles/{id}/otra-tanda', { params }));
   function decidir(e: SubmitEvent, x: FichaControl) {
     e.preventDefault();
     void hacer(() =>
@@ -95,7 +96,12 @@
         ? x.piezas.length === 1
           ? 'Hay una y se mira.'
           : `Se miran las ${x.piezas.length}.`
-        : `De ${numero(x.cantidad)} se miran ${x.piezas.length}, elegidas al azar${x.admite ? `. Se admiten ${x.admite} mal` : ''}. Cuéntalas en el orden en que estén y coge las que salen aquí.`}
+        : `De ${numero(x.cantidad)} se miran ${x.piezas.length}, elegidas al azar${x.admite ? `. Se admiten ${x.admite} ${x.cuenta === 'fallos' ? 'fallos' : 'mal'}` : ''}. Cuéntalas en el orden en que estén y coge las que salen aquí.`}
+      {#if x.etapas.length > 1}
+        Es la tanda {x.etapa + 1} de {x.etapas.length}, contando todas juntas{x.etapa < x.etapas.length - 1
+          ? `: con ${x.etapas[x.etapa]!.re} o más ya no vale, y entre medias se miran más`
+          : ''}.
+      {/if}
       {x.lote ? `Lote ${x.lote}.` : ''}
       {#if x.repite_id}
         Repite el <a href={resolve('/controles/[id]', { id: String(x.repite_id) })}>control {x.repite_id}</a>: {x.repite_motivo}
@@ -112,6 +118,20 @@
                 ? 'No sale bien. Al terminar, quien planifica decide qué se hace.'
                 : 'Con lo medido no se sabe si vale. Al terminar, lo decide quien planifica.'}
           </strong>
+        {:else if x.resumen.sigue}
+          <strong>
+            {x.resumen.malas === 1 ? 'Ha salido' : 'Han salido'}
+            {x.resumen.malas}
+            {x.cuenta !== 'fallos' ? 'mal' : x.resumen.malas === 1 ? 'fallo' : 'fallos'}: ni se acepta ni se rechaza
+            todavía.
+          </strong>
+          {#if x.puede_medir}
+            <div class="fila">
+              <button class="btn primario" type="button" disabled={form.ocupado} onclick={otraTanda}>
+                Mirar otras {x.etapas[x.etapa + 1]!.n}
+              </button>
+            </div>
+          {/if}
         {:else}
           <strong>
             {x.resumen.faltan === 1 ? 'Falta 1 medida' : `Faltan ${x.resumen.faltan} medidas`}.

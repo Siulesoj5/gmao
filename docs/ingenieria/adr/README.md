@@ -79,3 +79,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0076](0076-pendiente-de-calidad.md) | Lo pendiente de calidad se ve junto, y lo que se retrasa llega a quien planifica |
 | [0077](0077-amfe.md) | Lo que puede fallar se piensa antes, se puntúa y se decide |
 | [0078](0078-autoevaluacion.md) | La organización se evalúa a sí misma: primero cada uno por su lado, luego una nota entre todos |
+| [0079](0079-muestreo-en-tandas.md) | Si la primera muestra sale dudosa se miran más, y se ve lo que deja pasar cada plan |

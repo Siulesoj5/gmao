@@ -65,15 +65,39 @@ export function loMedido(c: Pick<Caracteristica, 'tipo' | 'unidad'>, m: MedidaCo
 /** Cuántas se miran, en una frase. */
 export function cuantasSeMiran(m: VersionControl['muestreo']): string {
   if (m.modo === 'todo') return 'Se miran todas';
-  const malas = (ac: number) => (ac ? ` y se admiten ${ac} mal` : ' y no se admite ninguna mal');
-  if (m.modo === 'fija') return `Se miran ${m.filas[0]!.n}${malas(m.filas[0]!.ac)}`;
+  const que = m.cuenta === 'fallos' ? 'fallos' : 'mal';
+  const una = (f: (typeof m.filas)[number]) =>
+    `${f.n}` +
+    (f.mas.length
+      ? `: ${f.ac ? `hasta ${f.ac} ${que}` : `sin ${m.cuenta === 'fallos' ? 'fallos' : 'ninguna mal'}`} se acepta y con ${f.re} o más, no. Si no, ` +
+        f.mas
+          .map((e, i) =>
+            i < f.mas.length - 1
+              ? `otras ${e.n}, hasta ${e.ac} o desde ${e.re} en total; si no, `
+              : `otras ${e.n}, y se admiten ${e.ac} en total`,
+          )
+          .join('')
+      : f.ac
+        ? ` y se admiten ${f.ac} ${que}`
+        : m.cuenta === 'fallos'
+          ? ' y no se admite ningún fallo'
+          : ' y no se admite ninguna mal');
+  if (m.modo === 'fija') return `Se miran ${una(m.filas[0]!)}`;
   return m.filas
     .map((f, i) => {
       const cuando = f.hasta === null ? (i ? 'si hay más' : 'siempre') : `si hay hasta ${numero(f.hasta)}`;
-      return `${i ? cuando : cuando[0]!.toUpperCase() + cuando.slice(1)} se miran ${f.n}${malas(f.ac)}`;
+      return `${i ? cuando : cuando[0]!.toUpperCase() + cuando.slice(1)} se miran ${una(f)}`;
     })
     .join('; ');
 }
+
+/** De qué norma salen los números, si salen de una. */
+export const segunNorma = (n: VersionControl['muestreo']['norma']): string =>
+  n
+    ? [n.nombre, n.nivel && `nivel ${n.nivel}`, n.severidad, n.aql !== null && `AQL ${numero(n.aql)}`]
+        .filter(Boolean)
+        .join(', ')
+    : '';
 
 /** A qué se aplica un plan de control. */
 export function paraQue(p: PlanControl): string {

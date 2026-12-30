@@ -4,7 +4,15 @@
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { cuantasSeMiran, loQueSePide, paraQue, type PlanControl, type VersionControl } from './controles.ts';
+  import {
+    cuantasSeMiran,
+    segunNorma,
+    loQueSePide,
+    paraQue,
+    type PlanControl,
+    type VersionControl,
+  } from './controles.ts';
+  import CurvaMuestreo from './CurvaMuestreo.svelte';
   import FormPlanControl from './FormPlanControl.svelte';
 
   /** Los planes de control: qué se comprueba en cada caso. Los cambios no valen hasta que se aprueban. */
@@ -122,9 +130,17 @@
     {/each}
   </ul>
   <p class="muted">
-    {cuantasSeMiran(v.muestreo)}. {v.obligatorio ? 'Obligatorio.' : 'Voluntario.'}
+    {cuantasSeMiran(v.muestreo)}.
+    {v.muestreo.norma ? `Según ${segunNorma(v.muestreo.norma)}.` : ''}
+    {v.obligatorio ? 'Obligatorio.' : 'Voluntario.'}
     {v.visto_bueno ? 'Lo da por bueno otra persona.' : ''}
   </p>
+  {#if v.muestreo.modo !== 'todo'}
+    <details>
+      <summary>Qué deja pasar</summary>
+      <CurvaMuestreo muestreo={v.muestreo} />
+    </details>
+  {/if}
 {/snippet}
 
 <style>

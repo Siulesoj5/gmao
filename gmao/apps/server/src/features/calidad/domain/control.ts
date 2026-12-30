@@ -3,7 +3,8 @@
  *
  * - Los límites y la incertidumbre siguen JCGM 106:2012, apartado 8: aceptación simple (8.2) o con banda de guarda
  *   igual a la incertidumbre expandida U (8.3), en la que solo se da por bueno lo que lo es con seguridad.
- * - El muestreo es el simple por atributos de la ISO 2859-1: se miran n piezas y se acepta si las malas no pasan de Ac.
+ * - El muestreo es por atributos, como en la ISO 2859-1: se miran n piezas, se acepta si las malas no pasan de Ac y se
+ *   rechaza si llegan a Re. En los planes dobles y múltiples, entre medias se miran más y se cuentan todas juntas.
  *   Las tablas de la norma no se incluyen: cada organización pone las suyas.
  */
 
@@ -31,9 +32,49 @@ export interface Caracteristica {
   opciones: string[];
   buenas: string[];
 }
+/** Una tanda de piezas. `ac` y `re` son de todo lo mirado hasta ahí, no solo de esa tanda. */
+export interface Etapa {
+  n: number;
+  ac: number;
+  re: number;
+}
+/** De dónde salen los números, si salen de una norma. */
+export interface Norma {
+  nombre: string;
+  nivel: string;
+  severidad: '' | 'normal' | 'estricta' | 'reducida';
+  aql: number | null;
+}
 export interface Muestreo {
   modo: 'todo' | 'fija' | 'tabla';
-  filas: { hasta: number | null; n: number; ac: number }[];
+  /** Se cuentan piezas malas, o fallos: una pieza con dos cosas mal son dos. */
+  cuenta: 'piezas' | 'fallos';
+  norma: Norma | null;
+  filas: (Etapa & { hasta: number | null; mas: Etapa[] })[];
+}
+/** Los guardados antes de haber planes dobles no llevan todos los campos. */
+export function completarMuestreo(m: {
+  modo: Muestreo['modo'];
+  cuenta?: Muestreo['cuenta'];
+  norma?: Norma | null;
+  filas: { hasta: number | null; n: number; ac: number; re?: number; mas?: Etapa[] }[];
+}): Muestreo {
+  return {
+    ...{ modo: m.modo, cuenta: m.cuenta ?? 'piezas', norma: m.norma ?? null },
+    filas: m.filas.map((f) => ({ ...f, re: f.re ?? f.ac + 1, mas: f.mas ?? [] })),
+  };
+}
+
+/** Qué no cuadra en las tandas de un plan, en palabras, o null. */
+export function fallaEnEtapas(etapas: readonly Etapa[]): string | null {
+  for (const [i, e] of etapas.entries()) {
+    const ultima = i === etapas.length - 1;
+    if (ultima && e.re !== e.ac + 1) return 'En la última tanda se acepta o se rechaza, sin nada en medio';
+    if (!ultima && e.re < e.ac + 2) return 'Entre aceptar y rechazar tiene que quedar algún número para mirar más';
+    const antes = etapas[i - 1];
+    if (antes && (e.ac < antes.ac || e.re < antes.re)) return 'Lo que se admite no puede bajar de una tanda a otra';
+  }
+  return null;
 }
 export interface Medida {
   pieza: number;
@@ -70,14 +111,16 @@ export function evaluar(
   return dentro(x, c, -m.incertidumbre) ? 'indeterminado' : 'no_conforme';
 }
 
-/** Cuántas se miran y cuántas malas se admiten. `null`: la tabla no llega a esa cantidad. */
-export function tamanoMuestra(m: Muestreo, cantidad: number): { n: number; ac: number } | null {
+/** Las tandas que tocan. `null`: la tabla no llega a esa cantidad. */
+export function etapasDe(m: Muestreo, cantidad: number): Etapa[] | null {
   const hay = Math.ceil(cantidad);
-  if (m.modo === 'todo') return { n: hay, ac: 0 };
+  // Si se acaban mirando todas porque hay pocas, no se admite ninguna mala: ya se sabe cuáles son.
+  const todas = [{ n: hay, ac: 0, re: 1 }];
+  if (m.modo === 'todo') return todas;
   const fila = m.filas.find((f) => f.hasta === null || cantidad <= f.hasta);
   if (!fila) return null;
-  // Si se acaban mirando todas porque hay menos que n, no se admite ninguna mala: ya se sabe cuáles son.
-  return fila.n >= hay ? { n: hay, ac: 0 } : { n: fila.n, ac: fila.ac };
+  const etapas = [{ n: fila.n, ac: fila.ac, re: fila.re }, ...fila.mas];
+  return etapas.reduce((s, e) => s + e.n, 0) >= hay ? todas : etapas;
 }
 
 /** Números al azar que salen siempre iguales con la misma semilla (mulberry32, de T. Ettinger, 2017). */
@@ -103,35 +146,53 @@ export function elegirPiezas(hay: number, n: number, semilla: number): number[] 
   return [...elegidas].sort((a, b) => a - b);
 }
 
+/** Las piezas de cada tanda, todas distintas. Con la misma semilla salen siempre las mismas. */
+export function repartir(hay: number, etapas: readonly Pick<Etapa, 'n'>[], semilla: number): number[][] {
+  let quedan = elegirPiezas(
+    hay,
+    etapas.reduce((s, e) => s + e.n, 0),
+    semilla,
+  );
+  return etapas.map((e, i) => {
+    const suyas = new Set(elegirPiezas(quedan.length, e.n, semilla + i + 1).map((k) => quedan[k - 1]!));
+    quedan = quedan.filter((p) => !suyas.has(p));
+    return [...suyas].sort((a, b) => a - b);
+  });
+}
+
 export interface Resumen {
-  /** `null`: falta medir y todavía no se puede decir. */
+  /** `null`: todavía no se puede decir, porque falta medir o porque hay que mirar más piezas. */
   resultado: Resultado | null;
   faltan: number;
   malas: number;
   dudosas: number;
+  /** Está todo medido y no basta: hay que mirar la tanda siguiente. */
+  sigue: boolean;
 }
 
-/** Qué sale del conjunto. Se cuentan piezas malas, no defectos: una pieza con dos fallos es una. */
+/** Qué sale del conjunto, contando piezas malas o fallos. */
 export function resumir(
   caracteristicas: readonly Pick<Caracteristica, 'clave' | 'critica'>[],
   piezas: readonly number[],
-  admite: number,
+  { ac, re, cuenta }: Pick<Etapa, 'ac' | 're'> & Pick<Muestreo, 'cuenta'>,
   medidas: readonly Medida[],
 ): Resumen {
   const criticas = new Set(caracteristicas.filter((c) => c.critica).map((c) => c.clave));
-  const con = (r: Resultado) => new Set(medidas.filter((m) => m.resultado === r).map((m) => m.pieza));
-  const malas = con('no_conforme');
-  const dudosas = [...con('indeterminado')].filter((p) => !malas.has(p)).length;
+  const con = (r: Resultado) => medidas.filter((m) => m.resultado === r);
+  const piezasDe = (r: Resultado) => new Set(con(r).map((m) => m.pieza));
+  const conMalas = piezasDe('no_conforme');
+  const malas = cuenta === 'fallos' ? con('no_conforme').length : conMalas.size;
+  const dudosas =
+    cuenta === 'fallos'
+      ? con('indeterminado').length
+      : [...piezasDe('indeterminado')].filter((p) => !conMalas.has(p)).length;
   const faltan = caracteristicas.length * piezas.length - medidas.length;
-  const criticaMal = medidas.some((m) => m.resultado === 'no_conforme' && criticas.has(m.clave));
-  const criticaDudosa = medidas.some((m) => m.resultado === 'indeterminado' && criticas.has(m.clave));
-  const resultado: Resultado | null =
-    criticaMal || malas.size > admite
-      ? 'no_conforme'
-      : faltan > 0
-        ? null
-        : criticaDudosa || malas.size + dudosas > admite
-          ? 'indeterminado'
-          : 'conforme';
-  return { resultado, faltan, malas: malas.size, dudosas };
+  const critica = (r: Resultado) => con(r).some((m) => criticas.has(m.clave));
+  const de = (resultado: Resultado | null, sigue = false) => ({ resultado, faltan, malas, dudosas, sigue });
+  if (critica('no_conforme') || malas >= re) return de('no_conforme');
+  if (faltan > 0) return de(null);
+  if (critica('indeterminado')) return de('indeterminado');
+  if (malas + dudosas <= ac) return de('conforme');
+  // Con las dudosas de por medio, solo se sigue si salgan como salgan habría que seguir.
+  return malas > ac && malas + dudosas < re ? de(null, true) : de('indeterminado');
 }

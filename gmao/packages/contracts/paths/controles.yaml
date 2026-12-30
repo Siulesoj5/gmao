@@ -228,6 +228,22 @@
                             modo:
                               type: string
                               enum: [todo, fija, tabla]
+                            cuenta:
+                              type: string
+                              enum: [piezas, fallos]
+                            norma:
+                              type: [object, 'null']
+                              properties:
+                                nombre:
+                                  type: string
+                                nivel:
+                                  type: string
+                                severidad:
+                                  type: string
+                                  enum: ['', normal, estricta, reducida]
+                                aql:
+                                  type: [number, 'null']
+                              required: [nombre, nivel, severidad, aql]
                             filas:
                               type: array
                               items:
@@ -239,8 +255,22 @@
                                     type: integer
                                   ac:
                                     type: integer
-                                required: [hasta, n, ac]
-                          required: [modo, filas]
+                                  re:
+                                    type: integer
+                                  mas:
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        n:
+                                          type: integer
+                                        ac:
+                                          type: integer
+                                        re:
+                                          type: integer
+                                      required: [n, ac, re]
+                                required: [hasta, n, ac, re, mas]
+                          required: [modo, cuenta, norma, filas]
                         obligatorio:
                           type: boolean
                         visto_bueno:
@@ -362,6 +392,22 @@
                   modo:
                     type: string
                     enum: [todo, fija, tabla]
+                  cuenta:
+                    type: string
+                    enum: [piezas, fallos]
+                  norma:
+                    type: [object, 'null']
+                    properties:
+                      nombre:
+                        type: string
+                      nivel:
+                        type: string
+                      severidad:
+                        type: string
+                        enum: ['', normal, estricta, reducida]
+                      aql:
+                        type: [number, 'null']
+                    required: [nombre, nivel, severidad, aql]
                   filas:
                     type: array
                     items:
@@ -373,6 +419,20 @@
                           type: integer
                         ac:
                           type: integer
+                        re:
+                          type: integer
+                        mas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              n:
+                                type: integer
+                              ac:
+                                type: integer
+                              re:
+                                type: integer
+                            required: [n, ac, re]
                       required: [hasta, n, ac]
                 required: [modo, filas]
               obligatorio:
@@ -458,6 +518,22 @@
                   modo:
                     type: string
                     enum: [todo, fija, tabla]
+                  cuenta:
+                    type: string
+                    enum: [piezas, fallos]
+                  norma:
+                    type: [object, 'null']
+                    properties:
+                      nombre:
+                        type: string
+                      nivel:
+                        type: string
+                      severidad:
+                        type: string
+                        enum: ['', normal, estricta, reducida]
+                      aql:
+                        type: [number, 'null']
+                    required: [nombre, nivel, severidad, aql]
                   filas:
                     type: array
                     items:
@@ -469,6 +545,20 @@
                           type: integer
                         ac:
                           type: integer
+                        re:
+                          type: integer
+                        mas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              n:
+                                type: integer
+                              ac:
+                                type: integer
+                              re:
+                                type: integer
+                            required: [n, ac, re]
                       required: [hasta, n, ac]
                 required: [modo, filas]
               obligatorio:
@@ -817,7 +907,27 @@
                       type: integer
                     dudosas:
                       type: integer
-                  required: [resultado, faltan, malas, dudosas]
+                    sigue:
+                      type: boolean
+                  required: [resultado, faltan, malas, dudosas, sigue]
+                cuenta:
+                  type: string
+                  enum: [piezas, fallos]
+                etapa:
+                  type: integer
+                  description: En cuál va, desde 0
+                etapas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      n:
+                        type: integer
+                      ac:
+                        type: integer
+                      re:
+                        type: integer
+                    required: [n, ac, re]
                 puede_medir:
                   type: boolean
                 puede_decidir:
@@ -858,6 +968,9 @@
                   medidas,
                   corregidas,
                   resumen,
+                  cuenta,
+                  etapa,
+                  etapas,
                   puede_medir,
                   puede_decidir,
                   puede_anular,
@@ -904,6 +1017,27 @@
                       type: [integer, 'null']
                   required: [pieza, clave]
             required: [medidas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/otra-tanda:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdOtraTanda
+    summary: Sacar más piezas cuando con las primeras no basta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto

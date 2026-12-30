@@ -45,9 +45,17 @@
   let visto_bueno = $state(v?.visto_bueno ?? false);
   let filas = $state(v ? v.caracteristicas.map(aFila) : [filaVacia()]);
   let modo = $state(v?.muestreo.modo ?? 'todo');
-  let muestras = $state<{ hasta: number | null; n: number | null; ac: number | null }[]>(
-    v?.muestreo.filas.length ? v.muestreo.filas.map((f) => ({ ...f })) : [{ hasta: null, n: 5, ac: 0 }],
+  type Tanda = { n: number | null; ac: number | null; re: number | null };
+  let muestras = $state<(Tanda & { hasta: number | null; mas: Tanda[] })[]>(
+    v?.muestreo.filas.length ? structuredClone(v.muestreo.filas) : [{ hasta: null, n: 5, ac: 0, re: 1, mas: [] }],
   );
+  let cuenta = $state(v?.muestreo.cuenta ?? 'piezas');
+  let norma = $state({ nombre: '', nivel: '', severidad: '' as const, aql: null, ...v?.muestreo.norma });
+  /** En la última se acepta o se rechaza: no se pregunta con cuántas se rechaza. */
+  const tanda = (e: Tanda, ultima: boolean) => ({
+    ...{ n: e.n ?? 0, ac: e.ac ?? 0 },
+    re: ultima ? (e.ac ?? 0) + 1 : (e.re ?? 0),
+  });
   let clases = $state.raw<Respuesta<'/api/taxonomia'>['clases']>([]);
   const maquinas = untrack(() => plan) ? null : api('GET', '/api/activos');
   if (!untrack(() => plan)) {
@@ -69,14 +77,14 @@
       const contenido = {
         ...{ instrucciones: instrucciones.trim(), obligatorio, visto_bueno, caracteristicas: filas.map(deFila) },
         muestreo: {
-          modo,
+          ...{ modo, cuenta, norma: norma.nombre.trim() ? $state.snapshot(norma) : null },
           filas:
             modo === 'todo'
               ? []
               : (modo === 'fija' ? muestras.slice(0, 1) : muestras).map((f) => ({
                   hasta: modo === 'fija' ? null : f.hasta,
-                  n: f.n ?? 0,
-                  ac: f.ac ?? 0,
+                  ...tanda(f, !f.mas.length),
+                  mas: f.mas.map((e, i) => tanda(e, i === f.mas.length - 1)),
                 })),
         },
       };
@@ -232,13 +240,42 @@
     </select>
   </label>
   {#if modo !== 'todo'}
+    <label>
+      Qué se cuenta
+      <select bind:value={cuenta}>
+        <option value="piezas">Las piezas malas</option>
+        <option value="fallos">Los fallos: una pieza puede tener varios</option>
+      </select>
+    </label>
     {#each modo === 'fija' ? muestras.slice(0, 1) : muestras as m, i (i)}
       <div class="muestra">
         {#if modo === 'tabla'}
           <label>Hasta <input type="number" min="1" placeholder="Todas" bind:value={m.hasta} /></label>
         {/if}
-        <label>Se miran <input type="number" min="1" max="200" required bind:value={m.n} /></label>
-        <label>Malas que se admiten <input type="number" min="0" max="199" required bind:value={m.ac} /></label>
+        {@render cifras(m, !m.mas.length, false)}
+      </div>
+      {#each m.mas as e, k (k)}
+        <div class="muestra">
+          {@render cifras(e, k === m.mas.length - 1, true)}
+        </div>
+      {/each}
+      <div class="fila">
+        {#if m.mas.length < 6}
+          <button
+            class="btn sutil"
+            type="button"
+            onclick={() => {
+              const antes = m.mas.at(-1) ?? m;
+              antes.re = (antes.ac ?? 0) + 2;
+              m.mas.push({ n: antes.n, ac: (antes.ac ?? 0) + 1, re: null });
+            }}
+          >
+            Si sale dudoso, mirar más
+          </button>
+        {/if}
+        {#if m.mas.length}
+          <button class="btn sutil" type="button" onclick={() => m.mas.pop()}>Quitar la última tanda</button>
+        {/if}
       </div>
     {/each}
     {#if modo === 'tabla'}
@@ -247,7 +284,7 @@
           class="btn"
           type="button"
           disabled={muestras.length >= 20}
-          onclick={() => muestras.push({ hasta: null, n: null, ac: 0 })}
+          onclick={() => muestras.push({ hasta: null, n: null, ac: 0, re: null, mas: [] })}
         >
           Otra cantidad
         </button>
@@ -255,8 +292,25 @@
           <button class="btn sutil" type="button" onclick={() => muestras.pop()}>Quitar la última</button>
         {/if}
       </div>
-      <p class="muted">Si sigues una norma de muestreo, copia aquí los números de tu ejemplar.</p>
     {/if}
+    <details open={norma.nombre !== ''}>
+      <summary>Los números salen de una norma</summary>
+      <p class="muted">Copia los de tu ejemplar. Aquí se apunta de dónde salen, y se enseña en el plan.</p>
+      <div class="muestra">
+        <label>Norma y año <input maxlength="120" placeholder="ISO 2859-1:1999" bind:value={norma.nombre} /></label>
+        <label>Nivel <input maxlength="20" placeholder="II" bind:value={norma.nivel} /></label>
+        <label>
+          Severidad
+          <select bind:value={norma.severidad}>
+            <option value="">Sin decir</option>
+            <option value="normal">Normal</option>
+            <option value="estricta">Estricta</option>
+            <option value="reducida">Reducida</option>
+          </select>
+        </label>
+        <label>AQL <input type="number" min="0" max="1000" step="any" bind:value={norma.aql} /></label>
+      </div>
+    </details>
   {/if}
 
   <h3>Qué pasa después</h3>
@@ -275,6 +329,23 @@
     <button class="btn sutil" type="button" onclick={alCancelar}>Cancelar</button>
   </div>
 </form>
+
+{#snippet cifras(e: Tanda, ultima: boolean, otra: boolean)}
+  {@const que = cuenta === 'fallos' ? 'Fallos' : 'Malas'}
+  <label>
+    {otra ? 'Se miran otras' : 'Se miran'} <input type="number" min="1" max="200" required bind:value={e.n} />
+  </label>
+  <label>
+    {que} que se admiten{otra ? ', en total' : ''}
+    <input type="number" min="0" max="10000" required bind:value={e.ac} />
+  </label>
+  {#if !ultima}
+    <label>
+      Con cuántas ya no vale{otra ? ', en total' : ''}
+      <input type="number" min={(e.ac ?? 0) + 2} max="10001" required bind:value={e.re} />
+    </label>
+  {/if}
+{/snippet}
 
 <style>
   .plan {
