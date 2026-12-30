@@ -1,6 +1,7 @@
 // La sesión en la pantalla: quién ha entrado, entrar, salir, la primera cuenta y el cambio de contraseña obligado.
 
 import { api, ApiError, type Esquema } from '#lib/api/client.ts';
+import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
 
 export type Yo = Esquema<'Yo'>;
 export type Permiso = Yo['permisos'][number];
@@ -73,6 +74,8 @@ export class Sesion {
   async cambiarOrganizacion(organizacion_id: number): Promise<void> {
     await api('PUT', '/api/organizacion-activa', { body: { organizacion_id }, fetcher: this.fetcher });
     await this.cargar();
+    // Las restricciones por campo son de cada organización.
+    restricciones.olvidar();
   }
 
   async cambiarContrasena(password: string, actual?: string): Promise<void> {

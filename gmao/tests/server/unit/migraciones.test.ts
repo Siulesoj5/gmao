@@ -29,3 +29,19 @@ it('las migraciones nuevas se aplican sobre una base de datos que ya tiene filas
   });
   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 });
+
+it('ninguna sentencia une más SELECT de los que admite D1', () => {
+  // D1 limita los SELECT unidos (UNION) en una sentencia; la base de las pruebas no, así que se mira en el texto.
+  // Con 6 falló al aplicarlas en local con wrangler.
+  const LIMITE = 4;
+  const largas = readdirSync(CARPETA)
+    .filter((f) => f.endsWith('.sql'))
+    .flatMap((f) =>
+      readFileSync(CARPETA + f, 'utf8')
+        .replace(/--.*$/gm, '')
+        .split(';')
+        .filter((s) => (s.match(/\bUNION\b/gi) ?? []).length > LIMITE)
+        .map(() => f),
+    );
+  expect(largas).toEqual([]);
+});

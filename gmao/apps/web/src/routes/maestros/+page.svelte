@@ -138,7 +138,10 @@
     {:else if lista && e}
       {#key lista}
         {#if !centrales}
-          <p class="muted">Esta tabla es común a toda la instalación: solo se cambia desde la organización central.</p>
+          <p class="muted">
+            Esta tabla es común a toda la instalación: la cambia la organización central. Quien administra una
+            organización puede proponer códigos o añadir los propios de ella.
+          </p>
         {/if}
         <TablaMaestra lista={lista as TablaSimple} editable={centrales} uso={e.uso} alCambiar={() => version++} />
       {/key}

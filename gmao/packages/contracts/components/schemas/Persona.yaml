@@ -6,6 +6,11 @@ properties:
     type: string
   email:
     type: string
+  rol_propio_id:
+    type:
+      - integer
+      - 'null'
+    description: Su rol propio en esta organización, si tiene uno (el rol es su plantilla).
   rol:
     $ref: ./Rol.yaml
   especialidad:
@@ -82,6 +87,7 @@ required:
   - nombre
   - email
   - rol
+  - rol_propio_id
   - especialidad
   - activo
   - ultima_conexion

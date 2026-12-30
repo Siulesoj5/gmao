@@ -406,6 +406,13 @@ function explicar(
         organizacion_id: null,
         hasta: null,
       };
+    case 'rol_propio':
+      return {
+        tipo: 'rol_propio',
+        texto: `Rol propio «${o.nombre}» en su relación con la organización`,
+        organizacion_id: null,
+        hasta: null,
+      };
     case 'propio':
       return {
         tipo: 'propio',

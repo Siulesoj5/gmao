@@ -29,6 +29,10 @@ tags:
     description: Invitaciones, cuentas técnicas y delegaciones temporales
   - name: derechos
     description: Derechos de uso de cada organización (modalidad, vigencia, módulos) y cuotas con su consumo
+  - name: roles
+    description: Roles propios de cada organización, a partir de los roles del programa
+  - name: restricciones
+    description: Restricciones por campo (qué permiso hace falta para ver o cambiar un campo)
   - name: taxonomia
     description: Maestro de codificación de averías (taxonomía de fallos, ampliación de la ISO 14224:2016)
   - name: activos
@@ -47,6 +51,8 @@ tags:
     description: 'Mantenimiento correctivo: historial de averías y panel'
   - name: maestros
     description: Tablas maestras sencillas editables por el administrador
+  - name: maestros-gobierno
+    description: Gobierno de las tablas maestras (estados, validación, duplicados, códigos externos, idiomas, carga y unidades)
   - name: datos
     description: Los datos del programa vistos desde las tablas maestras, según los permisos de cada persona
   - name: ubicaciones
@@ -214,6 +220,26 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1resumen
   /api/indicadores/disponibilidad:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1disponibilidad
+  /api/maestros/unidades/conversion:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1unidades~1conversion
+  /api/maestros/unidades/{codigo}/conversion:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1unidades~1{codigo}~1conversion
+  /api/maestros/{lista}/duplicados:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1duplicados
+  /api/maestros/{lista}/correspondencia:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1correspondencia
+  /api/maestros/{lista}/importar:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1importar
+  /api/maestros/{lista}/{codigo}/estado:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1estado
+  /api/maestros/{lista}/{codigo}/consolidar:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1consolidar
+  /api/maestros/{lista}/{codigo}/externos:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1externos
+  /api/maestros/{lista}/{codigo}/externos/{sistema}:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1externos~1{sistema}
+  /api/maestros/{lista}/{codigo}/traducciones/{idioma}:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1traducciones~1{idioma}
   /api/maestros/{lista}:
     $ref: ./paths/maestros.yaml#/~1api~1maestros~1{lista}
   /api/maestros/{lista}/{codigo}:
@@ -416,6 +442,16 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}
   /api/organizaciones/{id}/estado:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1estado
+  /api/restricciones/mias:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones~1mias
+  /api/restricciones:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones
+  /api/restricciones/{recurso}/{campo}:
+    $ref: ./paths/restricciones.yaml#/~1api~1restricciones~1{recurso}~1{campo}
+  /api/roles:
+    $ref: ./paths/roles.yaml#/~1api~1roles
+  /api/roles/{id}:
+    $ref: ./paths/roles.yaml#/~1api~1roles~1{id}
   /api/organizaciones/{id}/derechos:
     $ref: ./paths/derechos.yaml#/~1api~1organizaciones~1{id}~1derechos
   /api/organizaciones/{id}/derechos/simular:

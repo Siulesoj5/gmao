@@ -46,9 +46,13 @@
                   type: string
                 codigo_fuente:
                   type: string
+                validar_maestros:
+                  type: boolean
+                  description: Los códigos nuevos del catálogo común los valida otra persona.
               required:
                 - nombre_taller
                 - codigo_fuente
+                - validar_maestros
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -69,6 +73,9 @@
               codigo_fuente:
                 type: string
                 description: Empieza por https:// o ''
+              validar_maestros:
+                type: boolean
+                description: Si no llega, se deja como está.
             required: []
     responses:
       '200':

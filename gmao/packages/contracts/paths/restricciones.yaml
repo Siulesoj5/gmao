@@ -1,0 +1,136 @@
+# Restricciones por campo: qué permiso hace falta para ver o cambiar un campo concreto.
+/api/restricciones/mias:
+  get:
+    tags:
+      - restricciones
+    operationId: getRestriccionesMias
+    summary: Los campos que la persona no ve o no puede cambiar en la organización en la que trabaja
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                activos: &limites
+                  type: object
+                  properties:
+                    ocultos:
+                      type: array
+                      items:
+                        type: string
+                    fijos:
+                      type: array
+                      items:
+                        type: string
+                  required: [ocultos, fijos]
+                personas: *limites
+              required: [activos, personas]
+      default: &error
+        $ref: ../components/responses/Error.yaml
+/api/restricciones:
+  get:
+    tags:
+      - restricciones
+    operationId: getRestricciones
+    summary: Los campos que se pueden restringir y cómo están en la organización (propia o heredada)
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      recurso:
+                        type: string
+                      campo:
+                        type: string
+                      nombre:
+                        type: string
+                      ver:
+                        oneOf:
+                          - $ref: ../components/schemas/Permiso.yaml
+                          - type: 'null'
+                      cambiar:
+                        oneOf:
+                          - $ref: ../components/schemas/Permiso.yaml
+                          - type: 'null'
+                      motivo:
+                        type: string
+                      organizacion_id:
+                        type: [integer, 'null']
+                      organizacion:
+                        type: [string, 'null']
+                      heredada:
+                        type: boolean
+                    required: [recurso, campo, nombre, ver, cambiar, motivo, organizacion_id, organizacion, heredada]
+              required: [campos]
+      default: *error
+/api/restricciones/{recurso}/{campo}:
+  put:
+    tags:
+      - restricciones
+    operationId: putRestriccionesByRecursoByCampo
+    summary: Poner en esta organización el permiso que hace falta para ver o para cambiar un campo
+    parameters:
+      - &recurso
+        name: recurso
+        in: path
+        required: true
+        schema:
+          type: string
+      - &campo
+        name: campo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ver:
+                oneOf:
+                  - $ref: ../components/schemas/Permiso.yaml
+                  - type: 'null'
+              cambiar:
+                oneOf:
+                  - $ref: ../components/schemas/Permiso.yaml
+                  - type: 'null'
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default: *error
+  delete:
+    tags:
+      - restricciones
+    operationId: deleteRestriccionesByRecursoByCampo
+    summary: Quitar la restricción que puso esta organización
+    parameters:
+      - *recurso
+      - *campo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default: *error

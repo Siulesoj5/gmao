@@ -18,6 +18,7 @@ export type TablaSimple =
   | 'unidades'
   | 'tipologias'
   | 'niveles_organizacion'
+  | 'modalidades_uso'
   | 'modos'
   | 'mecanismos'
   | 'causas'
@@ -57,6 +58,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Niveles de organización',
         icono: 'network',
         uso: 'Los niveles en que se ordena la planta.',
+      },
+      {
+        clave: 'modalidades_uso',
+        nombre: 'Modalidades del derecho de uso',
+        icono: 'key-round',
+        uso: 'Comercial, educativa, demostración… Las de práctica (1) no cuentan en el consumo ni cambian lo común.',
       },
     ],
   },

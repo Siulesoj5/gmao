@@ -1,0 +1,22 @@
+# Las tablas maestras sencillas.
+type: string
+enum:
+  - especialidades
+  - familias
+  - magnitudes
+  - modos
+  - mecanismos
+  - causas
+  - deteccion
+  - reparaciones
+  - riesgos
+  - epis
+  - unidades
+  - inspecciones
+  - monedas
+  - modalidades_uso
+  - centros_coste
+  - motivos_externalizacion
+  - habilitaciones
+  - tipologias
+  - niveles_organizacion

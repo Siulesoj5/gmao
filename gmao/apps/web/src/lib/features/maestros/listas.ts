@@ -20,6 +20,7 @@ export const QUE_ES: Record<ListaMaestra, string> = {
   unidades: 'una unidad',
   inspecciones: 'un tipo de inspección',
   monedas: 'una moneda',
+  modalidades_uso: 'una modalidad',
   centros_coste: 'un centro de coste',
   motivos_externalizacion: 'un motivo',
   habilitaciones: 'una habilitación',

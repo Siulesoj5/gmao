@@ -12,7 +12,9 @@
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { parecidos } from '#lib/ui/texto.ts';
+  import GobiernoMaestro from './GobiernoMaestro.svelte';
   import { DETALLE_OPCIONAL, detallesDe, EN_MINUSCULAS, olvidarLista } from './listas.ts';
+  import { ESTADO_MAESTRO, pasosDe } from './gobierno.ts';
 
   type Lista = Parameters<typeof api<'GET', '/api/maestros/{lista}'>>[2]['params']['lista'];
 
@@ -20,6 +22,10 @@
    * Una tabla maestra sencilla (código, nombre y, en algunas, un dato más). El administrador añade códigos, cambia los
    * nombres en la misma fila y los da de baja con el interruptor; un código que no se ha usado nunca se puede borrar.
    * El código no cambia, porque lo guardan las órdenes y las averías.
+   *
+   * Cada código tiene su estado: lo propuesto queda pendiente hasta que otra persona lo valida, y lo que deja de
+   * usarse queda obsoleto sin perder lo que ya lo usaba. Quien administra una organización propone códigos al catálogo
+   * común o añade los suyos propios (`local`), que solo ven ella y las de debajo. Cada fila dice si se puede cambiar.
    */
   let {
     lista,
@@ -43,6 +49,9 @@
   let nuevoDetalle = $state('');
   let numero = $state<number | null>(null);
   let nuevoNumero = $state<number | null>(null);
+  let nuevoLocal = $state(false);
+  /** Un cambio de estado que pide motivo, mientras se escribe. */
+  let pidiendo = $state<{ f: Fila; estado: Estado; titulo: string; motivo: string } | null>(null);
   const form = new EstadoForm();
   // Las filas ya leídas, para avisar de códigos y nombres repetidos mientras se escribe, sin esperar al servidor.
   let leidas = $state.raw<Awaited<typeof datos>['filas']>([]);
@@ -107,10 +116,27 @@
   }
 
   type Fila = Awaited<typeof datos>['filas'][number];
+  type Estado = Fila['estado'];
+  /** Lo que ya no se usa; lo propuesto, aunque aún no se ofrezca, se ve siempre para validarlo. */
+  const deBaja = (f: Fila) => !f.activo && f.estado !== 'pendiente' && f.estado !== 'borrador';
+
+  async function cambiarEstado(f: Fila, estado: Estado, motivo = '') {
+    try {
+      await api('POST', '/api/maestros/{lista}/{codigo}/estado', {
+        params: { lista, codigo: f.codigo },
+        body: { estado, ...(motivo ? { motivo } : {}) },
+      });
+      avisos.ok(`«${f.nombre}»: ${ESTADO_MAESTRO[estado].texto.toLowerCase()}`);
+      pidiendo = null;
+      cambiado();
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido cambiar');
+    }
+  }
   /** El clic derecho de una fila: cambiarla, darla de baja o volver a ponerla, borrarla si no se usa y copiar. */
   const menuFila = (f: Fila): EntradaMenu[] => [
     { titulo: f.nombre },
-    editable && {
+    f.puede_cambiar && {
       texto: 'Cambiar',
       icono: 'pencil',
       hacer: () => {
@@ -120,12 +146,21 @@
         numero = f.numero;
       },
     },
-    editable && {
-      texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
-      icono: f.activo ? 'eye-off' : 'eye',
-      hacer: () => guardar(f, !f.activo, f.nombre, f.detalle ?? ''),
-    },
-    editable && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f) },
+    f.puede_cambiar &&
+      (f.estado === 'activo' || f.estado === 'suspendido') && {
+        texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
+        icono: f.activo ? 'eye-off' : 'eye',
+        hacer: () => guardar(f, !f.activo, f.nombre, f.detalle ?? ''),
+      },
+    ...(f.puede_cambiar
+      ? pasosDe(f.estado).map((p) => ({
+          texto: p.texto,
+          icono: p.icono,
+          hacer: () =>
+            p.motivo ? (pidiendo = { f, estado: p.estado, titulo: p.texto, motivo: '' }) : cambiarEstado(f, p.estado),
+        }))
+      : []),
+    f.puede_cambiar && f.usos === 0 && { texto: 'Borrar', icono: 'trash-2', peligro: true, hacer: () => borrar(f) },
     'raya',
     { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(f.codigo, 'Código copiado') },
     { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(f.nombre, 'Nombre copiado') },
@@ -160,16 +195,17 @@
   function anadir(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      await api('POST', '/api/maestros/{lista}', {
+      const r = await api('POST', '/api/maestros/{lista}', {
         params: { lista },
         body: {
           codigo: nuevoCodigo.trim(),
           nombre: nuevoNombre.trim(),
           ...(nuevoDetalle ? { detalle: nuevoDetalle.trim() } : {}),
           ...(nuevoNumero ? { numero: nuevoNumero } : {}),
+          ...(nuevoLocal ? { local: true } : {}),
         },
       });
-      avisos.ok('Añadido');
+      avisos.ok(r.estado === 'pendiente' ? 'Propuesto: queda pendiente de que otra persona lo valide' : 'Añadido');
       nuevoCodigo = nuevoNombre = nuevoDetalle = '';
       nuevoNumero = null;
       codigoTocado = false;
@@ -182,10 +218,12 @@
   {#snippet children(d)}
     {@const q = buscar.trim().toLowerCase()}
     {@const filas = d.filas.filter(
-      (f) => (verBajas || f.activo) && `${f.codigo} ${f.nombre} ${f.detalle ?? ''}`.toLowerCase().includes(q),
+      (f) => (verBajas || !deBaja(f)) && `${f.codigo} ${f.nombre} ${f.detalle ?? ''}`.toLowerCase().includes(q),
     )}
     {@const maxUsos = Math.max(1, ...d.filas.map((f) => f.usos))}
-    {@const bajas = d.filas.filter((f) => !f.activo).length}
+    {@const bajas = d.filas.filter(deBaja).length}
+    {@const anade = editable || d.puede_proponer || d.puede_local}
+    {@const conAcciones = anade || d.filas.some((f) => f.puede_cambiar)}
     <div class="cabeza-tabla">
       <div>
         {#if titulo}<h2>{d.nombre}</h2>{/if}
@@ -222,25 +260,42 @@
         </button>
       </div>
     </div>
+    {#if pidiendo}
+      {@const p = pidiendo}
+      <form
+        class="pidiendo"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void cambiarEstado(p.f, p.estado, p.motivo.trim());
+        }}
+      >
+        <strong>{p.titulo}: «{p.f.nombre}»</strong>
+        <input bind:value={p.motivo} maxlength="300" required placeholder="Motivo (queda en la auditoría)" />
+        <button class="btn primario peq" disabled={!p.motivo.trim()}>Hecho</button>
+        <button class="btn sutil peq" type="button" onclick={() => (pidiendo = null)}>Cancelar</button>
+      </form>
+    {/if}
     <div class="tabla-ancha">
       <table class="fija">
         <colgroup>
           <col style:width="125px" /><col />{#if d.detalle}<col style:width="135px" />{/if}{#if d.numero}<col
               style:width="105px"
-            />{/if}<col style:width="110px" /><col style:width="72px" />{#if editable}<col style:width="160px" />{/if}
+            />{/if}<col style:width="110px" /><col style:width="72px" />{#if conAcciones}<col
+              style:width="160px"
+            />{/if}
         </colgroup>
         <thead>
           <tr>
             <th>Código</th><th>Nombre</th>{#if d.detalle}<th>{d.detalle}</th>{/if}{#if d.numero}<th class="num">
                 {d.numero}
               </th>{/if}<th>Dónde se usa</th><th>En uso</th>
-            {#if editable}<th></th>{/if}
+            {#if conAcciones}<th></th>{/if}
           </tr>
         </thead>
         <tbody>
           {#each filas as f (f.codigo)}
             <tr
-              class:inactiva={!f.activo}
+              class:inactiva={deBaja(f)}
               class:editando={editando === f.codigo}
               use:menuContextual={() => (editando === f.codigo ? [] : menuFila(f))}
             >
@@ -268,7 +323,19 @@
                     />
                   </td>{/if}
               {:else}
-                <td class="nombre">{f.nombre}</td>
+                <td class="nombre">
+                  {f.nombre}
+                  {#if f.estado !== 'activo' && f.estado !== 'suspendido'}
+                    <span class="chapa {ESTADO_MAESTRO[f.estado].tono}">{ESTADO_MAESTRO[f.estado].texto}</span>
+                  {/if}
+                  {#if f.sustituido_por}<span class="muted pequeno">→ se usa {f.sustituido_por}</span>{/if}
+                  {#if f.local}<span class="chapa violeta" title="Solo lo ven {f.local} y las de debajo">
+                      Propio de {f.local}
+                    </span>{/if}
+                  {#if f.estado === 'pendiente' && f.propuesto_por}
+                    <span class="muted pequeno">· propuesto por {f.propuesto_por}</span>
+                  {/if}
+                </td>
                 {#if d.detalle}<td class="muted">{f.detalle}</td>{/if}
                 {#if d.numero}<td class="num">{f.numero ?? '—'}</td>{/if}
               {/if}
@@ -285,13 +352,15 @@
                 <Interruptor
                   marcado={Boolean(f.activo)}
                   etiqueta="{f.nombre} en uso"
-                  disabled={!editable}
+                  disabled={!f.puede_cambiar || (f.estado !== 'activo' && f.estado !== 'suspendido')}
                   cambiar={(v) => guardar(f, v, f.nombre, f.detalle ?? '')}
                 />
               </td>
-              {#if editable}
+              {#if conAcciones}
                 <td class="acciones">
-                  {#if editando === f.codigo}
+                  {#if !f.puede_cambiar}
+                    <!-- Ni la cambia ni la borra quien no puede. -->
+                  {:else if editando === f.codigo}
                     <button
                       class="btn primario peq"
                       type="button"
@@ -330,7 +399,7 @@
             </tr>
           {/each}
         </tbody>
-        {#if editable}
+        {#if anade}
           <tfoot>
             <tr>
               <td>
@@ -385,7 +454,13 @@
                     bind:value={nuevoNumero}
                   />
                 </td>{/if}
-              <td colspan="2"></td>
+              <td colspan="2">
+                {#if d.puede_local}
+                  <label class="propio" title="Solo lo verán tu organización y las de debajo">
+                    <input type="checkbox" form="nuevo-{lista}" bind:checked={nuevoLocal} />Solo para mi organización
+                  </label>
+                {/if}
+              </td>
               <td class="acciones">
                 <form id="nuevo-{lista}" onsubmit={anadir}>
                   <button class="btn peq" disabled={form.ocupado}><Icono nombre="plus" tamano={14} />Añadir</button>
@@ -396,9 +471,16 @@
         {/if}
       </table>
     </div>
-    {#if editable && cogido}
+    {#if anade && !editable && !nuevoLocal}
+      <p class="muted pequeno">
+        Lo que añadas al catálogo común queda propuesto hasta que la organización central lo valide.
+      </p>
+    {:else if anade && d.validar && !nuevoLocal}
+      <p class="muted pequeno">Los códigos nuevos quedan pendientes hasta que otra persona los valide.</p>
+    {/if}
+    {#if anade && cogido}
       <p class="error" role="status">El código {cogido.codigo} ya es de «{cogido.nombre}».</p>
-    {:else if editable && yaEstan.length}
+    {:else if anade && yaEstan.length}
       <p class="aviso" role="status">
         Ya hay algo parecido: {yaEstan.map((f) => `«${f.nombre}»${f.activo ? '' : ' (de baja)'}`).join(', ')}.
       </p>
@@ -407,6 +489,7 @@
     <p class="muted nota">
       <Icono nombre="info" tamano={14} />El código no se puede cambiar porque lo guardan las órdenes y las averías.
     </p>
+    <GobiernoMaestro {lista} datos={d} {anade} alCambiar={cambiado} />
   {/snippet}
 </Cargando>
 
@@ -494,6 +577,31 @@
   tfoot td {
     border-bottom: 0;
     border-top: 1px solid var(--border);
+  }
+  .pidiendo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .pidiendo input {
+    flex: 1 1 260px;
+  }
+  .propio {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .pequeno {
+    font-size: 12.5px;
+  }
+  .nombre .chapa {
+    margin-left: 6px;
   }
   .nota {
     display: flex;

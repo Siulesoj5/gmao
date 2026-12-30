@@ -23,6 +23,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0016](0016-modelos-y-componentes.md)                       | Modelos de máquina y componentes montados                                                      |
 | [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban          |
 | [0018](0018-derechos-de-uso-y-cuotas.md)                    | Derechos de uso y cuotas por organización, independientes de los roles                         |
+| [0019](0019-maestros-gobernados.md)                         | Tablas maestras gobernadas: estados, validación, extensiones locales y unidades con conversión |
 | [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                           |
 | [0021](0021-peticiones-repetidas.md)                        | Una escritura repetida se hace una sola vez                                                    |
 | [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                            |
@@ -33,3 +34,5 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0027](0027-criticidad-con-criterios.md)                    | La criticidad de una máquina se evalúa con criterios, pesos y vetos                            |
 | [0028](0028-contador-de-horas.md)                           | Las horas se corrigen sin borrar y siguen al cambiar el cuentahoras                            |
 | [0029](0029-documentos-con-revisiones.md)                   | Los documentos tienen revisiones que se aprueban, y solo vale una cada día                     |
+| [0030](0030-roles-propios.md)                               | Roles propios de cada organización a partir de los roles del programa                          |
+| [0031](0031-restricciones-por-campo.md)                     | Restricciones por campo: ver o cambiar un dato concreto pide un permiso                        |
