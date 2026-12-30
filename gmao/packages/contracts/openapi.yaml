@@ -267,6 +267,14 @@ paths:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1actuaciones~1{actuacion}~1anular
   /api/instrumentos/{id}/impactos/{impacto}:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1impactos~1{impacto}
+  /api/instrumentos/{id}/estudios:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios
+  /api/instrumentos/{id}/estudios/{estudio}:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}
+  /api/instrumentos/{id}/estudios/{estudio}/medidas:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}~1medidas
+  /api/instrumentos/{id}/estudios/{estudio}/estado:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}~1estado
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
   /api/acciones/{id}:

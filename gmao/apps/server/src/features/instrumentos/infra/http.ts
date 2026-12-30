@@ -21,11 +21,14 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { aptitud, dudaDesde, llegoMal, sumarMeses } from '../domain/aptitud.ts';
 import { decidir, errorDe, type Resultado } from '../domain/decision.ts';
+import { derivas, sugerir } from '../domain/deriva.ts';
 import { actuacionesVivas } from './consultas.ts';
+import { estudiosMedicion } from './estudios.ts';
 
 /** Aparatos de medida: si se puede medir con ellos y qué se ha comprobado. En /api/instrumentos. */
 export const instrumentos = new Hono<AppEnv>();
 instrumentos.use('*', conPermiso('preventivo.ver'));
+instrumentos.route('/:id/estudios', estudiosMedicion);
 
 type Fila = OpResponse<'getInstrumentos'>[number];
 type Ficha = OpResponse<'getInstrumentosById'>;
@@ -108,6 +111,14 @@ instrumentos.get('/:id', async (c) => {
       .all<Ficha['impactos'][number]>(),
   ]);
   const de = agrupar(puntos.results, (p) => p.actuacion_id);
+  const comprobadas = actos.results
+    .filter((a) => !a.anulada)
+    .map((a) => ({
+      ...a,
+      antes: (de.get(a.id) ?? []).filter((p) => p.momento === 'antes'),
+      despues: (de.get(a.id) ?? []).filter((p) => p.momento === 'despues'),
+    }));
+  const ds = derivas(comprobadas, x.error_maximo);
   return reply<'getInstrumentosById'>(c, {
     ...{
       ...x,
@@ -115,6 +126,7 @@ instrumentos.get('/:id', async (c) => {
       impactos: impactos.results,
       puede_cambiar: tiene(u, 'preventivo.gestionar'),
     },
+    ...{ derivas: ds, sugerencia: x.estado === 'en_uso' ? sugerir(comprobadas, x.cada_meses, ds) : null },
     actuaciones: actos.results.map((a) => ({
       ...a,
       resultados: (de.get(a.id) ?? []).map((p) => ({
