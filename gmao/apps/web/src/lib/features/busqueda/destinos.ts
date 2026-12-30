@@ -43,7 +43,8 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/proveedores': 'servicios externos subcontratas empresas homologación',
   '/costes': 'gastos dinero euros presupuesto',
   '/instrumentos': 'calibracion calibre micrometro instrumento metrologia patron certificado verificacion',
-  '/controles': 'control calidad inspeccion medidas tolerancia muestra muestreo recepcion plan de control',
+  '/controles':
+    'control calidad inspeccion medidas tolerancia muestra muestreo recepcion plan de control estudio proceso grafica spc capacidad cpk',
   '/auditorias': 'auditoria calidad revision lista comprobacion hallazgo programa iso 9001 19011',
   '/no-conformidades': 'calidad defecto rechazo fallo incumplimiento nc iso 9001',
   '/mejora': '5 porqués ishikawa espina análisis rca',

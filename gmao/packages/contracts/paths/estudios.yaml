@@ -1,0 +1,611 @@
+/api/estudios:
+  get:
+    tags:
+      - estudios
+    operationId: getEstudios
+    summary: Los estudios de proceso
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  activo_id:
+                    type: [integer, 'null']
+                  activo:
+                    type: [string, 'null']
+                  plan_id:
+                    type: [integer, 'null']
+                  plan:
+                    type: [string, 'null']
+                  caracteristica:
+                    type: string
+                  grafico:
+                    type: string
+                    enum: [x_mr, x_r, x_s, p, np, c, u]
+                  de_maquina:
+                    type: boolean
+                  archivado:
+                    type: boolean
+                  puntos:
+                    type: integer
+                  ultimo:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                required:
+                  [
+                    id,
+                    nombre,
+                    activo_id,
+                    activo,
+                    plan_id,
+                    plan,
+                    caracteristica,
+                    grafico,
+                    de_maquina,
+                    archivado,
+                    puntos,
+                    ultimo,
+                    creado,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - estudios
+    operationId: postEstudios
+    summary: Empezar un estudio
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              condiciones:
+                type: string
+              min:
+                type: [number, 'null']
+              max:
+                type: [number, 'null']
+              objetivo:
+                type: [number, 'null']
+              reglas:
+                type: array
+                items:
+                  type: string
+                  enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+              activo_id:
+                type: [integer, 'null']
+              plan_id:
+                type: [integer, 'null']
+              caracteristica:
+                type: string
+              grafico:
+                type: string
+                enum: [x_mr, x_r, x_s, p, np, c, u]
+              tamano:
+                type: integer
+              por_que:
+                type: string
+              de_maquina:
+                type: boolean
+              unidad:
+                type: string
+            required: [nombre, caracteristica, grafico]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}:
+  get:
+    tags:
+      - estudios
+    operationId: getEstudiosById
+    summary: Un estudio con sus gráficos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: con_apartados
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                activo_id:
+                  type: [integer, 'null']
+                activo:
+                  type: [string, 'null']
+                plan_id:
+                  type: [integer, 'null']
+                plan:
+                  type: [string, 'null']
+                caracteristica:
+                  type: string
+                grafico:
+                  type: string
+                  enum: [x_mr, x_r, x_s, p, np, c, u]
+                de_maquina:
+                  type: boolean
+                archivado:
+                  type: boolean
+                puntos:
+                  type: integer
+                ultimo:
+                  type: [string, 'null']
+                creado:
+                  type: string
+                tamano:
+                  type: integer
+                por_que:
+                  type: string
+                condiciones:
+                  type: string
+                unidad:
+                  type: string
+                min:
+                  type: [number, 'null']
+                max:
+                  type: [number, 'null']
+                objetivo:
+                  type: [number, 'null']
+                reglas:
+                  type: array
+                  items:
+                    type: string
+                    enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+                conclusion:
+                  type: string
+                concluido_por:
+                  type: [string, 'null']
+                concluido:
+                  type: [string, 'null']
+                datos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      numero:
+                        type: integer
+                      fecha:
+                        type: string
+                      control_id:
+                        type: [integer, 'null']
+                      valores:
+                        type: array
+                        items:
+                          type: number
+                      tamano:
+                        type: [integer, 'null']
+                      apartado:
+                        type: boolean
+                      motivo:
+                        type: string
+                      apartado_por:
+                        type: [string, 'null']
+                      nota:
+                        type: string
+                      nota_por:
+                        type: [string, 'null']
+                    required:
+                      [numero, fecha, control_id, valores, tamano, apartado, motivo, apartado_por, nota, nota_por]
+                principal:
+                  type: object
+                  properties:
+                    centro:
+                      type: number
+                    puntos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          numero:
+                            type: integer
+                          valor:
+                            type: number
+                          lic:
+                            type: number
+                          lsc:
+                            type: number
+                          apartado:
+                            type: boolean
+                          senales:
+                            type: array
+                            items:
+                              type: string
+                              enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+                        required: [numero, valor, lic, lsc, apartado, senales]
+                  required: [centro, puntos]
+                variacion:
+                  type: object
+                  properties:
+                    centro:
+                      type: number
+                    puntos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          numero:
+                            type: integer
+                          valor:
+                            type: number
+                          lic:
+                            type: number
+                          lsc:
+                            type: number
+                          apartado:
+                            type: boolean
+                          senales:
+                            type: array
+                            items:
+                              type: string
+                              enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+                        required: [numero, valor, lic, lsc, apartado, senales]
+                  required: [centro, puntos]
+                capacidad:
+                  type: object
+                  properties:
+                    n:
+                      type: integer
+                    media:
+                      type: number
+                    minimo:
+                      type: number
+                    maximo:
+                      type: number
+                    sigma_dentro:
+                      type: number
+                    sigma_total:
+                      type: number
+                    cp:
+                      type: [number, 'null']
+                    cpk:
+                      type: [number, 'null']
+                    pp:
+                      type: [number, 'null']
+                    ppk:
+                      type: [number, 'null']
+                    normalidad:
+                      type: object
+                      properties:
+                        a2:
+                          type: number
+                        p:
+                          type: number
+                      required: [a2, p]
+                    avisos:
+                      type: array
+                      items:
+                        type: string
+                        enum: [pocos, inestable, no_normal, dependiente]
+                  required: [n, media, minimo, maximo, sigma_dentro, sigma_total, cp, cpk, pp, ppk, avisos]
+                limites:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      numero:
+                        type: integer
+                      centro:
+                        type: number
+                      sigma:
+                        type: [number, 'null']
+                      hasta:
+                        type: integer
+                      puntos:
+                        type: integer
+                      motivo:
+                        type: string
+                      aprobado_por:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [numero, centro, sigma, hasta, puntos, motivo, aprobado_por, creado]
+                puede:
+                  type: boolean
+              required:
+                [
+                  id,
+                  nombre,
+                  activo_id,
+                  activo,
+                  plan_id,
+                  plan,
+                  caracteristica,
+                  grafico,
+                  de_maquina,
+                  archivado,
+                  puntos,
+                  ultimo,
+                  creado,
+                  tamano,
+                  por_que,
+                  condiciones,
+                  unidad,
+                  min,
+                  max,
+                  objetivo,
+                  reglas,
+                  conclusion,
+                  concluido_por,
+                  concluido,
+                  datos,
+                  limites,
+                  puede,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - estudios
+    operationId: putEstudiosById
+    summary: Cambiar un estudio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              condiciones:
+                type: string
+              min:
+                type: [number, 'null']
+              max:
+                type: [number, 'null']
+              objetivo:
+                type: [number, 'null']
+              reglas:
+                type: array
+                items:
+                  type: string
+                  enum: [fuera, nueve, seis, dos_de_tres, cuatro_de_cinco]
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/puntos:
+  post:
+    tags:
+      - estudios
+    operationId: postEstudiosByIdPuntos
+    summary: Añadir medidas, un punto por fila
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha:
+                type: string
+              filas:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: number
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nuevos:
+                  type: integer
+              required: [nuevos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/traer:
+  post:
+    tags:
+      - estudios
+    operationId: postEstudiosByIdTraer
+    summary: Traer lo medido en los controles
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nuevos:
+                  type: integer
+                saltados:
+                  type: integer
+              required: [nuevos, saltados]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/puntos/{numero}:
+  put:
+    tags:
+      - estudios
+    operationId: putEstudiosByIdPuntosByNumero
+    summary: Apartar un punto o apuntar qué pasó
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              apartado:
+                type: boolean
+              motivo:
+                type: string
+              nota:
+                type: string
+            required: [apartado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/limites:
+  post:
+    tags:
+      - estudios
+    operationId: postEstudiosByIdLimites
+    summary: Dar por buenos los límites que salen de los datos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/conclusion:
+  post:
+    tags:
+      - estudios
+    operationId: postEstudiosByIdConclusion
+    summary: Escribir la conclusión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              texto:
+                type: string
+            required: [texto]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/estudios/{id}/estado:
+  post:
+    tags:
+      - estudios
+    operationId: postEstudiosByIdEstado
+    summary: Archivar un estudio o recuperarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              archivado:
+                type: boolean
+            required: [archivado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

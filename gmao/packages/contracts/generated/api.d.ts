@@ -2367,6 +2367,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/estudios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los estudios de proceso */
+        get: operations["getEstudios"];
+        put?: never;
+        /** Empezar un estudio */
+        post: operations["postEstudios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un estudio con sus gráficos */
+        get: operations["getEstudiosById"];
+        /** Cambiar un estudio */
+        put: operations["putEstudiosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/conclusion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escribir la conclusión */
+        post: operations["postEstudiosByIdConclusion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archivar un estudio o recuperarlo */
+        post: operations["postEstudiosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por buenos los límites que salen de los datos */
+        post: operations["postEstudiosByIdLimites"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/puntos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir medidas, un punto por fila */
+        post: operations["postEstudiosByIdPuntos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/puntos/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apartar un punto o apuntar qué pasó */
+        put: operations["putEstudiosByIdPuntosByNumero"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/traer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer lo medido en los controles */
+        post: operations["postEstudiosByIdTraer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gamas": {
         parameters: {
             query?: never;
@@ -13833,6 +13971,407 @@ export interface operations {
                 content: {
                     "application/json": {
                         necesitaPrimeraCuenta: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        archivado: boolean;
+                        caracteristica: string;
+                        creado: string;
+                        de_maquina: boolean;
+                        /** @enum {string} */
+                        grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                        id: number;
+                        nombre: string;
+                        plan: string | null;
+                        plan_id: number | null;
+                        puntos: number;
+                        ultimo: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    caracteristica: string;
+                    condiciones?: string;
+                    de_maquina?: boolean;
+                    /** @enum {string} */
+                    grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                    max?: number | null;
+                    min?: number | null;
+                    nombre: string;
+                    objetivo?: number | null;
+                    plan_id?: number | null;
+                    por_que?: string;
+                    reglas?: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                    tamano?: number;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEstudiosById: {
+        parameters: {
+            query?: {
+                con_apartados?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        archivado: boolean;
+                        capacidad?: {
+                            avisos: ("pocos" | "inestable" | "no_normal" | "dependiente")[];
+                            cp: number | null;
+                            cpk: number | null;
+                            maximo: number;
+                            media: number;
+                            minimo: number;
+                            n: number;
+                            normalidad?: {
+                                a2: number;
+                                p: number;
+                            };
+                            pp: number | null;
+                            ppk: number | null;
+                            sigma_dentro: number;
+                            sigma_total: number;
+                        };
+                        caracteristica: string;
+                        concluido: string | null;
+                        concluido_por: string | null;
+                        conclusion: string;
+                        condiciones: string;
+                        creado: string;
+                        datos: {
+                            apartado: boolean;
+                            apartado_por: string | null;
+                            control_id: number | null;
+                            fecha: string;
+                            motivo: string;
+                            nota: string;
+                            nota_por: string | null;
+                            numero: number;
+                            tamano: number | null;
+                            valores: number[];
+                        }[];
+                        de_maquina: boolean;
+                        /** @enum {string} */
+                        grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                        id: number;
+                        limites: {
+                            aprobado_por: string | null;
+                            centro: number;
+                            creado: string;
+                            hasta: number;
+                            motivo: string;
+                            numero: number;
+                            puntos: number;
+                            sigma: number | null;
+                        }[];
+                        max: number | null;
+                        min: number | null;
+                        nombre: string;
+                        objetivo: number | null;
+                        plan: string | null;
+                        plan_id: number | null;
+                        por_que: string;
+                        principal?: {
+                            centro: number;
+                            puntos: {
+                                apartado: boolean;
+                                lic: number;
+                                lsc: number;
+                                numero: number;
+                                senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                valor: number;
+                            }[];
+                        };
+                        puede: boolean;
+                        puntos: number;
+                        reglas: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                        tamano: number;
+                        ultimo: string | null;
+                        unidad: string;
+                        variacion?: {
+                            centro: number;
+                            puntos: {
+                                apartado: boolean;
+                                lic: number;
+                                lsc: number;
+                                numero: number;
+                                senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                valor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putEstudiosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones?: string;
+                    max?: number | null;
+                    min?: number | null;
+                    nombre: string;
+                    objetivo?: number | null;
+                    reglas?: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdConclusion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    archivado: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdLimites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdPuntos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha?: string;
+                    filas: number[][];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nuevos: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putEstudiosByIdPuntosByNumero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    apartado: boolean;
+                    motivo?: string;
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdTraer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nuevos: number;
+                        saltados: number;
                     };
                 };
             };

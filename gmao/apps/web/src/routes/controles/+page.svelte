@@ -18,7 +18,10 @@
 <CabeceraCalidad actual="controles">
   {#snippet herramientas()}
     {#if enPlanes}<a class="btn" href={resolve('/controles')}>Volver a los controles</a>
-    {:else}<a class="btn" href="{resolve('/controles')}?planes=1">Planes de control</a>{/if}
+    {:else}
+      <a class="btn" href="{resolve('/controles')}?planes=1">Planes de control</a>
+      <a class="btn" href={resolve('/controles/estudios')}>Procesos que se siguen</a>
+    {/if}
   {/snippet}
 </CabeceraCalidad>
 {#if enPlanes}
