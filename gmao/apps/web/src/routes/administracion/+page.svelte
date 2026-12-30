@@ -17,6 +17,7 @@
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
   import PuestaEnMarcha from '#lib/features/organizaciones/PuestaEnMarcha.svelte';
+  import CierreOrganizacion from '#lib/features/organizaciones/CierreOrganizacion.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
@@ -52,7 +53,8 @@
   type Org = Respuesta<'/api/organizaciones'>[number];
   let orgs = $state<Org[]>([]);
   let cargando = $state(true);
-  type Apartado = 'marcha' | 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria';
+  type Apartado =
+    'marcha' | 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria' | 'cierre';
   let pestana = $state<Apartado>('configuracion');
 
   const elegida = $derived(Number(page.url.searchParams.get('org')) || null);
@@ -242,6 +244,7 @@
     { valor: 'administradores', nombre: 'Administradores', icono: 'shield-check' },
     { valor: 'permisos', nombre: 'Simular permisos', icono: 'user-search' },
     { valor: 'auditoria', nombre: 'Auditoría', icono: 'history' },
+    { valor: 'cierre', nombre: 'Cierre', icono: 'log-out' },
   ];
   /** El clic derecho de una organización (árbol y Kanban): abrirla por un apartado, añadir dentro, entrar en ella… */
   const menuOrg = (o: Org, hijos: boolean): EntradaMenu[] => [
@@ -347,7 +350,8 @@
     </div>
 
     <nav class="pestanas apartados" aria-label="Apartado">
-      {#each APARTADOS as a (a.valor)}
+      <!-- Recién dada de alta no se cierra: si fue un error, se elimina sin más. -->
+      {#each APARTADOS.filter((x) => x.valor !== 'cierre' || org.estado !== 'alta') as a (a.valor)}
         <button type="button" aria-pressed={pestana === a.valor} onclick={() => (pestana = a.valor)}>
           <Icono nombre={a.icono} tamano={15} />{a.nombre}
         </button>
@@ -423,6 +427,8 @@
           <AccesoEmergencia id={org.id} />
         {:else if pestana === 'permisos'}
           <SimularPermisos id={org.id} />
+        {:else if pestana === 'cierre'}
+          <CierreOrganizacion id={org.id} recargas={org.version} alCambiar={cargar} />
         {:else}
           <Auditoria id={org.id} />
         {/if}

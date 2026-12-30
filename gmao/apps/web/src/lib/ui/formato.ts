@@ -37,6 +37,16 @@ export function descargarCsv(nombre: string, cabecera: string[], filas: (string 
   URL.revokeObjectURL(url);
 }
 
+/** Descarga unos datos como un archivo JSON legible. */
+export function descargarJson(nombre: string, datos: unknown): void {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Un sello del servidor («2027-03-08 10:15:00», en UTC) en hora local, corto. */
 export function fechaHora(s: string | null | undefined): string {
   if (!s) return '—';

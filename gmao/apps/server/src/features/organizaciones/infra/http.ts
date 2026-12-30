@@ -35,6 +35,8 @@ import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
 import { comprobarPaso, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
 import { comprobarRequisitos, pasosPuestaEnMarcha, preparacion } from '../domain/puesta-en-marcha.ts';
 import { datosParaActivar, datosPuestaEnMarcha } from './puesta-en-marcha.ts';
+import { faltaParaEliminar } from '../domain/cierre.ts';
+import { pasosDe } from './cierre.ts';
 import { leerPermisos, simularPermisos } from './contexto.ts';
 import { administrada, apunte, auditar, type Fila, todas } from './comun.ts';
 import { copiarAPrueba } from './copia.ts';
@@ -226,6 +228,11 @@ organizaciones.post('/:id/estado', async (c) => {
   ];
   if (estado === 'eliminada') {
     if (dentroDe(filas, u.organizacion_id, org.id)) fail(409, 'No puedes eliminar la organización a la que perteneces');
+    // Recién dada de alta (por error) se elimina sin más; una que se ha usado, solo con el cierre terminado.
+    if (org.estado === 'archivada') {
+      const falta = faltaParaEliminar(await pasosDe(db, org));
+      if (falta.length) fail(409, `Para eliminarla falta ${falta.join(', ')}`);
+    }
     stmts.push(
       db
         .prepare('DELETE FROM sesiones WHERE usuario_id IN (SELECT id FROM usuarios WHERE organizacion_id = ?)')
@@ -246,6 +253,12 @@ organizaciones.post('/:id/estado', async (c) => {
       db.prepare("UPDATE sugerencias SET texto = '', respuesta = '' WHERE organizacion_id = ?").bind(org.id),
     );
   }
+  // Si se reactiva a medio cerrar, el cierre se anula (queda en la auditoría); los accesos revocados no vuelven solos.
+  if (estado === 'activa' && (await db.prepare('SELECT 1 FROM cierres WHERE organizacion_id = ?').bind(org.id).first()))
+    stmts.push(
+      db.prepare('DELETE FROM cierres WHERE organizacion_id = ?').bind(org.id),
+      auditar(c, org, 'cierre.anulado', 'Reactivada: el cierre se anula', motivo),
+    );
   await db.batch(stmts);
   return reply<'postOrganizacionesByIdEstado'>(c, { ok: true, estado });
 });

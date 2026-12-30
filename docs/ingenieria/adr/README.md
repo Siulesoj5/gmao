@@ -44,3 +44,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                            |
 | [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                   |
 | [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                  |
+| [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación             |
