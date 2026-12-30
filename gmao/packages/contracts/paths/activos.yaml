@@ -930,3 +930,304 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/tecnica:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdTecnica
+    summary: Datos técnicos de la máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  description: La de los datos que se piden a su clase
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        description: Su nombre interno; vacío si es nuevo
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - texto
+                          - numero
+                          - fecha
+                          - si_no
+                          - opcion
+                      unidad:
+                        type: string
+                      minimo:
+                        type:
+                          - number
+                          - 'null'
+                      maximo:
+                        type:
+                          - number
+                          - 'null'
+                      decimales:
+                        type: integer
+                      opciones:
+                        type: array
+                        items:
+                          type: string
+                      ayuda:
+                        type: string
+                      estado:
+                        type: string
+                        enum:
+                          - valor
+                          - desconocido
+                          - no_aplica
+                          - pendiente
+                      valor:
+                        type:
+                          - string
+                          - 'null'
+                      del_modelo:
+                        type:
+                          - string
+                          - 'null'
+                        description: El de la ficha de su modelo
+                    required:
+                      - clave
+                      - nombre
+                      - tipo
+                      - unidad
+                      - minimo
+                      - maximo
+                      - decimales
+                      - opciones
+                      - ayuda
+                      - estado
+                      - valor
+                      - del_modelo
+                anteriores:
+                  type: array
+                  description: Valores que ya no se piden así; se conservan como se escribieron
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - texto
+                          - numero
+                          - fecha
+                          - si_no
+                          - opcion
+                      unidad:
+                        type: string
+                      valor:
+                        type: string
+                    required:
+                      - nombre
+                      - tipo
+                      - unidad
+                      - valor
+              required:
+                - version
+                - campos
+                - anteriores
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdTecnica
+    summary: Cambiar los datos técnicos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              version_ficha:
+                type: integer
+                description: La versión de la máquina que se estaba viendo
+              valores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave:
+                      type: string
+                    estado:
+                      type: string
+                      enum:
+                        - valor
+                        - desconocido
+                        - no_aplica
+                        - pendiente
+                    valor:
+                      type:
+                        - string
+                        - 'null'
+                  required:
+                    - clave
+                    - estado
+            required:
+              - version
+              - version_ficha
+              - valores
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/piezas:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdPiezas
+    summary: Árbol de piezas
+    description: Lo que debería llevar la máquina y cada una de sus partes.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  nivel:
+                    type: integer
+                    description: 0 la máquina, 1 lo que forma parte de ella…
+                  piezas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        repuesto_id:
+                          type: integer
+                        cantidad:
+                          type: number
+                        posicion:
+                          type: string
+                        funcion:
+                          type: string
+                        notas:
+                          type: string
+                        codigo:
+                          type: string
+                        descripcion:
+                          type: string
+                        unidad:
+                          type: string
+                        existencias:
+                          type: number
+                          description: Lo que hay ahora en los almacenes
+                      required:
+                        - repuesto_id
+                        - cantidad
+                        - posicion
+                        - funcion
+                        - notas
+                        - codigo
+                        - descripcion
+                        - unidad
+                        - existencias
+                required:
+                  - id
+                  - codigo
+                  - nombre
+                  - nivel
+                  - piezas
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdPiezas
+    summary: Cambiar la lista de piezas de la máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+                description: La de la máquina
+              piezas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                    posicion:
+                      type: string
+                    funcion:
+                      type: string
+                    notas:
+                      type: string
+                  required:
+                    - repuesto_id
+                    - cantidad
+            required:
+              - version
+              - piezas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

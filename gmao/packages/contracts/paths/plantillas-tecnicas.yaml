@@ -1,0 +1,237 @@
+# plantillas técnicas: qué datos se piden a cada clase de máquina
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/plantillas-tecnicas/{clase}:
+  get:
+    tags:
+      - plantillas-tecnicas
+    operationId: getPlantillasTecnicasByClase
+    summary: Datos técnicos que se piden a una clase
+    parameters:
+      - name: clase
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        description: Su nombre interno; vacío si es nuevo
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - texto
+                          - numero
+                          - fecha
+                          - si_no
+                          - opcion
+                      unidad:
+                        type: string
+                      minimo:
+                        type:
+                          - number
+                          - 'null'
+                      maximo:
+                        type:
+                          - number
+                          - 'null'
+                      decimales:
+                        type: integer
+                      opciones:
+                        type: array
+                        items:
+                          type: string
+                      ayuda:
+                        type: string
+                    required:
+                      - clave
+                      - nombre
+                      - tipo
+                      - unidad
+                      - minimo
+                      - maximo
+                      - decimales
+                      - opciones
+                      - ayuda
+                puede_cambiar:
+                  type: boolean
+              required:
+                - version
+                - campos
+                - puede_cambiar
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - plantillas-tecnicas
+    operationId: putPlantillasTecnicasByClase
+    summary: Cambiar los datos que se piden
+    description: Los valores ya puestos no se borran ni se convierten.
+    parameters:
+      - name: clase
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              campos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave:
+                      type: string
+                      description: Su nombre interno; vacío si es nuevo
+                    nombre:
+                      type: string
+                    tipo:
+                      type: string
+                      enum:
+                        - texto
+                        - numero
+                        - fecha
+                        - si_no
+                        - opcion
+                    unidad:
+                      type: string
+                    minimo:
+                      type:
+                        - number
+                        - 'null'
+                    maximo:
+                      type:
+                        - number
+                        - 'null'
+                    decimales:
+                      type: integer
+                    opciones:
+                      type: array
+                      items:
+                        type: string
+                    ayuda:
+                      type: string
+                  required:
+                    - nombre
+                    - tipo
+              motivo:
+                type: string
+            required:
+              - version
+              - campos
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plantillas-tecnicas/{clase}/impacto:
+  post:
+    tags:
+      - plantillas-tecnicas
+    operationId: postPlantillasTecnicasByClaseImpacto
+    summary: Ver qué pasaría al cambiarlos
+    parameters:
+      - name: clase
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              campos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave:
+                      type: string
+                      description: Su nombre interno; vacío si es nuevo
+                    nombre:
+                      type: string
+                    tipo:
+                      type: string
+                      enum:
+                        - texto
+                        - numero
+                        - fecha
+                        - si_no
+                        - opcion
+                    unidad:
+                      type: string
+                    minimo:
+                      type:
+                        - number
+                        - 'null'
+                    maximo:
+                      type:
+                        - number
+                        - 'null'
+                    decimales:
+                      type: integer
+                    opciones:
+                      type: array
+                      items:
+                        type: string
+                    ayuda:
+                      type: string
+                  required:
+                    - nombre
+                    - tipo
+            required:
+              - campos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  cambia:
+                    type: boolean
+                    description: Sigue, pero con otro tipo o unidad
+                  maquinas:
+                    type: integer
+                    description: Las que ya lo tienen puesto
+                required:
+                  - nombre
+                  - cambia
+                  - maquinas
+      default:
+        $ref: ../components/responses/Error.yaml

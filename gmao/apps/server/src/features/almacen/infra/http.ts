@@ -223,7 +223,7 @@ almacen.get('/repuestos/:id', async (c) => {
     listarMovimientos(db, org, { repuestoId: id }),
     db
       .prepare(
-        `SELECT a.id AS activo_id, a.codigo, a.nombre, ra.cantidad FROM repuestos_activos ra
+        `SELECT a.id AS activo_id, a.codigo, a.nombre, ra.cantidad, ra.posicion FROM repuestos_activos ra
          JOIN activos a ON a.id = ra.activo_id WHERE ra.repuesto_id = ? AND ${filtroActivos(u)} ORDER BY a.codigo`,
       )
       .bind(id)
@@ -429,14 +429,16 @@ almacen.put('/repuestos/:id/maquinas', async (c) => {
     .bind(JSON.stringify(filas.map((m) => m.activo_id)))
     .all<{ id: number }>();
   if (filas.some((m) => !visibles.some((a) => a.id === m.activo_id))) fail(400, 'Esa máquina no existe');
-  // Solo se cambia la lista de las máquinas de esta organización; las de las otras se quedan como están.
+  // Solo se cambia la lista de las máquinas de esta organización; las de las otras se quedan como están. Las que siguen
+  // conservan su posición y su función en la lista de piezas de la máquina.
   await db.batch([
     db
       .prepare(
         `DELETE FROM repuestos_activos WHERE repuesto_id = ?
-           AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(u)})`,
+           AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(u)})
+           AND activo_id NOT IN (SELECT value FROM json_each(?))`,
       )
-      .bind(id),
+      .bind(id, JSON.stringify(filas.map((m) => m.activo_id))),
     ...filas.map((m) =>
       db
         .prepare(

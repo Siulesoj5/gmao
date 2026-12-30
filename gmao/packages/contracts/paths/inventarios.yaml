@@ -1,0 +1,478 @@
+# inventarios: qué máquinas hay de verdad y dónde
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/inventarios:
+  get:
+    tags:
+      - inventarios
+    operationId: getInventarios
+    summary: Los inventarios de máquinas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  alcance:
+                    type: string
+                  ubicacion_id:
+                    type:
+                      - integer
+                      - 'null'
+                  estado:
+                    type: string
+                    enum:
+                      - abierto
+                      - cerrado
+                  justificacion:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type:
+                      - string
+                      - 'null'
+                  cerrado:
+                    type:
+                      - string
+                      - 'null'
+                  cerrado_por:
+                    type:
+                      - string
+                      - 'null'
+                  recuento:
+                    type: object
+                    properties:
+                      previstas:
+                        type: integer
+                      localizadas:
+                        type: integer
+                      otro_sitio:
+                        type: integer
+                      no_localizadas:
+                        type: integer
+                      no_previstas:
+                        type: integer
+                      pendientes:
+                        type: integer
+                      por_resolver:
+                        type: integer
+                    required:
+                      - previstas
+                      - localizadas
+                      - otro_sitio
+                      - no_localizadas
+                      - no_previstas
+                      - pendientes
+                      - por_resolver
+                required:
+                  - id
+                  - nombre
+                  - alcance
+                  - ubicacion_id
+                  - estado
+                  - justificacion
+                  - creado
+                  - creado_por
+                  - cerrado
+                  - cerrado_por
+                  - recuento
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - inventarios
+    operationId: postInventarios
+    summary: Empezar un inventario
+    description: Guarda qué máquinas debería haber y dónde.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              ubicacion_id:
+                type:
+                  - integer
+                  - 'null'
+              clase_id:
+                type:
+                  - integer
+                  - 'null'
+            required:
+              - nombre
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/inventarios/{id}:
+  get:
+    tags:
+      - inventarios
+    operationId: getInventariosById
+    summary: Un inventario y sus máquinas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                alcance:
+                  type: string
+                ubicacion_id:
+                  type:
+                    - integer
+                    - 'null'
+                estado:
+                  type: string
+                  enum:
+                    - abierto
+                    - cerrado
+                justificacion:
+                  type: string
+                creado:
+                  type: string
+                creado_por:
+                  type:
+                    - string
+                    - 'null'
+                cerrado:
+                  type:
+                    - string
+                    - 'null'
+                cerrado_por:
+                  type:
+                    - string
+                    - 'null'
+                recuento:
+                  type: object
+                  properties:
+                    previstas:
+                      type: integer
+                    localizadas:
+                      type: integer
+                    otro_sitio:
+                      type: integer
+                    no_localizadas:
+                      type: integer
+                    no_previstas:
+                      type: integer
+                    pendientes:
+                      type: integer
+                    por_resolver:
+                      type: integer
+                  required:
+                    - previstas
+                    - localizadas
+                    - otro_sitio
+                    - no_localizadas
+                    - no_previstas
+                    - pendientes
+                    - por_resolver
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      de_baja:
+                        type: boolean
+                      prevista:
+                        type: boolean
+                        description: Estaba en la lista al empezar
+                      esperada:
+                        type: string
+                      resultado:
+                        type:
+                          - string
+                          - 'null'
+                        enum:
+                          - localizada
+                          - otro_sitio
+                          - no_localizada
+                          - null
+                      vista_id:
+                        type:
+                          - integer
+                          - 'null'
+                      vista:
+                        type: string
+                      condicion:
+                        type: string
+                        enum:
+                          - ''
+                          - bien
+                          - danada
+                          - no_funciona
+                      nota:
+                        type: string
+                      comprobada_por:
+                        type:
+                          - string
+                          - 'null'
+                      comprobada:
+                        type:
+                          - string
+                          - 'null'
+                      resolucion:
+                        type:
+                          - string
+                          - 'null'
+                        enum:
+                          - traslado
+                          - investigar
+                          - baja
+                          - correcta
+                          - null
+                      resolucion_nota:
+                        type: string
+                      resuelta_por:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - activo_id
+                      - codigo
+                      - nombre
+                      - de_baja
+                      - prevista
+                      - esperada
+                      - resultado
+                      - vista_id
+                      - vista
+                      - condicion
+                      - nota
+                      - comprobada_por
+                      - comprobada
+                      - resolucion
+                      - resolucion_nota
+                      - resuelta_por
+              required:
+                - id
+                - nombre
+                - alcance
+                - ubicacion_id
+                - estado
+                - justificacion
+                - creado
+                - creado_por
+                - cerrado
+                - cerrado_por
+                - recuento
+                - lineas
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/inventarios/{id}/comprobar:
+  post:
+    tags:
+      - inventarios
+    operationId: postInventariosByIdComprobar
+    summary: Apuntar una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+                description: El código o la dirección de su etiqueta QR
+              no_esta:
+                type: boolean
+              ubicacion_id:
+                type:
+                  - integer
+                  - 'null'
+                description: Dónde se ha visto; sin ella, en su sitio
+              condicion:
+                type: string
+                enum:
+                  - ''
+                  - bien
+                  - danada
+                  - no_funciona
+              nota:
+                type: string
+            required:
+              - codigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigo:
+                  type: string
+                nombre:
+                  type: string
+                resultado:
+                  type: string
+                  enum:
+                    - localizada
+                    - otro_sitio
+                    - no_localizada
+                prevista:
+                  type: boolean
+                de_baja:
+                  type: boolean
+              required:
+                - codigo
+                - nombre
+                - resultado
+                - prevista
+                - de_baja
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/inventarios/{id}/lineas/{linea}/resolver:
+  post:
+    tags:
+      - inventarios
+    operationId: postInventariosByIdLineasByLineaResolver
+    summary: Decidir qué se hace con lo que no cuadra
+    description: Solo el traslado cambia la máquina.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: linea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum:
+                  - traslado
+                  - investigar
+                  - baja
+                  - correcta
+              nota:
+                type: string
+            required:
+              - que
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/inventarios/{id}/cerrar:
+  post:
+    tags:
+      - inventarios
+    operationId: postInventariosByIdCerrar
+    summary: Cerrar el inventario
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              justificacion:
+                type: string
+                description: Hace falta si quedan máquinas sin mirar
+            required: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/inventarios/{id}/reabrir:
+  post:
+    tags:
+      - inventarios
+    operationId: postInventariosByIdReabrir
+    summary: Volver a abrirlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

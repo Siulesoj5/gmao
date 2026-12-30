@@ -12,6 +12,8 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts';
 import { criticidad } from './criticidad.ts';
+import { piezas } from './piezas.ts';
+import { tecnica } from './tecnica.ts';
 import { uso } from './uso.ts';
 import { sentenciaEvento, vida } from './vida.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
@@ -37,6 +39,8 @@ activos.use('*', conPermiso('activos.ver'));
 activos.route('/', vida);
 activos.route('/', criticidad);
 activos.route('/', uso);
+activos.route('/', tecnica);
+activos.route('/', piezas);
 
 // Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.
 activos.get('/', async (c) => {

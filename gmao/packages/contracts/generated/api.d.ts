@@ -245,6 +245,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/piezas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Árbol de piezas
+         * @description Lo que debería llevar la máquina y cada una de sus partes.
+         */
+        get: operations["getActivosByIdPiezas"];
+        /** Cambiar la lista de piezas de la máquina */
+        put: operations["putActivosByIdPiezas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/reactivar": {
         parameters: {
             query?: never;
@@ -275,6 +296,24 @@ export interface paths {
         get?: never;
         /** Riesgos, consignación y EPI de la máquina */
         put: operations["putActivosByIdSeguridad"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/tecnica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Datos técnicos de la máquina */
+        get: operations["getActivosByIdTecnica"];
+        /** Cambiar los datos técnicos */
+        put: operations["putActivosByIdTecnica"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1556,6 +1595,115 @@ export interface paths {
         get: operations["getIndicadoresResumen"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los inventarios de máquinas */
+        get: operations["getInventarios"];
+        put?: never;
+        /**
+         * Empezar un inventario
+         * @description Guarda qué máquinas debería haber y dónde.
+         */
+        post: operations["postInventarios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un inventario y sus máquinas */
+        get: operations["getInventariosById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el inventario */
+        post: operations["postInventariosByIdCerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios/{id}/comprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una máquina */
+        post: operations["postInventariosByIdComprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios/{id}/lineas/{linea}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decidir qué se hace con lo que no cuadra
+         * @description Solo el traslado cambia la máquina.
+         */
+        post: operations["postInventariosByIdLineasByLineaResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventarios/{id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a abrirlo */
+        post: operations["postInventariosByIdReabrir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3048,6 +3196,44 @@ export interface paths {
          * @description Lo mismo que hace la tarea programada cada hora: planes sistemáticos y puntos de medida.
          */
         post: operations["postPlanesGenerar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plantillas-tecnicas/{clase}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Datos técnicos que se piden a una clase */
+        get: operations["getPlantillasTecnicasByClase"];
+        /**
+         * Cambiar los datos que se piden
+         * @description Los valores ya puestos no se borran ni se convierten.
+         */
+        put: operations["putPlantillasTecnicasByClase"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plantillas-tecnicas/{clase}/impacto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver qué pasaría al cambiarlos */
+        post: operations["postPlantillasTecnicasByClaseImpacto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5423,6 +5609,84 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getActivosByIdPiezas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        id: number;
+                        /** @description 0 la máquina, 1 lo que forma parte de ella… */
+                        nivel: number;
+                        nombre: string;
+                        piezas: {
+                            cantidad: number;
+                            codigo: string;
+                            descripcion: string;
+                            /** @description Lo que hay ahora en los almacenes */
+                            existencias: number;
+                            funcion: string;
+                            notas: string;
+                            posicion: string;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdPiezas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    piezas: {
+                        cantidad: number;
+                        funcion?: string;
+                        notas?: string;
+                        posicion?: string;
+                        repuesto_id: number;
+                    }[];
+                    /** @description La de la máquina */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postActivosByIdReactivar: {
         parameters: {
             query?: never;
@@ -5472,6 +5736,95 @@ export interface operations {
                     consignacion?: string;
                     epis?: string;
                     riesgos?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdTecnica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Valores que ya no se piden así; se conservan como se escribieron */
+                        anteriores: {
+                            nombre: string;
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                            unidad: string;
+                            valor: string;
+                        }[];
+                        campos: {
+                            ayuda: string;
+                            /** @description Su nombre interno; vacío si es nuevo */
+                            clave: string;
+                            decimales: number;
+                            /** @description El de la ficha de su modelo */
+                            del_modelo: string | null;
+                            /** @enum {string} */
+                            estado: "valor" | "desconocido" | "no_aplica" | "pendiente";
+                            maximo: number | null;
+                            minimo: number | null;
+                            nombre: string;
+                            opciones: string[];
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                            unidad: string;
+                            valor: string | null;
+                        }[];
+                        /** @description La de los datos que se piden a su clase */
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdTecnica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    valores: {
+                        clave: string;
+                        /** @enum {string} */
+                        estado: "valor" | "desconocido" | "no_aplica" | "pendiente";
+                        valor?: string | null;
+                    }[];
+                    version: number;
+                    /** @description La versión de la máquina que se estaba viendo */
+                    version_ficha: number;
                 };
             };
         };
@@ -6406,6 +6759,7 @@ export interface operations {
                             cantidad: number;
                             codigo: string;
                             nombre: string;
+                            posicion: string;
                         }[];
                         movimientos: {
                             almacen: string;
@@ -8940,6 +9294,278 @@ export interface operations {
                         mttr: number | null;
                         porcentaje_preventivo: number | null;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInventarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        creado: string;
+                        creado_por: string | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        id: number;
+                        justificacion: string;
+                        nombre: string;
+                        recuento: {
+                            localizadas: number;
+                            no_localizadas: number;
+                            no_previstas: number;
+                            otro_sitio: number;
+                            pendientes: number;
+                            por_resolver: number;
+                            previstas: number;
+                        };
+                        ubicacion_id: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInventarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clase_id?: number | null;
+                    nombre: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInventariosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        creado: string;
+                        creado_por: string | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        id: number;
+                        justificacion: string;
+                        lineas: {
+                            activo_id: number;
+                            codigo: string;
+                            comprobada: string | null;
+                            comprobada_por: string | null;
+                            /** @enum {string} */
+                            condicion: "" | "bien" | "danada" | "no_funciona";
+                            de_baja: boolean;
+                            esperada: string;
+                            id: number;
+                            nombre: string;
+                            nota: string;
+                            /** @description Estaba en la lista al empezar */
+                            prevista: boolean;
+                            /** @enum {string|null} */
+                            resolucion: "traslado" | "investigar" | "baja" | "correcta" | null;
+                            resolucion_nota: string;
+                            resuelta_por: string | null;
+                            /** @enum {string|null} */
+                            resultado: "localizada" | "otro_sitio" | "no_localizada" | null;
+                            vista: string;
+                            vista_id: number | null;
+                        }[];
+                        nombre: string;
+                        recuento: {
+                            localizadas: number;
+                            no_localizadas: number;
+                            no_previstas: number;
+                            otro_sitio: number;
+                            pendientes: number;
+                            por_resolver: number;
+                            previstas: number;
+                        };
+                        ubicacion_id: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInventariosByIdCerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Hace falta si quedan máquinas sin mirar */
+                    justificacion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInventariosByIdComprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description El código o la dirección de su etiqueta QR */
+                    codigo: string;
+                    /** @enum {string} */
+                    condicion?: "" | "bien" | "danada" | "no_funciona";
+                    no_esta?: boolean;
+                    nota?: string;
+                    /** @description Dónde se ha visto; sin ella, en su sitio */
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        de_baja: boolean;
+                        nombre: string;
+                        prevista: boolean;
+                        /** @enum {string} */
+                        resultado: "localizada" | "otro_sitio" | "no_localizada";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInventariosByIdLineasByLineaResolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                linea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                    /** @enum {string} */
+                    que: "traslado" | "investigar" | "baja" | "correcta";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInventariosByIdReabrir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -12212,6 +12838,135 @@ export interface operations {
                         creadas: number;
                         sistematicas: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlantillasTecnicasByClase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clase: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campos: {
+                            ayuda: string;
+                            /** @description Su nombre interno; vacío si es nuevo */
+                            clave: string;
+                            decimales: number;
+                            maximo: number | null;
+                            minimo: number | null;
+                            nombre: string;
+                            opciones: string[];
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                            unidad: string;
+                        }[];
+                        puede_cambiar: boolean;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPlantillasTecnicasByClase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clase: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    campos: {
+                        ayuda?: string;
+                        /** @description Su nombre interno; vacío si es nuevo */
+                        clave?: string;
+                        decimales?: number;
+                        maximo?: number | null;
+                        minimo?: number | null;
+                        nombre: string;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                        unidad?: string;
+                    }[];
+                    motivo: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlantillasTecnicasByClaseImpacto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clase: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    campos: {
+                        ayuda?: string;
+                        /** @description Su nombre interno; vacío si es nuevo */
+                        clave?: string;
+                        decimales?: number;
+                        maximo?: number | null;
+                        minimo?: number | null;
+                        nombre: string;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                        unidad?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Sigue, pero con otro tipo o unidad */
+                        cambia: boolean;
+                        /** @description Las que ya lo tienen puesto */
+                        maquinas: number;
+                        nombre: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

@@ -98,8 +98,12 @@ export function param(c: Context, name = 'id'): number {
 export const nowStamp = (now = new Date()): string => now.toISOString().replace('T', ' ').slice(0, 19);
 
 /** Una fecha `AAAA-MM-DD` válida, o null. */
-export const isoDate = (v: unknown): string | null =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+export const isoDate = (v: unknown): string | null => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  // `Date` convierte el 30 de febrero en el 2 de marzo en vez de rechazarlo.
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+};
 
 /** Una fecha `AAAA-MM-DD` opcional: vacía, null; mal escrita, 400. */
 export function optionalDate(v: unknown, field: string): string | null {

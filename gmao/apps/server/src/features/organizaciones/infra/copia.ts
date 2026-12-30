@@ -67,8 +67,17 @@ export async function copiarAPrueba(db: D1Database, origen: OrgCopia, destino: O
        SELECT ${nuevoActivo('x.activo_id')}, x.tipo FROM activo_habilitaciones x WHERE x.activo_id ${deOrigen}`,
     ),
     db.prepare(
-      `INSERT INTO repuestos_activos (repuesto_id, activo_id, cantidad)
-       SELECT x.repuesto_id, ${nuevoActivo('x.activo_id')}, x.cantidad FROM repuestos_activos x
+      `INSERT INTO plantillas_tecnicas (organizacion_id, clase_id, version, campos, motivo)
+       SELECT ${d}, clase_id, version, campos, motivo FROM plantillas_tecnicas WHERE organizacion_id = ${o}`,
+    ),
+    db.prepare(
+      `INSERT INTO activo_atributos (activo_id, clave, tipo, unidad, nombre, estado, valor)
+       SELECT ${nuevoActivo('x.activo_id')}, x.clave, x.tipo, x.unidad, x.nombre, x.estado, x.valor
+       FROM activo_atributos x WHERE x.activo_id ${deOrigen}`,
+    ),
+    db.prepare(
+      `INSERT INTO repuestos_activos (repuesto_id, activo_id, cantidad, posicion, funcion, notas)
+       SELECT x.repuesto_id, ${nuevoActivo('x.activo_id')}, x.cantidad, x.posicion, x.funcion, x.notas FROM repuestos_activos x
        WHERE x.activo_id ${deOrigen}`,
     ),
     db.prepare(

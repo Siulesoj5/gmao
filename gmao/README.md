@@ -45,6 +45,8 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
 - Máquinas en árbol (un equipo dentro de otro) con centro de coste, y habilitaciones que pide cada máquina: una orden
   no se asigna a quien no las tiene o las tiene caducadas.
 - Documentos con revisiones: se preparan, se aprueban y se retiran, y cada máquina enseña los que valen para ella.
+- Datos técnicos según la clase de máquina, lista de piezas con su posición y su función, e inventario físico con las
+  etiquetas QR para comprobar qué máquinas hay y dónde.
 - Máquinas con ubicación, clase de equipo, criticidad, número de serie, puesta en servicio, garantía, proveedor,
   valor de reposición, contador de horas, puntos de medida y repuestos.
 - Avisos de avería y órdenes de trabajo con su ciclo de vida completo e historial, y modalidad de la UNE-EN
