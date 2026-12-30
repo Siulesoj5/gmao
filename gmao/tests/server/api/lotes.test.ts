@@ -197,4 +197,36 @@ describe('números de serie', () => {
     expect((await devolver(dos)).status).toBe(200);
     expect(await t.lote('P1')).toMatchObject({ hay: 0 });
   });
+
+  it('lo que llega para revisar dice cuáles son al aceptarlo', async () => {
+    const t = await almacen('serie');
+    const { s, jefe, id, gen } = t;
+    const prov = (await s.api('POST', '/api/proveedores', { as: jefe, body: { codigo: 'ACE', nombre: 'Aceros' } })).data
+      .id;
+    const params = {
+      id: (
+        await s.api('POST', '/api/almacen/pedidos', {
+          as: jefe,
+          body: { proveedor_id: prov, lineas: [{ repuesto_id: id, cantidad: 2, precio: 3 }] },
+        })
+      ).data.id,
+    };
+    await s.api('POST', '/api/almacen/pedidos/{id}/acciones', { as: jefe, params, body: { accion: 'enviar' } });
+    const linea_id = (await s.api('GET', '/api/almacen/pedidos/{id}', { as: jefe, params })).data.lineas[0]!.id;
+    const lineas = [{ linea_id, cantidad: 2, revisar: true }];
+    const llega = await s.api('POST', '/api/almacen/pedidos/{id}/recepcion', {
+      ...{ as: jefe, params, body: { almacen_id: gen, lineas } },
+    });
+    expect(llega.status).toBe(200);
+    const rev = (await s.api('GET', '/api/almacen/revisiones', { as: jefe })).data[0]!;
+    expect(rev.control).toBe('serie');
+    const decidir = (lotes?: { codigo: string }[]) =>
+      s.api('POST', '/api/almacen/revisiones/{id}/decision', {
+        ...{ as: jefe, params: { id: rev.id } },
+        body: { aceptada: 1, comentario: 'Golpe', destino: 'reponer', ...(lotes ? { lotes } : {}) },
+      });
+    expect((await decidir()).status).toBe(400);
+    expect((await decidir([{ codigo: 'R1' }])).status).toBe(200);
+    expect((await t.ver()).lotes).toMatchObject([{ codigo: 'R1', hay: 1 }]);
+  });
 });
