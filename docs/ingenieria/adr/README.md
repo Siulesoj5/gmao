@@ -39,3 +39,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0032](0032-ficha-tecnica-y-piezas.md)                      | Los datos técnicos se piden por clase y las piezas se apuntan por máquina                      |
 | [0033](0033-inventario-de-maquinas.md)                      | El inventario apunta lo que se ve y no cambia nada hasta que alguien lo decide                 |
 | [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                           |
+| [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                            |

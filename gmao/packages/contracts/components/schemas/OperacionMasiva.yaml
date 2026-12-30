@@ -1,0 +1,7 @@
+# Las operaciones que se pueden hacer en bloque.
+type: string
+enum:
+  - personas.suspender
+  - personas.reactivar
+  - activos.criticidad
+  - activos.trasladar

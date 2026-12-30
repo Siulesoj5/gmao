@@ -2073,6 +2073,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/masivas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simular o hacer una operación en bloque, con el resultado de cada ficha
+         * @description Con `simular` (por defecto) no se cambia nada. Cada ficha se cambia con la misma ruta que se usa para cambiarla sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas.
+         */
+        post: operations["postMasivas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/modelos": {
         parameters: {
             query?: never;
@@ -4707,6 +4727,8 @@ export interface components {
             /** @description Lo que se le pagó la última vez por este repuesto */
             ultimo_precio: number | null;
         };
+        /** @enum {string} */
+        OperacionMasiva: "personas.suspender" | "personas.reactivar" | "activos.criticidad" | "activos.trasladar";
         Orden: {
             activo_codigo: string;
             activo_id: number;
@@ -10364,6 +10386,61 @@ export interface operations {
                         hasta: string;
                         resultado: number;
                         valor: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMasivas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                    motivo?: string;
+                    operacion: components["schemas"]["OperacionMasiva"];
+                    simular?: boolean;
+                    /** @description Lo que pide la operación (criticidad o ubicacion_id). */
+                    valores?: {
+                        /** @enum {string} */
+                        criticidad?: "A" | "B" | "C";
+                        ubicacion_id?: number;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        filas: {
+                            antes: string | null;
+                            despues: string | null;
+                            id: number;
+                            mensaje: string;
+                            nombre: string | null;
+                            /** @enum {string} */
+                            resultado: "cambia" | "sin_cambio" | "error" | "fuera_de_ambito" | "hecho";
+                        }[];
+                        operacion: components["schemas"]["OperacionMasiva"];
+                        resumen: {
+                            cambian: number;
+                            errores: number;
+                            fuera: number;
+                            sin_cambio: number;
+                            total: number;
+                        };
+                        simulada: boolean;
                     };
                 };
             };
