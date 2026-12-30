@@ -546,6 +546,82 @@ describe('producción y OEE', () => {
 });
 
 describe('cargar desde una hoja de cálculo', () => {
+  it('la simulación no crea nada ni guarda la carga; consolidar la guarda, la concilia y queda en el historial', async () => {
+    const { s, admin, jefe } = await escenario();
+    await s.api('POST', '/api/ubicaciones', { as: admin, body: { nombre: 'Nave 1' } });
+    const filas: Record<string, string>[] = [
+      { codigo: 'PR-01', nombre: 'Prensa 1', clase: 'TOR', ubicacion: 'Nave 1' },
+      { codigo: 'PR-02', nombre: 'Prensa 2', clase: 'TOR' },
+    ];
+    const cuantas = () => s.db.prepare("SELECT COUNT(*) AS n FROM activos WHERE codigo LIKE 'PR-%'").first<number>('n');
+    const simulada = await s.api('POST', '/api/importar/activos', {
+      as: jefe,
+      body: { filas, validar: true, archivo: 'prensas.xlsx' },
+    });
+    expect(simulada.data).toMatchObject({ validas: 2, creadas: 0, importacion_id: null, conciliacion: null });
+    expect(await cuantas()).toBe(0);
+    expect((await s.api('GET', '/api/importar/historial', { as: jefe })).data).toEqual([]);
+
+    const hecha = await s.api('POST', '/api/importar/activos', { as: jefe, body: { filas, archivo: 'prensas.xlsx' } });
+    expect(hecha.data.creadas).toBe(2);
+    expect(hecha.data.conciliacion).toEqual({ esperadas: 2, encontradas: 2, faltan: [] });
+    expect(await cuantas()).toBe(2);
+    const historial = (await s.api('GET', '/api/importar/historial', { as: jefe })).data;
+    expect(historial).toEqual([
+      expect.objectContaining({
+        id: hecha.data.importacion_id,
+        tipo: 'activos',
+        archivo: 'prensas.xlsx',
+        filas: 2,
+        creadas: 2,
+        encontradas: 2,
+        creada_por: expect.any(String),
+      }),
+    ]);
+    // De qué fila salió cada máquina, y quién la cargó en la auditoría.
+    const altas = await s.db
+      .prepare('SELECT fila, codigo FROM importacion_altas WHERE importacion_id = ? ORDER BY fila')
+      .bind(hecha.data.importacion_id)
+      .all();
+    expect(altas.results).toEqual([
+      { fila: 2, codigo: 'PR-01' },
+      { fila: 3, codigo: 'PR-02' },
+    ]);
+    const auditoria = await s.db
+      .prepare("SELECT detalle FROM auditoria WHERE accion = 'importacion.consolidar'")
+      .first<string>('detalle');
+    expect(auditoria).toBe('2 activos desde prensas.xlsx');
+  });
+
+  it('con un solo problema no se crea nada; el historial es de la organización y pide permiso', async () => {
+    const { s, admin, jefe, op } = await escenario();
+    const mal = await s.api('POST', '/api/importar/activos', {
+      as: jefe,
+      body: {
+        filas: [
+          { codigo: 'X-1', nombre: 'Bien', clase: 'TOR' },
+          { codigo: 'X-2', nombre: 'Mal', clase: 'NADA' },
+        ],
+      },
+    });
+    expect(mal.data).toMatchObject({ validas: 1, creadas: 0, importacion_id: null });
+    expect(await s.db.prepare("SELECT COUNT(*) AS n FROM activos WHERE codigo = 'X-1'").first<number>('n')).toBe(0);
+    expect(await s.db.prepare('SELECT COUNT(*) AS n FROM importaciones').first<number>('n')).toBe(0);
+    expect((await s.request('GET', '/api/importar/historial', { as: op })).status).toBe(403);
+    expect(
+      (await s.request('POST', '/api/importar/activos', { as: jefe, body: { filas: [{}], archivo: 'x'.repeat(201) } }))
+        .status,
+    ).toBe(400);
+    const otra = await s.organizacion({ codigo: 'OTRA', nombre: 'Otra planta' });
+    const adminOtra = await s.persona({ rol: 'administrador', organizacion_id: otra, nombre: 'Admin otra' });
+    await s.api('POST', '/api/importar/activos', {
+      as: jefe,
+      body: { filas: [{ codigo: 'X-1', nombre: 'Bien', clase: 'TOR' }] },
+    });
+    expect((await s.api('GET', '/api/importar/historial', { as: admin })).data).toHaveLength(1);
+    expect((await s.api('GET', '/api/importar/historial', { as: adminOtra })).data).toEqual([]);
+  });
+
   it('valida todas las filas y, si están bien, crea todas', async () => {
     const { s, admin, jefe } = await escenario();
     const nave = await s.api('POST', '/api/ubicaciones', { as: admin, body: { nombre: 'Nave 1' } });
@@ -559,10 +635,12 @@ describe('cargar desde una hoja de cálculo', () => {
     const mal = await s.api('POST', '/api/importar/activos', { as: jefe, body: { filas } });
     expect(mal.data).toMatchObject({ total: 4, validas: 1, creadas: 0 });
     expect(mal.data.errores).toEqual([
-      { fila: 3, error: expect.stringContaining('Nave 9') },
-      { fila: 4, error: expect.stringContaining('fila 2') },
-      { fila: 5, error: 'Falta la clase de equipo' },
+      { fila: 3, tipo: 'referencia', error: expect.stringContaining('Nave 9') },
+      { fila: 4, tipo: 'duplicado', error: expect.stringContaining('fila 2') },
+      { fila: 5, tipo: 'dato', error: 'Falta la clase de equipo' },
     ]);
+    expect(mal.data.resumen).toEqual({ datos: 1, duplicados: 1, referencias: 1 });
+    expect(mal.data.importacion_id).toBeNull();
     const prueba = await s.api('POST', '/api/importar/activos', {
       as: jefe,
       body: { filas: [filas[0]!], validar: true },
@@ -592,7 +670,7 @@ describe('cargar desde una hoja de cálculo', () => {
         ],
       },
     });
-    expect(r.data.errores).toEqual([{ fila: 2, error: expect.stringContaining('referencia') }]);
+    expect(r.data.errores).toEqual([{ fila: 2, tipo: 'duplicado', error: expect.stringContaining('referencia') }]);
     const dup = await s.api('POST', '/api/almacen/repuestos', {
       as: jefe,
       body: { codigo: 'R-9', descripcion: 'Igual', fabricante: 'SKF', referencia_fabricante: '6205-2rsh' },

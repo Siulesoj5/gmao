@@ -1,0 +1,53 @@
+type: object
+description: >-
+  El informe previo de una carga y, si se ha consolidado, su conciliación. Cada problema dice su clase: dato (un valor no
+  válido), duplicado (el código se repite en la hoja o ya existe) o referencia (un desplegable con un valor que no
+  existe).
+properties:
+  total:
+    type: integer
+  validas:
+    type: integer
+  errores:
+    type: array
+    items:
+      type: object
+      properties:
+        fila:
+          type: integer
+          description: Fila de la hoja (la 1 es la de los títulos)
+        tipo:
+          type: string
+          enum: [dato, duplicado, referencia]
+        error:
+          type: string
+      required: [fila, tipo, error]
+  resumen:
+    type: object
+    properties:
+      datos:
+        type: integer
+      duplicados:
+        type: integer
+      referencias:
+        type: integer
+    required: [datos, duplicados, referencias]
+  creadas:
+    type: integer
+  importacion_id:
+    type: [integer, 'null']
+    description: La importación guardada, si se ha consolidado
+  conciliacion:
+    type: [object, 'null']
+    description: Después de consolidar, cuántas de las creadas se han vuelto a encontrar y qué códigos faltan
+    properties:
+      esperadas:
+        type: integer
+      encontradas:
+        type: integer
+      faltan:
+        type: array
+        items:
+          type: string
+    required: [esperadas, encontradas, faltan]
+required: [total, validas, errores, resumen, creadas, importacion_id, conciliacion]
