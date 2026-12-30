@@ -175,7 +175,7 @@ export const MODULOS = {
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
   mejora: {
     nombre: 'Causa raíz y acciones de mejora',
-    rutas: ['/api/analisis', '/api/acciones', '/api/no-conformidades', '/api/instrumentos'],
+    rutas: ['/api/analisis', '/api/acciones', '/api/no-conformidades', '/api/auditorias-calidad', '/api/instrumentos'],
     requiere: [],
   },
   indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores'], requiere: [] },

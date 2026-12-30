@@ -1138,6 +1138,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auditorias-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las auditorías de calidad */
+        get: operations["getAuditoriasCalidad"];
+        put?: never;
+        /** Preparar una auditoría */
+        post: operations["postAuditoriasCalidad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una auditoría con su equipo, sus puntos y sus cambios */
+        get: operations["getAuditoriasCalidadById"];
+        /** Cambiar cómo se prepara, si no ha empezado */
+        put: operations["putAuditoriasCalidadById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Empezar, mandar el informe, devolverlo, aprobarlo, cerrarla o cancelarla */
+        post: operations["postAuditoriasCalidadByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/{id}/puntos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar algo que no estaba en la lista */
+        post: operations["postAuditoriasCalidadByIdPuntos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/{id}/puntos/{punto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Contestar un punto */
+        put: operations["putAuditoriasCalidadByIdPuntosByPunto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/{id}/puntos/{punto}/derivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abrir la no conformidad o la acción que sale de un punto */
+        post: operations["postAuditoriasCalidadByIdPuntosByPuntoDerivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/listas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las listas de preguntas */
+        get: operations["getAuditoriasCalidadListas"];
+        put?: never;
+        /** Guardar una lista de preguntas */
+        post: operations["postAuditoriasCalidadListas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditorias-calidad/listas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar o retirar una lista de preguntas */
+        put: operations["putAuditoriasCalidadListasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ausencias": {
         parameters: {
             query?: never;
@@ -10126,6 +10265,463 @@ export interface operations {
                         ordenes_abiertas: number;
                         rol: components["schemas"]["Rol"];
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAuditoriasCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        auditor: string | null;
+                        auditor_id: number | null;
+                        entidad: string;
+                        /** @enum {string} */
+                        estado: "planificada" | "en_curso" | "informe" | "seguimiento" | "cerrada" | "cancelada";
+                        fecha: string;
+                        hasta: string | null;
+                        id: number;
+                        no_conformidades: number;
+                        otros: number;
+                        pendientes: number;
+                        proveedor: string | null;
+                        proveedor_id: number | null;
+                        puntos: number;
+                        repite_meses: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        /** @enum {string} */
+                        riesgo: "bajo" | "medio" | "alto";
+                        /** @enum {string} */
+                        tipo: "interna" | "proveedor" | "externa";
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAuditoriasCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    agenda?: string;
+                    alcance: string;
+                    auditor_id?: number | null;
+                    criterios: string;
+                    entidad?: string;
+                    equipo?: number[];
+                    fecha: string;
+                    habilitacion?: string | null;
+                    hasta?: string | null;
+                    informe_externo?: string;
+                    lista_id?: number | null;
+                    objetivo?: string;
+                    proveedor_id?: number | null;
+                    repite_meses?: number | null;
+                    responsable_id?: number | null;
+                    /** @enum {string} */
+                    riesgo?: "bajo" | "medio" | "alto";
+                    /** @enum {string} */
+                    tipo: "interna" | "proveedor" | "externa";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAuditoriasCalidadById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        agenda: string;
+                        alcance: string;
+                        anterior_id: number | null;
+                        aprobada: string | null;
+                        aprobada_por: string | null;
+                        auditor: string | null;
+                        auditor_id: number | null;
+                        cambios: {
+                            creado: string;
+                            detalle: string;
+                            /** @enum {string} */
+                            que: "creada" | "cambiada" | "empezada" | "informe" | "devuelta" | "aprobada" | "cerrada" | "cancelada";
+                            usuario: string | null;
+                        }[];
+                        cerrada: string | null;
+                        conclusiones: string;
+                        conflicto_motivo: string;
+                        conflictos: string[];
+                        criterios: string;
+                        entidad: string;
+                        equipo: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        es_auditor: boolean;
+                        /** @enum {string} */
+                        estado: "planificada" | "en_curso" | "informe" | "seguimiento" | "cerrada" | "cancelada";
+                        falta: string[];
+                        fecha: string;
+                        habilitacion: string | null;
+                        habilitacion_nombre: string | null;
+                        hasta: string | null;
+                        id: number;
+                        informe_externo: string;
+                        lista: string | null;
+                        lista_id: number | null;
+                        lista_version: number | null;
+                        objetivo: string;
+                        proveedor: string | null;
+                        proveedor_id: number | null;
+                        puede_aprobar: boolean;
+                        puede_auditar: boolean;
+                        puede_planificar: boolean;
+                        puntos: {
+                            accion_eficacia: string | null;
+                            accion_estado: string | null;
+                            accion_id: number | null;
+                            contestado: string | null;
+                            documento: string | null;
+                            documento_id: number | null;
+                            evidencia: string;
+                            id: number;
+                            no_conformidad_estado: string | null;
+                            no_conformidad_id: number | null;
+                            pendiente: boolean;
+                            pregunta: string;
+                            requisito: string;
+                            reservado: string;
+                            /** @enum {string|null} */
+                            resultado: "conforme" | "no_conformidad" | "observacion" | "mejora" | "no_aplica" | null;
+                            usuario: string | null;
+                        }[];
+                        repite_meses: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        /** @enum {string} */
+                        riesgo: "bajo" | "medio" | "alto";
+                        /** @enum {string} */
+                        tipo: "interna" | "proveedor" | "externa";
+                        titulo: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAuditoriasCalidadById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    agenda?: string;
+                    alcance: string;
+                    auditor_id?: number | null;
+                    criterios: string;
+                    entidad?: string;
+                    equipo?: number[];
+                    fecha: string;
+                    habilitacion?: string | null;
+                    hasta?: string | null;
+                    informe_externo?: string;
+                    lista_id?: number | null;
+                    objetivo?: string;
+                    proveedor_id?: number | null;
+                    repite_meses?: number | null;
+                    responsable_id?: number | null;
+                    /** @enum {string} */
+                    riesgo?: "bajo" | "medio" | "alto";
+                    /** @enum {string} */
+                    tipo: "interna" | "proveedor" | "externa";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAuditoriasCalidadByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "en_curso" | "informe" | "seguimiento" | "cerrada" | "cancelada";
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAuditoriasCalidadByIdPuntos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pregunta: string;
+                    requisito?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAuditoriasCalidadByIdPuntosByPunto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                punto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    evidencia?: string;
+                    reservado?: string;
+                    /** @enum {string|null} */
+                    resultado: "conforme" | "no_conformidad" | "observacion" | "mejora" | "no_aplica" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAuditoriasCalidadByIdPuntosByPuntoDerivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                punto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha?: string | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAuditoriasCalidadListas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        nombre: string;
+                        preguntas: {
+                            documento_id: number | null;
+                            pregunta: string;
+                            requisito: string;
+                        }[];
+                        retirada: boolean;
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAuditoriasCalidadListas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    preguntas: {
+                        documento_id?: number | null;
+                        pregunta: string;
+                        requisito?: string;
+                    }[];
+                    retirada?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAuditoriasCalidadListasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    preguntas: {
+                        documento_id?: number | null;
+                        pregunta: string;
+                        requisito?: string;
+                    }[];
+                    retirada?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

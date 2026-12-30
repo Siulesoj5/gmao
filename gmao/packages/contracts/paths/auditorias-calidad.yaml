@@ -1,0 +1,709 @@
+/api/auditorias-calidad:
+  get:
+    tags:
+      - auditorias-calidad
+    operationId: getAuditoriasCalidad
+    summary: Las auditorías de calidad
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  tipo:
+                    type: string
+                    enum: [interna, proveedor, externa]
+                  riesgo:
+                    type: string
+                    enum: [bajo, medio, alto]
+                  fecha:
+                    type: string
+                  hasta:
+                    type: [string, 'null']
+                  estado:
+                    type: string
+                    enum: [planificada, en_curso, informe, seguimiento, cerrada, cancelada]
+                  auditor_id:
+                    type: [integer, 'null']
+                  auditor:
+                    type: [string, 'null']
+                  responsable_id:
+                    type: [integer, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  proveedor_id:
+                    type: [integer, 'null']
+                  proveedor:
+                    type: [string, 'null']
+                  entidad:
+                    type: string
+                  repite_meses:
+                    type: [integer, 'null']
+                  puntos:
+                    type: integer
+                  no_conformidades:
+                    type: integer
+                  otros:
+                    type: integer
+                  pendientes:
+                    type: integer
+                required:
+                  [
+                    id,
+                    titulo,
+                    tipo,
+                    riesgo,
+                    fecha,
+                    hasta,
+                    estado,
+                    auditor_id,
+                    auditor,
+                    responsable_id,
+                    responsable,
+                    proveedor_id,
+                    proveedor,
+                    entidad,
+                    repite_meses,
+                    puntos,
+                    no_conformidades,
+                    otros,
+                    pendientes,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - auditorias-calidad
+    operationId: postAuditoriasCalidad
+    summary: Preparar una auditoría
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              tipo:
+                type: string
+                enum: [interna, proveedor, externa]
+              objetivo:
+                type: string
+              alcance:
+                type: string
+              criterios:
+                type: string
+              riesgo:
+                type: string
+                enum: [bajo, medio, alto]
+              proveedor_id:
+                type: [integer, 'null']
+              entidad:
+                type: string
+              informe_externo:
+                type: string
+              fecha:
+                type: string
+              hasta:
+                type: [string, 'null']
+              agenda:
+                type: string
+              auditor_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              habilitacion:
+                type: [string, 'null']
+              lista_id:
+                type: [integer, 'null']
+              repite_meses:
+                type: [integer, 'null']
+              equipo:
+                type: array
+                items:
+                  type: integer
+            required: [titulo, tipo, alcance, criterios, fecha]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/listas:
+  get:
+    tags:
+      - auditorias-calidad
+    operationId: getAuditoriasCalidadListas
+    summary: Las listas de preguntas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  version:
+                    type: integer
+                  retirada:
+                    type: boolean
+                  preguntas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        pregunta:
+                          type: string
+                        requisito:
+                          type: string
+                        documento_id:
+                          type: [integer, 'null']
+                      required: [pregunta, requisito, documento_id]
+                required: [id, nombre, version, retirada, preguntas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - auditorias-calidad
+    operationId: postAuditoriasCalidadListas
+    summary: Guardar una lista de preguntas
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              retirada:
+                type: boolean
+              preguntas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pregunta:
+                      type: string
+                    requisito:
+                      type: string
+                    documento_id:
+                      type: [integer, 'null']
+                  required: [pregunta]
+            required: [nombre, preguntas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/listas/{id}:
+  put:
+    tags:
+      - auditorias-calidad
+    operationId: putAuditoriasCalidadListasById
+    summary: Cambiar o retirar una lista de preguntas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              retirada:
+                type: boolean
+              preguntas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pregunta:
+                      type: string
+                    requisito:
+                      type: string
+                    documento_id:
+                      type: [integer, 'null']
+                  required: [pregunta]
+            required: [nombre, preguntas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/{id}:
+  get:
+    tags:
+      - auditorias-calidad
+    operationId: getAuditoriasCalidadById
+    summary: Una auditoría con su equipo, sus puntos y sus cambios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                tipo:
+                  type: string
+                  enum: [interna, proveedor, externa]
+                riesgo:
+                  type: string
+                  enum: [bajo, medio, alto]
+                fecha:
+                  type: string
+                hasta:
+                  type: [string, 'null']
+                estado:
+                  type: string
+                  enum: [planificada, en_curso, informe, seguimiento, cerrada, cancelada]
+                auditor_id:
+                  type: [integer, 'null']
+                auditor:
+                  type: [string, 'null']
+                responsable_id:
+                  type: [integer, 'null']
+                responsable:
+                  type: [string, 'null']
+                proveedor_id:
+                  type: [integer, 'null']
+                proveedor:
+                  type: [string, 'null']
+                entidad:
+                  type: string
+                repite_meses:
+                  type: [integer, 'null']
+                objetivo:
+                  type: string
+                alcance:
+                  type: string
+                criterios:
+                  type: string
+                informe_externo:
+                  type: string
+                agenda:
+                  type: string
+                habilitacion:
+                  type: [string, 'null']
+                habilitacion_nombre:
+                  type: [string, 'null']
+                conflicto_motivo:
+                  type: string
+                lista_id:
+                  type: [integer, 'null']
+                lista:
+                  type: [string, 'null']
+                lista_version:
+                  type: [integer, 'null']
+                anterior_id:
+                  type: [integer, 'null']
+                conclusiones:
+                  type: string
+                aprobada:
+                  type: [string, 'null']
+                aprobada_por:
+                  type: [string, 'null']
+                cerrada:
+                  type: [string, 'null']
+                equipo:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+                conflictos:
+                  type: array
+                  items:
+                    type: string
+                puntos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      pregunta:
+                        type: string
+                      requisito:
+                        type: string
+                      documento_id:
+                        type: [integer, 'null']
+                      documento:
+                        type: [string, 'null']
+                      resultado:
+                        type: [string, 'null']
+                        enum: [conforme, no_conformidad, observacion, mejora, no_aplica, null]
+                      evidencia:
+                        type: string
+                      reservado:
+                        type: string
+                      no_conformidad_id:
+                        type: [integer, 'null']
+                      no_conformidad_estado:
+                        type: [string, 'null']
+                      accion_id:
+                        type: [integer, 'null']
+                      accion_estado:
+                        type: [string, 'null']
+                      accion_eficacia:
+                        type: [string, 'null']
+                      usuario:
+                        type: [string, 'null']
+                      contestado:
+                        type: [string, 'null']
+                      pendiente:
+                        type: boolean
+                    required:
+                      [
+                        id,
+                        pregunta,
+                        requisito,
+                        documento_id,
+                        documento,
+                        resultado,
+                        evidencia,
+                        reservado,
+                        no_conformidad_id,
+                        no_conformidad_estado,
+                        accion_id,
+                        accion_estado,
+                        accion_eficacia,
+                        usuario,
+                        contestado,
+                        pendiente,
+                      ]
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      que:
+                        type: string
+                        enum: [creada, cambiada, empezada, informe, devuelta, aprobada, cerrada, cancelada]
+                      detalle:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [que, detalle, usuario, creado]
+                falta:
+                  type: array
+                  items:
+                    type: string
+                es_auditor:
+                  type: boolean
+                puede_auditar:
+                  type: boolean
+                puede_planificar:
+                  type: boolean
+                puede_aprobar:
+                  type: boolean
+              required:
+                [
+                  id,
+                  titulo,
+                  tipo,
+                  riesgo,
+                  fecha,
+                  hasta,
+                  estado,
+                  auditor_id,
+                  auditor,
+                  responsable_id,
+                  responsable,
+                  proveedor_id,
+                  proveedor,
+                  entidad,
+                  repite_meses,
+                  objetivo,
+                  alcance,
+                  criterios,
+                  informe_externo,
+                  agenda,
+                  habilitacion,
+                  habilitacion_nombre,
+                  conflicto_motivo,
+                  lista_id,
+                  lista,
+                  lista_version,
+                  anterior_id,
+                  conclusiones,
+                  aprobada,
+                  aprobada_por,
+                  cerrada,
+                  equipo,
+                  conflictos,
+                  puntos,
+                  cambios,
+                  falta,
+                  es_auditor,
+                  puede_auditar,
+                  puede_planificar,
+                  puede_aprobar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - auditorias-calidad
+    operationId: putAuditoriasCalidadById
+    summary: Cambiar cómo se prepara, si no ha empezado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              tipo:
+                type: string
+                enum: [interna, proveedor, externa]
+              objetivo:
+                type: string
+              alcance:
+                type: string
+              criterios:
+                type: string
+              riesgo:
+                type: string
+                enum: [bajo, medio, alto]
+              proveedor_id:
+                type: [integer, 'null']
+              entidad:
+                type: string
+              informe_externo:
+                type: string
+              fecha:
+                type: string
+              hasta:
+                type: [string, 'null']
+              agenda:
+                type: string
+              auditor_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              habilitacion:
+                type: [string, 'null']
+              lista_id:
+                type: [integer, 'null']
+              repite_meses:
+                type: [integer, 'null']
+              equipo:
+                type: array
+                items:
+                  type: integer
+            required: [titulo, tipo, alcance, criterios, fecha]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/{id}/estado:
+  post:
+    tags:
+      - auditorias-calidad
+    operationId: postAuditoriasCalidadByIdEstado
+    summary: Empezar, mandar el informe, devolverlo, aprobarlo, cerrarla o cancelarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [en_curso, informe, seguimiento, cerrada, cancelada]
+              texto:
+                type: string
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/{id}/puntos:
+  post:
+    tags:
+      - auditorias-calidad
+    operationId: postAuditoriasCalidadByIdPuntos
+    summary: Apuntar algo que no estaba en la lista
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              pregunta:
+                type: string
+              requisito:
+                type: string
+            required: [pregunta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/{id}/puntos/{punto}:
+  put:
+    tags:
+      - auditorias-calidad
+    operationId: putAuditoriasCalidadByIdPuntosByPunto
+    summary: Contestar un punto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: punto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: [string, 'null']
+                enum: [conforme, no_conformidad, observacion, mejora, no_aplica, null]
+              evidencia:
+                type: string
+              reservado:
+                type: string
+            required: [resultado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/auditorias-calidad/{id}/puntos/{punto}/derivar:
+  post:
+    tags:
+      - auditorias-calidad
+    operationId: postAuditoriasCalidadByIdPuntosByPuntoDerivar
+    summary: Abrir la no conformidad o la acción que sale de un punto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: punto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              fecha:
+                type: [string, 'null']
+            required: [titulo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

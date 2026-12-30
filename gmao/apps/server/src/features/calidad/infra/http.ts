@@ -282,7 +282,9 @@ noConformidades.post('/:id/estado', async (c) => {
       .bind(a, a === 'abierta' ? null : nowStamp(), duplicada, x.id),
     // Lo que se había encargado sigue en la que se queda.
     ...(duplicada
-      ? [db.prepare('UPDATE acciones SET no_conformidad_id = ? WHERE no_conformidad_id = ?').bind(duplicada, x.id)]
+      ? ['acciones', 'calidad_auditoria_puntos'].map((t) =>
+          db.prepare(`UPDATE ${t} SET no_conformidad_id = ? WHERE no_conformidad_id = ?`).bind(duplicada, x.id),
+        )
       : []),
     apuntar(db, x.id, a === 'abierta' ? 'reabierta' : a, detalle, u.id),
   ]);
