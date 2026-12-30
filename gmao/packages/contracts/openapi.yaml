@@ -122,6 +122,8 @@ tags:
     description: Cuánto se conservan los datos de cada categoría y bloqueos por investigación
   - name: copias
     description: Lo que informa el programa de copias de seguridad y si hay que avisar
+  - name: continuidad
+    description: Plan de continuidad, servicios críticos y simulaciones de recuperación
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -683,6 +685,14 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/continuidad:
+    $ref: ./paths/continuidad.yaml#/~1api~1continuidad
+  /api/continuidad/servicios:
+    $ref: ./paths/continuidad.yaml#/~1api~1continuidad~1servicios
+  /api/continuidad/servicios/{id}:
+    $ref: ./paths/continuidad.yaml#/~1api~1continuidad~1servicios~1{id}
+  /api/continuidad/simulaciones:
+    $ref: ./paths/continuidad.yaml#/~1api~1continuidad~1simulaciones
   /api/copias:
     $ref: ./paths/copias.yaml#/~1api~1copias
   /api/copias/registro:

@@ -20,8 +20,8 @@ copias.post('/registro', async (c) => {
   requirePermiso(c, 'ajustes.gestionar');
   const b = await readOpBody<'postCopiasRegistro'>(c);
   const r = await c.env.DB.prepare(
-    `INSERT INTO copias_registro (operacion, resultado, copia, origen, entorno, bytes, segundos, detalle, creado, cuenta_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    `INSERT INTO copias_registro (operacion, resultado, copia, origen, entorno, bytes, segundos, horas_copia, detalle, creado, cuenta_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       oneOf(b.operacion, ['crear', 'comprobar', 'restaurar'] as const, 'Operación'),
@@ -31,6 +31,7 @@ copias.post('/registro', async (c) => {
       oneOf(b.entorno, ['produccion', 'prueba'] as const, 'Entorno'),
       optionalNumber(b.bytes, 'Tamaño', 0, 10_000_000_000),
       optionalNumber(b.segundos, 'Segundos', 0, 1_000_000),
+      optionalNumber(b.horas_copia, 'Horas de la copia', 0, 1_000_000),
       optionalText(b.detalle, 500),
       nowStamp(),
       u.id,

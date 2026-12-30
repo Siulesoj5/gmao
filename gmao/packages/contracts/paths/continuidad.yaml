@@ -1,0 +1,427 @@
+# continuidad: Plan de continuidad, servicios críticos y simulaciones de recuperación
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/continuidad:
+  get:
+    tags:
+      - continuidad
+    operationId: getContinuidad
+    summary: 'El plan de continuidad: servicios críticos, simulaciones registradas y restauraciones por registrar'
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                servicios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      criticidad:
+                        type: string
+                        enum:
+                          - alta
+                          - media
+                          - baja
+                      prioridad:
+                        type: integer
+                      rpo_horas:
+                        type: number
+                      rto_horas:
+                        type: number
+                      responsable_id:
+                        type: integer
+                      responsable:
+                        type: string
+                      comunicaciones:
+                        type: string
+                      procedimiento:
+                        type: string
+                      activo:
+                        type: boolean
+                      cambiado:
+                        type: string
+                      ultimo_resultado:
+                        type:
+                          - string
+                          - 'null'
+                        enum:
+                          - cumple
+                          - no_cumple
+                          - null
+                      ultima_simulacion:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - nombre
+                      - criticidad
+                      - prioridad
+                      - rpo_horas
+                      - rto_horas
+                      - responsable_id
+                      - responsable
+                      - comunicaciones
+                      - procedimiento
+                      - activo
+                      - cambiado
+                      - ultimo_resultado
+                      - ultima_simulacion
+                simulaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      servicio_id:
+                        type: integer
+                      servicio:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - simulacro
+                          - ensayo_restauracion
+                      copia_registro_id:
+                        type:
+                          - integer
+                          - 'null'
+                      inicio:
+                        type: string
+                      fin:
+                        type: string
+                      perdida_horas:
+                        type: number
+                      duracion_horas:
+                        type: number
+                      rpo_horas:
+                        type: number
+                      rto_horas:
+                        type: number
+                      datos_utilizables:
+                        type: boolean
+                      pasos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            paso:
+                              type: string
+                            hora:
+                              type: string
+                            resultado:
+                              type: string
+                              enum:
+                                - bien
+                                - mal
+                                - omitido
+                            nota:
+                              type: string
+                          required:
+                            - paso
+                            - hora
+                            - resultado
+                            - nota
+                      resultado:
+                        type: string
+                        enum:
+                          - cumple
+                          - no_cumple
+                      incumple:
+                        type: array
+                        items:
+                          type: string
+                      conclusiones:
+                        type: string
+                      registrada:
+                        type: string
+                      registrada_por:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - servicio_id
+                      - servicio
+                      - tipo
+                      - copia_registro_id
+                      - inicio
+                      - fin
+                      - perdida_horas
+                      - duracion_horas
+                      - rpo_horas
+                      - rto_horas
+                      - datos_utilizables
+                      - pasos
+                      - resultado
+                      - incumple
+                      - conclusiones
+                      - registrada
+                      - registrada_por
+                restauraciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      copia:
+                        type: string
+                      resultado:
+                        type: string
+                        enum:
+                          - bien
+                          - mal
+                      creado:
+                        type: string
+                      segundos:
+                        type:
+                          - number
+                          - 'null'
+                      horas_copia:
+                        type:
+                          - number
+                          - 'null'
+                    required:
+                      - id
+                      - copia
+                      - resultado
+                      - creado
+                      - segundos
+                      - horas_copia
+              required:
+                - servicios
+                - simulaciones
+                - restauraciones
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/continuidad/servicios:
+  post:
+    tags:
+      - continuidad
+    operationId: postContinuidadServicios
+    summary: Añadir un servicio crítico al plan
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+                maxLength: 100
+              criticidad:
+                type: string
+                enum:
+                  - alta
+                  - media
+                  - baja
+              prioridad:
+                type: integer
+                minimum: 1
+                maximum: 99
+              rpo_horas:
+                type: number
+                description: 'Punto de recuperación: lo más que se puede perder, en horas de datos'
+              rto_horas:
+                type: number
+                description: 'Tiempo de recuperación: lo más que se puede tardar, en horas'
+              responsable_id:
+                type: integer
+              comunicaciones:
+                type: string
+                maxLength: 1000
+                description: A quién se avisa y cómo
+              procedimiento:
+                type: string
+                maxLength: 4000
+            required:
+              - nombre
+              - criticidad
+              - prioridad
+              - rpo_horas
+              - rto_horas
+              - responsable_id
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/continuidad/servicios/{id}:
+  post:
+    tags:
+      - continuidad
+    operationId: postContinuidadServiciosById
+    summary: Cambiar o retirar un servicio crítico
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+                maxLength: 100
+              criticidad:
+                type: string
+                enum:
+                  - alta
+                  - media
+                  - baja
+              prioridad:
+                type: integer
+                minimum: 1
+                maximum: 99
+              rpo_horas:
+                type: number
+                description: 'Punto de recuperación: lo más que se puede perder, en horas de datos'
+              rto_horas:
+                type: number
+                description: 'Tiempo de recuperación: lo más que se puede tardar, en horas'
+              responsable_id:
+                type: integer
+              comunicaciones:
+                type: string
+                maxLength: 1000
+                description: A quién se avisa y cómo
+              procedimiento:
+                type: string
+                maxLength: 4000
+              activo:
+                type: boolean
+            required:
+              - nombre
+              - criticidad
+              - prioridad
+              - rpo_horas
+              - rto_horas
+              - responsable_id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/continuidad/simulaciones:
+  post:
+    tags:
+      - continuidad
+    operationId: postContinuidadSimulaciones
+    summary: Registrar un simulacro o un ensayo de restauración y compararlo con los objetivos
+    description:
+      Un ensayo de restauración toma lo medido de una restauración informada por el programa de copias. Un simulacro
+      lleva su secuencia de pasos. No se cambian ni se borran.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              servicio_id:
+                type: integer
+              tipo:
+                type: string
+                enum:
+                  - simulacro
+                  - ensayo_restauracion
+              copia_registro_id:
+                type: integer
+              inicio:
+                type: string
+                description: AAAA-MM-DD HH:MM, UTC
+              fin:
+                type: string
+              perdida_horas:
+                type: number
+              datos_utilizables:
+                type: boolean
+              pasos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    paso:
+                      type: string
+                    hora:
+                      type: string
+                    resultado:
+                      type: string
+                      enum:
+                        - bien
+                        - mal
+                        - omitido
+                    nota:
+                      type: string
+                  required:
+                    - paso
+                    - hora
+                    - resultado
+                maxItems: 50
+              conclusiones:
+                type: string
+                maxLength: 2000
+            required:
+              - servicio_id
+              - tipo
+    responses:
+      '201':
+        description: Registrada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                resultado:
+                  type: string
+                  enum:
+                    - cumple
+                    - no_cumple
+                incumple:
+                  type: array
+                  items:
+                    type: string
+                duracion_horas:
+                  type: number
+              required:
+                - id
+                - resultado
+                - incumple
+                - duracion_horas
+      default:
+        $ref: ../components/responses/Error.yaml

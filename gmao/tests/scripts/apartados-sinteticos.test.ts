@@ -131,6 +131,8 @@ describe('apartados generados', () => {
       ...['politicas_retencion', 'bloqueos_retencion'],
       // Lo informa el programa de copias.
       'copias_registro',
+      // Las rellena quien gestiona el plan de continuidad.
+      ...['servicios_criticos', 'simulaciones_recuperacion'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

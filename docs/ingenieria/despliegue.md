@@ -63,7 +63,9 @@ npx wrangler d1 create gmao-ensayo
 npm run copia -- restaurar ~/copias-gmao/gmao-….gmaocopia --destino gmao-ensayo --remote --confirmar gmao-ensayo
 ```
 
-Lo que ha tardado queda en `registro.jsonl`, al lado de la copia. Después borra la base de datos del ensayo.
+Lo que ha tardado queda en `registro.jsonl`, al lado de la copia, y, si el programa de copias informa al GMAO, en
+Configuración, donde se registra como ensayo de un servicio del plan de continuidad y se compara con sus objetivos
+([ADR 0062](adr/0062-plan-de-continuidad.md)). Después borra la base de datos del ensayo.
 
 **Aviso si una falla.** Para que el programa sepa cómo van las copias, crea una cuenta técnica con un rol que gestione
 los ajustes y pasa su credencial al programa de copias. Cada copia, comprobación y restauración, buena o mala, se
