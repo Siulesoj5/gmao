@@ -54,6 +54,9 @@ export const PERMISOS = [
   'ordenes.ejecutar',
   'preventivo.ver',
   'preventivo.gestionar',
+  'documentos.ver',
+  'documentos.editar',
+  'documentos.aprobar',
   'taxonomia.ver',
   'indicadores.ver',
   'maestros.gestionar',
@@ -97,7 +100,7 @@ export const ORGANIZACION_CENTRAL = 1;
 /**
  * - Administrador: todo, y además gestiona personas, ajustes y las tablas maestras (ubicaciones, proveedores,
  *   almacenes, especialidades, familias de repuestos, magnitudes y codificación de averías).
- * - Responsable de mantenimiento: aprueba avisos, planifica y asigna órdenes, valida los cierres, gestiona activos,
+ * - Responsable de mantenimiento: aprueba avisos y documentos, planifica y asigna órdenes, valida los cierres, gestiona activos,
  *   planes preventivos, puntos de medida y el almacén (repuestos, entradas, pedidos), y ve indicadores y proveedores.
  * - Técnico: ve todas las órdenes, ejecuta las que tiene asignadas y las cierra con la taxonomía; puede avisar, saca
  *   repuestos del almacén para sus órdenes y apunta las medidas del mantenimiento basado en la condición.
@@ -131,6 +134,9 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'ordenes.ejecutar',
     'preventivo.ver',
     'preventivo.gestionar',
+    'documentos.ver',
+    'documentos.editar',
+    'documentos.aprobar',
     'taxonomia.ver',
     'indicadores.ver',
     'proveedores.ver',
@@ -152,6 +158,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'ordenes.avisar',
     'ordenes.ejecutar',
     'preventivo.ver',
+    'documentos.ver',
     'taxonomia.ver',
     'indicadores.ver',
     'proveedores.ver',
@@ -164,6 +171,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'activos.ver',
     'uso.registrar',
     'ordenes.avisar',
+    'documentos.ver',
     'taxonomia.ver',
     'produccion.registrar',
     'sugerencias.enviar',
@@ -172,6 +180,7 @@ const MATRIZ: Record<Rol, readonly Permiso[]> = {
     'activos.ver',
     'ordenes.ver_todas',
     'preventivo.ver',
+    'documentos.ver',
     'taxonomia.ver',
     'indicadores.ver',
     'proveedores.ver',

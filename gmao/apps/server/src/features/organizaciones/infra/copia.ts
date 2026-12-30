@@ -10,7 +10,7 @@ export interface Copiado {
   puntos: number;
 }
 
-const ACTIVO = `nombre, clase_id, fabricante, modelo, anio, criticidad, estado, horas_uso, notas, numero_serie,
+const ACTIVO = `nombre, clase_id, fabricante, modelo, anio, criticidad, estado, horas_uso, contador_desfase, notas, numero_serie,
   fecha_puesta_servicio, garantia_hasta, proveedor_id, valor_reposicion, consignacion, epis, ciclo_ideal_s, centro_coste,
   modelo_id`;
 const PLAN = `titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor, ultima_fecha, ultimas_horas, activo,

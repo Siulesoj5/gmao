@@ -15,6 +15,7 @@
           enum:
             - orden
             - activo
+            - revision
       - name: id
         in: query
         required: false
@@ -85,6 +86,7 @@
                 enum:
                   - orden
                   - activo
+                  - revision
               entidad_id:
                 type: integer
               nombre:

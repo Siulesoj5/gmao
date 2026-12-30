@@ -65,6 +65,7 @@ describe('personas', () => {
     expect(data).toMatchObject({ rol_nombre: 'Operador de máquina', especialidad: 'neumatica_hidraulica' });
     expect(data.permisos.sort()).toEqual([
       'activos.ver',
+      'documentos.ver',
       'ordenes.avisar',
       'produccion.registrar',
       'sugerencias.enviar',

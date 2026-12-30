@@ -4,11 +4,17 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
+import { nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
-import { camposActivo, COLUMNAS_ACTIVO, horasDesdeContador, horasDeUso } from '../domain/reglas.ts';
+import { auditar } from '../../../shared/auditoria.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
+import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts';
+import { criticidad } from './criticidad.ts';
+import { uso } from './uso.ts';
+import { sentenciaEvento, vida } from './vida.ts';
+import { camposActivo, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import {
   type Activo,
@@ -19,12 +25,16 @@ import {
   codigoLibre,
   comprobarPadreActivo,
   listarActivos,
+  nombresDe,
   ubicacionExiste,
 } from './d1-repo.ts';
 
 /** Máquinas e instalaciones, y el registro de su uso. Se monta en /api/activos. */
 export const activos = new Hono<AppEnv>();
 activos.use('*', conPermiso('activos.ver'));
+activos.route('/', vida);
+activos.route('/', criticidad);
+activos.route('/', uso);
 
 activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB, c.get('user'))));
 
@@ -171,6 +181,13 @@ activos.post('/', async (c) => {
   )
     .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), orgDe(c.get('user')))
     .first<{ id: number }>();
+  await sentenciaEvento(c, fila!.id, {
+    tipo: 'alta',
+    fecha: nowStamp().slice(0, 10),
+    antes: '',
+    despues: (await nombresDe(c.env.DB, f.ubicacion_id, null)).ubicacion,
+    motivo: '',
+  }).run();
   if (f.modelo_id !== null) await copiarModelo(c.env.DB, fila!.id, c.get('user'));
   return reply<'postActivos'>(c, { id: fila!.id }, 201);
 });
@@ -183,42 +200,54 @@ activos.post('/:id/modelo', async (c) => {
   return reply<'postActivosByIdModelo'>(c, await copiarModelo(c.env.DB, a.id, c.get('user')));
 });
 
+/**
+ * Cambia la ficha. Lo que importa para su vida (sitio, código, conjunto, criticidad, estado) queda en su historial, y el
+ * código de antes sigue llevando a ella. Con `version`, no se guarda encima del cambio de otra persona.
+ */
 activos.put('/:id', async (c) => {
   requirePermiso(c, 'activos.editar');
-  const id = param(c);
-  const f = camposActivo(await readOpBody<'putActivosById'>(c));
-  await comprobar(c.env.DB, f, c.get('user'), await buscarActivo(c.env.DB, id, c.get('user')));
-  const r = await c.env.DB.prepare(
-    `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
-  )
-    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), id)
-    .run();
-  if (!r.meta.changes) fail(404, 'Ese activo no existe');
-  return reply<'putActivosById'>(c, { ok: true });
-});
-
-/** Apunta horas de funcionamiento (y la práctica o el trabajo hecho). Suma al contador de horas del activo. */
-activos.post('/:id/uso', async (c) => {
-  requirePermiso(c, 'uso.registrar');
-  const id = param(c);
-  const activo = await buscarActivo(c.env.DB, id, c.get('user'));
-  const b = await readOpBody<'postActivosByIdUso'>(c);
-  // O las horas de esta sesión, o lo que marca el contador de horas de la máquina.
-  const horas =
-    b.lectura_contador !== undefined && b.lectura_contador !== null
-      ? horasDesdeContador(b.lectura_contador, activo.horas_uso)
-      : horasDeUso(b.horas);
-  const fecha =
-    b.fecha === undefined ? new Date().toISOString().slice(0, 10) : (isoDate(b.fecha) ?? fail(400, 'Fecha no válida'));
-  await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO usos (activo_id, usuario_id, fecha, horas, trabajo) VALUES (?, ?, ?, ?, ?)').bind(
-      id,
-      c.get('user').id,
-      fecha,
-      horas,
-      optionalText(b.trabajo, 200),
-    ),
-    c.env.DB.prepare('UPDATE activos SET horas_uso = horas_uso + ? WHERE id = ?').bind(horas, id),
+  const db = c.env.DB;
+  const b = await readOpBody<'putActivosById'>(c);
+  const a = await buscarActivo(db, param(c), c.get('user'));
+  if (b.version !== undefined && b.version !== a.version)
+    fail(409, 'Otra persona ha cambiado esta ficha mientras la editabas: ábrela otra vez para ver sus cambios');
+  const f = camposActivo({ ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad });
+  if (a.criticidad_nivel !== null && f.criticidad !== a.criticidad)
+    fail(409, 'Su criticidad sale de una evaluación: para cambiarla, evalúala otra vez');
+  await comprobar(db, f, c.get('user'), a);
+  const nombres = await nombresDe(db, f.ubicacion_id, f.padre_id);
+  const eventos = cambiosDeFicha(
+    { ...a, conjunto: a.padre_codigo ?? '' },
+    { ...f, ubicacion: nombres.ubicacion, conjunto: nombres.conjunto },
+  );
+  const motivo = motivoDeCambio(eventos, b.motivo);
+  const hoy = nowStamp().slice(0, 10);
+  const fecha = fechaEfectiva(b.fecha_cambio, hoy);
+  const otroCodigo = eventos.some((e) => e.tipo === 'codigo');
+  await db.batch([
+    exigir(db, '(SELECT version FROM activos WHERE id = ?) = ?', a.id, a.version),
+    db
+      .prepare(
+        `UPDATE activos SET ${COLUMNAS_ACTIVO.map((k) => `${k} = ?`).join(', ')}, version = version + 1 WHERE id = ?`,
+      )
+      .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), a.id),
+    ...(otroCodigo
+      ? [
+          db.prepare('DELETE FROM activo_alias WHERE codigo = ? AND activo_id = ?').bind(f.codigo, a.id),
+          db.prepare('INSERT INTO activo_alias (codigo, activo_id, hasta) VALUES (?, ?, ?)').bind(a.codigo, a.id, hoy),
+        ]
+      : []),
+    ...eventos.map((e) => sentenciaEvento(c, a.id, { ...e, fecha, motivo })),
+    ...(eventos.length
+      ? [
+          auditar(c, {
+            accion: 'activo.cambio',
+            objeto: `activo:${a.id}`,
+            detalle: eventos.map((e) => `${e.tipo}: ${e.antes || '—'} → ${e.despues || '—'}`).join('. '),
+            motivo,
+          }),
+        ]
+      : []),
   ]);
-  return reply<'postActivosByIdUso'>(c, { ok: true }, 201);
+  return reply<'putActivosById'>(c, { ok: true });
 });

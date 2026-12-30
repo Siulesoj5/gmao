@@ -15,6 +15,9 @@ La fuente de verdad es `gmao/apps/server/src/features/usuarios/domain/roles.ts`.
 | Ejecutar y cerrar el parte (`ordenes.ejecutar`)                   |       ✓       |      ✓      |    ✓    |          |          |         |            |
 | Ver planes preventivos (`preventivo.ver`)                         |       ✓       |      ✓      |    ✓    |          |    ✓     |         |            |
 | Gestionar planes preventivos (`preventivo.gestionar`)             |       ✓       |      ✓      |         |          |          |         |            |
+| Ver los documentos que valen (`documentos.ver`)                   |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |         |            |
+| Preparar documentos y revisiones (`documentos.editar`)            |       ✓       |      ✓      |         |          |          |         |            |
+| Aprobar y retirar documentos (`documentos.aprobar`)               |       ✓       |      ✓      |         |          |          |         |            |
 | Ver la taxonomía (`taxonomia.ver`)                                |       ✓       |      ✓      |    ✓    |    ✓     |    ✓     |         |            |
 | Ver indicadores y gráficas (`indicadores.ver`)                    |       ✓       |      ✓      |    ✓    |          |    ✓     |         |            |
 | Ubicaciones y almacenes de la organización (`maestros.gestionar`) |       ✓       |             |         |          |          |         |            |

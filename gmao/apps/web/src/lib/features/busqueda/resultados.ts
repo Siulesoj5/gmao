@@ -23,7 +23,8 @@ export const TIPOS: Record<Tipo, { nombre: string; icono: NombreIcono }> = {
   persona: { nombre: 'Personas', icono: 'user' },
   analisis: { nombre: 'Causa raíz', icono: 'calidad' },
   sugerencia: { nombre: 'Sugerencias', icono: 'lightbulb' },
-  documento: { nombre: 'Documentos', icono: 'file-text' },
+  documentacion: { nombre: 'Documentos', icono: 'file-text' },
+  documento: { nombre: 'Archivos sueltos', icono: 'file-text' },
 };
 
 export const RECOMENDACIONES = {

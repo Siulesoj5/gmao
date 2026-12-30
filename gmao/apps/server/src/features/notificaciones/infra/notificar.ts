@@ -31,6 +31,7 @@ export const TIPOS_NOTIFICACION = [
   'inspeccion',
   'accion',
   'parte_por_validar',
+  'documento',
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 

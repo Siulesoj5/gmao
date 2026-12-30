@@ -101,3 +101,15 @@ export function horasDesdeContador(lectura: unknown, horasActuales: number): num
   if (h > 10_000) fail(400, 'La lectura está muy por encima de lo apuntado: revísala');
   return h;
 }
+
+/**
+ * Cambio de cuentahoras: `final` es lo que marcaba el viejo al quitarlo e `inicial` lo que marca el nuevo. Las horas de la
+ * máquina no se pierden: horas = lo que marca + desfase.
+ */
+export function cambioDeContador(final: unknown, inicial: unknown, marcaba: number, horas: number) {
+  const f = optionalNumber(final, 'Lo que marcaba', 0, 10_000_000) ?? fail(400, 'Falta lo que marcaba el viejo');
+  const i = optionalNumber(inicial, 'Lo que marca ahora', 0, 10_000_000) ?? fail(400, 'Falta lo que marca el nuevo');
+  const sumar = f === marcaba ? 0 : horasDesdeContador(f, marcaba);
+  const total = Math.round((horas + sumar) * 100) / 100;
+  return { final: f, inicial: i, sumar, horas: total, desfase: Math.round((total - i) * 100) / 100 };
+}

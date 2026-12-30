@@ -26,6 +26,8 @@
     ['costes.ver', 'Ver costes'],
     ['ordenes.planificar', 'Planificar órdenes'],
     ['almacen.gestionar', 'Gestionar el almacén'],
+    ['documentos.editar', 'Preparar documentos'],
+    ['documentos.aprobar', 'Aprobar y retirar documentos'],
     ['sugerencias.gestionar', 'Gestionar el buzón de sugerencias'],
     ['panel.ver', 'Ver el panel de control'],
   ];

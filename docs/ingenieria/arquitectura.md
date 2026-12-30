@@ -81,6 +81,11 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
 `lib/ui/toast.svelte.ts`). Solo se deshace el último cambio.
 
 - Casi todo se deshace desde la pantalla, volviendo a guardar los datos de antes con las mismas rutas y permisos.
+- Trasladar una máquina, cambiarle el código, darla de baja o volver a ponerla en uso queda en `activo_eventos`, con su
+  fecha y su motivo ([ADR 0026](adr/0026-vida-de-las-maquinas.md)). Su criticidad sale de una evaluación con criterios
+  ([ADR 0027](adr/0027-criticidad-con-criterios.md)).
+- Los manuales, planos y procedimientos tienen revisiones que se aprueban, y quien los consulta solo ve la que vale
+  ([ADR 0029](adr/0029-documentos-con-revisiones.md)).
 - De cada foto o documento se guarda su SHA-256, que se comprueba al abrirlo. Un PDF con programas, o que no se puede
   comprobar, queda retenido hasta que lo libera quien gestiona la máquina o la orden
   ([ADR 0024](adr/0024-archivos-protegidos.md)).

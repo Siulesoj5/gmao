@@ -12,6 +12,7 @@ export const TIPOS_RESULTADO = [
   'persona',
   'analisis',
   'sugerencia',
+  'documentacion',
   'documento',
 ] as const;
 export type TipoResultado = (typeof TIPOS_RESULTADO)[number];

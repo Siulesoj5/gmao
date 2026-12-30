@@ -41,7 +41,10 @@ describe('todos los datos se ven desde Maestros', () => {
         const { results } = await s.env.DB.prepare(`SELECT name FROM pragma_table_info('${tabla}')`).all<{
           name: string;
         }>();
-        const sql = [t.desde, t.filtro({ org: { id: 1 }, activos: null, administra: [1], audita: [1] } as never)]
+        const sql = [
+          t.desde,
+          t.filtro({ org: { id: 1 }, activos: null, permisos: [], administra: [1], audita: [1] } as never),
+        ]
           .concat(
             t.enlace,
             t.columnas.map((c) => c.sql),
