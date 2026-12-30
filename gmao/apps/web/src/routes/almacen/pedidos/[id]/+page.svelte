@@ -31,6 +31,10 @@
   let almacen_id = $state(0);
   let incidencia = $state('');
   let cantidades = $state<Record<number, number | null>>({});
+  let revisar = $state<Record<number, boolean>>({});
+  let devolviendo = $state(0);
+  let devolucion = $state({ cantidad: null as number | null, almacen_id: 0, motivo: '', reponer: false });
+  const formDevolucion = new EstadoForm();
   const formRecepcion = new EstadoForm();
 
   function hacer(que: 'enviar' | 'cancelar') {
@@ -47,7 +51,8 @@
   }
   let confirmarCancelar = $state(false);
 
-  function abrirRecepcion(lineas: { id: number; cantidad: number; recibida: number }[]) {
+  function abrirRecepcion(lineas: { id: number; cantidad: number; recibida: number; revisar: 0 | 1 }[]) {
+    revisar = Object.fromEntries(lineas.map((l) => [l.id, l.revisar === 1]));
     cantidades = Object.fromEntries(lineas.map((l) => [l.id, Math.max(0, l.cantidad - l.recibida)]));
     incidencia = '';
     recibiendo = true;
@@ -57,14 +62,35 @@
     e.preventDefault();
     void formRecepcion.run(async () => {
       const lineas = Object.entries(cantidades)
-        .map(([linea, c]) => ({ linea_id: Number(linea), cantidad: c ?? 0 }))
+        .map(([linea, c]) => ({ linea_id: Number(linea), cantidad: c ?? 0, revisar: revisar[Number(linea)] ?? false }))
         .filter((l) => l.cantidad > 0);
       const r = await api('POST', '/api/almacen/pedidos/{id}/recepcion', {
         params: { id },
         body: { almacen_id, lineas, ...(incidencia.trim() ? { incidencia: incidencia.trim() } : {}) },
       });
-      avisos.ok(r.estado === 'recibido' ? 'Pedido recibido completo' : 'Recepción parcial registrada');
+      avisos.ok(
+        r.por_revisar
+          ? 'Recibido. Lo que hay que revisar no se puede usar todavía'
+          : r.estado === 'recibido'
+            ? 'Pedido recibido completo'
+            : 'Recepción parcial registrada',
+      );
       recibiendo = false;
+      version++;
+    });
+  }
+
+  const devolubles = (l: { recibida: number; devuelta: number; en_revision: number }) =>
+    Math.max(0, l.recibida - l.devuelta - l.en_revision);
+  function devolver(e: SubmitEvent) {
+    e.preventDefault();
+    void formDevolucion.run(async () => {
+      await api('POST', '/api/almacen/pedidos/{id}/devolucion', {
+        params: { id },
+        body: { ...$state.snapshot(devolucion), linea_id: devolviendo, cantidad: devolucion.cantidad ?? 0 },
+      });
+      avisos.ok('Devolución apuntada');
+      devolviendo = 0;
       version++;
     });
   }
@@ -110,40 +136,54 @@
     {#if p.notas}<p class="muted">{p.notas}</p>{/if}
     {#if p.incidencia}<p><span class="chapa alerta">Incidencia</span> {p.incidencia}</p>{/if}
 
-    <table>
-      <thead>
-        <tr>
-          <th>Repuesto</th><th class="num">Pedido</th><th class="num">Recibido</th><th class="num">Precio</th>
-          <th class="num">Importe</th>{#if recibiendo}<th class="num">Llega ahora</th>{/if}
-        </tr>
-      </thead>
-      <tbody>
-        {#each p.lineas as l (l.id)}
+    <div class="tabla-ancha">
+      <table>
+        <thead>
           <tr>
-            <td>
-              <a href={resolve('/almacen/[id]', { id: String(l.repuesto_id) })}>{l.repuesto_codigo}</a> · {l.repuesto}
-            </td>
-            <td class="num">{numero(l.cantidad)} {l.unidad}</td>
-            <td class="num" class:incompleta={l.recibida < l.cantidad && p.estado !== 'borrador'}>
-              {numero(l.recibida)}
-            </td>
-            <td class="num">{euros(l.precio)}</td>
-            <td class="num">{euros(l.cantidad * l.precio)}</td>
-            {#if recibiendo}
-              <td class="num">
-                <input
-                  type="number"
-                  {...cantidadDe(l.unidad, true)}
-                  max="1000000"
-                  aria-label="Cantidad que llega de {l.repuesto_codigo}"
-                  bind:value={cantidades[l.id]}
-                />
-              </td>
-            {/if}
+            <th>Repuesto</th><th class="num">Pedido</th><th class="num">Recibido</th><th class="num">Precio</th>
+            <th class="num">Importe</th>{#if recibiendo}<th class="num">Llega ahora</th>{/if}
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each p.lineas as l (l.id)}
+            <tr>
+              <td>
+                <a href={resolve('/almacen/[id]', { id: String(l.repuesto_id) })}>{l.repuesto_codigo}</a> · {l.repuesto}
+                {#if l.solicitud_id}
+                  · <a href={resolve('/almacen/solicitudes/[id]', { id: String(l.solicitud_id) })}>
+                    Solicitud {l.solicitud_id}
+                  </a>
+                {/if}
+              </td>
+              <td class="num">{numero(l.cantidad)} {l.unidad}</td>
+              <td class="num" class:incompleta={l.recibida < l.cantidad && p.estado !== 'borrador'}>
+                {numero(l.recibida)}
+                {#if l.en_revision}
+                  <div><a href={resolve('/almacen/revisiones')}>{numero(l.en_revision)} por revisar</a></div>
+                {/if}
+                {#if l.devuelta}<div class="muted">{numero(l.devuelta)} no se han quedado</div>{/if}
+              </td>
+              <td class="num">{euros(l.precio)}</td>
+              <td class="num">{euros(l.cantidad * l.precio)}</td>
+              {#if recibiendo}
+                <td class="num">
+                  <input
+                    type="number"
+                    {...cantidadDe(l.unidad, true)}
+                    max="1000000"
+                    aria-label="Cantidad que llega de {l.repuesto_codigo}"
+                    bind:value={cantidades[l.id]}
+                  />
+                  <label class="mirar">
+                    <input type="checkbox" disabled={l.revisar === 1} bind:checked={revisar[l.id]} />Revisar
+                  </label>
+                </td>
+              {/if}
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
 
     {#if gestiona}
       {#if accion.error}<p class="error" role="alert">{accion.error}</p>{/if}
@@ -163,13 +203,60 @@
           <label class="campo">
             <span><Icono nombre="circle-alert" tamano={16} />Incidencia</span>
             <input placeholder="Añadir" maxlength="300" bind:value={incidencia} /><small class="muted">
-              Material dañado, equivocado, falta albarán…
+              Material dañado, equivocado, falta albarán… Si llega más de lo pedido, qué se hace con ello.
             </small>
           </label>
           {#if formRecepcion.error}<p class="error" role="alert">{formRecepcion.error}</p>{/if}
           <div class="fila">
             <button class="btn primario" disabled={formRecepcion.ocupado || !almacen_id}>Registrar la recepción</button>
             <button class="btn sutil" type="button" onclick={() => (recibiendo = false)}>Cancelar</button>
+          </div>
+        </form>
+      {:else if devolviendo}
+        <form class="formulario" onsubmit={devolver}>
+          <h2>Devolver al proveedor</h2>
+          <div class="rejilla">
+            <label class="campo">
+              <span><Icono nombre="package" tamano={16} />Qué se devuelve</span>
+              <select bind:value={devolviendo}>
+                {#each p.lineas.filter((l) => devolubles(l) > 0) as l (l.id)}
+                  <option value={l.id}>{l.repuesto_codigo} · {l.repuesto}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="campo">
+              <span><Icono nombre="boxes" tamano={16} />Cuánto</span>
+              <input
+                type="number"
+                required
+                {...cantidadDe(p.lineas.find((l) => l.id === devolviendo)?.unidad)}
+                max={devolubles(
+                  p.lineas.find((l) => l.id === devolviendo) ?? { recibida: 0, devuelta: 0, en_revision: 0 },
+                )}
+                bind:value={devolucion.cantidad}
+              />
+            </label>
+            <label class="campo">
+              <span><Icono nombre="warehouse" tamano={16} />De qué almacén sale</span>
+              <select required bind:value={devolucion.almacen_id}>
+                <option value={0} disabled>Elige un almacén</option>
+                {#await almacenes then lista}
+                  {#each lista as a (a.id)}<option value={a.id}>{a.nombre}</option>{/each}
+                {/await}
+              </select>
+            </label>
+          </div>
+          <label class="campo">
+            <span><Icono nombre="circle-alert" tamano={16} />Por qué</span>
+            <input required maxlength="200" bind:value={devolucion.motivo} />
+          </label>
+          <label class="mirar"><input type="checkbox" bind:checked={devolucion.reponer} />Lo van a reponer</label>
+          {#if formDevolucion.error}<p class="error" role="alert">{formDevolucion.error}</p>{/if}
+          <div class="fila">
+            <button class="btn primario" disabled={formDevolucion.ocupado || !devolucion.almacen_id}>
+              Apuntar la devolución
+            </button>
+            <button class="btn sutil" type="button" onclick={() => (devolviendo = 0)}>Cancelar</button>
           </div>
         </form>
       {:else}
@@ -182,6 +269,18 @@
           {#if p.estado === 'pedido' || p.estado === 'parcial'}
             <button class="btn primario" type="button" onclick={() => abrirRecepcion(p.lineas)}>
               Recibir material
+            </button>
+          {/if}
+          {#if p.lineas.some((l) => devolubles(l) > 0)}
+            <button
+              class="btn"
+              type="button"
+              onclick={() => {
+                devolucion = { cantidad: null, almacen_id: 0, motivo: '', reponer: false };
+                devolviendo = p.lineas.find((l) => devolubles(l) > 0)?.id ?? 0;
+              }}
+            >
+              Devolver algo
             </button>
           {/if}
           {#if p.estado === 'borrador' || p.estado === 'pedido'}
@@ -198,6 +297,11 @@
 <style>
   .incompleta {
     color: var(--warn);
+  }
+  .mirar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
   }
   td input[type='number'] {
     width: 90px;

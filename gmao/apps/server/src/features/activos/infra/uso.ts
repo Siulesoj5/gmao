@@ -101,7 +101,8 @@ uso.post('/:id/usos/:uso/corregir', async (c) => {
   const x = await db
     .prepare(
       `SELECT (SELECT MAX(MAX(horas_montaje, COALESCE(horas_desmontaje, 0))) FROM componentes WHERE activo_id = ?1) AS pieza,
-         (SELECT COUNT(*) FROM planes WHERE activo_id = ?1 AND activo = 1 AND frecuencia_tipo = 'horas') AS planes`,
+         (SELECT COUNT(*) FROM planes WHERE activo_id = ?1 AND activo = 1
+           AND (frecuencia_tipo = 'horas' OR cada_horas IS NOT NULL)) AS planes`,
     )
     .bind(a.id)
     .first<{ pieza: number | null; planes: number }>();

@@ -48,6 +48,7 @@
   let titulo = $state('');
   let descripcion = $state('');
   let detectada = $state('');
+  let riesgo = $state(false);
   let estadoMaquina = $state<(typeof ESTADOS_MAQUINA)[number]['valor'] | ''>('');
   let tipo = $state<'correctiva' | 'preventiva' | 'mejora'>('correctiva');
   let prioridad = $state(3);
@@ -120,7 +121,7 @@
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
           prioridad: planifica ? prioridad : (estado?.prioridad ?? 3),
-          ...(tipo === 'correctiva' ? { estado_observado: estadoMaquina, detectada: detectada || null } : {}),
+          ...(tipo === 'correctiva' ? { riesgo, estado_observado: estadoMaquina, detectada: detectada || null } : {}),
           ...(tipo === 'correctiva' && estadoMaquina === 'parada' ? { maquina_parada: true } : {}),
           ...(planifica
             ? {
@@ -142,6 +143,7 @@
       if (fallidas) avisos.error(`${fallidas} foto(s) no se han podido subir: añádelas desde la orden`);
       titulo = '';
       descripcion = '';
+      riesgo = false;
       vaciarFotos();
       alCrear(id);
     });
@@ -300,10 +302,14 @@
         </label>
       {/each}
     </fieldset>
-    {#if estadoMaquina === 'parada'}
-      <p class="muted" role="note">
-        Si hay peligro para alguien, avisa primero de palabra a la persona responsable. Este aviso no sustituye a las
-        normas de emergencia del centro.
+    <label class="opcion parada">
+      <input type="checkbox" bind:checked={riesgo} />
+      Hay peligro para alguien o para el medio ambiente
+    </label>
+    {#if riesgo}
+      <p class="peligro" role="alert">
+        <strong>Aléjate y avisa ahora mismo de palabra a la persona responsable.</strong>
+        Sigue las normas de emergencia del centro: este aviso no las sustituye.
       </p>
     {/if}
     <label class="campo">
@@ -375,6 +381,9 @@
   }
   .opcion.parada:has(input:checked) {
     outline-color: var(--danger);
+  }
+  .peligro {
+    color: var(--danger);
   }
   .sintomas {
     padding: 8px 0;

@@ -33,6 +33,26 @@ properties:
     type:
       - integer
       - 'null'
+  cada_horas:
+    type:
+      - number
+      - 'null'
+  fija:
+    type: boolean
+  antelacion_dias:
+    type: integer
+    minimum: 0
+  margen_dias:
+    type: integer
+    minimum: 0
+  origen:
+    type: string
+    enum: ['', fabricante, norma, experiencia, analisis, contrato]
+  evita:
+    type: string
+  motivo:
+    type: string
+    description: Por qué se cambia, se para o se pone en uso
 required:
   - titulo
   - frecuencia_tipo

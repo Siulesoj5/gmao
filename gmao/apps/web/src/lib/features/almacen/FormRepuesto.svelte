@@ -39,6 +39,7 @@
   let stock_maximo = $state<number | null>(r?.stock_maximo ?? null);
   let punto_pedido = $state<number | null>(r?.punto_pedido ?? null);
   let critico = $state(Boolean(r?.critico));
+  let revisar_al_recibir = $state(Boolean(r?.revisar_al_recibir));
   let activo = $state(r ? Boolean(r.activo) : true);
   let notas = $state(r?.notas ?? '');
   let clase = $state(r?.clase ?? 'repuesto');
@@ -72,6 +73,7 @@
     stock_maximo: stock_maximo ?? null,
     punto_pedido: punto_pedido ?? null,
     critico,
+    revisar_al_recibir,
     activo,
     notas,
     clase,
@@ -249,6 +251,13 @@
           texto={critico ? 'Sí' : 'No'}
           etiqueta="Crítico"
         /><small class="muted">Su falta para una máquina crítica.</small>
+      </div>
+      <div class="campo">
+        <span><Icono nombre="clipboard-check" tamano={16} />Se revisa al llegar</span><Interruptor
+          bind:marcado={revisar_al_recibir}
+          texto={revisar_al_recibir ? 'Sí' : 'No'}
+          etiqueta="Se revisa al llegar"
+        /><small class="muted">No se puede usar hasta que alguien diga que está bien.</small>
       </div>
       {#if r}
         <div class="campo">

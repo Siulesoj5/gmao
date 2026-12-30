@@ -23,6 +23,7 @@ import { consola } from './features/consola/infra/http.ts';
 import { componentes } from './features/componentes/infra/http.ts';
 import { modelos } from './features/modelos/infra/http.ts';
 import { puntos } from './features/preventivo/infra/puntos.ts';
+import { coberturas } from './features/coberturas/infra/http.ts';
 import { proveedores } from './features/proveedores/infra/http.ts';
 import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
@@ -45,6 +46,7 @@ import { configuracion } from './features/organizaciones/infra/configuracion.ts'
 import { cierre } from './features/organizaciones/infra/cierre.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { documentos } from './features/documentos/infra/http.ts';
+import { atencion } from './features/atencion/infra/http.ts';
 import { inventarios } from './features/inventarios/infra/http.ts';
 import { plantillasTecnicas } from './features/activos/infra/tecnica.ts';
 import { emergencia } from './features/emergencia/infra/http.ts';
@@ -83,6 +85,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/criticidad', metodoCriticidad);
   app.route('/api/plantillas-tecnicas', plantillasTecnicas);
   app.route('/api/inventarios', inventarios);
+  app.route('/api/plazos-atencion', atencion);
   app.route('/api/modelos', modelos);
   app.route('/api/componentes', componentes);
   app.route('/api/ordenes', ordenes);
@@ -95,6 +98,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/datos', datos);
   app.route('/api/ubicaciones', ubicaciones);
   app.route('/api/proveedores', proveedores);
+  app.route('/api/coberturas', coberturas);
   app.route('/api/almacen', almacen);
   app.route('/api', correctivo);
   app.route('/api/plan', plan);

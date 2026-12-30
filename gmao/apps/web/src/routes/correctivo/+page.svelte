@@ -3,7 +3,7 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
-  import { ESTADOS, tonoEstado, type Estado } from '#lib/features/ordenes/etiquetas.ts';
+  import { ESTADOS, pasado, tonoEstado, type Estado } from '#lib/features/ordenes/etiquetas.ts';
   import { porEstado } from '#lib/features/ordenes/lista.ts';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
@@ -88,6 +88,7 @@
     <h1>Avisos de avería</h1>
     <div class="herramientas">
       <input type="search" placeholder="Buscar" aria-label="Buscar avería" bind:value={buscar} />
+      {#if planifica}<a class="btn" href={resolve('/correctivo/plazos')}>Plazos</a>{/if}
       {#if sesion.puede('ordenes.avisar')}
         <button class="btn primario" type="button" onclick={() => aviso.abrir()}>
           <Icono nombre="plus" tamano={15} />Avisar de una avería
@@ -167,6 +168,8 @@
                       {#if o.activo_estado === 'parada'}<span class="chapa alerta sin-punto parada">
                           <Icono nombre="octagon-x" tamano={13} />Máquina parada
                         </span>{/if}
+                      {#if o.riesgo}<span class="chapa alerta sin-punto">Peligro</span>{/if}
+                      {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
                       <span class="sub">
                         <a class="maquina" href={resolve('/activos/[id]', { id: String(o.activo_id) })}>
                           {o.activo_codigo}

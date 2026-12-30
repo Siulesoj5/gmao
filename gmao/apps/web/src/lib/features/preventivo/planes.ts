@@ -4,6 +4,9 @@
  * servidor (`apps/server/src/features/preventivo/domain/vencimiento.ts`).
  */
 
+import type { Respuesta } from '#lib/api/client.ts';
+import { MESES } from '#lib/ui/selector-fecha.ts';
+
 export interface PlanFechas {
   activo: boolean | number;
   frecuencia_tipo: 'dias' | 'meses' | 'horas';
@@ -120,11 +123,56 @@ export function mesesDelAnio(p: PlanFechas, anio: number, hoy: string): MesPlan[
   return meses;
 }
 
+/** De dónde sale que haya que hacerlo. */
+export const ORIGENES = {
+  '': 'Sin decir',
+  fabricante: 'Lo pide el fabricante',
+  norma: 'Lo pide una norma',
+  experiencia: 'La experiencia del taller',
+  analisis: 'Un análisis de averías',
+  contrato: 'Un contrato',
+} as const;
+
+/** El plan tal como está, como lo pide el servidor para guardarlo. */
+export const cuerpoDe = (p: Respuesta<'/api/planes'>[number]) => ({
+  titulo: p.titulo,
+  instrucciones: p.instrucciones,
+  especialidad: p.especialidad,
+  frecuencia_tipo: p.frecuencia_tipo,
+  frecuencia_valor: p.frecuencia_valor,
+  activo: Boolean(p.activo),
+  gama_id: p.gama_id,
+  proveedor_id: p.proveedor_id,
+  tipo_inspeccion: p.tipo_inspeccion,
+});
+
+/** De las órdenes del plan con fecha, cuántas se hicieron dentro de plazo. Las que están abiertas no cuentan todavía. */
+export function aTiempo(ordenes: readonly { estado: string; hecha: string | null; limite: string | null }[]): {
+  total: number;
+  bien: number;
+} {
+  const hechas = ordenes.filter((o) => ['terminada', 'cerrada'].includes(o.estado) && o.hecha && o.limite);
+  return { total: hechas.length, bien: hechas.filter((o) => o.hecha! <= o.limite!).length };
+}
+
 /** «cada 7 días», «cada mes», «cada 3 meses», «cada 500 h de uso». */
-export function frecuenciaTexto(p: Pick<PlanFechas, 'frecuencia_tipo' | 'frecuencia_valor'>): string {
+export function frecuenciaTexto(
+  p: Pick<PlanFechas, 'frecuencia_tipo' | 'frecuencia_valor'> & { cada_horas?: number | null },
+): string {
+  if (p.cada_horas && p.frecuencia_tipo !== 'horas') {
+    const horas = new Intl.NumberFormat('es-ES').format(p.cada_horas);
+    return `${frecuenciaTexto({ ...p, cada_horas: null })} o ${horas} h`;
+  }
   const v = p.frecuencia_valor;
   const n = new Intl.NumberFormat('es-ES').format(v);
   if (p.frecuencia_tipo === 'dias') return v === 1 ? 'cada día' : `cada ${n} días`;
   if (p.frecuencia_tipo === 'meses') return v === 1 ? 'cada mes' : v === 12 ? 'cada año' : `cada ${n} meses`;
   return `cada ${n} h de uso`;
+}
+
+/** «2027-01» en palabras: «Enero de 2027», o «ene» en corto. */
+export function nombreMes(mes: string, corto = false): string {
+  const [anio, m] = mes.split('-');
+  const nombre = MESES[Number(m) - 1] ?? mes;
+  return corto ? nombre.slice(0, 3).toLowerCase() : `${nombre[0]!.toUpperCase()}${nombre.slice(1)} de ${anio}`;
 }

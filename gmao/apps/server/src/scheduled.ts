@@ -1,4 +1,5 @@
 import type { Env } from './env.ts';
+import { revisarPlazos } from './features/atencion/infra/plazos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
 import { revisarAvisos } from './features/notificaciones/infra/revisar.ts';
 import { aplicarCambiosProgramados } from './features/organizaciones/infra/configuracion.ts';
@@ -25,7 +26,11 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       nombre: 'Generar condicionales y predictivas',
       run: (env) => generarCondicionales(env.DB, hoy),
     },
-    { id: 'avisos', nombre: 'Revisar plazos y avisar', run: (env) => revisarAvisos(env.DB, hoy) },
+    {
+      id: 'avisos',
+      nombre: 'Revisar plazos y avisar',
+      run: async (env) => (await revisarAvisos(env.DB, hoy)) + (await revisarPlazos(env.DB)),
+    },
     {
       id: 'configuracion',
       nombre: 'Aplicar cambios programados de la configuración',

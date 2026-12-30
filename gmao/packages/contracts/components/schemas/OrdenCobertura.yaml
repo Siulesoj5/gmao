@@ -1,0 +1,64 @@
+type: object
+description: El contrato o la garantía de una orden y los que cubrían la máquina el día en que se creó
+properties:
+  id:
+    type:
+      - integer
+      - 'null'
+  clase:
+    type:
+      - string
+      - 'null'
+    enum: [contrato, garantia, null]
+  titulo:
+    type:
+      - string
+      - 'null'
+  proveedor:
+    type:
+      - string
+      - 'null'
+  alcance:
+    type:
+      - string
+      - 'null'
+    enum: [total, parcial, 'no', null]
+  motivo:
+    type: string
+  garantia_ficha:
+    type:
+      - string
+      - 'null'
+  posibles:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+        clase:
+          type: string
+          enum: [contrato, garantia]
+        titulo:
+          type: string
+        proveedor_id:
+          type: integer
+        proveedor:
+          type: string
+        vence:
+          type:
+            - string
+            - 'null'
+        mano_obra:
+          type: integer
+          enum: [0, 1]
+        repuestos:
+          type: integer
+          enum: [0, 1]
+        desplazamiento:
+          type: integer
+          enum: [0, 1]
+        excluye:
+          type: string
+      required: [id, clase, titulo, proveedor_id, proveedor, vence, mano_obra, repuestos, desplazamiento, excluye]
+required: [id, clase, titulo, proveedor, alcance, motivo, garantia_ficha, posibles]

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CoberturasDe from '#lib/features/coberturas/CoberturasDe.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -275,6 +276,7 @@
         <PiezasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       {/if}
       <ComponentesMaquina activo={a} />
+      <CoberturasDe activo={a.id} />
       {#if sesion.puede('documentos.ver')}
         <DocumentosMaquina activoId={a.id} puedeEditar={sesion.puede('documentos.editar')} />
       {/if}

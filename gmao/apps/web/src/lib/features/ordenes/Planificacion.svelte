@@ -6,22 +6,21 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { PERMISOS_TRABAJO, PRIORIDADES } from './etiquetas.ts';
+  import { PERMISOS_TRABAJO } from './etiquetas.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
   type Detalle = Respuesta<'/api/ordenes/{id}'>;
   type Persona = Respuesta<'/api/asignables'>[number];
 
-  /** Lo que decide quien planifica: el día, las horas, la prioridad, el permiso de trabajo y quién ayuda. */
+  /** Lo que decide quien planifica: el día, las horas, el permiso de trabajo y quién ayuda. */
   let { orden, personas, alCambiar }: { orden: Detalle; personas: Persona[]; alCambiar: () => void } = $props();
   const inicial = untrack(() => orden);
   let fecha_programada = $state(inicial.fecha_programada ?? '');
   let horas_estimadas = $state<number | null>(inicial.horas_estimadas);
-  let prioridad = $state(inicial.prioridad);
   let permiso = $state(inicial.permiso);
   let ayudantes = $state<number[]>(inicial.ayudantes.map((a) => a.id));
   const form = new EstadoForm();
-  const cuerpo = () => ({ fecha_programada: fecha_programada || null, horas_estimadas, prioridad, permiso });
+  const cuerpo = () => ({ fecha_programada: fecha_programada || null, horas_estimadas, permiso });
   /** Lo último guardado, para poder deshacer. */
   let antes = { plan: cuerpo(), ayudantes: inicial.ayudantes.map((a) => a.id) };
 
@@ -43,7 +42,6 @@
           await poner(previo);
           fecha_programada = previo.plan.fecha_programada ?? '';
           horas_estimadas = previo.plan.horas_estimadas;
-          prioridad = previo.plan.prioridad;
           permiso = previo.plan.permiso;
           ayudantes = [...previo.ayudantes];
         },
@@ -72,12 +70,6 @@
           step="0.25"
           bind:value={horas_estimadas}
         />
-      </label>
-      <label class="campo">
-        <span><Icono nombre="gauge" tamano={16} />Prioridad</span>
-        <select bind:value={prioridad}>
-          {#each Object.entries(PRIORIDADES) as [v, n] (v)}<option value={Number(v)}>{n}</option>{/each}
-        </select>
       </label>
       <label class="campo">
         <span><Icono nombre="shield" tamano={16} />Permiso de trabajo</span>

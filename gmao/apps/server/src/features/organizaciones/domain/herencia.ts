@@ -71,6 +71,14 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  umbral_aprobacion_compra: {
+    nombre: 'Solicitud de compra que puede decidir quien lleva el almacén',
+    ayuda: 'Desde este importe la decide quien aprueba las compras. 0: las decide todas quien aprueba las compras.',
+    tipo: 'importe',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '500',
+  },
   validar_otra_persona: {
     nombre: 'El trabajo de una orden lo valida alguien que no ha trabajado en ella',
     tipo: 'si_no',
@@ -150,7 +158,11 @@ export const MODULOS = {
   },
   proveedores: { nombre: 'Proveedores', rutas: ['/api/proveedores'], requiere: [] },
   // Una orden externa o mixta lleva un proveedor homologado.
-  externos: { nombre: 'Servicios externos (órdenes externas y mixtas)', rutas: [], requiere: ['proveedores'] },
+  externos: {
+    nombre: 'Servicios externos (órdenes externas, contratos y garantías)',
+    rutas: ['/api/coberturas'],
+    requiere: ['proveedores'],
+  },
   costes: { nombre: 'Costes y presupuesto', rutas: ['/api/costes'], requiere: [] },
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
   mejora: { nombre: 'Causa raíz y acciones de mejora', rutas: ['/api/analisis', '/api/acciones'], requiere: [] },
