@@ -12,6 +12,8 @@ export const TIPOS_PENDIENTE = [
   'riesgo',
   'requisito',
   'certificado',
+  'objetivo',
+  'revision',
 ] as const;
 
 export interface Pendiente {
@@ -26,7 +28,10 @@ export interface Pendiente {
   /** Por sí mismo, aunque no se haya pasado de fecha. */
   grave: boolean;
   /** De qué cuelga una acción: se abre desde ahí. */
-  de: { tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | 'riesgo'; id: number } | null;
+  de: {
+    tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | 'riesgo' | 'revision';
+    id: number;
+  } | null;
 }
 
 /** Corre prisa lo grave y lo que se ha pasado de fecha (el mismo día, todavía no). */

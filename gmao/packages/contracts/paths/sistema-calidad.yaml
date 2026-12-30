@@ -772,3 +772,656 @@
               required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/objetivos:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadObjetivos
+    summary: Objetivos de calidad, con lo que dice hoy su indicador
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                objetivos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      indicador:
+                        type: string
+                      indicador_nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      decimales:
+                        type: integer
+                      sentido:
+                        type: string
+                        enum: [sube, baja, sin]
+                      cuenta:
+                        type: string
+                        enum: [periodo, corte]
+                      meta:
+                        type: number
+                      meses:
+                        type: integer
+                      plazo:
+                        type: string
+                      como:
+                        type: string
+                      proceso_id:
+                        type: [integer, 'null']
+                      proceso:
+                        type: [string, 'null']
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [abierto, cumplido, no_cumplido, retirado]
+                      cerrado:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                      valor:
+                        type: [number, 'null']
+                      nota:
+                        type: string
+                      llega:
+                        type: [boolean, 'null']
+                    required:
+                      [
+                        id,
+                        titulo,
+                        indicador,
+                        indicador_nombre,
+                        unidad,
+                        decimales,
+                        sentido,
+                        cuenta,
+                        meta,
+                        meses,
+                        plazo,
+                        como,
+                        proceso_id,
+                        proceso,
+                        responsable_id,
+                        responsable,
+                        estado,
+                        cerrado,
+                        motivo,
+                        valor,
+                        nota,
+                        llega,
+                      ]
+                indicadores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      sentido:
+                        type: string
+                        enum: [sube, baja, sin]
+                      cuenta:
+                        type: string
+                        enum: [periodo, corte]
+                      formula:
+                        type: string
+                    required: [codigo, nombre, unidad, sentido, cuenta, formula]
+                puede:
+                  type: boolean
+              required: [objetivos, indicadores, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadObjetivos
+    summary: Poner un objetivo de calidad
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              indicador:
+                type: string
+              meta:
+                type: number
+              meses:
+                type: integer
+              plazo:
+                type: string
+              como:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+            required: [titulo, indicador, meta, plazo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/objetivos/{id}:
+  put:
+    tags:
+      - sistema-calidad
+    operationId: putSistemaCalidadObjetivosById
+    summary: Cambiar un objetivo de calidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              indicador:
+                type: string
+              meta:
+                type: number
+              meses:
+                type: integer
+              plazo:
+                type: string
+              como:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+            required: [titulo, indicador, meta, plazo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/objetivos/{id}/cerrar:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadObjetivosByIdCerrar
+    summary: Terminar o retirar un objetivo de calidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [terminar, retirar]
+              motivo:
+                type: string
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  type: string
+                  enum: [cumplido, no_cumplido, retirado]
+              required: [estado]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/revisiones:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadRevisiones
+    summary: Revisiones por la dirección
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  fecha:
+                    type: string
+                  desde:
+                    type: string
+                  hasta:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [preparando, cerrada]
+                  proxima:
+                    type: [string, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  acciones:
+                    type: integer
+                  abiertas:
+                    type: integer
+                required: [id, titulo, fecha, desde, hasta, estado, proxima, responsable, acciones, abiertas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRevisiones
+    summary: Preparar una revisión por la dirección
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              fecha:
+                type: string
+              desde:
+                type: string
+              hasta:
+                type: string
+              asistentes:
+                type: string
+              cambios:
+                type: string
+              clientes:
+                type: string
+              recursos:
+                type: string
+              mejoras:
+                type: string
+              decisiones:
+                type: string
+              proxima:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+            required: [titulo, fecha, desde, hasta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/revisiones/{id}:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadRevisionesById
+    summary: Una revisión por la dirección
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                fecha:
+                  type: string
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                asistentes:
+                  type: string
+                cambios:
+                  type: string
+                clientes:
+                  type: string
+                recursos:
+                  type: string
+                mejoras:
+                  type: string
+                decisiones:
+                  type: string
+                proxima:
+                  type: [string, 'null']
+                responsable_id:
+                  type: [integer, 'null']
+                responsable:
+                  type: [string, 'null']
+                estado:
+                  type: string
+                  enum: [preparando, cerrada]
+                cerrada:
+                  type: [string, 'null']
+                cerrada_por:
+                  type: [string, 'null']
+                cifras:
+                  type: object
+                  properties:
+                    nc_nuevas:
+                      type: integer
+                    nc_abiertas:
+                      type: integer
+                    auditorias:
+                      type: integer
+                    controles:
+                      type: integer
+                    controles_rechazados:
+                      type: integer
+                    acciones_hechas:
+                      type: integer
+                    acciones_no_eficaces:
+                      type: integer
+                    acciones_vencidas:
+                      type: integer
+                    riesgos_altos:
+                      type: integer
+                    oportunidades:
+                      type: integer
+                    proveedores:
+                      type: integer
+                  required:
+                    [
+                      nc_nuevas,
+                      nc_abiertas,
+                      auditorias,
+                      controles,
+                      controles_rechazados,
+                      acciones_hechas,
+                      acciones_no_eficaces,
+                      acciones_vencidas,
+                      riesgos_altos,
+                      oportunidades,
+                      proveedores,
+                    ]
+                objetivos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      indicador:
+                        type: string
+                      indicador_nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      decimales:
+                        type: integer
+                      sentido:
+                        type: string
+                        enum: [sube, baja, sin]
+                      cuenta:
+                        type: string
+                        enum: [periodo, corte]
+                      meta:
+                        type: number
+                      meses:
+                        type: integer
+                      plazo:
+                        type: string
+                      como:
+                        type: string
+                      proceso_id:
+                        type: [integer, 'null']
+                      proceso:
+                        type: [string, 'null']
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [abierto, cumplido, no_cumplido, retirado]
+                      cerrado:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                      valor:
+                        type: [number, 'null']
+                      nota:
+                        type: string
+                      llega:
+                        type: [boolean, 'null']
+                    required:
+                      [
+                        id,
+                        titulo,
+                        indicador,
+                        indicador_nombre,
+                        unidad,
+                        decimales,
+                        sentido,
+                        cuenta,
+                        meta,
+                        meses,
+                        plazo,
+                        como,
+                        proceso_id,
+                        proceso,
+                        responsable_id,
+                        responsable,
+                        estado,
+                        cerrado,
+                        motivo,
+                        valor,
+                        nota,
+                        llega,
+                      ]
+                acciones:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Accion.yaml
+                antes:
+                  type: [object, 'null']
+                  properties:
+                    id:
+                      type: integer
+                    titulo:
+                      type: string
+                    decisiones:
+                      type: string
+                    acciones:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/Accion.yaml
+                  required: [id, titulo, decisiones, acciones]
+                falta:
+                  type: array
+                  items:
+                    type: string
+                puede:
+                  type: boolean
+              required:
+                [
+                  id,
+                  titulo,
+                  fecha,
+                  desde,
+                  hasta,
+                  asistentes,
+                  cambios,
+                  clientes,
+                  recursos,
+                  mejoras,
+                  decisiones,
+                  proxima,
+                  responsable_id,
+                  responsable,
+                  estado,
+                  cerrada,
+                  cerrada_por,
+                  cifras,
+                  objetivos,
+                  acciones,
+                  antes,
+                  falta,
+                  puede,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - sistema-calidad
+    operationId: putSistemaCalidadRevisionesById
+    summary: Cambiar una revisión por la dirección
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              fecha:
+                type: string
+              desde:
+                type: string
+              hasta:
+                type: string
+              asistentes:
+                type: string
+              cambios:
+                type: string
+              clientes:
+                type: string
+              recursos:
+                type: string
+              mejoras:
+                type: string
+              decisiones:
+                type: string
+              proxima:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+            required: [titulo, fecha, desde, hasta]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/revisiones/{id}/estado:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRevisionesByIdEstado
+    summary: Cerrar, reabrir o descartar una revisión por la dirección
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [cerrar, reabrir, descartar]
+              motivo:
+                type: string
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

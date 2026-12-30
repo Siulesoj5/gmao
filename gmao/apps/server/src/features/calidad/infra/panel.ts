@@ -19,7 +19,7 @@ panelCalidad.use('*', conPermiso('ordenes.ver_todas'));
 type Fila = Pick<Pendiente, 'tipo' | 'id' | 'titulo' | 'fecha' | 'responsable_id' | 'responsable'> & {
   estado: string;
   grave: number;
-  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | 'riesgo' | null;
+  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | 'riesgo' | 'revision' | null;
   de_id: number | null;
 };
 const QUE: Record<string, string> = {
@@ -43,6 +43,9 @@ const QUE: Record<string, string> = {
   'riesgo:revisar': 'Toca repasarlo',
   'requisito:revisar': 'Toca comprobar que se sigue cumpliendo',
   'certificado:caduca': 'Hay que renovarlo',
+  'objetivo:abierto': 'Se acaba el plazo: hay que ver si se ha llegado',
+  'revision:preparando': 'Sin cerrar',
+  'revision:cerrada': 'Toca hacer la siguiente',
   'proveedor:propuesta': 'Valoración por aprobar',
   'proveedor:condiciones': 'Tiene condiciones que cumplir',
 };
@@ -78,8 +81,10 @@ panelCalidad.get('/', async (c) => {
              CASE WHEN x.no_conformidad_id IS NOT NULL THEN 'no_conformidad' WHEN x.proyecto_id IS NOT NULL THEN 'proyecto'
                WHEN x.amfe_fila_id IS NOT NULL THEN 'amfe' WHEN x.autoevaluacion_id IS NOT NULL THEN 'autoevaluacion'
                WHEN x.sgc_riesgo_id IS NOT NULL THEN 'riesgo'
+               WHEN x.sgc_revision_id IS NOT NULL THEN 'revision'
                WHEN x.analisis_id IS NOT NULL THEN 'analisis' END AS de_tipo,
-             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.sgc_riesgo_id, x.analisis_id) AS de_id
+             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.sgc_riesgo_id, x.sgc_revision_id,
+               x.analisis_id) AS de_id
            FROM acciones x LEFT JOIN usuarios r ON r.id = x.responsable_id
            LEFT JOIN proyectos_mejora p ON p.id = x.proyecto_id LEFT JOIN amfe_filas f ON f.id = x.amfe_fila_id
            WHERE x.organizacion_id = ? AND (x.estado IN ('pendiente', 'en_curso')
@@ -167,6 +172,25 @@ panelCalidad.get('/', async (c) => {
            LIMIT ${TOPE}`,
         )
         .bind(org, sumarDias(hoy, 30), hoy),
+      db
+        .prepare(
+          `SELECT 'objetivo' AS tipo, x.id, x.titulo, x.plazo AS fecha, x.responsable_id, r.nombre AS responsable,
+             x.estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+           FROM sgc_objetivos x LEFT JOIN usuarios r ON r.id = x.responsable_id
+           WHERE x.organizacion_id = ?1 AND x.estado = 'abierto' AND x.plazo <= ?2 LIMIT ${TOPE}`,
+        )
+        .bind(org, sumarDias(hoy, 30)),
+      // La que se prepara y, si ya se ha hecho la última, la fecha en que toca otra.
+      db
+        .prepare(
+          `SELECT 'revision' AS tipo, x.id, x.titulo, CASE x.estado WHEN 'cerrada' THEN x.proxima ELSE x.fecha END AS fecha,
+             x.responsable_id, r.nombre AS responsable, x.estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+           FROM sgc_revisiones x LEFT JOIN usuarios r ON r.id = x.responsable_id
+           WHERE x.organizacion_id = ?1 AND (x.estado = 'preparando' OR (x.estado = 'cerrada' AND x.proxima <= ?2
+             AND NOT EXISTS (SELECT 1 FROM sgc_revisiones z WHERE z.organizacion_id = x.organizacion_id
+               AND z.estado <> 'descartada' AND z.fecha > x.fecha))) LIMIT ${TOPE}`,
+        )
+        .bind(org, sumarDias(hoy, 30)),
       // Si ya se ha renovado, el de antes no cuenta.
       db
         .prepare(

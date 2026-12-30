@@ -10,6 +10,7 @@ const FICHAS = [
   '/amfe/[id]',
   '/autoevaluacion/[id]',
   '/sistema-calidad/riesgos/[id]',
+  '/sistema-calidad/revisiones/[id]',
   '/auditorias/[id]',
   '/contratos/[id]',
   '/controles/[id]',

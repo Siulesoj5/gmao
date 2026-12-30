@@ -46,6 +46,8 @@
                             riesgo,
                             requisito,
                             certificado,
+                            objetivo,
+                            revision,
                           ]
                       id:
                         type: integer
@@ -68,7 +70,7 @@
                         properties:
                           tipo:
                             type: string
-                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion, riesgo]
+                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion, riesgo, revision]
                           id:
                             type: integer
                         required: [tipo, id]

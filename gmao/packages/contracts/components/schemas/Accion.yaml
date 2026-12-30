@@ -64,6 +64,10 @@ properties:
     type: [integer, 'null']
   sgc_riesgo:
     type: [string, 'null']
+  sgc_revision_id:
+    type: [integer, 'null']
+  sgc_revision:
+    type: [string, 'null']
   autoevaluacion_id:
     type: [integer, 'null']
   autoevaluacion:
@@ -78,6 +82,8 @@ properties:
 required:
   - sgc_riesgo_id
   - sgc_riesgo
+  - sgc_revision_id
+  - sgc_revision
   - autoevaluacion_id
   - autoevaluacion
   - amfe_fila_id

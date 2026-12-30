@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   alcanceDeHoy,
+  estadoObjetivo,
   estadoRequisito,
   type Proceso,
   recibeDe,
@@ -33,5 +34,17 @@ it('cómo está un requisito', () => {
 it('un riesgo alto es malo y una oportunidad alta, buena', () => {
   expect([tonoDe({ tipo: 'riesgo', nivel: 'alto' }), tonoDe({ tipo: 'oportunidad', nivel: 'alto' })]).toEqual([
     ...['alerta', 'bien'],
+  ]);
+});
+
+it('no haber llegado todavía no es haber fallado', () => {
+  const nombre = (estado: 'abierto' | 'cumplido' | 'no_cumplido' | 'retirado', llega: boolean | null, plazo: string) =>
+    estadoObjetivo({ estado, llega, plazo }, '2026-12-30').nombre;
+  expect([
+    ...[nombre('abierto', true, '2027-06-01'), nombre('abierto', false, '2026-12-30')],
+    ...[nombre('abierto', false, '2026-12-29'), nombre('abierto', null, '2026-12-29')],
+    ...[nombre('cumplido', true, '2026-01-01'), nombre('no_cumplido', false, '2026-01-01')],
+  ]).toEqual([
+    ...['Se está cumpliendo', 'Todavía no', 'Se acabó el plazo', 'Sin datos', 'Conseguido', 'No se consiguió'],
   ]);
 });
