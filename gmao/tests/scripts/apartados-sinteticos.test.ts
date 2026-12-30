@@ -125,6 +125,7 @@ describe('apartados generados', () => {
       ...['integraciones', 'integracion_eventos'],
       ...['importaciones', 'importacion_altas'],
       'transferencias',
+      ...['politicas_retencion', 'bloqueos_retencion'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

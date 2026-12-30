@@ -182,3 +182,97 @@ describe('cierre de una organización', () => {
     expect((await empezar(s, admin, norte)).status).toBe(201);
   });
 });
+
+describe('retención y bloqueos', () => {
+  const retener = (s: S, as: PersonaDePrueba, id: number, body: Record<string, unknown>) =>
+    s.request('POST', `/api/organizaciones/${id}/retencion`, {
+      as,
+      body: { motivo: 'Política de la empresa', ...body },
+    });
+  const bloquear = (s: S, as: PersonaDePrueba, id: number, body: Record<string, unknown> = {}) =>
+    s.request('POST', `/api/organizaciones/${id}/bloqueos`, {
+      as,
+      body: { motivo: 'Investigación del accidente del 12/11', expediente: 'INV-7', ...body },
+    });
+  const cerrarTodo = async (s: S, as: PersonaDePrueba, id: number) => {
+    await empezar(s, as, id);
+    await paso(s, as, id, 'revocar-accesos');
+    await paso(s, as, id, 'parar-integraciones');
+    await estado(s, as, id, 'archivada');
+  };
+
+  it('un bloqueo por investigación impide eliminar, con su motivo en la respuesta y en la auditoría', async () => {
+    const { s, admin, norte } = await preparar();
+    await cerrarTodo(s, admin, norte);
+    const b = await bloquear(s, admin, norte);
+    expect(b.status).toBe(201);
+    const { id } = (await b.json()) as { id: number };
+    const intento = await estado(s, admin, norte, 'eliminada');
+    expect(intento.status).toBe(409);
+    expect(((await intento.json()) as { error: string }).error).toContain('expediente INV-7');
+    expect(
+      await s.db
+        .prepare(
+          "SELECT detalle FROM auditoria WHERE accion = 'organizacion.eliminar_bloqueado' AND organizacion_id = ?",
+        )
+        .bind(norte)
+        .first<string>('detalle'),
+    ).toContain('Investigación del accidente');
+    // Nada se ha anonimizado.
+    expect(await s.db.prepare('SELECT estado FROM organizaciones WHERE id = ?').bind(norte).first('estado')).toBe(
+      'archivada',
+    );
+    const levantar = (motivo: string) =>
+      s.request('POST', `/api/organizaciones/${norte}/bloqueos/${id}/levantar`, { as: admin, body: { motivo } });
+    expect((await levantar('')).status).toBe(400);
+    expect((await levantar('Investigación cerrada')).status).toBe(200);
+    expect((await levantar('Otra vez')).status).toBe(404);
+    expect((await estado(s, admin, norte, 'eliminada')).status).toBe(200);
+  });
+
+  it('un bloqueo del grupo alcanza a sus plantas; el de una planta no alcanza a otra', async () => {
+    const { s, admin, norte, sur } = await preparar();
+    await bloquear(s, admin, 1);
+    await cerrarTodo(s, admin, norte);
+    expect((await estado(s, admin, norte, 'eliminada')).status).toBe(409);
+    const otra = await preparar();
+    await bloquear(otra.s, otra.admin, otra.norte);
+    await cerrarTodo(otra.s, otra.admin, otra.sur);
+    expect((await estado(otra.s, otra.admin, otra.sur, 'eliminada')).status).toBe(200);
+    expect(sur).toBeGreaterThan(0);
+  });
+
+  it('el cierre conserva al menos lo que pide la retención más larga', async () => {
+    const { s, admin, norte } = await preparar();
+    expect((await retener(s, admin, norte, { categoria: 'ordenes', dias: 1825 })).status).toBe(400);
+    expect((await retener(s, admin, norte, { categoria: 'nada', dias: 10, base: 'x' })).status).toBe(400);
+    expect(
+      (await retener(s, admin, norte, { categoria: 'ordenes', dias: 1825, base: 'Contrato con el cliente' })).status,
+    ).toBe(200);
+    expect(
+      (await retener(s, admin, norte, { categoria: 'auditoria', dias: 365, base: 'Decisión interna' })).status,
+    ).toBe(200);
+    const corto = await empezar(s, admin, norte, 30);
+    expect(corto.status).toBe(400);
+    expect(((await corto.json()) as { error: string }).error).toContain('1825 días');
+    expect((await empezar(s, admin, norte, 1825)).status).toBe(201);
+    const r = await s.api('GET', '/api/organizaciones/{id}/retencion', { as: admin, params: { id: norte } });
+    expect(r.data.politicas.map((p) => [p.categoria, p.dias])).toEqual([
+      ['auditoria', 365],
+      ['ordenes', 1825],
+    ]);
+    // Quitarla pide que exista.
+    expect((await retener(s, admin, norte, { categoria: 'personas', dias: null })).status).toBe(404);
+    expect((await retener(s, admin, norte, { categoria: 'auditoria', dias: null })).status).toBe(200);
+  });
+
+  it('solo quien administra la organización ve y cambia su retención y sus bloqueos', async () => {
+    const { s, norte, sur, adminNorte, jefaNorte } = await preparar();
+    expect((await s.request('GET', `/api/organizaciones/${norte}/retencion`, { as: jefaNorte })).status).toBe(404);
+    expect((await bloquear(s, jefaNorte, norte)).status).toBe(404);
+    expect((await bloquear(s, adminNorte, sur)).status).toBe(404);
+    expect((await bloquear(s, adminNorte, norte, { motivo: '' })).status).toBe(400);
+    expect((await bloquear(s, adminNorte, norte, { categoria: 'nada' })).status).toBe(400);
+    expect((await bloquear(s, adminNorte, norte, { categoria: 'documentos' })).status).toBe(201);
+  });
+});

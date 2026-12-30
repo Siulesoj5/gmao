@@ -18,6 +18,7 @@
   import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
   import PuestaEnMarcha from '#lib/features/organizaciones/PuestaEnMarcha.svelte';
   import CierreOrganizacion from '#lib/features/organizaciones/CierreOrganizacion.svelte';
+  import RetencionBloqueos from '#lib/features/organizaciones/RetencionBloqueos.svelte';
   import TransferenciasPrueba from '#lib/features/organizaciones/TransferenciasPrueba.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
@@ -55,7 +56,15 @@
   let orgs = $state<Org[]>([]);
   let cargando = $state(true);
   type Apartado =
-    'marcha' | 'datos' | 'configuracion' | 'derechos' | 'administradores' | 'permisos' | 'auditoria' | 'cierre';
+    | 'marcha'
+    | 'datos'
+    | 'configuracion'
+    | 'derechos'
+    | 'administradores'
+    | 'permisos'
+    | 'auditoria'
+    | 'retencion'
+    | 'cierre';
   let pestana = $state<Apartado>('configuracion');
 
   const elegida = $derived(Number(page.url.searchParams.get('org')) || null);
@@ -245,6 +254,7 @@
     { valor: 'administradores', nombre: 'Administradores', icono: 'shield-check' },
     { valor: 'permisos', nombre: 'Simular permisos', icono: 'user-search' },
     { valor: 'auditoria', nombre: 'Auditoría', icono: 'history' },
+    { valor: 'retencion', nombre: 'Retención', icono: 'lock' },
     { valor: 'cierre', nombre: 'Cierre', icono: 'log-out' },
   ];
   /** El clic derecho de una organización (árbol y Kanban): abrirla por un apartado, añadir dentro, entrar en ella… */
@@ -431,6 +441,8 @@
           <AccesoEmergencia id={org.id} />
         {:else if pestana === 'permisos'}
           <SimularPermisos id={org.id} />
+        {:else if pestana === 'retencion'}
+          <RetencionBloqueos id={org.id} />
         {:else if pestana === 'cierre'}
           <CierreOrganizacion id={org.id} recargas={org.version} alCambiar={cargar} />
         {:else}

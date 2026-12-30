@@ -1,0 +1,264 @@
+# retencion: Cuánto se conservan los datos de cada categoría y bloqueos por investigación
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/organizaciones/{id}/retencion:
+  get:
+    tags:
+      - retencion
+    operationId: getOrganizacionesByIdRetencion
+    summary: Las categorías de datos, su retención y los bloqueos de la organización
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                categorias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                    required:
+                      - clave
+                      - nombre
+                politicas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      categoria:
+                        type: string
+                      dias:
+                        type: integer
+                      base:
+                        type: string
+                      cambiada:
+                        type: string
+                      cambiada_por:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - categoria
+                      - dias
+                      - base
+                      - cambiada
+                      - cambiada_por
+                bloqueos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      categoria:
+                        type:
+                          - string
+                          - 'null'
+                      motivo:
+                        type: string
+                      expediente:
+                        type: string
+                      puesto:
+                        type: string
+                      puesto_por:
+                        type:
+                          - string
+                          - 'null'
+                      levantado:
+                        type:
+                          - string
+                          - 'null'
+                      levantado_por:
+                        type:
+                          - string
+                          - 'null'
+                      motivo_levantar:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - categoria
+                      - motivo
+                      - expediente
+                      - puesto
+                      - puesto_por
+                      - levantado
+                      - levantado_por
+                      - motivo_levantar
+              required:
+                - categorias
+                - politicas
+                - bloqueos
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - retencion
+    operationId: postOrganizacionesByIdRetencion
+    summary: Poner, cambiar o quitar la retención de una categoría
+    description:
+      Días que se conservan como mínimo los datos de esa categoría después de cerrar la organización, y la obligación
+      o decisión que lo pide. Sin días, se quita. Pide motivo y queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              categoria:
+                type: string
+                enum:
+                  - ordenes
+                  - auditoria
+                  - documentos
+                  - personas
+                  - medidas
+                  - almacen
+                  - costes
+              dias:
+                type:
+                  - integer
+                  - 'null'
+                minimum: 1
+                maximum: 36500
+              base:
+                type: string
+                maxLength: 200
+              motivo:
+                type: string
+                maxLength: 300
+            required:
+              - categoria
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/bloqueos:
+  post:
+    tags:
+      - retencion
+    operationId: postOrganizacionesByIdBloqueos
+    summary: Poner un bloqueo por investigación
+    description: Mientras no se levante, la organización (y las que cuelgan de ella) no se puede eliminar.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              categoria:
+                type:
+                  - string
+                  - 'null'
+                enum:
+                  - ordenes
+                  - auditoria
+                  - documentos
+                  - personas
+                  - medidas
+                  - almacen
+                  - costes
+                  - null
+              motivo:
+                type: string
+                maxLength: 300
+              expediente:
+                type: string
+                maxLength: 100
+            required:
+              - motivo
+    responses:
+      '201':
+        description: Puesto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/bloqueos/{bid}/levantar:
+  post:
+    tags:
+      - retencion
+    operationId: postOrganizacionesByIdBloqueosByBidLevantar
+    summary: Levantar un bloqueo, con motivo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: bid
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                maxLength: 300
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
