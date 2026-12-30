@@ -40,6 +40,7 @@ import { pasosDe } from './cierre.ts';
 import { leerPermisos, simularPermisos } from './contexto.ts';
 import { administrada, apunte, auditar, type Fila, todas } from './comun.ts';
 import { copiarAPrueba } from './copia.ts';
+import { bloqueosQueAlcanzan } from './retencion.ts';
 
 type C = Context<AppEnv>;
 
@@ -232,6 +233,12 @@ organizaciones.post('/:id/estado', async (c) => {
     if (org.estado === 'archivada') {
       const falta = faltaParaEliminar(await pasosDe(db, org));
       if (falta.length) fail(409, `Para eliminarla falta ${falta.join(', ')}`);
+    }
+    // Un bloqueo por investigación (suyo o de una de arriba) impide eliminar; el intento queda en la auditoría.
+    const bloqueo = await bloqueosQueAlcanzan(db, filas, org.id);
+    if (bloqueo) {
+      await auditar(c, org, 'organizacion.eliminar_bloqueado', bloqueo, motivo).run();
+      fail(409, `No se puede eliminar mientras esté bloqueada: ${bloqueo}`);
     }
     stmts.push(
       db

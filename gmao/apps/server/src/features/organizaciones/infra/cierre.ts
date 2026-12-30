@@ -19,6 +19,8 @@ import {
 } from '../domain/cierre.ts';
 import type { EstadoOrganizacion } from '../domain/estados.ts';
 import { administrada, auditar, type Fila } from './comun.ts';
+import { comprobarConservacion } from '../domain/retencion.ts';
+import { politicasDe } from './retencion.ts';
 
 type C = Context<AppEnv>;
 
@@ -138,6 +140,7 @@ cierre.post('/:id/cierre', async (c) => {
     optionalNumber(b.dias_conservacion, 'Días de conservación', 0, MAX_DIAS_CONSERVACION) ?? DIAS_POR_DEFECTO;
   if (dentroDe(filas, u.organizacion_id, org.id)) fail(409, 'No puedes cerrar la organización a la que perteneces');
   if (await leerCierre(db, org.id)) fail(409, 'El cierre de esta organización ya está empezado');
+  comprobarConservacion(Math.round(dias), await politicasDe(db, org.id));
   const enUso = (e: EstadoOrganizacion) => e !== 'baja' && e !== 'archivada' && e !== 'eliminada';
   comprobarInicio(
     org.estado,
