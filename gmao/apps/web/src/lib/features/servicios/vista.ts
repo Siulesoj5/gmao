@@ -1,0 +1,51 @@
+import type { Respuesta } from '#lib/api/client.ts';
+import { numero } from '#lib/ui/formato.ts';
+
+export type Servicios = Respuesta<'/api/ordenes/{id}/servicios'>;
+export type Oferta = NonNullable<Servicios['ofertas']>[number];
+export type Reclamacion = Servicios['reclamaciones'][number];
+type Medida = NonNullable<Servicios['tiempos']>['llegada'];
+
+export const ESTADOS_OFERTA: Record<Oferta['estado'], { nombre: string; tono: string }> = {
+  pedida: { nombre: 'Esperando', tono: 'gris' },
+  recibida: { nombre: 'Recibida', tono: '' },
+  elegida: { nombre: 'Elegida', tono: 'bien' },
+  sustituida: { nombre: 'Sustituida', tono: 'gris' },
+  no_recibida: { nombre: 'No llegó', tono: 'gris' },
+};
+
+export const PIDE = { reparacion: 'Que lo reparen', sustitucion: 'Que lo cambien', abono: 'Que devuelvan dinero' };
+
+export const ESTADOS_RECLAMACION: Record<Reclamacion['estado'], { nombre: string; tono: string }> = {
+  enviada: { nombre: 'Sin contestar', tono: 'aviso' },
+  aceptada: { nombre: 'Aceptada', tono: 'bien' },
+  parcial: { nombre: 'Aceptada en parte', tono: 'aviso' },
+  rechazada: { nombre: 'Rechazada', tono: 'alerta' },
+  resuelta: { nombre: 'Resuelta', tono: 'bien' },
+  retirada: { nombre: 'Retirada', tono: 'gris' },
+};
+
+/** «3,5 h de 8 h pactadas», o «3,5 h» si no hay nada pactado. */
+export const cuanto = (m: Medida): string =>
+  `${numero(m.cuentan, 1)} h${m.pactadas === null ? '' : ` de ${numero(m.pactadas, 1)} h pactadas`}`;
+
+/** Lo mismo que hace falta en el servidor: elegir pide explicarlo si no salta a la vista. */
+export const pideMotivo = (x: Oferta, todas: readonly Oferta[]): boolean => {
+  const recibidas = todas.filter((o) => o.estado === 'recibida' || o.estado === 'elegida');
+  return recibidas.length < 2 || x.excluye !== '' || recibidas.some((o) => (o.importe ?? 0) < (x.importe ?? 0));
+};
+
+/** Día y hora de aquí («2026-12-30», «14:05») a un momento en UTC. Null si falta el día o la hora. */
+export const aMomento = (dia: string, hora: string): string | null =>
+  dia && hora ? new Date(`${dia}T${hora}`).toISOString() : null;
+
+/** Un momento guardado en UTC, como día y hora de aquí. */
+export function deMomento(s: string | null): { dia: string; hora: string } {
+  if (!s) return { dia: '', hora: '' };
+  const d = new Date(`${s.replace(' ', 'T')}Z`);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return {
+    dia: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    hora: `${p(d.getHours())}:${p(d.getMinutes())}`,
+  };
+}

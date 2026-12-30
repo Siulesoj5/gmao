@@ -11,6 +11,7 @@
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
   import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
+  import ServiciosOrden from '#lib/features/servicios/ServiciosOrden.svelte';
   import Cobertura from '#lib/features/ordenes/Cobertura.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
@@ -197,7 +198,10 @@
       {/await}
     {/if}
 
-    {#key o}<Externalizacion orden={o} alCambiar={() => version++} />{/key}
+    {#key o}
+      <Externalizacion orden={o} alCambiar={() => version++} />
+      <ServiciosOrden orden={o} alCambiar={() => version++} />
+    {/key}
 
     <Seguridad orden={o} {planifica} alCambiar={() => version++} />
 

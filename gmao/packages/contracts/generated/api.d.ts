@@ -2832,6 +2832,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/ofertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir oferta a uno o varios proveedores */
+        post: operations["postOrdenesByIdOfertas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/ofertas/{oferta}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar lo que ha ofrecido un proveedor */
+        put: operations["putOrdenesByIdOfertasByOferta"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/ofertas/{oferta}/elegir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Elegir una oferta */
+        post: operations["postOrdenesByIdOfertasByOfertaElegir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/partes": {
         parameters: {
             query?: never;
@@ -2947,6 +2998,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/reclamaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reclamar a quien responde por contrato o garantía */
+        post: operations["postOrdenesByIdReclamaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/reclamaciones/{reclamacion}/paso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar la respuesta a una reclamación o cómo ha acabado */
+        post: operations["postOrdenesByIdReclamacionesByReclamacionPaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/reservas": {
         parameters: {
             query?: never;
@@ -3001,6 +3086,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/servicios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ofertas, tiempos y reclamaciones de los proveedores de una orden */
+        get: operations["getOrdenesByIdServicios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/tareas/{tarea}": {
         parameters: {
             query?: never;
@@ -3014,6 +3116,23 @@ export interface paths {
          * @description En las de medida, con el valor el resultado sale solo (bien si está dentro de los límites).
          */
         put: operations["putOrdenesByIdTareasByTarea"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/tiempos-proveedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar cuándo se avisó al proveedor, cuándo llegó y cuándo lo resolvió */
+        put: operations["putOrdenesByIdTiemposProveedor"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5216,6 +5335,8 @@ export interface components {
             estado: "borrador" | "vigente" | "suspendida" | "terminada";
             excluye: string;
             hasta: string | null;
+            horas_llegada: number | null;
+            horas_solucion: number | null;
             id: number;
             incluye: string;
             /** @enum {integer} */
@@ -5252,6 +5373,10 @@ export interface components {
             desplazamiento?: boolean;
             excluye?: string;
             hasta?: string | null;
+            /** @description En cuántas horas llega desde que se le avisa */
+            horas_llegada?: number | null;
+            /** @description En cuántas horas lo deja resuelto */
+            horas_solucion?: number | null;
             incluye?: string;
             mano_obra?: boolean;
             max_horas_uso?: number | null;
@@ -5883,6 +6008,15 @@ export interface components {
          * @enum {string}
          */
         Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte" | "plataforma";
+        TiempoProveedor: {
+            /** @description Sin lo que ha esperado por culpa nuestra */
+            cuentan: number;
+            /** @enum {string|null} */
+            estado: "en_plazo" | "a_tiempo" | "tarde" | null;
+            /** @description Desde el aviso hasta que lo hizo, o hasta ahora */
+            horas: number;
+            pactadas: number | null;
+        };
         /**
          * @description Lo que encuentra la búsqueda general.
          * @enum {string}
@@ -13159,6 +13293,104 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdOfertas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limite?: string | null;
+                    pide: string;
+                    proveedores: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdOfertasByOferta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                oferta: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    excluye?: string;
+                    garantia_meses?: number | null;
+                    importe?: number;
+                    no_llega?: boolean;
+                    plazo_dias?: number | null;
+                    referencia?: string;
+                    valida_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdOfertasByOfertaElegir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                oferta: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    motivo_externalizacion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdPartes: {
         parameters: {
             query?: never;
@@ -13386,6 +13618,73 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdReclamaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    detalle: string;
+                    enviada: string;
+                    importe?: number | null;
+                    /** @enum {string} */
+                    pide: "reparacion" | "sustitucion" | "abono";
+                    referencia?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdReclamacionesByReclamacionPaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                reclamacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    a: "enviada" | "aceptada" | "parcial" | "rechazada" | "resuelta" | "retirada";
+                    importe?: number | null;
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdReservas: {
         parameters: {
             query?: never;
@@ -13491,6 +13790,80 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrdenesByIdServicios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Null si no las puede ver */
+                        ofertas: {
+                            decidida: string | null;
+                            decidida_por: string | null;
+                            /** @enum {string} */
+                            estado: "pedida" | "recibida" | "elegida" | "sustituida" | "no_recibida";
+                            excluye: string;
+                            garantia_meses: number | null;
+                            id: number;
+                            /** @description Sin IVA */
+                            importe: number | null;
+                            limite: string | null;
+                            motivo: string;
+                            pide: string;
+                            plazo_dias: number | null;
+                            proveedor: string;
+                            proveedor_id: number;
+                            recibida: string | null;
+                            referencia: string;
+                            valida_hasta: string | null;
+                            version: number;
+                        }[] | null;
+                        reclamaciones: {
+                            cerrada: string | null;
+                            cobertura: string;
+                            cobertura_id: number;
+                            detalle: string;
+                            enviada: string;
+                            /** @enum {string} */
+                            estado: "enviada" | "aceptada" | "parcial" | "rechazada" | "resuelta" | "retirada";
+                            id: number;
+                            importe: number | null;
+                            importe_aceptado: number | null;
+                            /** @enum {string} */
+                            pide: "reparacion" | "sustitucion" | "abono";
+                            proveedor: string;
+                            referencia: string;
+                            respondida: string | null;
+                            respuesta: string;
+                            resultado: string;
+                        }[];
+                        tiempos: null | {
+                            avisado: string;
+                            espera_horas: number;
+                            espera_motivo: string;
+                            llega: string | null;
+                            llegada: components["schemas"]["TiempoProveedor"];
+                            resuelve: string | null;
+                            solucion: components["schemas"]["TiempoProveedor"];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putOrdenesByIdTareasByTarea: {
         parameters: {
             query?: never;
@@ -13524,6 +13897,39 @@ export interface operations {
                         /** @enum {string} */
                         resultado: "" | "ok" | "mal" | "na";
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdTiemposProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    avisado: string;
+                    espera_horas?: number;
+                    espera_motivo?: string;
+                    llega?: string | null;
+                    resuelve?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -15967,6 +16373,8 @@ export interface operations {
                     "application/json": components["schemas"]["Proveedor"] & {
                         estadisticas: {
                             a_tiempo_pct: number | null;
+                            /** @description De las llegadas y soluciones con horas pactadas, cuántas fueron a tiempo */
+                            compromisos_cumplidos_pct: number | null;
                             consumo_repuestos_12_meses: number;
                             coste_intervenciones: number;
                             horas_parada_intervenciones: number;

@@ -1,0 +1,401 @@
+/api/ordenes/{id}/servicios:
+  get:
+    tags:
+      - servicios
+    operationId: getOrdenesByIdServicios
+    summary: Ofertas, tiempos y reclamaciones de los proveedores de una orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ofertas:
+                  description: Null si no las puede ver
+                  type: [array, 'null']
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      version:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [pedida, recibida, elegida, sustituida, no_recibida]
+                      pide:
+                        type: string
+                      limite:
+                        type: [string, 'null']
+                      recibida:
+                        type: [string, 'null']
+                      importe:
+                        type: [number, 'null']
+                        description: Sin IVA
+                      plazo_dias:
+                        type: [integer, 'null']
+                      garantia_meses:
+                        type: [integer, 'null']
+                      valida_hasta:
+                        type: [string, 'null']
+                      referencia:
+                        type: string
+                      excluye:
+                        type: string
+                      motivo:
+                        type: string
+                      decidida:
+                        type: [string, 'null']
+                      decidida_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        proveedor_id,
+                        proveedor,
+                        version,
+                        estado,
+                        pide,
+                        limite,
+                        recibida,
+                        importe,
+                        plazo_dias,
+                        garantia_meses,
+                        valida_hasta,
+                        referencia,
+                        excluye,
+                        motivo,
+                        decidida,
+                        decidida_por,
+                      ]
+                tiempos:
+                  oneOf:
+                    - type: 'null'
+                    - type: object
+                      properties:
+                        avisado:
+                          type: string
+                        llega:
+                          type: [string, 'null']
+                        resuelve:
+                          type: [string, 'null']
+                        espera_horas:
+                          type: number
+                        espera_motivo:
+                          type: string
+                        llegada:
+                          $ref: ../components/schemas/TiempoProveedor.yaml
+                        solucion:
+                          $ref: ../components/schemas/TiempoProveedor.yaml
+                      required: [avisado, llega, resuelve, espera_horas, espera_motivo, llegada, solucion]
+                reclamaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      cobertura_id:
+                        type: integer
+                      cobertura:
+                        type: string
+                      proveedor:
+                        type: string
+                      pide:
+                        type: string
+                        enum: [reparacion, sustitucion, abono]
+                      detalle:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [enviada, aceptada, parcial, rechazada, resuelta, retirada]
+                      enviada:
+                        type: string
+                      referencia:
+                        type: string
+                      importe:
+                        type: [number, 'null']
+                      importe_aceptado:
+                        type: [number, 'null']
+                      respuesta:
+                        type: string
+                      respondida:
+                        type: [string, 'null']
+                      resultado:
+                        type: string
+                      cerrada:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        cobertura_id,
+                        cobertura,
+                        proveedor,
+                        pide,
+                        detalle,
+                        estado,
+                        enviada,
+                        referencia,
+                        importe,
+                        importe_aceptado,
+                        respuesta,
+                        respondida,
+                        resultado,
+                        cerrada,
+                      ]
+              required: [ofertas, tiempos, reclamaciones]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/ofertas:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdOfertas
+    summary: Pedir oferta a uno o varios proveedores
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedores:
+                type: array
+                items:
+                  type: integer
+              pide:
+                type: string
+              limite:
+                type: [string, 'null']
+            required: [proveedores, pide]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/ofertas/{oferta}:
+  put:
+    tags:
+      - servicios
+    operationId: putOrdenesByIdOfertasByOferta
+    summary: Apuntar lo que ha ofrecido un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: oferta
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              no_llega:
+                type: boolean
+              importe:
+                type: number
+              plazo_dias:
+                type: [integer, 'null']
+              garantia_meses:
+                type: [integer, 'null']
+              valida_hasta:
+                type: [string, 'null']
+              referencia:
+                type: string
+              excluye:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/ofertas/{oferta}/elegir:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdOfertasByOfertaElegir
+    summary: Elegir una oferta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: oferta
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              motivo_externalizacion:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/tiempos-proveedor:
+  put:
+    tags:
+      - servicios
+    operationId: putOrdenesByIdTiemposProveedor
+    summary: Apuntar cuándo se avisó al proveedor, cuándo llegó y cuándo lo resolvió
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              avisado:
+                type: string
+              llega:
+                type: [string, 'null']
+              resuelve:
+                type: [string, 'null']
+              espera_horas:
+                type: number
+              espera_motivo:
+                type: string
+            required: [avisado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/reclamaciones:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdReclamaciones
+    summary: Reclamar a quien responde por contrato o garantía
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              pide:
+                type: string
+                enum: [reparacion, sustitucion, abono]
+              detalle:
+                type: string
+              enviada:
+                type: string
+              referencia:
+                type: string
+              importe:
+                type: [number, 'null']
+            required: [pide, detalle, enviada]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/reclamaciones/{reclamacion}/paso:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdReclamacionesByReclamacionPaso
+    summary: Apuntar la respuesta a una reclamación o cómo ha acabado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reclamacion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              a:
+                type: string
+                enum: [enviada, aceptada, parcial, rechazada, resuelta, retirada]
+              texto:
+                type: string
+              importe:
+                type: [number, 'null']
+            required: [a]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

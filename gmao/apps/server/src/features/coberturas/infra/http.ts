@@ -41,7 +41,7 @@ const hoyEs = () => new Date().toISOString().slice(0, 10);
 
 const COLUMNAS = `x.id, x.clase, x.titulo, x.proveedor_id, p.nombre AS proveedor, x.referencia, x.estado, x.desde, x.hasta,
   x.renueva_meses, x.preaviso_dias, x.mano_obra, x.repuestos, x.desplazamiento, x.incluye, x.excluye,
-  x.max_intervenciones, x.max_horas_uso, x.cuota, x.cuota_cada, x.responsable_id, r.nombre AS responsable,
+  x.max_intervenciones, x.max_horas_uso, x.horas_llegada, x.horas_solucion, x.cuota, x.cuota_cada, x.responsable_id, r.nombre AS responsable,
   (SELECT group_concat(substr(o.creada, 1, 10)) FROM ordenes o
     WHERE o.cobertura_id = x.id AND o.estado <> 'cancelada') AS usos,
   COALESCE((SELECT group_concat(codigo, ', ') FROM (SELECT a.codigo FROM cobertura_activos ca
@@ -166,6 +166,8 @@ async function campos(c: Context<AppEnv>, b: Record<string, unknown>) {
     excluye: optionalText(b.excluye, 2000),
     max_intervenciones: optionalInteger(b.max_intervenciones, 'Intervenciones', 1, 10_000),
     max_horas_uso: optionalNumber(b.max_horas_uso, 'Horas de uso', 1, 1_000_000),
+    horas_llegada: optionalNumber(b.horas_llegada, 'Horas para llegar', 0.25, 8760),
+    horas_solucion: optionalNumber(b.horas_solucion, 'Horas para resolver', 0.25, 8760),
     cuota: optionalNumber(b.cuota, 'Cuota', 0, 100_000_000),
     cuota_cada: b.cuota_cada ? oneOf(b.cuota_cada, PERIODOS_CUOTA, 'Cada cuánto se paga') : null,
     responsable_id: optionalId(b.responsable_id, 'Responsable'),
@@ -173,6 +175,8 @@ async function campos(c: Context<AppEnv>, b: Record<string, unknown>) {
   if (f.hasta && f.hasta < f.desde) fail(400, 'Acaba antes de empezar');
   if (f.renueva_meses && !f.hasta) fail(400, 'Para que se renueve hace falta saber cuándo acaba');
   if (f.clase === 'garantia' && f.renueva_meses) fail(400, 'Una garantía no se renueva sola');
+  if (f.horas_llegada && f.horas_solucion && f.horas_llegada > f.horas_solucion)
+    fail(400, 'No puede tardar más en llegar que en resolverlo');
   if (f.cuota && !f.cuota_cada) fail(400, 'Di cada cuánto se paga la cuota');
   await comprobarProveedor(db, f.proveedor_id);
   if (
@@ -253,6 +257,8 @@ const NOMBRES: Record<string, string> = {
   excluye: 'Qué no incluye',
   max_intervenciones: 'Intervenciones',
   max_horas_uso: 'Horas de uso',
+  horas_llegada: 'Horas para llegar',
+  horas_solucion: 'Horas para resolver',
   cuota: 'Cuota',
   cuota_cada: 'Cada cuánto se paga',
   responsable_id: 'Responsable',

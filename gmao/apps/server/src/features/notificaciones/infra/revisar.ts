@@ -1,11 +1,14 @@
 import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vigencia.ts';
+import { nowStamp } from '../../../shared/http.ts';
+import { DIAS_SIN_RESPUESTA } from '../../servicios/domain/reglas.ts';
+import { medidas, type Tiempos } from '../../servicios/domain/tiempos.ts';
 import { notificar, type Notificacion } from './notificar.ts';
 
 /**
  * Lo que se comprueba en la tarea programada para avisar sin que nadie tenga que mirar: pedidos que no han llegado en
  * la fecha prevista, inspecciones obligatorias y documentos que caducan o hay que revisar en 30 días o menos, y acciones
- * de mejora vencidas, y contratos y garantías que se acaban. Cada aviso lleva una clave, así que no se repite.
+ * de mejora vencidas, y contratos y garantías que se acaban, y proveedores que no contestan o no llegan a tiempo. Cada aviso lleva una clave, así que no se repite.
  */
 export async function revisarAvisos(db: D1Database, hoy: string): Promise<number> {
   const ns: Notificacion[] = [];
@@ -128,6 +131,45 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       enlace: `/contratos/${x.id}`,
       clave: `contrato:${x.id}:${vence}`,
     });
+  }
+  const { results: sinRespuesta } = await db
+    .prepare(
+      `SELECT x.id, x.orden_id, p.nombre AS proveedor, a.organizacion_id FROM reclamaciones x
+       JOIN coberturas cb ON cb.id = x.cobertura_id JOIN proveedores p ON p.id = cb.proveedor_id
+       JOIN ordenes o ON o.id = x.orden_id JOIN activos a ON a.id = o.activo_id
+       WHERE x.estado = 'enviada' AND x.enviada <= ?`,
+    )
+    .bind(sumarDias(hoy, -DIAS_SIN_RESPUESTA))
+    .all<{ id: number; orden_id: number; proveedor: string; organizacion_id: number }>();
+  for (const x of sinRespuesta)
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'contrato' },
+      texto: `${x.proveedor} no ha contestado en ${DIAS_SIN_RESPUESTA} días a la reclamación de la orden ${x.orden_id}`,
+      enlace: `/ordenes/${x.orden_id}`,
+      clave: `reclamacion:${x.id}`,
+    });
+  const { results: tiempos } = await db
+    .prepare(
+      `SELECT t.*, a.organizacion_id, p.nombre AS proveedor FROM orden_tiempos_proveedor t
+       JOIN ordenes o ON o.id = t.orden_id JOIN activos a ON a.id = o.activo_id
+       LEFT JOIN coberturas x ON x.id = o.cobertura_id
+       JOIN proveedores p ON p.id = COALESCE(x.proveedor_id, o.proveedor_id)
+       WHERE t.resuelve IS NULL AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada')`,
+    )
+    .all<Tiempos & { orden_id: number; organizacion_id: number; proveedor: string }>();
+  for (const t of tiempos) {
+    const m = medidas(t, nowStamp());
+    for (const [hito, que] of [
+      ['llegada', 'no ha llegado'],
+      ['solucion', 'no lo ha resuelto'],
+    ] as const)
+      if (m[hito].estado === 'tarde' && (hito === 'solucion' || !t.llega))
+        ns.push({
+          ...{ para: 'ordenes.planificar', organizacion: t.organizacion_id, tipo: 'contrato' },
+          texto: `${t.proveedor} ${que} en las ${m[hito].pactadas} h del contrato (orden ${t.orden_id})`,
+          enlace: `/ordenes/${t.orden_id}`,
+          clave: `proveedor_${hito}:${t.orden_id}`,
+        });
   }
   await notificar(db, ...ns);
   return ns.length;

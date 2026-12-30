@@ -67,6 +67,8 @@ tags:
     description: Tabla maestra de proveedores y sus estadísticas
   - name: coberturas
     description: Contratos de mantenimiento y garantías
+  - name: servicios
+    description: Ofertas, tiempos y reclamaciones de los proveedores
   - name: almacen
     description: Almacén de repuestos
   - name: plan
@@ -426,6 +428,20 @@ paths:
     $ref: ./paths/coberturas.yaml#/~1api~1coberturas~1{id}
   /api/coberturas/{id}/estado:
     $ref: ./paths/coberturas.yaml#/~1api~1coberturas~1{id}~1estado
+  /api/ordenes/{id}/servicios:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1servicios
+  /api/ordenes/{id}/ofertas:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1ofertas
+  /api/ordenes/{id}/ofertas/{oferta}:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1ofertas~1{oferta}
+  /api/ordenes/{id}/ofertas/{oferta}/elegir:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1ofertas~1{oferta}~1elegir
+  /api/ordenes/{id}/tiempos-proveedor:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1tiempos-proveedor
+  /api/ordenes/{id}/reclamaciones:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1reclamaciones
+  /api/ordenes/{id}/reclamaciones/{reclamacion}/paso:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1reclamaciones~1{reclamacion}~1paso
   /api/ordenes/{id}/cobertura:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1cobertura
   /api/proveedores:

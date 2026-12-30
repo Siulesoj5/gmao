@@ -6,6 +6,7 @@ import { fail } from '../../../shared/errors.ts';
 import {
   codigoMaestro,
   flag,
+  nowStamp,
   oneOf,
   optionalDate,
   optionalEmail,
@@ -16,6 +17,7 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
+import { cumplidos, type Tiempos } from '../../servicios/domain/tiempos.ts';
 import { homologacionVigente } from '../domain/homologacion.ts';
 import { repetido } from '../../maestros/domain/normalizar.ts';
 import { limpiarNif, nifValido } from '../domain/nif.ts';
@@ -63,7 +65,7 @@ proveedores.get('/:id', async (c) => {
       .prepare(`SELECT ${columnas(org)} FROM proveedores p WHERE p.id = ?`)
       .bind(id)
       .first<Omit<Proveedor, 'estadisticas' | 'homologacion_vigente'>>()) ?? fail(404, 'Ese proveedor no existe');
-  const [pedidos, trabajos, consumo] = await Promise.all([
+  const [pedidos, trabajos, consumo, tiempos] = await Promise.all([
     db
       .prepare(
         `SELECT x.estado, x.fecha_pedido, x.fecha_prevista, x.fecha_recepcion, x.incidencia,
@@ -94,6 +96,15 @@ proveedores.get('/:id', async (c) => {
       )
       .bind(id, org)
       .first<{ importe: number }>(),
+    db
+      .prepare(
+        `SELECT t.avisado, t.llega, t.resuelve, t.espera_horas, t.horas_llegada, t.horas_solucion
+         FROM orden_tiempos_proveedor t JOIN ordenes o ON o.id = t.orden_id JOIN activos a ON a.id = o.activo_id
+         LEFT JOIN coberturas x ON x.id = o.cobertura_id
+         WHERE COALESCE(x.proveedor_id, o.proveedor_id) = ? AND a.organizacion_id = ? AND o.estado <> 'cancelada'`,
+      )
+      .bind(id, org)
+      .all<Tiempos>(),
   ]);
   return reply<'getProveedoresById'>(c, {
     ...conVigencia(p),
@@ -103,6 +114,7 @@ proveedores.get('/:id', async (c) => {
       coste_intervenciones: Math.round(trabajos!.coste * 100) / 100,
       horas_parada_intervenciones: trabajos!.parada,
       reincidencias_30_dias: trabajos!.reincidencias,
+      compromisos_cumplidos_pct: cumplidos(tiempos.results, nowStamp()),
       consumo_repuestos_12_meses: Math.round(consumo!.importe * 100) / 100,
     },
   });

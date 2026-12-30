@@ -36,6 +36,12 @@ properties:
     type:
       - number
       - 'null'
+  horas_llegada:
+    description: En cuántas horas llega desde que se le avisa
+    type: [number, 'null']
+  horas_solucion:
+    description: En cuántas horas lo deja resuelto
+    type: [number, 'null']
   cuota:
     type:
       - number
