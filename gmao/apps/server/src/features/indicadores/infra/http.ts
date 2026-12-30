@@ -236,7 +236,7 @@ indicadores.put('/objetivos', async (c) => {
   await auditar(c, {
     ...{ accion: 'indicadores.objetivo', modulo: 'indicadores', objeto: `indicador:${d.codigo}`, motivo },
     detalle: meta === null ? 'Sin objetivo' : `${meta} ${d.unidad} desde ${desde}`,
-  });
+  }).run();
   return reply<'putIndicadoresObjetivos'>(c, { ok: true });
 });
 
@@ -368,6 +368,6 @@ indicadores.post('/cierres', async (c) => {
   await auditar(c, {
     ...{ accion: 'indicadores.cierre', modulo: 'indicadores', objeto: `mes:${mes}`, motivo },
     detalle: `Revisión ${revision}`,
-  });
+  }).run();
   return reply<'postIndicadoresCierres'>(c, { revision }, 201);
 });

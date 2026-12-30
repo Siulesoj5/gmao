@@ -332,7 +332,7 @@ controles.post('/planes/:id/estado', async (c) => {
   await auditar(c, {
     ...{ accion: 'controles.plan', modulo: 'mejora', objeto: `control_plan:${plan.id}` },
     detalle: `${accion}: ${plan.nombre}`,
-  });
+  }).run();
   return reply<'postControlesPlanesByIdEstado'>(c, { ok: true });
 });
 
@@ -780,7 +780,7 @@ controles.post('/:id/decidir', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'controles.decidir', modulo: 'mejora', objeto: `control:${x.id}`, detalle: decision, motivo },
-  });
+  }).run();
   return reply<'postControlesByIdDecidir'>(c, { ok: true });
 });
 
@@ -800,6 +800,6 @@ controles.post('/:id/anular', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'controles.anular', modulo: 'mejora', objeto: `control:${x.id}`, detalle: x.plan, motivo },
-  });
+  }).run();
   return reply<'postControlesByIdAnular'>(c, { ok: true });
 });

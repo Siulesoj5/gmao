@@ -172,7 +172,12 @@ noConformidades.post('/', async (c) => {
       ...{ texto: `Nueva no conformidad: ${titulo}`, enlace: `/no-conformidades/${id}` },
     }),
   );
-  await auditar(c, { accion: 'calidad.crear', modulo: 'mejora', objeto: `no_conformidad:${id}`, detalle: titulo });
+  await auditar(c, {
+    accion: 'calidad.crear',
+    modulo: 'mejora',
+    objeto: `no_conformidad:${id}`,
+    detalle: titulo,
+  }).run();
   return reply<'postNoConformidades'>(c, { id }, 201);
 });
 
@@ -297,6 +302,6 @@ noConformidades.post('/:id/estado', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'calidad.estado', modulo: 'mejora', objeto: `no_conformidad:${x.id}`, detalle: a, motivo: detalle },
-  });
+  }).run();
   return reply<'postNoConformidadesByIdEstado'>(c, { ok: true });
 });

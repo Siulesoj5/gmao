@@ -305,6 +305,15 @@ describe('controles de calidad', () => {
     expect((await t.ver(id)).resumen.resultado).toBe('indeterminado');
   });
 
+  it('aprobar un plan queda apuntado en el registro de actividad', async () => {
+    const t = await taller();
+    const id = await t.vigente();
+    const apunte = await t.s.db
+      .prepare("SELECT objeto, usuario_id FROM auditoria WHERE accion = 'controles.plan'")
+      .all();
+    expect(apunte.results).toEqual([{ objeto: `control_plan:${id}`, usuario_id: t.jefe.id }]);
+  });
+
   it('quien consulta no mide, y lo de otra organización no se ve', async () => {
     const t = await taller();
     const plan_id = await t.vigente();
