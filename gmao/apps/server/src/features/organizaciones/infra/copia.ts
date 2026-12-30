@@ -16,7 +16,7 @@ const ACTIVO = `nombre, clase_id, fabricante, modelo, anio, criticidad, estado, 
   modelo_id`;
 const PLAN = `titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor, ultima_fecha, ultimas_horas, activo,
   gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes, antelacion_dias, margen_dias, aplazado_a, origen,
-  evita`;
+  evita, plantilla_id, plantilla_revision`;
 const PUNTO = `elemento_id, nombre, magnitud, sentido, valor_alerta, valor_alarma, frecuencia_dias, antelacion_dias,
   especialidad, instrucciones, activo`;
 const COMPONENTE = `elemento_id, repuesto_id, nombre, numero_serie, montado, horas_montaje, horas_previas, notas`;

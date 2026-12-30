@@ -74,6 +74,12 @@
       const { id } = await api('POST', '/api/planes/{id}/orden', { params });
       await goto(resolve('/ordenes/[id]', { id: String(id) }));
     });
+  const guardarPlantilla = () =>
+    form.run(async () => {
+      await api('POST', '/api/planes/{id}/plantilla', { params });
+      avisos.ok('Guardado en el modelo');
+      await leer();
+    });
   const ESTADOS: Record<string, string> = { cancelada: 'Cancelada', cerrada: 'Hecha', terminada: 'Hecha' };
 </script>
 
@@ -146,6 +152,12 @@
             <dd><a href={resolve('/procedimientos/[id]', { id: String(p.gama_id) })}>{p.gama}</a></dd>
           </div>
         {/if}
+        {#if p.modelo_id && p.plantilla_id}
+          <div>
+            <dt>Sale de la plantilla de</dt>
+            <dd><a href={resolve('/modelos/[id]', { id: String(p.modelo_id) })}>{p.modelo}</a></dd>
+          </div>
+        {/if}
         {#if p.origen}
           <div>
             <dt>De dónde sale</dt>
@@ -197,6 +209,11 @@
           {:else}
             <button class="btn primario" type="button" disabled={form.ocupado} onclick={() => enUso(p)}>
               Poner en uso
+            </button>
+          {/if}
+          {#if p.modelo_id && !p.plantilla_id && sesion.puede('activos.editar')}
+            <button class="btn sutil" type="button" disabled={form.ocupado} onclick={guardarPlantilla}>
+              Guardar como plantilla de {p.modelo}
             </button>
           {/if}
         </p>

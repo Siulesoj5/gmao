@@ -48,6 +48,13 @@ const ESTADOS_SOLICITUD = {
 };
 const REPUESTO = texto('Repuesto', "rp.codigo || ' · ' || rp.descripcion");
 const FICHA_ACTIVO = "'/activos/' || a.id";
+const ORIGENES_PLAN = {
+  fabricante: 'Fabricante',
+  norma: 'Norma',
+  experiencia: 'Experiencia',
+  analisis: 'Análisis de averías',
+  contrato: 'Contrato',
+};
 const FICHA_MODELO = "'/modelos/' || x.id";
 const FICHA_ORDEN = "'/ordenes/' || o.id";
 const FICHA_REPUESTO = "'/almacen/' || rp.id";
@@ -197,6 +204,13 @@ const MAQUINAS: Record<string, TablaDatos> = {
       texto('Plan', 'm.titulo'),
       num('Cada', 'm.frecuencia_valor'),
       opcion('Unidad', 'm.frecuencia_tipo', FRECUENCIAS),
+      num('También cada (horas)', 'm.cada_horas'),
+      siNo('Fecha fija', 'm.fija'),
+      num('Días de antelación', 'm.antelacion_dias'),
+      num('Días de margen', 'm.margen_dias'),
+      opcion('De dónde sale', 'm.origen', ORIGENES_PLAN),
+      texto('Qué evita', 'm.evita'),
+      num('Versión', 'm.revision'),
       maestro('Especialidad', 'm.especialidad', 'especialidades'),
       texto('Gama', 'g.nombre'),
       texto('Instrucciones', 'm.instrucciones'),
@@ -1300,6 +1314,7 @@ const PREVENTIVO: Record<string, TablaDatos> = {
     permiso: 'preventivo.ver',
     modulo: 'preventivo',
     desde: `planes x JOIN activos a ON a.id = x.activo_id LEFT JOIN gamas g ON g.id = x.gama_id
+      LEFT JOIN modelo_planes mp ON mp.id = x.plantilla_id
       LEFT JOIN proveedores pr ON pr.id = x.proveedor_id`,
     filtro: deActivo,
     columnas: [
@@ -1312,13 +1327,7 @@ const PREVENTIVO: Record<string, TablaDatos> = {
       num('Días de antelación', 'x.antelacion_dias'),
       num('Días de margen', 'x.margen_dias'),
       fecha('Aplazado a', 'x.aplazado_a'),
-      opcion('De dónde sale', 'x.origen', {
-        fabricante: 'Fabricante',
-        norma: 'Norma',
-        experiencia: 'Experiencia',
-        analisis: 'Análisis de averías',
-        contrato: 'Contrato',
-      }),
+      opcion('De dónde sale', 'x.origen', ORIGENES_PLAN),
       texto('Qué evita', 'x.evita'),
       fecha('Última vez', 'x.ultima_fecha'),
       num('Horas la última vez', 'x.ultimas_horas'),
@@ -1327,6 +1336,8 @@ const PREVENTIVO: Record<string, TablaDatos> = {
       maestro('Inspección obligatoria', 'x.tipo_inspeccion', 'tipos_inspeccion'),
       texto('Proveedor', 'pr.nombre'),
       texto('Instrucciones', 'x.instrucciones'),
+      texto('Plantilla de la que sale', 'mp.titulo'),
+      num('Versión de la plantilla', 'x.plantilla_revision'),
       siNo('En uso', 'x.activo'),
       sello('Alta', 'x.creado'),
     ],
