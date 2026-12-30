@@ -109,6 +109,8 @@ describe('apartados generados', () => {
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],
       ...['maestro_fichas', 'maestro_codigos_externos', 'maestro_traducciones'],
       ...['roles_propios', 'rol_propio_permisos', 'restricciones_campo', 'maestro_renombres'],
+      // Solo existe mientras se cierra una organización.
+      'cierres',
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

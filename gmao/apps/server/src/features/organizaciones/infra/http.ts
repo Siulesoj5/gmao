@@ -32,7 +32,11 @@ import {
 import { ponerCookieOrganizacion } from '../../sesion/infra/sesion.ts';
 import { comprobarPadre, dentroDe, ruta } from '../domain/arbol.ts';
 import { codigoEnPrueba, comprobarOrigen } from '../domain/copia.ts';
-import { comprobarPaso, comprobarRequisitos, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
+import { comprobarPaso, ESTADOS_ORGANIZACION, PASOS, pideMotivo } from '../domain/estados.ts';
+import { comprobarRequisitos, pasosPuestaEnMarcha, preparacion } from '../domain/puesta-en-marcha.ts';
+import { datosParaActivar, datosPuestaEnMarcha } from './puesta-en-marcha.ts';
+import { faltaParaEliminar } from '../domain/cierre.ts';
+import { pasosDe } from './cierre.ts';
 import { leerPermisos, simularPermisos } from './contexto.ts';
 import { administrada, apunte, auditar, type Fila, todas } from './comun.ts';
 import { copiarAPrueba } from './copia.ts';
@@ -215,11 +219,7 @@ organizaciones.post('/:id/estado', async (c) => {
   const estado = oneOf(b.estado, ESTADOS_ORGANIZACION, 'Estado');
   comprobarPaso(org.estado, estado);
   const motivo = optionalText(b.motivo, 300);
-  const padre = filas.find((o) => o.id === org.padre_id) ?? null;
-  comprobarRequisitos(org.estado, estado, motivo, {
-    responsable: org.responsable_id !== null && (await personaActiva(db, org.responsable_id)) !== null,
-    estadoPadre: padre?.estado ?? null,
-  });
+  comprobarRequisitos(org.estado, estado, motivo, await datosParaActivar(db, filas, org));
   const stmts: D1PreparedStatement[] = [
     db
       .prepare('UPDATE organizaciones SET estado = ?, estado_desde = ?, version = version + 1 WHERE id = ?')
@@ -228,6 +228,11 @@ organizaciones.post('/:id/estado', async (c) => {
   ];
   if (estado === 'eliminada') {
     if (dentroDe(filas, u.organizacion_id, org.id)) fail(409, 'No puedes eliminar la organización a la que perteneces');
+    // Recién dada de alta (por error) se elimina sin más; una que se ha usado, solo con el cierre terminado.
+    if (org.estado === 'archivada') {
+      const falta = faltaParaEliminar(await pasosDe(db, org));
+      if (falta.length) fail(409, `Para eliminarla falta ${falta.join(', ')}`);
+    }
     stmts.push(
       db
         .prepare('DELETE FROM sesiones WHERE usuario_id IN (SELECT id FROM usuarios WHERE organizacion_id = ?)')
@@ -248,8 +253,28 @@ organizaciones.post('/:id/estado', async (c) => {
       db.prepare("UPDATE sugerencias SET texto = '', respuesta = '' WHERE organizacion_id = ?").bind(org.id),
     );
   }
+  // Si se reactiva a medio cerrar, el cierre se anula (queda en la auditoría); los accesos revocados no vuelven solos.
+  if (estado === 'activa' && (await db.prepare('SELECT 1 FROM cierres WHERE organizacion_id = ?').bind(org.id).first()))
+    stmts.push(
+      db.prepare('DELETE FROM cierres WHERE organizacion_id = ?').bind(org.id),
+      auditar(c, org, 'cierre.anulado', 'Reactivada: el cierre se anula', motivo),
+    );
   await db.batch(stmts);
   return reply<'postOrganizacionesByIdEstado'>(c, { ok: true, estado });
+});
+
+/**
+ * Puesta en marcha: los pasos para dejar lista la organización, cuáles son obligatorios, cuáles están hechos y su
+ * estado de preparación. Lo obligatorio es lo mismo que se comprueba al pasarla de «en alta» a prueba o activa.
+ */
+organizaciones.get('/:id/puesta-en-marcha', async (c) => {
+  const { org, filas } = await administrada(c);
+  const pasos = pasosPuestaEnMarcha(await datosPuestaEnMarcha(c.env.DB, filas, org));
+  return reply<'getOrganizacionesByIdPuestaEnMarcha'>(c, {
+    estado: org.estado,
+    pasos,
+    preparacion: preparacion(pasos),
+  });
 });
 
 /** Quién administra la organización y con qué permisos (los alcances puestos en ella misma). */
