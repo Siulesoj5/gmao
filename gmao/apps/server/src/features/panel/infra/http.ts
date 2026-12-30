@@ -4,6 +4,7 @@ import { conPermiso, filtroActivos, orgDe, tiene } from '../../../shared/acceso.
 import { type OpResponse, reply } from '../../../shared/contract.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { nivelStock } from '../../almacen/domain/stock-critico.ts';
+import { cargosVisibles } from '../../costes/infra/cargos.ts';
 import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 import { faltaAprobarGasto, type Ejecucion } from '../../ordenes/domain/externos.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
@@ -219,7 +220,17 @@ panel.get('/', async (c) => {
       .bind(mes)
       .first<{ total: number; externo: number }>();
     const r2 = (n: number) => Math.round(n * 100) / 100;
-    out.coste_mes = { mes, total: r2(r?.total ?? 0), externo: r2(r?.externo ?? 0) };
+    // Más las cuotas y los gastos sin orden, como en la pantalla de costes.
+    const x = await db
+      .prepare(
+        `SELECT COALESCE(SUM(x.importe), 0) AS total,
+           COALESCE(SUM(CASE WHEN x.partida = 'externo' THEN x.importe END), 0) AS externo
+         FROM cargos x WHERE x.anulado IS NULL AND x.clase <> 'recuperacion' AND substr(x.fecha, 1, 7) = ?
+           AND ${cargosVisibles(u)}`,
+      )
+      .bind(mes)
+      .first<{ total: number; externo: number }>();
+    out.coste_mes = { mes, total: r2(r!.total + x!.total), externo: r2(r!.externo + x!.externo) };
   }
 
   return reply<'getPanel'>(c, out);

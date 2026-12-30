@@ -1325,6 +1325,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/cargos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los gastos de un año que no salen de una orden */
+        get: operations["getCostesCargos"];
+        put?: never;
+        /** Apuntar un gasto sin orden o dinero que vuelve */
+        post: operations["postCostesCargos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/cargos/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular un gasto, con el motivo */
+        post: operations["postCostesCargosByIdAnular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/presupuestos": {
         parameters: {
             query?: never;
@@ -9355,8 +9390,25 @@ export interface operations {
                 content: {
                     "application/json": {
                         anio: number;
+                        /** @description Lo que ya se ha decidido gastar ese año y no se ha gastado todavía */
+                        comprometido: {
+                            cuotas: number;
+                            trabajos: number;
+                        };
+                        /** @description Qué parte de lo gastado son cuotas de contratos */
+                        cuotas: number;
                         /** @description Positiva si se gasta más de lo previsto; null sin presupuesto */
                         desviacion_pct: number | null;
+                        /** @description El presupuesto menos lo gastado y lo comprometido, más lo recuperado. Null sin presupuesto */
+                        disponible: number | null;
+                        /** @description Órdenes terminadas de las que no se sabe todo lo que han costado */
+                        faltan_datos: {
+                            activo_codigo: string;
+                            id: number;
+                            sin_factura: boolean;
+                            sin_tarifa: boolean;
+                            titulo: string;
+                        }[];
                         por_maquina: {
                             activo_id: number;
                             codigo: string;
@@ -9385,6 +9437,13 @@ export interface operations {
                                 repuestos: number;
                                 total: number;
                             };
+                            general: {
+                                externo: number;
+                                mano_obra: number;
+                                otros_materiales: number;
+                                repuestos: number;
+                                total: number;
+                            };
                             mejora: {
                                 externo: number;
                                 mano_obra: number;
@@ -9402,7 +9461,116 @@ export interface operations {
                         };
                         presupuesto: number;
                         real: number;
+                        /** @description Lo que ha vuelto en abonos y garantías. No está restado de lo gastado */
+                        recuperado: number;
+                        /** @description Lo gastado que no es de ninguna máquina concreta */
+                        sin_maquina: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesCargos: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        anulado: string | null;
+                        anulado_motivo: string;
+                        /** @enum {string} */
+                        clase: "gasto" | "cuota" | "recuperacion";
+                        cobertura_id: number | null;
+                        concepto: string;
+                        creado_por: string | null;
+                        documento: string;
+                        fecha: string;
+                        id: number;
+                        importe: number;
+                        orden_id: number | null;
+                        /** @enum {string} */
+                        partida: "materiales" | "externo";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesCargos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    /** @enum {string} */
+                    clase: "gasto" | "recuperacion";
+                    concepto: string;
+                    documento?: string;
+                    fecha: string;
+                    importe: number;
+                    orden_id?: number | null;
+                    /** @enum {string} */
+                    partida: "materiales" | "externo";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesCargosByIdAnular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

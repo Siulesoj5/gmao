@@ -88,6 +88,7 @@ describe('apartados generados', () => {
         'recuentos',
         'plan_cambios',
         'coberturas',
+        'cargos',
         'cobertura_activos',
         'cobertura_cambios',
         'revisiones_entrada',

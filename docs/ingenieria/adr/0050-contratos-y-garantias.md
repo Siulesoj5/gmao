@@ -29,5 +29,5 @@ mantenimiento no se apuntaban en ningún sitio, así que se renovaban solos o se
 ## Consecuencias
 
 - La fecha de garantía de la ficha de la máquina sigue valiendo, y la orden también la enseña.
-- Las cuotas se ven en la lista de contratos, pero todavía no entran en los costes de mantenimiento.
+- Las cuotas entran solas en los costes de mantenimiento ([ADR 0051](0051-gastos-y-tarifas.md)).
 - El contrato firmado se guarda, de momento, en Documentos.

@@ -379,6 +379,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'maestros.alta': 'Añadió un código a una tabla maestra',
   'maestros.cambio': 'Cambió un código de una tabla maestra',
   'maestros.borrado': 'Borró un código de una tabla maestra',
+  'cargos.crear': 'Apuntó un gasto',
+  'cargos.anular': 'Anuló un gasto',
   'coberturas.crear': 'Creó un contrato o una garantía',
   'coberturas.cambiar': 'Cambió un contrato o una garantía',
   'coberturas.estado': 'Cambió el estado de un contrato o una garantía',

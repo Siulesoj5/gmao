@@ -1,5 +1,6 @@
 import type { Env } from './env.ts';
 import { revisarPlazos } from './features/atencion/infra/plazos.ts';
+import { apuntarCuotas } from './features/costes/infra/cargos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
 import { revisarAvisos } from './features/notificaciones/infra/revisar.ts';
 import { aplicarCambiosProgramados } from './features/organizaciones/infra/configuracion.ts';
@@ -31,6 +32,7 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       nombre: 'Revisar plazos y avisar',
       run: async (env) => (await revisarAvisos(env.DB, hoy)) + (await revisarPlazos(env.DB)),
     },
+    { id: 'cuotas', nombre: 'Apuntar las cuotas de los contratos', run: (env) => apuntarCuotas(env.DB, hoy) },
     {
       id: 'configuracion',
       nombre: 'Aplicar cambios programados de la configuración',

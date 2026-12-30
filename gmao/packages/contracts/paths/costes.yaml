@@ -27,6 +27,46 @@
                   type: number
                 real:
                   type: number
+                cuotas:
+                  type: number
+                  description: Qué parte de lo gastado son cuotas de contratos
+                recuperado:
+                  type: number
+                  description: Lo que ha vuelto en abonos y garantías. No está restado de lo gastado
+                sin_maquina:
+                  type: number
+                  description: Lo gastado que no es de ninguna máquina concreta
+                comprometido:
+                  type: object
+                  description: Lo que ya se ha decidido gastar ese año y no se ha gastado todavía
+                  properties:
+                    cuotas:
+                      type: number
+                    trabajos:
+                      type: number
+                  required: [cuotas, trabajos]
+                disponible:
+                  type:
+                    - number
+                    - 'null'
+                  description: El presupuesto menos lo gastado y lo comprometido, más lo recuperado. Null sin presupuesto
+                faltan_datos:
+                  type: array
+                  description: Órdenes terminadas de las que no se sabe todo lo que han costado
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      sin_tarifa:
+                        type: boolean
+                      sin_factura:
+                        type: boolean
+                    required: [id, titulo, activo_codigo, sin_tarifa, sin_factura]
                 desviacion_pct:
                   type:
                     - number
@@ -154,15 +194,41 @@
                         - otros_materiales
                         - externo
                         - total
+                    general:
+                      type: object
+                      properties:
+                        mano_obra:
+                          type: number
+                        repuestos:
+                          type: number
+                        otros_materiales:
+                          type: number
+                        externo:
+                          type: number
+                        total:
+                          type: number
+                      required:
+                        - mano_obra
+                        - repuestos
+                        - otros_materiales
+                        - externo
+                        - total
                   required:
                     - correctiva
                     - preventiva
                     - mejora
+                    - general
               required:
                 - anio
                 - presupuesto
                 - real
                 - desviacion_pct
+                - cuotas
+                - recuperado
+                - sin_maquina
+                - comprometido
+                - disponible
+                - faltan_datos
                 - por_mes
                 - por_maquina
                 - por_tipo
@@ -261,6 +327,163 @@
         required: true
         schema:
           type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/cargos:
+  get:
+    tags:
+      - costes
+    operationId: getCostesCargos
+    summary: Los gastos de un año que no salen de una orden
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  fecha:
+                    type: string
+                  clase:
+                    type: string
+                    enum: [gasto, cuota, recuperacion]
+                  partida:
+                    type: string
+                    enum: [materiales, externo]
+                  concepto:
+                    type: string
+                  importe:
+                    type: number
+                  activo_id:
+                    type:
+                      - integer
+                      - 'null'
+                  activo_codigo:
+                    type:
+                      - string
+                      - 'null'
+                  orden_id:
+                    type:
+                      - integer
+                      - 'null'
+                  cobertura_id:
+                    type:
+                      - integer
+                      - 'null'
+                  documento:
+                    type: string
+                  creado_por:
+                    type:
+                      - string
+                      - 'null'
+                  anulado:
+                    type:
+                      - string
+                      - 'null'
+                  anulado_motivo:
+                    type: string
+                required:
+                  [
+                    id,
+                    fecha,
+                    clase,
+                    partida,
+                    concepto,
+                    importe,
+                    activo_id,
+                    activo_codigo,
+                    orden_id,
+                    cobertura_id,
+                    documento,
+                    creado_por,
+                    anulado,
+                    anulado_motivo,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesCargos
+    summary: Apuntar un gasto sin orden o dinero que vuelve
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha:
+                type: string
+              clase:
+                type: string
+                enum: [gasto, recuperacion]
+              partida:
+                type: string
+                enum: [materiales, externo]
+              concepto:
+                type: string
+              importe:
+                type: number
+              activo_id:
+                type:
+                  - integer
+                  - 'null'
+              orden_id:
+                type:
+                  - integer
+                  - 'null'
+              documento:
+                type: string
+            required: [fecha, clase, partida, concepto, importe]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/cargos/{id}/anular:
+  post:
+    tags:
+      - costes
+    operationId: postCostesCargosByIdAnular
+    summary: Anular un gasto, con el motivo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
     responses:
       '200':
         description: Correcto

@@ -23,6 +23,8 @@ describe('parte del año que ha pasado', () => {
     // 48 000 € con el 80 % del año pasado: 48 000 / 0,8 = 60 000 €.
     expect(previsionCierre(48_000, 0.8)).toBeCloseTo(60_000, 6);
     expect(previsionCierre(1000, 0)).toBeNull();
+    // 1200 € son una cuota anual ya pagada: (3000 − 1200) / 0,5 = 3600, más 1200 pagados y 300 que faltan = 5100.
+    expect(previsionCierre(3000, 0.5, { pagadas: 1200, faltan: 300 })).toBeCloseTo(5100, 6);
   });
 });
 
