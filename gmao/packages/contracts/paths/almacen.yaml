@@ -388,11 +388,14 @@
                             type: string
                           cantidad:
                             type: number
+                          posicion:
+                            type: string
                         required:
                           - activo_id
                           - codigo
                           - nombre
                           - cantidad
+                          - posicion
                     consumo_12_meses:
                       type: number
                     plazo_entrega_dias:

@@ -65,6 +65,8 @@ tags:
     description: Avisos a cada persona
   - name: adjuntos
     description: Fotos y documentos
+  - name: inventarios
+    description: Inventario físico de las máquinas
   - name: documentos
     description: Manuales, planos y procedimientos con revisiones
   - name: rondas
@@ -120,6 +122,26 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1usos~1{uso}~1corregir
   /api/activos/{id}/contador:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contador
+  /api/activos/{id}/tecnica:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1tecnica
+  /api/activos/{id}/piezas:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1piezas
+  /api/plantillas-tecnicas/{clase}:
+    $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}
+  /api/plantillas-tecnicas/{clase}/impacto:
+    $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
+  /api/inventarios:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios
+  /api/inventarios/{id}:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios~1{id}
+  /api/inventarios/{id}/comprobar:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios~1{id}~1comprobar
+  /api/inventarios/{id}/lineas/{linea}/resolver:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios~1{id}~1lineas~1{linea}~1resolver
+  /api/inventarios/{id}/cerrar:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios~1{id}~1cerrar
+  /api/inventarios/{id}/reabrir:
+    $ref: ./paths/inventarios.yaml#/~1api~1inventarios~1{id}~1reabrir
   /api/activos/{id}/seguridad:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1seguridad
   /api/activos/{id}/uso:

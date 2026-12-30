@@ -29,6 +29,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/rondas': 'lecturas mediciones inspección',
   '/plan': 'semana calendario carga programar reparto',
   '/procedimientos': 'instrucciones checklist pasos',
+  '/inventarios': 'inventario físico recuento comprobar máquinas etiquetas qr',
   '/documentos': 'manuales planos esquemas certificados documentación instrucciones',
   '/taxonomia': 'iso 14224 taxonomía modos causas mecanismos códigos fallos',
   '/usuarios': 'usuarios técnicos operarios trabajadores cuentas roles permisos habilitaciones',

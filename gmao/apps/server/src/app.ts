@@ -38,6 +38,8 @@ import { derechos } from './features/derechos/infra/http.ts';
 import { configuracion } from './features/organizaciones/infra/configuracion.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { documentos } from './features/documentos/infra/http.ts';
+import { inventarios } from './features/inventarios/infra/http.ts';
+import { plantillasTecnicas } from './features/activos/infra/tecnica.ts';
 import { emergencia } from './features/emergencia/infra/http.ts';
 import { tareas } from './features/tareas/infra/http.ts';
 import { panel } from './features/panel/infra/http.ts';
@@ -72,6 +74,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/taxonomia', taxonomia);
   app.route('/api/activos', activos);
   app.route('/api/criticidad', metodoCriticidad);
+  app.route('/api/plantillas-tecnicas', plantillasTecnicas);
+  app.route('/api/inventarios', inventarios);
   app.route('/api/modelos', modelos);
   app.route('/api/componentes', componentes);
   app.route('/api/ordenes', ordenes);
