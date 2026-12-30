@@ -42,7 +42,8 @@ Una copia solo vale si se puede restaurar:
   con ella es lo hecho desde la última.
 - Mientras Cloudflare prepara el volcado, la base de datos no atiende otras peticiones: mejor fuera de horas.
 - Quien pierda `CLAVE_COPIAS` no puede abrir sus copias.
-- Se restaura la instalación entera. Restaurar solo una organización no está hecho.
+- Se restaura la instalación entera. Una organización suelta solo en pruebas: ver
+  [0063](0063-restaurar-una-organizacion.md).
 - El aviso cuando una copia falla y la separación entre copias de pruebas y de producción están en
   [0061](0061-aviso-de-copias-y-entorno.md).
 - El ensayo se ha hecho con bases de datos locales; falta medirlo con una de Cloudflare antes de dar por buenos los

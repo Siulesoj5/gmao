@@ -43,5 +43,5 @@ programa restauraba cualquier copia en cualquier base de datos vacía, también 
 - Si el equipo de las copias deja de funcionar, el GMAO lo nota en 26 horas.
 - Una cuenta técnica con permiso para gestionar los ajustes vive en el equipo de las copias: su credencial se guarda
   como la clave de las copias y se revoca si el equipo se pierde.
-- Restaurar solo una organización, las copias incrementales y la protección contra el borrado de las copias (que
+- Las copias incrementales y la protección contra el borrado de las copias (que
   depende de dónde se guarden) siguen sin estar hechas.

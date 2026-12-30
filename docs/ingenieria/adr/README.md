@@ -66,3 +66,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0060](0060-retencion-y-bloqueos.md)                        | Retención por categoría que el cierre respeta, y bloqueos por investigación que impiden eliminar   |
 | [0061](0061-aviso-de-copias-y-entorno.md)                   | Aviso cuando una copia falla o falta, y copias de pruebas que no se restauran sobre producción     |
 | [0062](0062-plan-de-continuidad.md)                         | Plan de continuidad con objetivos de recuperación por servicio y simulaciones que lo comparan      |
+| [0063](0063-restaurar-una-organizacion.md)                  | Restaurar una sola organización, coherente y validada, solo en una base de pruebas                 |

@@ -85,6 +85,17 @@ Sus copias lo llevan y `restaurar` se niega a ponerlas sobre producción antes d
 producción con `--remote` y de pruebas sin él; `--entorno-destino prueba` dice que una base de Cloudflare es de
 pruebas, y lo restaurado en pruebas queda marcado como de pruebas.
 
+**Una organización sola.** Para ver cómo estaban los datos de una organización, restáurala sola en una base de
+pruebas nueva. Lleva lo que hereda de arriba y los catálogos comunes; las personas de otras organizaciones que aparecen
+quedan sin datos personales. Nunca va a producción: lo que haya que recuperar se corrige a mano en la real
+([ADR 0063](adr/0063-restaurar-una-organizacion.md)).
+
+```sh
+npx wrangler d1 create gmao-ensayo
+npm run copia -- restaurar ~/copias-gmao/gmao-….gmaocopia --destino gmao-ensayo --remote --confirmar gmao-ensayo \
+  --entorno-destino prueba --organizacion 2
+```
+
 **Si se pierde todo**, restaura igual en una base de datos nueva, pon su id en `wrangler.toml`, vuelve a poner la misma
 `CLAVE_SECRETOS` y despliega. Todas las personas tienen que entrar de nuevo y hay que dar otra credencial a cada
 integración.

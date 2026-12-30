@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import {
   abrir,
   comprobarDestino,
+  extraerOrganizacion,
   diferencias,
   empaquetar,
   leerClave,
@@ -23,11 +24,14 @@ const AYUDA = `Copias de seguridad del GMAO. La clave de cifrado va en la variab
   npm run copia -- crear [--base gmao] [--remote] [--carpeta copias]
   npm run copia -- comprobar <archivo>
   npm run copia -- restaurar <archivo> --destino <base vacía> [--remote --confirmar <base vacía>]
-                  [--entorno-destino produccion|prueba]
+                  [--entorno-destino produccion|prueba] [--organizacion <id>]
 
 Sin --remote se trabaja con la base local. --config elige otro wrangler.toml.
 Una copia de una instalación de pruebas no se restaura sobre producción. El destino es de producción con --remote y
 de pruebas sin él, salvo que --entorno-destino diga otra cosa.
+Con --organizacion se restaura solo esa organización (con las que dependen de ella, lo que hereda de las de arriba y los
+catálogos comunes), y solo en una base de pruebas. Las personas de fuera que aparecen en sus datos quedan sin datos
+personales.
 Cada operación queda apuntada en «registro.jsonl», al lado de la copia. Con GMAO_API (la dirección del programa) y
 GMAO_CREDENCIAL (la de una cuenta técnica que gestione los ajustes), también se informa al programa, que avisa si una
 falla o si hace demasiado que no se hace ninguna.`;
@@ -43,6 +47,7 @@ const { values: op, positionals } = parseArgs({
     confirmar: { type: 'string' },
     remote: { type: 'boolean', default: false },
     'entorno-destino': { type: 'string' },
+    organizacion: { type: 'string' },
   },
 });
 const [orden, archivo] = positionals;
@@ -147,13 +152,25 @@ function restaurar(/** @type {string} */ ruta) {
   informe = { operacion: 'restaurar', copia: basename(ruta), entorno: manifiesto.entorno };
   // Antes de tocar el destino: una copia de pruebas no va a producción.
   const destinoEntorno = op['entorno-destino'] ?? (op.remote ? 'produccion' : 'prueba');
-  comprobarDestino(manifiesto, /** @type {'produccion' | 'prueba'} */ (destinoEntorno));
+  const organizacion = op.organizacion === undefined ? null : Number(op.organizacion);
+  if (organizacion !== null && !(Number.isInteger(organizacion) && organizacion > 0))
+    throw new Error('--organizacion es el número de la organización');
+  comprobarDestino(manifiesto, /** @type {'produccion' | 'prueba'} */ (destinoEntorno), organizacion !== null);
   // Nunca encima de otra: ni se mezclan datos de dos instalaciones ni se pierde lo que hubiera.
   const consulta =
     "SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND substr(name, 1, 4) <> '_cf_'";
   const n = JSON.parse(d1('execute', destino, '--json', '--command', consulta))[0]?.results?.[0]?.n;
   if (n !== 0) throw new Error(`«${destino}» no está vacía: restaura en una base de datos nueva`);
+  // Antes de cargar nada: si la organización no queda completa, falla aquí.
+  const suelta = organizacion === null ? null : extraerOrganizacion(db, organizacion);
   prepararRestauracion(db, manifiesto.creada);
+  if (suelta)
+    db.prepare(
+      "INSERT INTO auditoria (organizacion_id, accion, detalle) VALUES (?, 'copia.restaurada_organizacion', ?)",
+    ).run(
+      organizacion,
+      `Solo la organización ${organizacion} y sus dependientes (${suelta.organizaciones.length} organizaciones, ${suelta.ajenas} personas de fuera sin datos personales)`,
+    );
   // Lo que se restaura en pruebas queda marcado como de pruebas, para que sus copias tampoco vayan a producción.
   if (destinoEntorno === 'prueba')
     db.exec(
@@ -172,12 +189,16 @@ function restaurar(/** @type {string} */ ruta) {
     horasDesdeLaCopia: Math.round((t - Date.parse(manifiesto.creada)) / 36_000) / 100,
     entorno: manifiesto.entorno,
     resultado: mal.length ? 'mal' : 'bien',
-    detalle: mal.length ? `Lo restaurado no es igual: ${mal.length} diferencias` : '',
+    detalle: mal.length
+      ? `Lo restaurado no es igual: ${mal.length} diferencias`
+      : suelta
+        ? `Solo la organización ${organizacion}`
+        : '',
   };
   apuntar(dirname(ruta), dato);
   if (mal.length) throw new Error(`Lo restaurado no es igual que la copia; no lo uses:\n- ${mal.join('\n- ')}`);
   console.log(
-    `Restaurada y comprobada en «${destino}» en ${dato.segundos} s. Las sesiones y las integraciones están cerradas.`,
+    `Restaurada y comprobada en «${destino}» en ${dato.segundos} s${suelta ? `, solo la organización ${organizacion}` : ''}. Las sesiones y las integraciones están cerradas.`,
   );
 }
 
