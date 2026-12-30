@@ -151,7 +151,7 @@ describe('dependencias de módulos', () => {
 
   it('el rechazo explica qué necesita qué y que no se borra nada', () => {
     expect(() => comprobarDependencias(todos({ proveedores: false }))).toThrow(
-      /«Servicios externos \(órdenes externas y mixtas\)» necesita «Proveedores».*No se borra ningún dato/,
+      /«Servicios externos \(órdenes externas, contratos y garantías\)» necesita «Proveedores».*No se borra ningún dato/,
     );
   });
 });

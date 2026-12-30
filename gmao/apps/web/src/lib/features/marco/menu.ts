@@ -10,6 +10,7 @@ export type Ruta =
   | '/plan'
   | '/correctivo'
   | '/preventivo'
+  | '/contratos'
   | '/preventivo/prevision'
   | '/averias'
   | '/rondas'
@@ -159,7 +160,10 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Servicios externos',
       icono: 'externos',
-      paginas: [{ ruta: '/proveedores', nombre: 'Proveedores', permiso: 'proveedores.ver', modulo: 'proveedores' }],
+      paginas: [
+        { ruta: '/proveedores', nombre: 'Proveedores', permiso: 'proveedores.ver', modulo: 'proveedores' },
+        { ruta: '/contratos', nombre: 'Contratos y garantías', permiso: 'proveedores.ver', modulo: 'externos' },
+      ],
     },
   ],
   [

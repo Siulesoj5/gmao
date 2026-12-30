@@ -1,0 +1,208 @@
+# coberturas: Contratos de mantenimiento y garantías
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/coberturas:
+  get:
+    tags:
+      - coberturas
+    operationId: getCoberturas
+    summary: Los contratos y garantías, con cómo está cada uno
+    parameters:
+      - name: activo_id
+        in: query
+        schema:
+          type: integer
+      - name: proveedor_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Cobertura.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - coberturas
+    operationId: postCoberturas
+    summary: Crear un contrato o una garantía
+    description: Quien lleva los costes.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/CoberturaEntrada.yaml
+              - type: object
+                properties:
+                  clase:
+                    type: string
+                    enum: [contrato, garantia]
+                  borrador:
+                    type: boolean
+                required: [clase]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/coberturas/{id}:
+  get:
+    tags:
+      - coberturas
+    operationId: getCoberturasById
+    summary: Un contrato o garantía con sus máquinas, sus órdenes y sus cambios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Cobertura.yaml
+                - type: object
+                  properties:
+                    activos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                          horas_uso:
+                            type: number
+                        required: [id, codigo, nombre, horas_uso]
+                    ordenes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          titulo:
+                            type: string
+                          estado:
+                            type: string
+                          creada:
+                            type: string
+                          activo_codigo:
+                            type: string
+                          alcance:
+                            type:
+                              - string
+                              - 'null'
+                            enum: [total, parcial, 'no', null]
+                          motivo:
+                            type: string
+                        required: [id, titulo, estado, creada, activo_codigo, alcance, motivo]
+                    cambios:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          que:
+                            type: string
+                            enum: [creada, cambiada, borrador, vigente, suspendida, terminada]
+                          detalle:
+                            type: string
+                          motivo:
+                            type: string
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                          creado:
+                            type: string
+                        required: [que, detalle, motivo, usuario, creado]
+                    puede_cambiar:
+                      type: boolean
+                  required: [activos, ordenes, cambios, puede_cambiar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - coberturas
+    operationId: putCoberturasById
+    summary: Cambiar un contrato o una garantía
+    description: Quien lleva los costes. Queda apuntado qué cambió y por qué.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/CoberturaEntrada.yaml
+              - type: object
+                properties:
+                  motivo:
+                    type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/coberturas/{id}/estado:
+  post:
+    tags:
+      - coberturas
+    operationId: postCoberturasByIdEstado
+    summary: Ponerlo en vigor, suspenderlo o darlo por terminado
+    description: Suspender y terminar piden un motivo.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [borrador, vigente, suspendida, terminada]
+              motivo:
+                type: string
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

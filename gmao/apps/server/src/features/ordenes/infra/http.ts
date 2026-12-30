@@ -21,6 +21,7 @@ import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { coberturaDeOrden } from '../../coberturas/infra/orden.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
   aprobacionesNecesarias,
@@ -211,6 +212,7 @@ ordenes.get('/:id', async (c) => {
     materiales: await materiales(db, o.id),
     ...(await detalleOrden(db, o)),
     pide_seguridad: await pideSeguridad(db, o.activo_id),
+    cobertura: await coberturaDeOrden(db, o),
     acciones: accionesPosibles({ estado: o.estado as Estado, asignado_id: o.asignado_id }, u),
   });
 });
@@ -780,6 +782,44 @@ ordenes.put('/:id/externalizacion', async (c) => {
     ),
   ]);
   return reply<'putOrdenesByIdExternalizacion'>(c, { ok: true });
+});
+
+/**
+ * Con qué contrato o garantía se hace la orden: entera, en parte o ninguno. Si cubre solo una parte, o si hay uno que la
+ * cubría y no se usa, queda escrito por qué.
+ */
+ordenes.put('/:id/cobertura', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  requireModulo(c, 'externos');
+  const db = c.env.DB;
+  const u = c.get('user');
+  const o = await buscarOrden(db, param(c), u);
+  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
+  const b = await readOpBody<'putOrdenesByIdCobertura'>(c);
+  const alcance = oneOf(b.alcance, ['total', 'parcial', 'no'] as const, 'Qué cubre');
+  const { posibles, garantia_ficha } = await coberturaDeOrden(db, o);
+  const cual =
+    alcance === 'no' ? null : posibles.find((x) => x.id === optionalId(b.cobertura_id, 'Contrato o garantía'));
+  if (alcance === 'no' && !posibles.length && !garantia_ficha) fail(409, 'Esta máquina no tenía contrato ni garantía');
+  if (cual === undefined) fail(409, 'Ese contrato o garantía no cubría la máquina el día del aviso');
+  const motivo =
+    alcance === 'total' ? '' : text(b.motivo, alcance === 'no' ? 'por qué no se usa' : 'qué no entra', 300);
+  await db.batch([
+    db
+      .prepare('UPDATE ordenes SET cobertura_id = ?, cobertura_alcance = ?, cobertura_motivo = ? WHERE id = ?')
+      .bind(cual?.id ?? null, alcance, motivo, o.id),
+    apunteHistorial(
+      db,
+      o.id,
+      u.id,
+      o.estado as Estado,
+      o.estado as Estado,
+      cual
+        ? `${cual.clase === 'garantia' ? 'En garantía' : 'Con contrato'}: ${cual.titulo}${motivo ? `. No entra: ${motivo}` : ''}`
+        : `Sin usar el contrato o la garantía: ${motivo}`,
+    ),
+  ]);
+  return reply<'putOrdenesByIdCobertura'>(c, { ok: true });
 });
 
 /**

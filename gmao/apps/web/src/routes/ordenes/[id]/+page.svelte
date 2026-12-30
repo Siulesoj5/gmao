@@ -11,6 +11,7 @@
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
   import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
+  import Cobertura from '#lib/features/ordenes/Cobertura.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
   import Seguimiento from '#lib/features/ordenes/Seguimiento.svelte';
@@ -185,6 +186,7 @@
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
 
+    {#key o}<Cobertura orden={o} alCambiar={() => version++} />{/key}
     <Prioridad orden={o} {planifica} alCambiar={() => version++} />
 
     <Conversacion orden={o} {planifica} alCambiar={() => version++} />

@@ -44,3 +44,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                             |
 | [0038](0038-solicitudes-y-revision-de-lo-que-llega.md)      | Se pide antes de comprar y se revisa antes de usar                                                |
 | [0039](0039-cuando-toca-un-plan.md)                         | Un plan dice cuándo toca, por qué y si se cumple                                                  |
+| [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |

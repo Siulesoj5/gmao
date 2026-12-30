@@ -83,6 +83,7 @@ describe('menú según los permisos', () => {
       'Material por revisar',
       'Recuentos',
       'Proveedores',
+      'Contratos y garantías',
       'Costes y presupuesto',
       'Causa raíz y mejora',
       'Indicadores',

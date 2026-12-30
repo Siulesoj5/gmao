@@ -61,6 +61,8 @@ tags:
     description: Tabla maestra de ubicaciones
   - name: proveedores
     description: Tabla maestra de proveedores y sus estadísticas
+  - name: coberturas
+    description: Contratos de mantenimiento y garantías
   - name: almacen
     description: Almacén de repuestos
   - name: plan
@@ -406,6 +408,14 @@ paths:
     $ref: ./paths/produccion.yaml#/~1api~1produccion
   /api/produccion/{id}:
     $ref: ./paths/produccion.yaml#/~1api~1produccion~1{id}
+  /api/coberturas:
+    $ref: ./paths/coberturas.yaml#/~1api~1coberturas
+  /api/coberturas/{id}:
+    $ref: ./paths/coberturas.yaml#/~1api~1coberturas~1{id}
+  /api/coberturas/{id}/estado:
+    $ref: ./paths/coberturas.yaml#/~1api~1coberturas~1{id}~1estado
+  /api/ordenes/{id}/cobertura:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1cobertura
   /api/proveedores:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores
   /api/proveedores/{id}:

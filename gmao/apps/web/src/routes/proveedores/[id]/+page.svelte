@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CoberturasDe from '#lib/features/coberturas/CoberturasDe.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
@@ -182,6 +183,7 @@
               {/if}
             {/await}
           {/if}
+          <CoberturasDe proveedor={p.id} />
           {#if p.notas}<p class="muted">{p.notas}</p>{/if}
           <p class="muted nota">
             Reincidencia: el mismo elemento de la misma máquina vuelve a averiarse en los 30 días siguientes a su

@@ -1147,6 +1147,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coberturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los contratos y garantías, con cómo está cada uno */
+        get: operations["getCoberturas"];
+        put?: never;
+        /**
+         * Crear un contrato o una garantía
+         * @description Quien lleva los costes.
+         */
+        post: operations["postCoberturas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coberturas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un contrato o garantía con sus máquinas, sus órdenes y sus cambios */
+        get: operations["getCoberturasById"];
+        /**
+         * Cambiar un contrato o una garantía
+         * @description Quien lleva los costes. Queda apuntado qué cambió y por qué.
+         */
+        put: operations["putCoberturasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coberturas/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ponerlo en vigor, suspenderlo o darlo por terminado
+         * @description Suspender y terminar piden un motivo.
+         */
+        post: operations["postCoberturasByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/componentes": {
         parameters: {
             query?: never;
@@ -2551,6 +2613,26 @@ export interface paths {
         get?: never;
         /** Quién ayuda en la orden además de la persona asignada */
         put: operations["putOrdenesByIdAyudantes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/cobertura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decir con qué contrato o garantía se hace la orden
+         * @description Si solo cubre una parte, o si no se usa, hay que decir por qué.
+         */
+        put: operations["putOrdenesByIdCobertura"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4893,6 +4975,69 @@ export interface components {
          * @enum {string}
          */
         ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        Cobertura: {
+            /** @enum {string} */
+            clase: "contrato" | "garantia";
+            /** @description Null si no se pueden ver los costes */
+            cuota: number | null;
+            cuota_anual: number | null;
+            /** @enum {string|null} */
+            cuota_cada: "mes" | "trimestre" | "anio" | "unica" | null;
+            desde: string;
+            /** @enum {integer} */
+            desplazamiento: 0 | 1;
+            /** @enum {string} */
+            estado: "borrador" | "vigente" | "suspendida" | "terminada";
+            excluye: string;
+            hasta: string | null;
+            id: number;
+            incluye: string;
+            /** @enum {integer} */
+            mano_obra: 0 | 1;
+            /** @description Los códigos de las tres primeras */
+            maquinas: string;
+            maquinas_total: number;
+            max_horas_uso: number | null;
+            max_intervenciones: number | null;
+            preaviso_dias: number;
+            proveedor: string;
+            proveedor_id: number;
+            referencia: string;
+            renueva_meses: number | null;
+            /** @enum {integer} */
+            repuestos: 0 | 1;
+            responsable: string | null;
+            responsable_id: number | null;
+            /** @enum {string} */
+            situacion: "borrador" | "sin_empezar" | "vigente" | "por_vencer" | "agotada" | "suspendida" | "vencida" | "terminada";
+            titulo: string;
+            /** @description Intervenciones usadas en el periodo en curso */
+            usadas: number;
+            /** @description Cuándo acaba el periodo en curso */
+            vence: string | null;
+        };
+        CoberturaEntrada: {
+            /** @description Las máquinas que cubre */
+            activos: number[];
+            cuota?: number | null;
+            /** @enum {string|null} */
+            cuota_cada?: "mes" | "trimestre" | "anio" | "unica" | null;
+            desde: string;
+            desplazamiento?: boolean;
+            excluye?: string;
+            hasta?: string | null;
+            incluye?: string;
+            mano_obra?: boolean;
+            max_horas_uso?: number | null;
+            max_intervenciones?: number | null;
+            preaviso_dias?: number;
+            proveedor_id: number;
+            referencia?: string;
+            renueva_meses?: number | null;
+            repuestos?: boolean;
+            responsable_id?: number | null;
+            titulo: string;
+        };
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
@@ -5198,6 +5343,34 @@ export interface components {
             trabajo_realizado: string;
             /** @description Cuándo vence lo siguiente que hay que hacer, si la organización ha puesto plazos (UTC) */
             vence: string | null;
+        };
+        /** @description El contrato o la garantía de una orden y los que cubrían la máquina el día en que se creó */
+        OrdenCobertura: {
+            /** @enum {string|null} */
+            alcance: "total" | "parcial" | "no" | null;
+            /** @enum {string|null} */
+            clase: "contrato" | "garantia" | null;
+            garantia_ficha: string | null;
+            id: number | null;
+            motivo: string;
+            posibles: {
+                /** @enum {string} */
+                clase: "contrato" | "garantia";
+                /** @enum {integer} */
+                desplazamiento: 0 | 1;
+                excluye: string;
+                id: number;
+                /** @enum {integer} */
+                mano_obra: 0 | 1;
+                proveedor: string;
+                proveedor_id: number;
+                /** @enum {integer} */
+                repuestos: 0 | 1;
+                titulo: string;
+                vence: string | null;
+            }[];
+            proveedor: string | null;
+            titulo: string | null;
         };
         /**
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
@@ -8655,6 +8828,168 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCoberturas: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+                proveedor_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cobertura"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCoberturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoberturaEntrada"] & {
+                    borrador?: boolean;
+                    /** @enum {string} */
+                    clase: "contrato" | "garantia";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCoberturasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cobertura"] & {
+                        activos: {
+                            codigo: string;
+                            horas_uso: number;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        cambios: {
+                            creado: string;
+                            detalle: string;
+                            motivo: string;
+                            /** @enum {string} */
+                            que: "creada" | "cambiada" | "borrador" | "vigente" | "suspendida" | "terminada";
+                            usuario: string | null;
+                        }[];
+                        ordenes: {
+                            activo_codigo: string;
+                            /** @enum {string|null} */
+                            alcance: "total" | "parcial" | "no" | null;
+                            creada: string;
+                            estado: string;
+                            id: number;
+                            motivo: string;
+                            titulo: string;
+                        }[];
+                        puede_cambiar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCoberturasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoberturaEntrada"] & {
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCoberturasByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "borrador" | "vigente" | "suspendida" | "terminada";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getComponentes: {
         parameters: {
             query: {
@@ -11943,6 +12278,7 @@ export interface operations {
                             id: number;
                             nombre: string;
                         }[];
+                        cobertura: components["schemas"]["OrdenCobertura"];
                         historial: {
                             a: string;
                             comentario: string;
@@ -12121,6 +12457,38 @@ export interface operations {
             content: {
                 "application/json": {
                     usuarios: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdCobertura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    alcance: "total" | "parcial" | "no";
+                    cobertura_id?: number | null;
+                    motivo?: string;
                 };
             };
         };

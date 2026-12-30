@@ -434,6 +434,8 @@
                     pide_seguridad:
                       type: boolean
                       description: Hay que confirmar la consignación y los EPI antes de empezar
+                    cobertura:
+                      $ref: ../components/schemas/OrdenCobertura.yaml
                   required:
                     - historial
                     - acciones
@@ -444,6 +446,7 @@
                     - reservas
                     - seguridad
                     - pide_seguridad
+                    - cobertura
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/acciones:
@@ -1571,6 +1574,45 @@
               motivo:
                 type: string
             required: [prioridad]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/cobertura:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdCobertura
+    summary: Decir con qué contrato o garantía se hace la orden
+    description: Si solo cubre una parte, o si no se usa, hay que decir por qué.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              alcance:
+                type: string
+                enum: [total, parcial, 'no']
+              cobertura_id:
+                type:
+                  - integer
+                  - 'null'
+              motivo:
+                type: string
+            required: [alcance]
     responses:
       '200':
         description: Correcto
