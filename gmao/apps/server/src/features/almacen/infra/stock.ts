@@ -6,7 +6,8 @@ import { lotesCuadran } from './lotes.ts';
 
 /** Movimientos de existencias que comparten el almacén y las órdenes de trabajo. */
 
-export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion' | 'devolucion_proveedor' | 'ajuste' | 'traslado';
+export type TipoMovimiento =
+  'entrada' | 'salida' | 'devolucion' | 'devolucion_proveedor' | 'ajuste' | 'traslado' | 'prestamo';
 
 export interface Movimiento {
   repuesto_id: number;

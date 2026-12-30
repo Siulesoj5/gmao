@@ -9,7 +9,7 @@
  */
 
 /** Todo va en el mismo catálogo: repuestos, consumibles, herramientas e instrumentos de medida. */
-export const CLASES_ARTICULO = ['repuesto', 'consumible', 'herramienta', 'instrumento'] as const;
+export const CLASES_ARTICULO = ['repuesto', 'consumible', 'herramienta', 'instrumento', 'epi'] as const;
 export type ClaseArticulo = (typeof CLASES_ARTICULO)[number];
 
 /**

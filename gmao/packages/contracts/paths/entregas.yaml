@@ -1,0 +1,597 @@
+/api/entregas:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregas
+    summary: Qué tiene y qué le falta a cada persona
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  sigue:
+                    type: boolean
+                  tiene:
+                    type: integer
+                  sin_responder:
+                    type: integer
+                  no_conformes:
+                    type: integer
+                  no_vueltas:
+                    type: integer
+                  por_cambiar:
+                    type: integer
+                  sin_comprobar:
+                    type: integer
+                  faltan:
+                    type: array
+                    items:
+                      type: string
+                required:
+                  [
+                    id,
+                    nombre,
+                    sigue,
+                    tiene,
+                    sin_responder,
+                    no_conformes,
+                    no_vueltas,
+                    por_cambiar,
+                    sin_comprobar,
+                    faltan,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - entregas
+    operationId: postEntregas
+    summary: Dar a alguien una herramienta, un EPI o un aparato
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              persona_id:
+                type: integer
+              repuesto_id:
+                type: [integer, 'null']
+              instrumento_id:
+                type: [integer, 'null']
+              almacen_id:
+                type: [integer, 'null']
+              lote_id:
+                type: [integer, 'null']
+              cantidad:
+                type: number
+              modo:
+                type: string
+                enum: [suyo, prestamo, gasto]
+              vuelve:
+                type: [string, 'null']
+              estado:
+                type: string
+            required: [persona_id, modo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/mias:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasMias
+    summary: Lo que tengo yo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                entregas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      talla:
+                        type: string
+                      unidad:
+                        type: string
+                      lote:
+                        type: [string, 'null']
+                      modo:
+                        type: string
+                        enum: [suyo, prestamo, gasto]
+                      cantidad:
+                        type: number
+                      quedan:
+                        type: number
+                      fecha:
+                        type: string
+                      vuelve:
+                        type: [string, 'null']
+                      cambiar:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                      entregado_por:
+                        type: [string, 'null']
+                      respuesta:
+                        type: [string, 'null']
+                        enum: [recibido, no_conforme, null]
+                      respuesta_nota:
+                        type: string
+                      respondido:
+                        type: [string, 'null']
+                      comprobado:
+                        type: [string, 'null']
+                      sucesos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            que:
+                              type: string
+                              enum: [devuelve, danado, perdido, desechado, pasa, amplia, comprueba]
+                            cantidad:
+                              type: number
+                            nota:
+                              type: string
+                            usuario:
+                              type: [string, 'null']
+                            creado:
+                              type: string
+                          required: [que, cantidad, nota, usuario, creado]
+                    required:
+                      [
+                        id,
+                        repuesto_id,
+                        instrumento_id,
+                        codigo,
+                        nombre,
+                        talla,
+                        unidad,
+                        lote,
+                        modo,
+                        cantidad,
+                        quedan,
+                        fecha,
+                        vuelve,
+                        cambiar,
+                        estado,
+                        entregado_por,
+                        respuesta,
+                        respuesta_nota,
+                        respondido,
+                        comprobado,
+                        sucesos,
+                      ]
+                dotacion:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      cantidad:
+                        type: number
+                      tiene:
+                        type: number
+                      falta:
+                        type: number
+                    required: [nombre, cantidad, tiene, falta]
+              required: [nombre, entregas, dotacion]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/comprobar:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasComprobar
+    summary: Pedir a cada persona que mire si tiene lo suyo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                personas:
+                  type: integer
+              required: [personas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/dotaciones:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasDotaciones
+    summary: Lo que tiene que tener quien hace cada trabajo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  motivo:
+                    type: string
+                  lineas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        epi:
+                          type: [string, 'null']
+                        repuesto_id:
+                          type: [integer, 'null']
+                        nombre:
+                          type: string
+                        cantidad:
+                          type: number
+                      required: [epi, repuesto_id, nombre, cantidad]
+                  personas:
+                    type: array
+                    items:
+                      type: integer
+                required: [id, nombre, motivo, lineas, personas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasDotaciones
+    summary: Añadir una dotación
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              motivo:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    epi:
+                      type: [string, 'null']
+                    repuesto_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+              personas:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, motivo, lineas, personas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/dotaciones/{id}:
+  put:
+    tags:
+      - entregas
+    operationId: putEntregasDotacionesById
+    summary: Cambiar una dotación
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              motivo:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    epi:
+                      type: [string, 'null']
+                    repuesto_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+              personas:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, motivo, lineas, personas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - entregas
+    operationId: deleteEntregasDotacionesById
+    summary: Quitar una dotación
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/personas/{id}:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasPersonasById
+    summary: Lo que tiene y ha tenido una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                entregas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      talla:
+                        type: string
+                      unidad:
+                        type: string
+                      lote:
+                        type: [string, 'null']
+                      modo:
+                        type: string
+                        enum: [suyo, prestamo, gasto]
+                      cantidad:
+                        type: number
+                      quedan:
+                        type: number
+                      fecha:
+                        type: string
+                      vuelve:
+                        type: [string, 'null']
+                      cambiar:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                      entregado_por:
+                        type: [string, 'null']
+                      respuesta:
+                        type: [string, 'null']
+                        enum: [recibido, no_conforme, null]
+                      respuesta_nota:
+                        type: string
+                      respondido:
+                        type: [string, 'null']
+                      comprobado:
+                        type: [string, 'null']
+                      sucesos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            que:
+                              type: string
+                              enum: [devuelve, danado, perdido, desechado, pasa, amplia, comprueba]
+                            cantidad:
+                              type: number
+                            nota:
+                              type: string
+                            usuario:
+                              type: [string, 'null']
+                            creado:
+                              type: string
+                          required: [que, cantidad, nota, usuario, creado]
+                    required:
+                      [
+                        id,
+                        repuesto_id,
+                        instrumento_id,
+                        codigo,
+                        nombre,
+                        talla,
+                        unidad,
+                        lote,
+                        modo,
+                        cantidad,
+                        quedan,
+                        fecha,
+                        vuelve,
+                        cambiar,
+                        estado,
+                        entregado_por,
+                        respuesta,
+                        respuesta_nota,
+                        respondido,
+                        comprobado,
+                        sucesos,
+                      ]
+                dotacion:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      cantidad:
+                        type: number
+                      tiene:
+                        type: number
+                      falta:
+                        type: number
+                    required: [nombre, cantidad, tiene, falta]
+              required: [nombre, entregas, dotacion]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/{id}/respuesta:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasByIdRespuesta
+    summary: Decir si se ha recibido bien
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              respuesta:
+                type: string
+                enum: [recibido, no_conforme]
+              nota:
+                type: string
+            required: [respuesta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/{id}/sucesos:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasByIdSucesos
+    summary: Apuntar que algo vuelve, se rompe, se pierde o cambia de manos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum: [devuelve, danado, perdido, desechado, pasa, amplia, comprueba]
+              cantidad:
+                type: number
+              almacen_id:
+                type: [integer, 'null']
+              persona_id:
+                type: [integer, 'null']
+              vuelve:
+                type: [string, 'null']
+              nota:
+                type: string
+            required: [que]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

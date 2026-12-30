@@ -168,6 +168,7 @@
     consumible: 'Consumible',
     herramienta: 'Herramienta',
     instrumento: 'Instrumento',
+    epi: 'EPI',
   };
 </script>
 
@@ -515,7 +516,11 @@
             </div>
             <div>
               <dt><Icono nombre="tag" tamano={15} />Clase</dt>
-              <dd>{CLASES[r.clase]}</dd>
+              <dd>
+                {CLASES[r.clase]}{r.talla ? `, talla ${r.talla}` : ''}{r.vida_meses
+                  ? `. Se cambia cada ${r.vida_meses} meses`
+                  : ''}
+              </dd>
             </div>
             <div>
               <dt><Icono nombre="ruler" tamano={15} />Unidad</dt>

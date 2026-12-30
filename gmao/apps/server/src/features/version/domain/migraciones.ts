@@ -75,6 +75,7 @@ export const MIGRACIONES = [
   '0096_revision_direccion.sql',
   '0097_estudios_de_medicion.sql',
   '0098_firmas_y_entregas.sql',
+  '0099_entregas_a_personas.sql',
   '0100_integraciones.sql',
   '0101_importaciones.sql',
   '0102_transferencias.sql',

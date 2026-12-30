@@ -75,6 +75,15 @@ properties:
       - consumible
       - herramienta
       - instrumento
+      - epi
+  epi:
+    type: [string, 'null']
+    description: Cuál es de la lista de EPI
+  talla:
+    type: string
+  vida_meses:
+    type: [integer, 'null']
+    description: Cada cuántos meses se cambia, según el fabricante
   stock_critico:
     type: number
     description: Lo que tiene que haber siempre; por debajo, alarma
@@ -143,6 +152,9 @@ required:
   - valor
   - reservado
   - clase
+  - epi
+  - talla
+  - vida_meses
   - stock_critico
   - proxima_calibracion
   - control

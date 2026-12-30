@@ -3,6 +3,8 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Cosas from '#lib/features/entregas/Cosas.svelte';
+  import type { Ficha } from '#lib/features/entregas/vista.ts';
   import EmergenciaCuenta from '#lib/features/sesion/EmergenciaCuenta.svelte';
   import SeguridadCuenta from '#lib/features/sesion/SeguridadCuenta.svelte';
   import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
@@ -38,6 +40,14 @@
       avisos.error(mensajeDeError(e));
     }
   }
+
+  /** Herramientas y EPI que tengo a mi nombre. Sin el almacén activado no hay. */
+  let mias = $state.raw<Ficha | null>(null);
+  const leerMias = () =>
+    api('GET', '/api/entregas/mias')
+      .then((f) => (mias = f))
+      .catch(() => undefined);
+  void leerMias();
 
   let version = $state(0);
   const delegaciones = $derived.by(() => {
@@ -81,6 +91,21 @@
 </script>
 
 <h1>{t('Mi cuenta')}</h1>
+
+{#if mias?.entregas.length || mias?.dotacion.length}
+  <section class="panel">
+    <h2>Mis herramientas y EPI</h2>
+    {#if mias.dotacion.some((d) => d.falta)}
+      <p>
+        Te falta: {mias.dotacion
+          .filter((d) => d.falta)
+          .map((d) => d.nombre)
+          .join(', ')}. Pídeselo a quien lleva el almacén.
+      </p>
+    {/if}
+    <Cosas ficha={mias} mias alCambiar={leerMias} />
+  </section>
+{/if}
 
 <section class="panel">
   <h2>{t('Preferencias')}</h2>

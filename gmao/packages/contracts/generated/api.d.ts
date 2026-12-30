@@ -2647,6 +2647,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué tiene y qué le falta a cada persona */
+        get: operations["getEntregas"];
+        put?: never;
+        /** Dar a alguien una herramienta, un EPI o un aparato */
+        post: operations["postEntregas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/{id}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si se ha recibido bien */
+        post: operations["postEntregasByIdRespuesta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/{id}/sucesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que algo vuelve, se rompe, se pierde o cambia de manos */
+        post: operations["postEntregasByIdSucesos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/comprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir a cada persona que mire si tiene lo suyo */
+        post: operations["postEntregasComprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/dotaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que tiene que tener quien hace cada trabajo */
+        get: operations["getEntregasDotaciones"];
+        put?: never;
+        /** Añadir una dotación */
+        post: operations["postEntregasDotaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/dotaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una dotación */
+        put: operations["putEntregasDotacionesById"];
+        post?: never;
+        /** Quitar una dotación */
+        delete: operations["deleteEntregasDotacionesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/mias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que tengo yo */
+        get: operations["getEntregasMias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que tiene y ha tenido una persona */
+        get: operations["getEntregasPersonasById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estado-inicial": {
         parameters: {
             query?: never;
@@ -8275,7 +8414,7 @@ export interface components {
             activo: 0 | 1;
             cantidad_sugerida: number;
             /** @enum {string} */
-            clase: "repuesto" | "consumible" | "herramienta" | "instrumento";
+            clase: "repuesto" | "consumible" | "herramienta" | "instrumento" | "epi";
             codigo: string;
             control: components["schemas"]["ControlRepuesto"];
             /** @enum {integer} */
@@ -8285,6 +8424,8 @@ export interface components {
             en_camino?: number;
             /** @description Lo que ha llegado y falta por revisar. No cuenta en las existencias */
             en_revision: number;
+            /** @description Cuál es de la lista de EPI */
+            epi: string | null;
             existencias: number;
             /** @description Sin contar las de consigna ni las de terceros */
             existencias_propias: number;
@@ -8321,8 +8462,11 @@ export interface components {
             stock_critico: number;
             stock_maximo: number | null;
             stock_minimo: number;
+            talla: string;
             unidad: string;
             valor: number;
+            /** @description Cada cuántos meses se cambia, según el fabricante */
+            vida_meses: number | null;
         };
         RespuestaEvento: {
             estado: components["schemas"]["EstadoEventoIntegracion"];
@@ -9887,7 +10031,7 @@ export interface operations {
                         repuesto_codigo: string;
                         repuesto_id: number;
                         /** @enum {string} */
-                        tipo: "entrada" | "salida" | "devolucion" | "devolucion_proveedor" | "ajuste" | "traslado";
+                        tipo: "entrada" | "salida" | "devolucion" | "devolucion_proveedor" | "prestamo" | "ajuste" | "traslado";
                         unidad: string;
                         usuario: string | null;
                         usuario_id: number | null;
@@ -10412,7 +10556,7 @@ export interface operations {
                 /** @description Solo los de esta máquina */
                 activo_id?: number;
                 /** @description Solo los de esta clase */
-                clase?: "repuesto" | "consumible" | "herramienta" | "instrumento";
+                clase?: "repuesto" | "consumible" | "herramienta" | "instrumento" | "epi";
             };
             header?: never;
             path?: never;
@@ -10444,10 +10588,11 @@ export interface operations {
                 "application/json": {
                     activo?: boolean;
                     /** @enum {string} */
-                    clase?: "repuesto" | "consumible" | "herramienta" | "instrumento";
+                    clase?: "repuesto" | "consumible" | "herramienta" | "instrumento" | "epi";
                     codigo: string;
                     critico?: boolean;
                     descripcion: string;
+                    epi?: string | null;
                     fabricante?: string;
                     familia?: string | null;
                     notas?: string;
@@ -10463,7 +10608,9 @@ export interface operations {
                     stock_critico?: number;
                     stock_maximo?: number | null;
                     stock_minimo?: number;
+                    talla?: string;
                     unidad?: string;
+                    vida_meses?: number | null;
                 };
             };
         };
@@ -10526,7 +10673,7 @@ export interface operations {
                             repuesto_codigo: string;
                             repuesto_id: number;
                             /** @enum {string} */
-                            tipo: "entrada" | "salida" | "devolucion" | "devolucion_proveedor" | "ajuste" | "traslado";
+                            tipo: "entrada" | "salida" | "devolucion" | "devolucion_proveedor" | "prestamo" | "ajuste" | "traslado";
                             unidad: string;
                             usuario: string | null;
                             usuario_id: number | null;
@@ -10565,10 +10712,11 @@ export interface operations {
                 "application/json": {
                     activo?: boolean;
                     /** @enum {string} */
-                    clase?: "repuesto" | "consumible" | "herramienta" | "instrumento";
+                    clase?: "repuesto" | "consumible" | "herramienta" | "instrumento" | "epi";
                     codigo: string;
                     critico?: boolean;
                     descripcion: string;
+                    epi?: string | null;
                     fabricante?: string;
                     familia?: string | null;
                     notas?: string;
@@ -10584,7 +10732,9 @@ export interface operations {
                     stock_critico?: number;
                     stock_maximo?: number | null;
                     stock_minimo?: number;
+                    talla?: string;
                     unidad?: string;
+                    vida_meses?: number | null;
                 };
             };
         };
@@ -15993,6 +16143,416 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        faltan: string[];
+                        id: number;
+                        no_conformes: number;
+                        no_vueltas: number;
+                        nombre: string;
+                        por_cambiar: number;
+                        sigue: boolean;
+                        sin_comprobar: number;
+                        sin_responder: number;
+                        tiene: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id?: number | null;
+                    cantidad?: number;
+                    estado?: string;
+                    instrumento_id?: number | null;
+                    lote_id?: number | null;
+                    /** @enum {string} */
+                    modo: "suyo" | "prestamo" | "gasto";
+                    persona_id: number;
+                    repuesto_id?: number | null;
+                    vuelve?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasByIdRespuesta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                    /** @enum {string} */
+                    respuesta: "recibido" | "no_conforme";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasByIdSucesos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id?: number | null;
+                    cantidad?: number;
+                    nota?: string;
+                    persona_id?: number | null;
+                    /** @enum {string} */
+                    que: "devuelve" | "danado" | "perdido" | "desechado" | "pasa" | "amplia" | "comprueba";
+                    vuelve?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasComprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        personas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasDotaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        lineas: {
+                            cantidad: number;
+                            epi: string | null;
+                            nombre: string;
+                            repuesto_id: number | null;
+                        }[];
+                        motivo: string;
+                        nombre: string;
+                        personas: number[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasDotaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lineas: {
+                        cantidad?: number;
+                        epi?: string | null;
+                        repuesto_id?: number | null;
+                    }[];
+                    motivo: string;
+                    nombre: string;
+                    personas: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putEntregasDotacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lineas: {
+                        cantidad?: number;
+                        epi?: string | null;
+                        repuesto_id?: number | null;
+                    }[];
+                    motivo: string;
+                    nombre: string;
+                    personas: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteEntregasDotacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasMias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        dotacion: {
+                            cantidad: number;
+                            falta: number;
+                            nombre: string;
+                            tiene: number;
+                        }[];
+                        entregas: {
+                            cambiar: string | null;
+                            cantidad: number;
+                            codigo: string;
+                            comprobado: string | null;
+                            entregado_por: string | null;
+                            estado: string;
+                            fecha: string;
+                            id: number;
+                            instrumento_id: number | null;
+                            lote: string | null;
+                            /** @enum {string} */
+                            modo: "suyo" | "prestamo" | "gasto";
+                            nombre: string;
+                            quedan: number;
+                            repuesto_id: number | null;
+                            respondido: string | null;
+                            /** @enum {string|null} */
+                            respuesta: "recibido" | "no_conforme" | null;
+                            respuesta_nota: string;
+                            sucesos: {
+                                cantidad: number;
+                                creado: string;
+                                nota: string;
+                                /** @enum {string} */
+                                que: "devuelve" | "danado" | "perdido" | "desechado" | "pasa" | "amplia" | "comprueba";
+                                usuario: string | null;
+                            }[];
+                            talla: string;
+                            unidad: string;
+                            vuelve: string | null;
+                        }[];
+                        nombre: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        dotacion: {
+                            cantidad: number;
+                            falta: number;
+                            nombre: string;
+                            tiene: number;
+                        }[];
+                        entregas: {
+                            cambiar: string | null;
+                            cantidad: number;
+                            codigo: string;
+                            comprobado: string | null;
+                            entregado_por: string | null;
+                            estado: string;
+                            fecha: string;
+                            id: number;
+                            instrumento_id: number | null;
+                            lote: string | null;
+                            /** @enum {string} */
+                            modo: "suyo" | "prestamo" | "gasto";
+                            nombre: string;
+                            quedan: number;
+                            repuesto_id: number | null;
+                            respondido: string | null;
+                            /** @enum {string|null} */
+                            respuesta: "recibido" | "no_conforme" | null;
+                            respuesta_nota: string;
+                            sucesos: {
+                                cantidad: number;
+                                creado: string;
+                                nota: string;
+                                /** @enum {string} */
+                                que: "devuelve" | "danado" | "perdido" | "desechado" | "pasa" | "amplia" | "comprueba";
+                                usuario: string | null;
+                            }[];
+                            talla: string;
+                            unidad: string;
+                            vuelve: string | null;
+                        }[];
+                        nombre: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];
