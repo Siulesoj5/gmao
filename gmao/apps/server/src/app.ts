@@ -1,5 +1,6 @@
 import { amfes } from './features/amfe/infra/http.ts';
 import { autoevaluaciones } from './features/autoevaluacion/infra/http.ts';
+import { sistemaCalidad } from './features/sistema-calidad/infra/http.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
 import { adjuntos } from './features/adjuntos/infra/http.ts';
@@ -143,6 +144,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/calidad', panelCalidad);
   app.route('/api/amfes', amfes);
   app.route('/api/autoevaluaciones', autoevaluaciones);
+  app.route('/api/sistema-calidad', sistemaCalidad);
   app.route('/api/no-conformidades', noConformidades);
   app.route('/api/auditorias-calidad', auditoriasCalidad);
   app.route('/api/controles', controles);

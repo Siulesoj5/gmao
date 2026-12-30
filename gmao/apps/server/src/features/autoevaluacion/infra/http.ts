@@ -158,7 +158,7 @@ autoevaluaciones.post('/modelos', async (c) => {
 
 autoevaluaciones.get('/reconocimientos', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT x.id, x.tipo, x.titulo, x.entidad, x.fecha, x.valido_hasta, x.resultado, x.documento_id,
+    `SELECT x.id, x.tipo, x.titulo, x.entidad, x.fecha, x.valido_hasta, x.alcance, x.resultado, x.documento_id,
        d.codigo || ' · ' || d.titulo AS documento
      FROM reconocimientos x LEFT JOIN documentos d ON d.id = x.documento_id
      WHERE ${filtroOrg(c.get('user'), 'x')} ORDER BY x.fecha DESC, x.id DESC LIMIT 500`,
@@ -182,7 +182,7 @@ async function camposReconocimiento(c: Context<AppEnv>) {
   return {
     tipo: oneOf(b.tipo, ['evaluacion', 'reconocimiento'] as const, 'Qué es'),
     ...{ titulo: text(b.titulo, 'el título', 160), entidad: text(b.entidad, 'quién lo da', 160), fecha, valido_hasta },
-    ...{ resultado: optionalText(b.resultado, 1000), documento_id },
+    ...{ alcance: optionalText(b.alcance, 1000), resultado: optionalText(b.resultado, 1000), documento_id },
   };
 }
 const reconocimiento = async (c: Context<AppEnv>) =>
@@ -197,8 +197,8 @@ autoevaluaciones.post('/reconocimientos', async (c) => {
   const u = c.get('user');
   const f = await camposReconocimiento(c);
   const { meta } = await c.env.DB.prepare(
-    `INSERT INTO reconocimientos (tipo, titulo, entidad, fecha, valido_hasta, resultado, documento_id, organizacion_id,
-       creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reconocimientos (tipo, titulo, entidad, fecha, valido_hasta, alcance, resultado, documento_id,
+       organizacion_id, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(...Object.values(f), orgDe(u), u.id)
     .run();
@@ -210,7 +210,7 @@ autoevaluaciones.put('/reconocimientos/:id', async (c) => {
   const { id } = await reconocimiento(c);
   const f = await camposReconocimiento(c);
   await c.env.DB.prepare(
-    `UPDATE reconocimientos SET tipo = ?, titulo = ?, entidad = ?, fecha = ?, valido_hasta = ?, resultado = ?,
+    `UPDATE reconocimientos SET tipo = ?, titulo = ?, entidad = ?, fecha = ?, valido_hasta = ?, alcance = ?, resultado = ?,
        documento_id = ? WHERE id = ?`,
   )
     .bind(...Object.values(f), id)

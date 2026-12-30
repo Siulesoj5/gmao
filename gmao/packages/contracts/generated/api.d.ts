@@ -6000,6 +6000,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sistema-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué abarca el sistema de calidad y sus procesos */
+        get: operations["getSistemaCalidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir qué abarca el sistema de calidad desde una fecha */
+        post: operations["postSistemaCalidadAlcance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/procesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un proceso */
+        post: operations["postSistemaCalidadProcesos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/procesos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un proceso */
+        put: operations["putSistemaCalidadProcesosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que hay que cumplir */
+        get: operations["getSistemaCalidadRequisitos"];
+        put?: never;
+        /** Añadir un requisito */
+        post: operations["postSistemaCalidadRequisitos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/requisitos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un requisito */
+        put: operations["putSistemaCalidadRequisitosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riesgos y oportunidades */
+        get: operations["getSistemaCalidadRiesgos"];
+        put?: never;
+        /** Añadir un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un riesgo o una oportunidad */
+        get: operations["getSistemaCalidadRiesgosById"];
+        /** Cambiar un riesgo o una oportunidad */
+        put: operations["putSistemaCalidadRiesgosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar o reabrir un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}/valorar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valorar otra vez un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgosByIdValorar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/soporte/solicitudes": {
         parameters: {
             query?: never;
@@ -6881,6 +7054,8 @@ export interface components {
             proyecto_id: number | null;
             responsable: string | null;
             responsable_id: number | null;
+            sgc_riesgo: string | null;
+            sgc_riesgo_id: number | null;
             titulo: string;
         };
         Activo: {
@@ -7000,7 +7175,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -7982,6 +8157,7 @@ export interface operations {
                     no_conformidad_id?: number | null;
                     proyecto_id?: number | null;
                     responsable_id?: number | null;
+                    sgc_riesgo_id?: number | null;
                     titulo: string;
                 };
             };
@@ -12311,6 +12487,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        alcance: string;
                         documento: string | null;
                         documento_id: number | null;
                         entidad: string;
@@ -12337,6 +12514,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    alcance?: string;
                     documento_id?: number | null;
                     entidad: string;
                     fecha: string;
@@ -12373,6 +12551,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    alcance?: string;
                     documento_id?: number | null;
                     entidad: string;
                     fecha: string;
@@ -12694,7 +12873,7 @@ export interface operations {
                             de: {
                                 id: number;
                                 /** @enum {string} */
-                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion";
+                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion" | "riesgo";
                             } | null;
                             fecha: string | null;
                             grave: boolean;
@@ -12704,7 +12883,7 @@ export interface operations {
                             responsable: string | null;
                             responsable_id: number | null;
                             /** @enum {string} */
-                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe" | "autoevaluacion";
+                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe" | "autoevaluacion" | "riesgo" | "requisito" | "certificado";
                             titulo: string;
                         }[];
                     };
@@ -23739,6 +23918,533 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcances: {
+                            alcance: string;
+                            centros: string;
+                            desde: string;
+                            exclusiones: string;
+                            id: number;
+                            usuario: string | null;
+                        }[];
+                        hoy: string;
+                        procesos: {
+                            da_a: {
+                                proceso_id: number;
+                                que: string;
+                            }[];
+                            documentos: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                            entradas: string;
+                            habilitacion: string | null;
+                            habilitacion_nombre: string | null;
+                            id: number;
+                            nombre: string;
+                            para_que: string;
+                            recursos: string;
+                            requisitos: number;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            retirado: boolean;
+                            riesgos: number;
+                            salidas: string;
+                            /** @enum {string} */
+                            tipo: "direccion" | "principal" | "apoyo";
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadAlcance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance: string;
+                    centros?: string;
+                    desde?: string | null;
+                    exclusiones?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadProcesos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    da_a?: {
+                        proceso_id: number;
+                        que: string;
+                    }[];
+                    documentos?: number[];
+                    entradas?: string;
+                    habilitacion?: string | null;
+                    nombre: string;
+                    para_que?: string;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    retirado?: boolean;
+                    salidas?: string;
+                    /** @enum {string} */
+                    tipo: "direccion" | "principal" | "apoyo";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadProcesosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    da_a?: {
+                        proceso_id: number;
+                        que: string;
+                    }[];
+                    documentos?: number[];
+                    entradas?: string;
+                    habilitacion?: string | null;
+                    nombre: string;
+                    para_que?: string;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    retirado?: boolean;
+                    salidas?: string;
+                    /** @enum {string} */
+                    tipo: "direccion" | "principal" | "apoyo";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aplica: boolean;
+                        como: string;
+                        desde: string | null;
+                        edicion: string;
+                        fuente: string;
+                        hasta: string | null;
+                        id: number;
+                        /** @enum {string} */
+                        origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        que: string;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aplica?: boolean;
+                    como?: string;
+                    desde?: string | null;
+                    edicion?: string;
+                    fuente: string;
+                    hasta?: string | null;
+                    /** @enum {string} */
+                    origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                    proceso_id?: number | null;
+                    que: string;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadRequisitosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aplica?: boolean;
+                    como?: string;
+                    desde?: string | null;
+                    edicion?: string;
+                    fuente: string;
+                    hasta?: string | null;
+                    /** @enum {string} */
+                    origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                    proceso_id?: number | null;
+                    que: string;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRiesgos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        cerrado: string | null;
+                        id: number;
+                        impacto: number;
+                        /** @enum {string} */
+                        nivel: "bajo" | "medio" | "alto";
+                        probabilidad: number;
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        /** @enum {string} */
+                        tipo: "riesgo" | "oportunidad";
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    impacto: number;
+                    probabilidad: number;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    /** @enum {string} */
+                    tipo: "riesgo" | "oportunidad";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRiesgosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        cerrado: string | null;
+                        cerrado_motivo: string;
+                        cerrado_por: string | null;
+                        descripcion: string;
+                        id: number;
+                        impacto: number;
+                        lista_acciones: components["schemas"]["Accion"][];
+                        /** @enum {string} */
+                        nivel: "bajo" | "medio" | "alto";
+                        probabilidad: number;
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        puede: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        /** @enum {string} */
+                        tipo: "riesgo" | "oportunidad";
+                        titulo: string;
+                        valoraciones: {
+                            creado: string;
+                            impacto: number;
+                            motivo: string;
+                            /** @enum {string} */
+                            nivel: "bajo" | "medio" | "alto";
+                            probabilidad: number;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadRiesgosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    /** @enum {string} */
+                    tipo: "riesgo" | "oportunidad";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "cerrar" | "reabrir";
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgosByIdValorar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    impacto: number;
+                    motivo: string;
+                    probabilidad: number;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

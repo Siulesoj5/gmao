@@ -14,6 +14,9 @@ export const TIPOS: Record<Pendiente['tipo'], { uno: string; varios: string }> =
   proveedor: { uno: 'Proveedor', varios: 'Proveedores' },
   amfe: { uno: 'AMFE', varios: 'AMFE' },
   autoevaluacion: { uno: 'Autoevaluación', varios: 'Autoevaluaciones' },
+  riesgo: { uno: 'Riesgo', varios: 'Riesgos' },
+  requisito: { uno: 'Requisito', varios: 'Requisitos' },
+  certificado: { uno: 'Certificado', varios: 'Certificados' },
 };
 export const DIMENSIONES: Record<Dimension, string> = {
   origen: 'De dónde salen',

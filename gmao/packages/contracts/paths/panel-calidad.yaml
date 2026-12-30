@@ -43,6 +43,9 @@
                             proveedor,
                             amfe,
                             autoevaluacion,
+                            riesgo,
+                            requisito,
+                            certificado,
                           ]
                       id:
                         type: integer
@@ -65,7 +68,7 @@
                         properties:
                           tipo:
                             type: string
-                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion]
+                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion, riesgo]
                           id:
                             type: integer
                         required: [tipo, id]

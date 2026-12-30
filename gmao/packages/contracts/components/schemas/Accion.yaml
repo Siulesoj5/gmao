@@ -60,6 +60,10 @@ properties:
     type: [integer, 'null']
   amfe:
     type: [string, 'null']
+  sgc_riesgo_id:
+    type: [integer, 'null']
+  sgc_riesgo:
+    type: [string, 'null']
   autoevaluacion_id:
     type: [integer, 'null']
   autoevaluacion:
@@ -72,6 +76,8 @@ properties:
   prorroga_motivo:
     type: string
 required:
+  - sgc_riesgo_id
+  - sgc_riesgo
   - autoevaluacion_id
   - autoevaluacion
   - amfe_fila_id

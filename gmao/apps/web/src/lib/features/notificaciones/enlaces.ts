@@ -9,6 +9,7 @@ const FICHAS = [
   '/activos/[id]',
   '/amfe/[id]',
   '/autoevaluacion/[id]',
+  '/sistema-calidad/riesgos/[id]',
   '/auditorias/[id]',
   '/contratos/[id]',
   '/controles/[id]',
@@ -21,7 +22,16 @@ const FICHAS = [
   '/proyectos/[id]',
 ] as const;
 const PAGINAS = [
-  ...['/administracion', '/almacen', '/almacen/revisiones', '/configuracion', '/cuenta', '/indicadores/cierres'],
+  ...[
+    '/administracion',
+    '/almacen',
+    '/autoevaluacion',
+    '/sistema-calidad',
+    '/almacen/revisiones',
+    '/configuracion',
+    '/cuenta',
+    '/indicadores/cierres',
+  ],
   ...['/maestros', '/mejora', '/ordenes', '/plan', '/preventivo', '/roles', '/sugerencias', '/usuarios'],
 ];
 

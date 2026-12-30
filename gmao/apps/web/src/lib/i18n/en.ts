@@ -15,6 +15,7 @@ export const EN: Readonly<Record<string, string>> = {
   Controles: 'Inspections',
   Auditorías: 'Audits',
   'Proyectos de mejora': 'Improvement projects',
+  'Procesos y riesgos': 'Processes and risks',
   Autoevaluación: 'Self-assessment',
   'Qué puede fallar': 'What can fail',
   'Causa raíz y mejora': 'Root cause and improvement',

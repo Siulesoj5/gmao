@@ -1,0 +1,774 @@
+/api/sistema-calidad:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidad
+    summary: Qué abarca el sistema de calidad y sus procesos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                alcances:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      alcance:
+                        type: string
+                      centros:
+                        type: string
+                      exclusiones:
+                        type: string
+                      desde:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                    required: [id, alcance, centros, exclusiones, desde, usuario]
+                procesos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [direccion, principal, apoyo]
+                      para_que:
+                        type: string
+                      entradas:
+                        type: string
+                      salidas:
+                        type: string
+                      recursos:
+                        type: string
+                      habilitacion:
+                        type: [string, 'null']
+                      habilitacion_nombre:
+                        type: [string, 'null']
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      retirado:
+                        type: boolean
+                      requisitos:
+                        type: integer
+                      riesgos:
+                        type: integer
+                      da_a:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            proceso_id:
+                              type: integer
+                            que:
+                              type: string
+                          required: [proceso_id, que]
+                      documentos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            nombre:
+                              type: string
+                          required: [id, nombre]
+                    required:
+                      [
+                        id,
+                        nombre,
+                        tipo,
+                        para_que,
+                        entradas,
+                        salidas,
+                        recursos,
+                        habilitacion,
+                        habilitacion_nombre,
+                        responsable_id,
+                        responsable,
+                        retirado,
+                        requisitos,
+                        riesgos,
+                        da_a,
+                        documentos,
+                      ]
+                puede:
+                  type: boolean
+              required: [hoy, alcances, procesos, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/alcance:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadAlcance
+    summary: Decir qué abarca el sistema de calidad desde una fecha
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              alcance:
+                type: string
+              centros:
+                type: string
+              exclusiones:
+                type: string
+              desde:
+                type: [string, 'null']
+            required: [alcance]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/procesos:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadProcesos
+    summary: Añadir un proceso
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              tipo:
+                type: string
+                enum: [direccion, principal, apoyo]
+              para_que:
+                type: string
+              entradas:
+                type: string
+              salidas:
+                type: string
+              recursos:
+                type: string
+              habilitacion:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              retirado:
+                type: boolean
+              da_a:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proceso_id:
+                      type: integer
+                    que:
+                      type: string
+                  required: [proceso_id, que]
+              documentos:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, tipo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/procesos/{id}:
+  put:
+    tags:
+      - sistema-calidad
+    operationId: putSistemaCalidadProcesosById
+    summary: Cambiar un proceso
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              tipo:
+                type: string
+                enum: [direccion, principal, apoyo]
+              para_que:
+                type: string
+              entradas:
+                type: string
+              salidas:
+                type: string
+              recursos:
+                type: string
+              habilitacion:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              retirado:
+                type: boolean
+              da_a:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proceso_id:
+                      type: integer
+                    que:
+                      type: string
+                  required: [proceso_id, que]
+              documentos:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, tipo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/requisitos:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadRequisitos
+    summary: Lo que hay que cumplir
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  que:
+                    type: string
+                  origen:
+                    type: string
+                    enum: [cliente, fabricante, organizacion, norma]
+                  fuente:
+                    type: string
+                  edicion:
+                    type: string
+                  desde:
+                    type: [string, 'null']
+                  hasta:
+                    type: [string, 'null']
+                  aplica:
+                    type: boolean
+                  como:
+                    type: string
+                  proceso_id:
+                    type: [integer, 'null']
+                  proceso:
+                    type: [string, 'null']
+                  responsable_id:
+                    type: [integer, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  revisar:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    que,
+                    origen,
+                    fuente,
+                    edicion,
+                    desde,
+                    hasta,
+                    aplica,
+                    como,
+                    proceso_id,
+                    proceso,
+                    responsable_id,
+                    responsable,
+                    revisar,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRequisitos
+    summary: Añadir un requisito
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+              origen:
+                type: string
+                enum: [cliente, fabricante, organizacion, norma]
+              fuente:
+                type: string
+              edicion:
+                type: string
+              desde:
+                type: [string, 'null']
+              hasta:
+                type: [string, 'null']
+              aplica:
+                type: boolean
+              como:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+            required: [que, origen, fuente]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/requisitos/{id}:
+  put:
+    tags:
+      - sistema-calidad
+    operationId: putSistemaCalidadRequisitosById
+    summary: Cambiar un requisito
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+              origen:
+                type: string
+                enum: [cliente, fabricante, organizacion, norma]
+              fuente:
+                type: string
+              edicion:
+                type: string
+              desde:
+                type: [string, 'null']
+              hasta:
+                type: [string, 'null']
+              aplica:
+                type: boolean
+              como:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+            required: [que, origen, fuente]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/riesgos:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadRiesgos
+    summary: Riesgos y oportunidades
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum: [riesgo, oportunidad]
+                  titulo:
+                    type: string
+                  proceso_id:
+                    type: [integer, 'null']
+                  proceso:
+                    type: [string, 'null']
+                  responsable_id:
+                    type: [integer, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  revisar:
+                    type: [string, 'null']
+                  cerrado:
+                    type: [string, 'null']
+                  probabilidad:
+                    type: integer
+                  impacto:
+                    type: integer
+                  nivel:
+                    type: string
+                    enum: [bajo, medio, alto]
+                  acciones:
+                    type: integer
+                required:
+                  [
+                    id,
+                    tipo,
+                    titulo,
+                    proceso_id,
+                    proceso,
+                    responsable_id,
+                    responsable,
+                    revisar,
+                    cerrado,
+                    probabilidad,
+                    impacto,
+                    nivel,
+                    acciones,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRiesgos
+    summary: Añadir un riesgo o una oportunidad
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [riesgo, oportunidad]
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+              probabilidad:
+                type: integer
+              impacto:
+                type: integer
+            required: [tipo, titulo, probabilidad, impacto]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/riesgos/{id}:
+  get:
+    tags:
+      - sistema-calidad
+    operationId: getSistemaCalidadRiesgosById
+    summary: Un riesgo o una oportunidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                tipo:
+                  type: string
+                  enum: [riesgo, oportunidad]
+                titulo:
+                  type: string
+                proceso_id:
+                  type: [integer, 'null']
+                proceso:
+                  type: [string, 'null']
+                responsable_id:
+                  type: [integer, 'null']
+                responsable:
+                  type: [string, 'null']
+                revisar:
+                  type: [string, 'null']
+                cerrado:
+                  type: [string, 'null']
+                probabilidad:
+                  type: integer
+                impacto:
+                  type: integer
+                nivel:
+                  type: string
+                  enum: [bajo, medio, alto]
+                acciones:
+                  type: integer
+                descripcion:
+                  type: string
+                cerrado_motivo:
+                  type: string
+                cerrado_por:
+                  type: [string, 'null']
+                valoraciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      probabilidad:
+                        type: integer
+                      impacto:
+                        type: integer
+                      nivel:
+                        type: string
+                        enum: [bajo, medio, alto]
+                      motivo:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [probabilidad, impacto, nivel, motivo, usuario, creado]
+                lista_acciones:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Accion.yaml
+                puede:
+                  type: boolean
+              required:
+                [
+                  id,
+                  tipo,
+                  titulo,
+                  proceso_id,
+                  proceso,
+                  responsable_id,
+                  responsable,
+                  revisar,
+                  cerrado,
+                  probabilidad,
+                  impacto,
+                  nivel,
+                  acciones,
+                  descripcion,
+                  cerrado_motivo,
+                  cerrado_por,
+                  valoraciones,
+                  lista_acciones,
+                  puede,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - sistema-calidad
+    operationId: putSistemaCalidadRiesgosById
+    summary: Cambiar un riesgo o una oportunidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [riesgo, oportunidad]
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+            required: [tipo, titulo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/riesgos/{id}/valorar:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRiesgosByIdValorar
+    summary: Valorar otra vez un riesgo o una oportunidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              probabilidad:
+                type: integer
+              impacto:
+                type: integer
+              motivo:
+                type: string
+              revisar:
+                type: [string, 'null']
+            required: [probabilidad, impacto, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/sistema-calidad/riesgos/{id}/estado:
+  post:
+    tags:
+      - sistema-calidad
+    operationId: postSistemaCalidadRiesgosByIdEstado
+    summary: Cerrar o reabrir un riesgo o una oportunidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [cerrar, reabrir]
+              motivo:
+                type: string
+            required: [accion, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

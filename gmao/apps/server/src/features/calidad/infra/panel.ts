@@ -19,7 +19,7 @@ panelCalidad.use('*', conPermiso('ordenes.ver_todas'));
 type Fila = Pick<Pendiente, 'tipo' | 'id' | 'titulo' | 'fecha' | 'responsable_id' | 'responsable'> & {
   estado: string;
   grave: number;
-  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | null;
+  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | 'riesgo' | null;
   de_id: number | null;
 };
 const QUE: Record<string, string> = {
@@ -39,6 +39,10 @@ const QUE: Record<string, string> = {
   'amfe:revisar': 'Toca revisarlo',
   'autoevaluacion:abierta': 'Cada uno está puntuando',
   'autoevaluacion:consenso': 'Falta acordar las notas',
+  'riesgo:sin_accion': 'Riesgo alto, y no se está haciendo nada',
+  'riesgo:revisar': 'Toca repasarlo',
+  'requisito:revisar': 'Toca comprobar que se sigue cumpliendo',
+  'certificado:caduca': 'Hay que renovarlo',
   'proveedor:propuesta': 'Valoración por aprobar',
   'proveedor:condiciones': 'Tiene condiciones que cumplir',
 };
@@ -73,8 +77,9 @@ panelCalidad.get('/', async (c) => {
              x.responsable_id, r.nombre AS responsable, x.estado, 0 AS grave,
              CASE WHEN x.no_conformidad_id IS NOT NULL THEN 'no_conformidad' WHEN x.proyecto_id IS NOT NULL THEN 'proyecto'
                WHEN x.amfe_fila_id IS NOT NULL THEN 'amfe' WHEN x.autoevaluacion_id IS NOT NULL THEN 'autoevaluacion'
+               WHEN x.sgc_riesgo_id IS NOT NULL THEN 'riesgo'
                WHEN x.analisis_id IS NOT NULL THEN 'analisis' END AS de_tipo,
-             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.analisis_id) AS de_id
+             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.sgc_riesgo_id, x.analisis_id) AS de_id
            FROM acciones x LEFT JOIN usuarios r ON r.id = x.responsable_id
            LEFT JOIN proyectos_mejora p ON p.id = x.proyecto_id LEFT JOIN amfe_filas f ON f.id = x.amfe_fila_id
            WHERE x.organizacion_id = ? AND (x.estado IN ('pendiente', 'en_curso')
@@ -141,6 +146,37 @@ panelCalidad.get('/', async (c) => {
            WHERE x.organizacion_id = ? AND x.estado IN ('abierta', 'consenso') LIMIT ${TOPE}`,
         )
         .bind(org),
+      db
+        .prepare(
+          `SELECT * FROM (SELECT 'riesgo' AS tipo, x.id, x.titulo, x.revisar AS fecha, x.responsable_id,
+               r.nombre AS responsable, CASE WHEN x.tipo = 'riesgo' AND v.nivel = 'alto' AND NOT EXISTS (SELECT 1
+                 FROM acciones z WHERE z.sgc_riesgo_id = x.id AND z.estado <> 'descartada') THEN 'sin_accion'
+                 ELSE 'revisar' END AS estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+             FROM sgc_riesgos x LEFT JOIN usuarios r ON r.id = x.responsable_id JOIN sgc_riesgo_valoraciones v
+               ON v.id = (SELECT MAX(z.id) FROM sgc_riesgo_valoraciones z WHERE z.riesgo_id = x.id)
+             WHERE x.organizacion_id = ?1 AND x.cerrado IS NULL)
+           WHERE estado = 'sin_accion' OR fecha <= ?2 LIMIT ${TOPE}`,
+        )
+        .bind(org, sumarDias(hoy, 30)),
+      db
+        .prepare(
+          `SELECT 'requisito' AS tipo, x.id, x.fuente || ': ' || substr(x.que, 1, 120) AS titulo, x.revisar AS fecha,
+             x.responsable_id, r.nombre AS responsable, 'revisar' AS estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+           FROM sgc_requisitos x LEFT JOIN usuarios r ON r.id = x.responsable_id
+           WHERE x.organizacion_id = ?1 AND x.aplica = 1 AND x.revisar <= ?2 AND (x.hasta IS NULL OR x.hasta >= ?3)
+           LIMIT ${TOPE}`,
+        )
+        .bind(org, sumarDias(hoy, 30), hoy),
+      // Si ya se ha renovado, el de antes no cuenta.
+      db
+        .prepare(
+          `SELECT 'certificado' AS tipo, x.id, x.titulo, x.valido_hasta AS fecha, NULL AS responsable_id,
+             NULL AS responsable, 'caduca' AS estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+           FROM reconocimientos x WHERE x.organizacion_id = ? AND x.valido_hasta IS NOT NULL AND x.tipo = 'evaluacion'
+             AND NOT EXISTS (SELECT 1 FROM reconocimientos z WHERE z.organizacion_id = x.organizacion_id
+               AND z.titulo = x.titulo AND z.fecha > x.fecha) LIMIT ${TOPE}`,
+        )
+        .bind(org),
     ]),
     db
       .prepare(
@@ -174,15 +210,16 @@ panelCalidad.get('/', async (c) => {
     ajustesDe(db, org),
   ]);
 
+  const limite = sumarDias(hoy, Number(ajustes.dias_aviso_caducidad));
   const pendientes: Pendiente[] = filas
     .flatMap((r) => r.results)
+    .filter((x) => x.tipo !== 'certificado' || x.fecha! <= limite)
     .map(({ estado, grave, de_tipo, de_id, ...x }) => ({
       ...x,
       que: QUE[`${x.tipo}:${estado}`]!,
       grave: grave === 1,
       de: de_tipo && de_id ? { tipo: de_tipo, id: de_id } : null,
     }));
-  const limite = sumarDias(hoy, Number(ajustes.dias_aviso_caducidad));
   for (const i of lista?.results ?? []) {
     const a = aptitud(
       i,

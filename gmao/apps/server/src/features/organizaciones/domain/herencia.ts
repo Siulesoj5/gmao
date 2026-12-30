@@ -106,6 +106,16 @@ export const AJUSTES = {
     max: 90,
     unidad: 'días',
   },
+  riesgo_calidad_medio: {
+    nombre: 'Puntos desde los que un riesgo de calidad es medio',
+    ayuda: 'Probabilidad por impacto, de 1 a 25. Lo ya valorado no cambia.',
+    ...{ tipo: 'entero', categoria: 'funcional', riesgo: 'normal', defecto: '5', min: 2, max: 25, unidad: 'puntos' },
+  },
+  riesgo_calidad_alto: {
+    nombre: 'Puntos desde los que un riesgo de calidad es alto',
+    ayuda: 'Los altos salen en lo pendiente hasta que se encarga algo.',
+    ...{ tipo: 'entero', categoria: 'funcional', riesgo: 'normal', defecto: '12', min: 2, max: 25, unidad: 'puntos' },
+  },
   sugerencias_anonimas: {
     nombre: 'Se pueden enviar sugerencias anónimas',
     tipo: 'si_no',
@@ -198,6 +208,7 @@ export const MODULOS = {
       '/api/calidad',
       '/api/amfes',
       '/api/autoevaluaciones',
+      '/api/sistema-calidad',
       '/api/instrumentos',
     ],
     requiere: [],

@@ -207,13 +207,15 @@
                     type: string
                   valido_hasta:
                     type: [string, 'null']
+                  alcance:
+                    type: string
                   resultado:
                     type: string
                   documento_id:
                     type: [integer, 'null']
                   documento:
                     type: [string, 'null']
-                required: [id, tipo, titulo, entidad, fecha, valido_hasta, resultado, documento_id, documento]
+                required: [id, tipo, titulo, entidad, fecha, valido_hasta, alcance, resultado, documento_id, documento]
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -239,6 +241,8 @@
                 type: string
               valido_hasta:
                 type: [string, 'null']
+              alcance:
+                type: string
               resultado:
                 type: string
               documento_id:
@@ -283,6 +287,8 @@
                 type: string
               valido_hasta:
                 type: [string, 'null']
+              alcance:
+                type: string
               resultado:
                 type: string
               documento_id:

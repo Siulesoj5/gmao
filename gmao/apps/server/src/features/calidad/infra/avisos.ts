@@ -3,7 +3,7 @@ import type { Notificacion } from '../../notificaciones/infra/notificar.ts';
 import { lectorDeAjustes } from '../../organizaciones/infra/ajustes.ts';
 
 interface Tarde {
-  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe' | 'autoevaluacion';
+  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe' | 'autoevaluacion' | 'riesgo' | 'requisito';
   id: number;
   titulo: string;
   organizacion_id: number;
@@ -18,6 +18,8 @@ const QUE = {
   proyecto: 'El proyecto de mejora',
   amfe: 'La revisión del AMFE',
   autoevaluacion: 'La autoevaluación',
+  riesgo: 'El repaso del riesgo',
+  requisito: 'El repaso del requisito',
 } as const;
 
 /**
@@ -25,7 +27,7 @@ const QUE = {
  * organización, también a quien planifica. Una vez por cada fecha: si se cambia, se vuelve a contar.
  */
 export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Notificacion[]> {
-  const [tarde, condiciones] = await Promise.all([
+  const [tarde, condiciones, certificados] = await Promise.all([
     db
       .prepare(
         `SELECT 'no_conformidad' AS tipo, id, titulo, organizacion_id, responsable_id, fecha_objetivo AS fecha,
@@ -34,7 +36,8 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
            CASE WHEN no_conformidad_id IS NOT NULL THEN '/no-conformidades/' || no_conformidad_id
              WHEN proyecto_id IS NOT NULL THEN '/proyectos/' || proyecto_id
              WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id)
-             WHEN autoevaluacion_id IS NOT NULL THEN '/autoevaluacion/' || autoevaluacion_id ELSE '/mejora?pestana=acciones' END
+             WHEN autoevaluacion_id IS NOT NULL THEN '/autoevaluacion/' || autoevaluacion_id
+             WHEN sgc_riesgo_id IS NOT NULL THEN '/sistema-calidad/riesgos/' || sgc_riesgo_id ELSE '/mejora?pestana=acciones' END
          FROM acciones WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite < ?1
          UNION ALL SELECT 'auditoria', id, titulo, organizacion_id, auditor_id, fecha, '/auditorias/' || id
          FROM calidad_auditorias WHERE estado = 'planificada' AND fecha < ?1
@@ -43,7 +46,11 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
          UNION ALL SELECT 'amfe', id, titulo, organizacion_id, responsable_id, revisar, '/amfe/' || id
          FROM amfes WHERE retirado = 0 AND revisar < ?1
          UNION ALL SELECT 'autoevaluacion', id, titulo, organizacion_id, responsable_id, fecha_limite, '/autoevaluacion/' || id
-         FROM autoevaluaciones WHERE estado IN ('abierta', 'consenso') AND fecha_limite < ?1`,
+         FROM autoevaluaciones WHERE estado IN ('abierta', 'consenso') AND fecha_limite < ?1
+         UNION ALL SELECT 'riesgo', id, titulo, organizacion_id, responsable_id, revisar, '/sistema-calidad/riesgos/' || id
+         FROM sgc_riesgos WHERE cerrado IS NULL AND revisar < ?1
+         UNION ALL SELECT 'requisito', id, fuente, organizacion_id, responsable_id, revisar, '/sistema-calidad?ver=requisitos'
+         FROM sgc_requisitos WHERE aplica = 1 AND revisar < ?1 AND (hasta IS NULL OR hasta >= ?1)`,
       )
       .bind(hoy)
       .all<Tarde>(),
@@ -57,17 +64,33 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
       )
       .bind(hoy)
       .all<{ id: number; organizacion_id: number; proveedor_id: number; plazo: string; nombre: string }>(),
+    // Los que ya se han renovado no; tampoco los que caducaron hace mucho y nadie ha querido renovar.
+    db
+      .prepare(
+        `SELECT x.id, x.organizacion_id, x.titulo, x.valido_hasta FROM reconocimientos x
+         WHERE x.tipo = 'evaluacion' AND x.valido_hasta BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM reconocimientos z
+           WHERE z.organizacion_id = x.organizacion_id AND z.titulo = x.titulo AND z.fecha > x.fecha)`,
+      )
+      .bind(sumarDias(hoy, -30), sumarDias(hoy, 365))
+      .all<{ id: number; organizacion_id: number; titulo: string; valido_hasta: string }>(),
   ]);
   const ns: Notificacion[] = condiciones.results.map((v) => ({
     ...{ para: 'ordenes.planificar', organizacion: v.organizacion_id, tipo: 'contrato' },
     texto: `${v.nombre} tenía hasta el ${v.plazo} para cumplir lo que se le pidió`,
     ...{ enlace: `/proveedores/${v.proveedor_id}`, clave: `valoracion:${v.id}:${v.plazo}` },
   }));
-  if (!tarde.results.length) return ns;
+  if (!tarde.results.length && !certificados.results.length) return ns;
   const ajustes = await lectorDeAjustes(db);
+  for (const x of certificados.results)
+    if (x.valido_hasta <= sumarDias(hoy, Number(ajustes(x.organizacion_id).dias_aviso_caducidad)))
+      ns.push({
+        ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'accion' },
+        texto: `«${x.titulo}» ${x.valido_hasta < hoy ? 'caducó' : 'caduca'} el ${x.valido_hasta}`,
+        ...{ enlace: '/autoevaluacion?ver=fuera', clave: `certificado:${x.id}:${x.valido_hasta}` },
+      });
   const dias = new Map<number, number>();
   for (const x of tarde.results) {
-    if (x.tipo === 'proyecto' || x.tipo === 'amfe' || x.tipo === 'autoevaluacion')
+    if (x.tipo !== 'no_conformidad' && x.tipo !== 'accion' && x.tipo !== 'auditoria')
       ns.push({
         ...{ para: x.responsable_id ? [x.responsable_id] : 'ordenes.planificar', organizacion: x.organizacion_id },
         ...{ tipo: 'accion', texto: `${QUE[x.tipo]} «${x.titulo}» tenía que estar el ${x.fecha}` },
