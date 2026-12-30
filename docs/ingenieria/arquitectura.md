@@ -62,7 +62,9 @@ Las decisiones y su porqué están en `adr/`.
   no deja cambiar nada (ADR 0012).
 - Lo que hacen la administración y el soporte, las entradas, los fallos, las salidas y los intentos denegados en la
   administración quedan en la tabla `auditoria`, que no se puede cambiar ni borrar (disparadores de la base de datos).
-  Los apuntes nunca llevan contraseñas, tokens ni el email escrito al entrar (ADR 0013).
+  Los apuntes nunca llevan contraseñas, tokens ni el email escrito al entrar (ADR 0013). Los cambios de máquinas,
+  personas, organizaciones y códigos llevan lo de antes y lo de después de cada campo, y dos versiones se comparan
+  (ADR 0040).
 - Los catálogos comunes y los ajustes generales solo se cambian desde la organización central, y nada común se
   cambia desde un entorno de prueba (ADR 0013).
 - Modo mantenimiento (`MAINTENANCE = "1"`): se puede mirar, no cambiar.

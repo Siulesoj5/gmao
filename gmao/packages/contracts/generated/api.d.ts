@@ -2487,6 +2487,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/auditoria/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de cambios de una cosa, con antes y después, y comparación de dos versiones
+         * @description Para quien administra la organización o tiene `auditoria.ver` en ella. Con `a` y `b` (ids de dos versiones del historial), cómo estaba cada campo justo después de cada una. Los campos restringidos salen sin valores.
+         */
+        get: operations["getOrganizacionesByIdAuditoriaHistorial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/configuracion": {
         parameters: {
             query?: never;
@@ -4274,6 +4294,13 @@ export interface components {
         /** @description Respuesta de cualquier ruta cuando algo falla (shared/errors.ts). */
         ApiError: {
             error: string;
+        };
+        CambioAuditoria: {
+            antes: string | null;
+            campo: string;
+            despues: string | null;
+            nombre: string;
+            oculto: boolean;
         };
         /**
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
@@ -10915,6 +10942,8 @@ export interface operations {
                 desde?: string;
                 hasta?: string;
                 limite?: number;
+                /** @description Solo lo de una cosa, como «activo:12». */
+                objeto?: string;
                 resultado?: "ok" | "denegado" | "error";
                 usuario_id?: number;
             };
@@ -10936,6 +10965,8 @@ export interface operations {
                         accion: string;
                         actuando_por: string | null;
                         actuando_por_id: number | null;
+                        /** @description Los campos que cambiaron, con lo de antes y lo de después. */
+                        cambios: components["schemas"]["CambioAuditoria"][];
                         correlacion: string;
                         creado: string;
                         detalle: string;
@@ -10951,6 +10982,52 @@ export interface operations {
                         usuario: string | null;
                         usuario_id: number | null;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdAuditoriaHistorial: {
+        parameters: {
+            query: {
+                a?: number;
+                b?: number;
+                /** @description De qué es el historial, como «activo:12» o «usuario:4». */
+                objeto: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comparacion: {
+                            campo: string;
+                            distinto: boolean;
+                            en_a: string | null;
+                            en_b: string | null;
+                            nombre: string;
+                            oculto: boolean;
+                        }[] | null;
+                        objeto: string;
+                        versiones: {
+                            accion: string;
+                            cambios: components["schemas"]["CambioAuditoria"][];
+                            creado: string;
+                            id: number;
+                            motivo: string;
+                            usuario: string | null;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];
