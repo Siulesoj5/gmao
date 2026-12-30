@@ -9,6 +9,7 @@ import { auditoriasCalidad } from './features/calidad/infra/auditorias.ts';
 import { controles } from './features/calidad/infra/controles.ts';
 import { estudios } from './features/calidad/infra/estudios.ts';
 import { noConformidades } from './features/calidad/infra/http.ts';
+import { panelCalidad } from './features/calidad/infra/panel.ts';
 import { instrumentos } from './features/instrumentos/infra/http.ts';
 import { mejora } from './features/mejora/infra/http.ts';
 import { proyectos } from './features/mejora/infra/proyectos.ts';
@@ -137,6 +138,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/rondas', rondas);
   app.route('/api', mejora);
   app.route('/api/proyectos', proyectos);
+  app.route('/api/calidad', panelCalidad);
   app.route('/api/no-conformidades', noConformidades);
   app.route('/api/auditorias-calidad', auditoriasCalidad);
   app.route('/api/controles', controles);

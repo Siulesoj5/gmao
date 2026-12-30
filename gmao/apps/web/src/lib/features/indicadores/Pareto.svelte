@@ -5,7 +5,12 @@
    * Diagrama de Pareto: barras (% de cada categoría) y línea (% acumulado) sobre un mismo eje de 0 a 100 %.
    * Al pasar por encima (o con el teclado) sale el detalle; y siempre se puede ver como tabla.
    */
-  let { barras, unidad, titulo }: { barras: BarraPareto[]; unidad: string; titulo: string } = $props();
+  let {
+    barras,
+    unidad,
+    titulo,
+    vacio = 'No hay averías en este periodo.',
+  }: { barras: BarraPareto[]; unidad: string; titulo: string; vacio?: string } = $props();
 
   const g = $derived(geometriaPareto(barras));
   const n80 = $derived(vitales(barras));
@@ -26,7 +31,7 @@
   </figcaption>
 
   {#if barras.length === 0}
-    <p class="muted">No hay averías en este periodo.</p>
+    <p class="muted">{vacio}</p>
   {:else if tabla}
     <table>
       <thead>

@@ -10,6 +10,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Cambios en bloque': 'Bulk changes',
   'Cargar desde Excel': 'Load from Excel',
   'Aparatos de medida': 'Measuring instruments',
+  'Pendiente de calidad': 'Quality to-do',
   'No conformidades': 'Non-conformities',
   Controles: 'Inspections',
   Auditorías: 'Audits',

@@ -10,6 +10,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Cambios en bloque': 'Canvis en bloc',
   'Cargar desde Excel': "Carregar des d'Excel",
   'Aparatos de medida': 'Aparells de mesura',
+  'Pendiente de calidad': 'Pendent de qualitat',
   'No conformidades': 'No conformitats',
   Controles: 'Controls',
   Auditorías: 'Auditories',
