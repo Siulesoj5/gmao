@@ -1,0 +1,15 @@
+# Un campo que cambió, con lo de antes y lo de después. Si quien mira no puede ver el campo (restringido), sale sin
+# valores y con `oculto`.
+type: object
+properties:
+  campo:
+    type: string
+  nombre:
+    type: string
+  antes:
+    type: [string, 'null']
+  despues:
+    type: [string, 'null']
+  oculto:
+    type: boolean
+required: [campo, nombre, antes, despues, oculto]

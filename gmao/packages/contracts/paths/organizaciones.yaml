@@ -1158,6 +1158,11 @@
         schema:
           type: string
           format: date
+      - name: objeto
+        in: query
+        description: Solo lo de una cosa, como «activo:12».
+        schema:
+          type: string
       - name: antes_de
         in: query
         schema:
@@ -1226,6 +1231,11 @@
                     type: string
                   entorno:
                     $ref: ../components/schemas/Entorno.yaml
+                  cambios:
+                    type: array
+                    description: Los campos que cambiaron, con lo de antes y lo de después.
+                    items:
+                      $ref: ../components/schemas/CambioAuditoria.yaml
                 required:
                   - id
                   - creado
@@ -1242,6 +1252,87 @@
                   - actuando_por_id
                   - correlacion
                   - entorno
+                  - cambios
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/auditoria/historial:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdAuditoriaHistorial
+    summary: Historial de cambios de una cosa, con antes y después, y comparación de dos versiones
+    description: >-
+      Para quien administra la organización o tiene `auditoria.ver` en ella. Con `a` y `b` (ids de dos versiones del
+      historial), cómo estaba cada campo justo después de cada una. Los campos restringidos salen sin valores.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: objeto
+        in: query
+        required: true
+        description: De qué es el historial, como «activo:12» o «usuario:4».
+        schema:
+          type: string
+      - name: a
+        in: query
+        schema:
+          type: integer
+      - name: b
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                objeto:
+                  type: string
+                versiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      creado:
+                        type: string
+                      accion:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                      cambios:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/CambioAuditoria.yaml
+                    required: [id, creado, accion, usuario, motivo, cambios]
+                comparacion:
+                  type: [array, 'null']
+                  items:
+                    type: object
+                    properties:
+                      campo:
+                        type: string
+                      nombre:
+                        type: string
+                      en_a:
+                        type: [string, 'null']
+                      en_b:
+                        type: [string, 'null']
+                      distinto:
+                        type: boolean
+                      oculto:
+                        type: boolean
+                    required: [campo, nombre, en_a, en_b, distinto, oculto]
+              required: [objeto, versiones, comparacion]
       default:
         $ref: ../components/responses/Error.yaml
 /api/organizaciones/{id}/permisos:

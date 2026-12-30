@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import type { AppEnv } from '../env.ts';
+import { type Cambio, guardarCambios } from './cambios.ts';
 
 /**
  * Registro de auditoría: lo que hacen los administradores (estados, módulos, permisos, copias a entornos de prueba),
@@ -25,6 +26,8 @@ export interface Apunte {
   actuando_por?: number | null;
   correlacion?: string;
   entorno?: 'produccion' | 'prueba';
+  /** Los campos que cambiaron, con lo de antes y lo de después. */
+  cambios?: readonly Cambio[];
 }
 
 /**
@@ -47,13 +50,14 @@ const valores = (a: Apunte) =>
     a.actuando_por ?? null,
     (a.correlacion ?? '').slice(0, 64),
     a.entorno ?? 'produccion',
+    guardarCambios(a.cambios ?? []),
   ] as const;
 
 export const sentenciaAuditoria = (db: D1Database, a: Apunte): D1PreparedStatement =>
   db
     .prepare(
       `INSERT INTO auditoria (organizacion_id, usuario_id, accion, detalle, modulo, objeto, resultado, motivo, iniciador,
-         actuando_por, correlacion, entorno) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         actuando_por, correlacion, entorno, cambios) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(...valores(a));
 
@@ -65,7 +69,7 @@ export function sentenciaAuditoriaSiCambio(db: D1Database, a: Apunte): D1Prepare
   return db
     .prepare(
       `INSERT INTO auditoria (organizacion_id, usuario_id, accion, detalle, modulo, objeto, resultado, motivo, iniciador,
-         actuando_por, correlacion, entorno) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() > 0`,
+         actuando_por, correlacion, entorno, cambios) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() > 0`,
     )
     .bind(...valores(a));
 }
