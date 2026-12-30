@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import FormActuacion from '#lib/features/instrumentos/FormActuacion.svelte';
   import FormInstrumento from '#lib/features/instrumentos/FormInstrumento.svelte';
   import { APTITUD, EVALUACION, type Ficha, rango, RESULTADOS, TIPOS } from '#lib/features/instrumentos/vista.ts';
@@ -199,6 +200,13 @@
               </table>
             </div>
           {/if}
+          <Adjuntos
+            entidad="calibracion"
+            id={a.id}
+            yo={sesion.yo!.id}
+            puedeSubir={x.puede_cambiar && !a.anulada}
+            puedeBorrarTodo={x.puede_cambiar && !a.anulada}
+          />
           {#if x.puede_cambiar && !a.anulada}
             <button class="btn sutil" type="button" onclick={() => anular(a.id)}>Está mal apuntada</button>
           {/if}

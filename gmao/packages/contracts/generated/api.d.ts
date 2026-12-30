@@ -8814,7 +8814,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo" | "revision";
+                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion";
                 id?: number;
             };
             header?: never;
@@ -8860,7 +8860,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo" | "revision";
+                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */

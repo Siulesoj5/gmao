@@ -6,6 +6,15 @@
 
 export type Celda = string | number | boolean | null;
 
+/** El texto de un CSV. Excel lo guarda a veces en UTF-8 y a veces en Windows-1252: con el que no toca se pierden las tildes. */
+export function textoDeCsv(datos: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(datos);
+  } catch {
+    return new TextDecoder('windows-1252').decode(datos);
+  }
+}
+
 /** Separa un CSV en filas y celdas, con comillas dobles y saltos de línea dentro de las comillas. */
 export function leerCsv(texto: string): string[][] {
   const t = texto.replace(/^\ufeff/, '');

@@ -3,8 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ENTIDADES } from '../../apps/server/src/features/adjuntos/domain/archivo.ts';
 import {
   abrir,
+  ADJUNTOS,
   comprobarDestino,
   diferencias,
   empaquetar,
@@ -150,7 +152,10 @@ describe('copias de seguridad', () => {
       `INSERT INTO auditoria (organizacion_id, accion) VALUES (2, 'norte.algo'), (3, 'sur.algo'), (NULL, 'acceso')`,
     );
     db.exec(`INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos) VALUES
-      ('activo', 1, 'n.png', 'image/png', 1, x'00'), ('activo', 2, 's.png', 'image/png', 1, x'00')`);
+      ('activo', 1, 'n.png', 'image/png', 1, x'00'), ('activo', 2, 's.png', 'image/png', 1, x'00'),
+      ('control', 99, 'c.png', 'image/png', 1, x'00'), ('calibracion', 99, 'k.pdf', 'application/pdf', 1, x'00')`);
+    // Cada sitio donde se pueda guardar un archivo tiene que estar aquí: si falta, se colarían los de otra organización.
+    expect(Object.keys(ADJUNTOS).sort()).toEqual([...ENTIDADES].sort());
 
     const r = extraerOrganizacion(db, 2);
     expect(r.organizaciones.sort()).toEqual([1, 2, 4]);

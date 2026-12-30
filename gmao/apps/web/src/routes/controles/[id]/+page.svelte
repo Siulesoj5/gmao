@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import {
     comoVa,
     DECISIONES_CONTROL,
@@ -10,12 +11,15 @@
     RESULTADOS_CONTROL,
   } from '#lib/features/calidad/controles.ts';
   import PiezaControl from '#lib/features/calidad/PiezaControl.svelte';
+  import SubirMedidas from '#lib/features/calidad/SubirMedidas.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Un control: qué piezas se miran, lo que se mide en cada una y qué se decide. */
+  const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<FichaControl | null>(null);
   let abierta = $state<number | null>(null);
@@ -58,6 +62,8 @@
     e.preventDefault();
     void hacer(() => api('POST', '/api/controles/{id}/anular', { params, body: { motivo: motivo.trim() } }));
   }
+  /** Una vez decidido, sus archivos son la prueba y no se cambian. */
+  const abiertos = (x: FichaControl) => x.estado === 'abierto' || x.estado === 'por_decidir';
   const medidas = (x: FichaControl, pieza: number) => x.medidas.filter((m) => m.pieza === pieza);
   const estadoPieza = (x: FichaControl, pieza: number) => {
     const suyas = medidas(x, pieza);
@@ -202,6 +208,7 @@
     {/if}
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
 
+    {#if x.puede_medir && x.resumen.faltan}<SubirMedidas ficha={x} alCambiar={leer} />{/if}
     {#each x.piezas as p (p)}
       {@const e = estadoPieza(x, p)}
       <details
@@ -215,6 +222,15 @@
         <PiezaControl ficha={x} pieza={p} alCambiar={leer} />
       </details>
     {/each}
+
+    <Adjuntos
+      entidad="control"
+      id={x.id}
+      yo={sesion.yo!.id}
+      puedeSubir={abiertos(x) &&
+        (sesion.puede('ordenes.ejecutar') || sesion.puede('ordenes.planificar') || sesion.puede('almacen.gestionar'))}
+      puedeBorrarTodo={abiertos(x) && sesion.puede('ordenes.planificar')}
+    />
 
     {#if x.corregidas.length}
       <h2>Lo que se corrigió</h2>

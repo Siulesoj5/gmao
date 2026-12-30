@@ -2,9 +2,11 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import { ESTADOS_AUDITORIA, type FichaAuditoria, PASOS, RIESGOS, TIPOS } from '#lib/features/calidad/auditorias.ts';
   import FormAuditoria from '#lib/features/calidad/FormAuditoria.svelte';
   import PuntoAuditoria from '#lib/features/calidad/PuntoAuditoria.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaHora } from '#lib/ui/formato.ts';
@@ -12,6 +14,7 @@
 
   /** Una auditoría: cómo se preparó, qué se vio, qué sale de ello y qué falta para cerrarla. */
   type Paso = 'en_curso' | 'informe' | 'seguimiento' | 'cerrada' | 'cancelada';
+  const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<FichaAuditoria | null>(null);
   let editando = $state(false);
@@ -202,6 +205,14 @@
         {/if}
       {/if}
     {/if}
+
+    <Adjuntos
+      entidad="auditoria"
+      id={x.id}
+      yo={sesion.yo!.id}
+      puedeSubir={x.puede_auditar && x.estado !== 'cerrada' && x.estado !== 'cancelada'}
+      puedeBorrarTodo={x.puede_auditar && x.estado !== 'cerrada' && x.estado !== 'cancelada'}
+    />
 
     <h2>Pasos</h2>
     <ul>
