@@ -3,26 +3,30 @@
   import { teclasAtajo } from './atajo.ts';
 
   /** Lo que abre la búsqueda: con aspecto de campo en la cabecera, o solo la lupa donde no hay sitio. */
-  let { abrir, soloIcono = false }: { abrir: () => void; soloIcono?: boolean } = $props();
+  let {
+    abrir,
+    soloIcono = false,
+    t = (x: string) => x,
+  }: { abrir: () => void; soloIcono?: boolean; t?: (texto: string) => string } = $props();
 </script>
 
 {#if soloIcono}
-  <button class="btn sutil" type="button" aria-label="Buscar" aria-haspopup="dialog" onclick={abrir}>
+  <button class="btn sutil" type="button" aria-label={t('Buscar')} aria-haspopup="dialog" onclick={abrir}>
     <Icono nombre="search" />
   </button>
 {:else}
   <button
     class="campo-busqueda"
     type="button"
-    aria-label="Buscar"
+    aria-label={t('Buscar')}
     aria-haspopup="dialog"
     aria-keyshortcuts="Control+K Meta+K"
     onclick={abrir}
   >
     <Icono nombre="search" tamano={16} />
-    <span class="texto">Buscar…</span>
+    <span class="texto">{t('Buscar…')}</span>
     <span class="teclas" aria-hidden="true">
-      {#each teclasAtajo() as t (t)}<kbd>{t}</kbd>{/each}
+      {#each teclasAtajo() as k (k)}<kbd>{k}</kbd>{/each}
     </span>
   </button>
 {/if}

@@ -7,6 +7,7 @@ import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, optionalNumber, optionalText, simbolo, text } from '../../../shared/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
+import { leerPreferencias } from '../../identidad/domain/reglas.ts';
 import { ORGANIZACION_CENTRAL } from '../../usuarios/domain/roles.ts';
 import { activoDe, type EstadoMaestro, NOMBRE_ESTADO } from '../domain/gobierno.ts';
 import { consultaUsos, type Lista } from '../domain/listas.ts';
@@ -31,10 +32,21 @@ import {
  */
 export const maestros = new Hono<AppEnv>();
 
+/** El idioma que ha elegido la persona, si no es el español (que es el nombre propio de cada código). */
+async function idiomaDe(db: D1Database, id: number): Promise<string | undefined> {
+  const f = await db
+    .prepare('SELECT preferencias FROM usuarios WHERE id = ?')
+    .bind(id)
+    .first<{ preferencias: string }>();
+  const idioma = leerPreferencias(f?.preferencias).idioma;
+  return idioma && idioma !== 'es' ? idioma : undefined;
+}
+
 maestros.get('/:lista', async (c) => {
   const l = listaDe(c);
   const u = c.get('user');
-  const idioma = c.req.query('idioma');
+  // Sin pedir uno, el idioma de la persona. El código es siempre el mismo: solo cambia el nombre que se lee.
+  const idioma = c.req.query('idioma') ?? (await idiomaDe(c.env.DB, u.id));
   const conArchivados = c.req.query('archivados') === '1';
   const [filas, ambito, validar] = await Promise.all([
     leerTabla(c.env.DB, l),

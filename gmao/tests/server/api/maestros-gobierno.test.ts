@@ -223,6 +223,25 @@ describe('códigos de otros sistemas e idiomas', () => {
       (await s.request('PUT', '/api/maestros/familias/ROD/traducciones/es', { as: ana, body: { nombre: 'x' } })).status,
     ).toBe(400);
   });
+
+  it('quien elige otro idioma en sus preferencias ve los nombres en ese idioma, con los mismos códigos', async () => {
+    const { s, ana, jefaNave } = await preparar();
+    await s.api('PUT', '/api/maestros/{lista}/{codigo}/traducciones/{idioma}', {
+      as: ana,
+      params: { lista: 'familias', codigo: 'ROD', idioma: 'en' },
+      body: { nombre: 'Bearings' },
+    });
+    const antes = await fila(s, jefaNave, 'ROD');
+    expect((await s.request('PUT', '/api/yo/preferencias', { as: jefaNave, body: { idioma: 'en' } })).status).toBe(200);
+    const despues = await fila(s, jefaNave, 'ROD');
+    expect(despues).toMatchObject({ codigo: antes!.codigo, nombre: 'Bearings' });
+    // Lo que no tiene traducción sale con su nombre de siempre, y quien no ha elegido idioma no ve el cambio.
+    expect((await fila(s, ana, 'ROD'))?.nombre).toBe(antes!.nombre);
+    // Pedir el español a propósito da el nombre propio.
+    expect((await fila(s, jefaNave, 'ROD', 'familias', { idioma: 'es' }))?.nombre).toBe(antes!.nombre);
+    // Un idioma que la interfaz no tiene no se acepta como preferencia.
+    expect((await s.request('PUT', '/api/yo/preferencias', { as: jefaNave, body: { idioma: 'fr' } })).status).toBe(400);
+  });
 });
 
 describe('carga desde una hoja', () => {

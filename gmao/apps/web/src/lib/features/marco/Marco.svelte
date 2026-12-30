@@ -34,6 +34,11 @@
   const ruta = $derived(page.url.pathname.slice(base.length) || '/');
   const actual = $derived(seccionDe(bloques.flat(), ruta));
   const org = $derived(yo.organizacion);
+  const t = (texto: string) => sesion.t(texto);
+  // El idioma de la página, para el lector de pantalla y el corrector del navegador.
+  $effect(() => {
+    document.documentElement.lang = sesion.idioma;
+  });
   // El derecho de uso, si pide atención: días de gracia, caducado, suspendido o por empezar.
   const avisoDelDerecho = $derived(org ? avisoDerecho(yo.derecho, fecha) : null);
   // Cambiar de organización cambia todo lo que se ve: se vuelve a cargar la pantalla desde el inicio.
@@ -125,14 +130,14 @@
   <div class="barra-movil">
     <a class="marca" href={resolve('/')}>GMAO</a>
     <span class="fila">
-      <BotonBusqueda soloIcono abrir={() => (buscando = true)} />
+      <BotonBusqueda soloIcono {t} abrir={() => (buscando = true)} />
       <Campana />
       <button class="btn" type="button" aria-expanded={menuAbierto} onclick={() => (menuAbierto = !menuAbierto)}>
-        {menuAbierto ? 'Cerrar' : 'Menú'}
+        {menuAbierto ? t('Cerrar') : t('Menú')}
       </button>
     </span>
   </div>
-  <nav class="menu" aria-label="Menú">
+  <nav class="menu" aria-label={t('Menú')}>
     <a class="marca solo-ancho" href={resolve('/')}>GMAO</a>
     {#each bloques as bloque, i (i)}
       {#if i > 0}<hr />{/if}
@@ -142,7 +147,7 @@
           aria-current={actual?.seccion.nombre === s.nombre ? 'page' : undefined}
         >
           <Icono nombre={s.icono} />
-          <span>{s.nombre}</span>
+          <span>{t(s.nombre)}</span>
         </a>
       {/each}
     {/each}
@@ -151,14 +156,14 @@
     <header>
       <span class="fila">
         <span>
-          <a class="yo" href={resolve('/cuenta')} title="Mi cuenta: preferencias y delegaciones">
+          <a class="yo" href={resolve('/cuenta')} title={t('Mi cuenta: preferencias y delegaciones')}>
             <strong>{yo.nombre}</strong>
           </a>
           <span class="muted">· {yo.rol_nombre}</span>
         </span>
         {#if yo.organizaciones.length > 1}
           <label class="org">
-            <span class="muted">Organización</span>
+            <span class="muted">{t('Organización')}</span>
             <select value={org?.id} onchange={(e) => cambiar(Number(e.currentTarget.value))}>
               {#each yo.organizaciones as o (o.id)}
                 <option value={o.id}>{o.ruta}{o.entorno === 'prueba' ? ' (prueba)' : ''}</option>
@@ -170,17 +175,17 @@
         {/if}
       </span>
       <span class="fila">
-        <span class="solo-ancho"><BotonBusqueda abrir={() => (buscando = true)} /></span>
+        <span class="solo-ancho"><BotonBusqueda {t} abrir={() => (buscando = true)} /></span>
         <span class="solo-ancho"><Campana /></span>
         {#key versionTema}<BotonTema />{/key}
-        <button class="btn sutil" type="button" onclick={salir}>Salir</button>
+        <button class="btn sutil" type="button" onclick={salir}>{t('Salir')}</button>
       </span>
     </header>
     {#if actual && actual.seccion.paginas.length > 1 && !actual.seccion.pestanasPropias}
-      <nav class="pestanas-seccion" aria-label={actual.seccion.nombre}>
+      <nav class="pestanas-seccion" aria-label={t(actual.seccion.nombre)}>
         {#each actual.seccion.paginas as p (p.ruta)}
           <a href={resolve(p.ruta as '/')} aria-current={actual.pagina.ruta === p.ruta ? 'page' : undefined}>
-            {p.nombre}
+            {t(p.nombre)}
           </a>
         {/each}
       </nav>

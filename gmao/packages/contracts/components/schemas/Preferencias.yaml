@@ -4,6 +4,8 @@ properties:
     type: string
     enum:
       - es
+      - ca
+      - en
   tema:
     type: string
     enum:
