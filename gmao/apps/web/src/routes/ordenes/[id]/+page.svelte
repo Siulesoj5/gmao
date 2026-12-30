@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
+  import Conversacion from '#lib/features/ordenes/Conversacion.svelte';
   import Checklist from '#lib/features/ordenes/Checklist.svelte';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
@@ -96,6 +97,10 @@
       confirmando = true;
       return;
     }
+    if (accion === 'rechazar' && !comentario.trim()) {
+      form.error = 'Explica en el comentario por qué se rechaza. Le llegará a quien avisó';
+      return;
+    }
     if (accion === 'asignar' && !asignado_id) {
       form.error = 'Elige a quién asignarla';
       return;
@@ -161,6 +166,8 @@
     </div>
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
+
+    {#key o}<Conversacion orden={o} {planifica} alCambiar={() => version++} />{/key}
 
     {#if planifica && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
       {#await asignables then personas}

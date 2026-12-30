@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
@@ -43,16 +42,16 @@ import {
   ESTADOS,
   type Estado,
 } from '../domain/estados.ts';
-import { PERMISOS_TRABAJO, RESULTADOS_INSPECCION, resultadoTarea } from '../domain/trabajo.ts';
+import { ESTADOS_OBSERVADOS, PERMISOS_TRABAJO, RESULTADOS_INSPECCION, resultadoTarea } from '../domain/trabajo.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
+import { puedeVer, trabajaEn } from './acceso.ts';
+import { conversacion, quienesAvisaron } from './conversacion.ts';
 import {
   apunteHistorial,
   buscarOrden,
   comprobarAsignable,
   comprobarCodigos,
   detalleOrden,
-  esAyudante,
-  type FilaOrden,
   historial,
   listarOrdenes,
   materiales,
@@ -62,6 +61,7 @@ import {
 
 /** Órdenes de trabajo: avisos, planificación, ejecución y cierre. Se monta en /api/ordenes. */
 export const ordenes = new Hono<AppEnv>();
+ordenes.route('/', conversacion);
 
 const enlace = (id: number) => `/ordenes/${id}`;
 
@@ -133,6 +133,11 @@ ordenes.post('/', async (c) => {
   const prioridad = parada && !planifica ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
   const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
   const gama = await comprobarGama(db, gamaId);
+  const observado = tipo === 'correctiva' ? oneOf(b.estado_observado ?? '', ESTADOS_OBSERVADOS, 'Cómo está') : '';
+  const detectada = tipo === 'correctiva' ? optionalDate(b.detectada, 'Desde cuándo') : null;
+  // La fecha es la de quien avisa, que puede ir un día por delante de la del servidor (UTC).
+  if (detectada && Date.parse(detectada) > Date.now() + 86_400_000)
+    fail(400, 'Desde cuándo: no puede ser más adelante');
   const id = await crearOrden(db, {
     activo_id: activo.id,
     tipo,
@@ -147,6 +152,8 @@ ordenes.post('/', async (c) => {
     modalidad: modalidadPara(tipo, planifica ? b.modalidad : undefined, prioridad),
     gama_id: gamaId,
     maquina_parada: parada,
+    estado_observado: observado,
+    detectada,
     fecha_programada: planifica ? optionalDate(b.fecha_programada, 'Fecha programada') : null,
     horas_estimadas: planifica
       ? (optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000) ?? gama?.horas ?? null)
@@ -177,23 +184,6 @@ ordenes.post('/', async (c) => {
   if (avisos.length) await db.batch(avisos);
   return reply<'postOrdenes'>(c, { id }, 201);
 });
-
-/** ¿Puede esta persona ver la orden? Quien ve todas, o quien la pidió, la tiene asignada o ayuda en ella. */
-async function puedeVer(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
-  const u = c.get('user');
-  return (
-    tiene(u, 'ordenes.ver_todas') ||
-    o.solicitante_id === u.id ||
-    o.asignado_id === u.id ||
-    (await esAyudante(c.env.DB, o.id, u.id))
-  );
-}
-
-/** ¿Trabaja esta persona en la orden? La asignada, quien ayuda o quien planifica. */
-async function trabajaEn(c: Context<AppEnv>, o: FilaOrden): Promise<boolean> {
-  const u = c.get('user');
-  return tiene(u, 'ordenes.planificar') || o.asignado_id === u.id || (await esAyudante(c.env.DB, o.id, u.id));
-}
 
 ordenes.get('/:id', async (c) => {
   const u = c.get('user');
@@ -250,6 +240,31 @@ ordenes.post('/:id/acciones', async (c) => {
   if (accion === 'aprobar' && b.asignado_id) {
     await asignarA(optionalId(b.asignado_id, 'Persona asignada')!);
     a = 'asignada';
+  }
+  if (accion === 'rechazar') {
+    const motivo = optionalText(b.comentario, 1000) || fail(400, 'Explica en el comentario por qué se rechaza');
+    if (o.solicitante_id !== null)
+      stmts.push(
+        ...sentenciasNotificar(db, {
+          para: [o.solicitante_id],
+          tipo: 'conversacion',
+          texto: `Tu aviso ${o.id} (${o.activo_codigo}) no sigue adelante: ${motivo}`.slice(0, 300),
+          enlace: enlace(o.id),
+          salvo: u.id,
+        }),
+      );
+  }
+  if (accion === 'cerrar' && o.tipo === 'correctiva') {
+    for (const x of await quienesAvisaron(db, o))
+      stmts.push(
+        ...sentenciasNotificar(db, {
+          para: [x.usuario],
+          tipo: 'conversacion',
+          texto: `Arreglado lo que avisaste en ${o.activo_codigo}: ${o.titulo}`,
+          enlace: enlace(x.orden),
+          salvo: u.id,
+        }),
+      );
   }
   if (accion === 'iniciar') {
     if (o.permiso && !o.permiso_autorizado) fail(409, 'Falta que el responsable autorice el permiso de trabajo');
@@ -357,7 +372,7 @@ ordenes.post('/:id/acciones', async (c) => {
         .bind((o.fin ?? ahora).slice(0, 10), o.activo_id, o.plan_id),
     );
   }
-  stmts.push(db.prepare('UPDATE ordenes SET estado = ? WHERE id = ?').bind(a, o.id));
+  stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));
   stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
   await db.batch(stmts);
   return reply<'postOrdenesByIdAcciones'>(c, { ok: true, estado: a });
@@ -402,7 +417,7 @@ ordenes.post('/:id/deshacer', async (c) => {
     );
   }
   stmts.push(
-    db.prepare('UPDATE ordenes SET estado = ? WHERE id = ?').bind(vuelve, o.id),
+    db.prepare('UPDATE ordenes SET estado = ?, duplicada_de = NULL WHERE id = ?').bind(vuelve, o.id),
     apunteHistorial(db, o.id, u.id, estado, vuelve, 'Cambio deshecho'),
   );
   await db.batch(stmts);

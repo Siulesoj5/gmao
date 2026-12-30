@@ -21,7 +21,7 @@
 
   /**
    * Avisos de avería (correctivo, UNE-EN 13306:2018, 7.6 a 7.8): las averías abiertas agrupadas por estado, como las
-   * órdenes, con los avisos sin aprobar arriba para aprobarlos o rechazarlos en la misma fila. Al final, plegado, las
+   * órdenes, con los avisos sin aprobar arriba para aprobarlos en la misma fila o abrirlos. Al final, plegado, las
    * averías que se repiten en el mismo elemento de la misma máquina, que piden un análisis de causa raíz. Las cifras
    * de los últimos 12 meses están en el historial.
    */
@@ -55,11 +55,11 @@
     asignado: { nombre: 'Asignada a', valor: (o) => o.asignado, etiquetas: (o) => o.asignado ?? 'Sin asignar' },
   });
 
-  async function decidir(id: number, accion: 'aprobar' | 'rechazar') {
+  async function aprobar(id: number) {
     try {
-      await api('POST', '/api/ordenes/{id}/acciones', { params: { id }, body: { accion } });
+      await api('POST', '/api/ordenes/{id}/acciones', { params: { id }, body: { accion: 'aprobar' } });
       avisos.hecho(
-        accion === 'aprobar' ? 'Aviso aprobado' : 'Aviso rechazado',
+        'Aviso aprobado',
         () => api('POST', '/api/ordenes/{id}/deshacer', { params: { id } }),
         () => version++,
       );
@@ -186,12 +186,10 @@
                     <td>
                       {#if g.estado === 'aviso' && planifica}
                         <span class="fila botones">
-                          <button class="btn primario peq" type="button" onclick={() => decidir(o.id, 'aprobar')}>
+                          <button class="btn primario peq" type="button" onclick={() => aprobar(o.id)}>
                             <Icono nombre="check" tamano={14} />Aprobar
                           </button>
-                          <button class="btn peq" type="button" onclick={() => decidir(o.id, 'rechazar')}>
-                            Rechazar
-                          </button>
+                          <a class="btn peq" href={resolve('/ordenes/[id]', { id: String(o.id) })}>Revisar</a>
                         </span>
                       {:else if o.asignado}
                         <span class="persona" {...conFicha(o.asignado_id, o.asignado)}>

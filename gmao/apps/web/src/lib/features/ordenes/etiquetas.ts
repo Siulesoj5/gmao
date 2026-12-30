@@ -112,7 +112,9 @@ export const RESULTADOS_INSPECCION: Record<Exclude<Orden['resultado_inspeccion']
 export const ESTADOS_MAQUINA = [
   { valor: 'parada', texto: 'Está parada: no puede trabajar', prioridad: 1 },
   { valor: 'fallos', texto: 'Funciona, pero con fallos', prioridad: 2 },
+  { valor: 'a_ratos', texto: 'Falla a ratos', prioridad: 2 },
   { valor: 'bien', texto: 'Funciona bien, pero hay que mirarlo', prioridad: 3 },
+  { valor: 'no_se', texto: 'No lo sé', prioridad: 2 },
 ] as const;
 
 /** Síntomas frecuentes, para escribir el aviso con un toque desde el móvil. */

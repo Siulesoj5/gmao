@@ -2248,6 +2248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/conversacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo hablado sobre la orden
+         * @description Quien solo avisó no ve las notas internas ni los avisos de otras personas.
+         */
+        get: operations["getOrdenesByIdConversacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/deshacer": {
         parameters: {
             query?: never;
@@ -2302,6 +2322,23 @@ export interface paths {
          * @description Quien ejecuta la orden, mientras está asignada o en curso. Salen al precio medio del repuesto.
          */
         post: operations["postOrdenesByIdMateriales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/mensajes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escribir un mensaje, una pregunta o una nota interna */
+        post: operations["postOrdenesByIdMensajes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2453,6 +2490,23 @@ export interface paths {
          */
         put: operations["putOrdenesByIdTareasByTarea"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/unir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unir un aviso repetido a la avería que ya estaba */
+        post: operations["postOrdenesByIdUnir"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10568,7 +10622,14 @@ export interface operations {
                     activo_id: number;
                     asignado_id?: number;
                     descripcion?: string;
+                    /** @description Desde qué día pasa, si se sabe */
+                    detectada?: string | null;
                     especialidad?: string;
+                    /**
+                     * @description Cómo ve la máquina quien avisa
+                     * @enum {string}
+                     */
+                    estado_observado?: "" | "parada" | "fallos" | "a_ratos" | "bien" | "no_se";
                     /** Format: date */
                     fecha_programada?: string;
                     gama_id?: number;
@@ -10813,6 +10874,53 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrdenesByIdConversacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Desde cuándo pasa, si se sabe */
+                        detectada: string | null;
+                        /** @description La orden a la que se unió por repetida */
+                        duplicada_de: number | null;
+                        /** @description Desde cuándo se espera a quien avisó */
+                        espera_respuesta: string | null;
+                        /** @enum {string} */
+                        estado_observado: "" | "parada" | "fallos" | "a_ratos" | "bien" | "no_se";
+                        mensajes: {
+                            creado: string;
+                            id: number;
+                            texto: string;
+                            /** @enum {string} */
+                            tipo: "mensaje" | "pregunta" | "nota";
+                            usuario: string | null;
+                            usuario_id: number | null;
+                        }[];
+                        puede_anotar: boolean;
+                        puede_preguntar: boolean;
+                        unidas: {
+                            id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdDeshacer: {
         parameters: {
             query?: never;
@@ -10897,6 +11005,37 @@ export interface operations {
         responses: {
             /** @description Creado */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdMensajes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                    /** @enum {string} */
+                    tipo?: "mensaje" | "pregunta" | "nota";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11139,6 +11278,35 @@ export interface operations {
                         /** @enum {string} */
                         resultado: "" | "ok" | "mal" | "na";
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdUnir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    orden_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

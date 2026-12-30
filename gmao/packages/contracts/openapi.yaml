@@ -316,6 +316,12 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes~1{parte}
   /api/ordenes/{id}/permiso:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1permiso
+  /api/ordenes/{id}/conversacion:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1conversacion
+  /api/ordenes/{id}/mensajes:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1mensajes
+  /api/ordenes/{id}/unir:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1unir
   /api/ordenes/{id}/planificacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
   /api/ordenes/{id}/tareas/{tarea}:

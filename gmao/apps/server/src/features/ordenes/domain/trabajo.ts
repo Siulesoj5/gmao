@@ -11,6 +11,9 @@ import { fail } from '../../../shared/errors.ts';
 export const PERMISOS_TRABAJO = ['caliente', 'altura', 'confinado', 'electrico'] as const;
 export type PermisoTrabajo = (typeof PERMISOS_TRABAJO)[number];
 
+/** Cómo dice quien avisa que está la máquina. No es su estado en el programa ni el del aviso. */
+export const ESTADOS_OBSERVADOS = ['', 'parada', 'fallos', 'a_ratos', 'bien', 'no_se'] as const;
+
 /** Resultado de una inspección obligatoria, como lo da el organismo de control. */
 export const RESULTADOS_INSPECCION = ['favorable', 'condicionada', 'desfavorable'] as const;
 
