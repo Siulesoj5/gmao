@@ -91,6 +91,9 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   ([ADR 0027](adr/0027-criticidad-con-criterios.md)).
 - Los manuales, planos y procedimientos tienen revisiones que se aprueban, y quien los consulta solo ve la que vale
   ([ADR 0029](adr/0029-documentos-con-revisiones.md)).
+- Los datos técnicos que se piden a cada clase de máquina se guardan por versiones, y cambiarlos no borra lo ya puesto
+  ([ADR 0032](adr/0032-ficha-tecnica-y-piezas.md)). Un inventario no cambia ninguna máquina hasta que alguien decide qué se
+  hace con lo que no cuadra ([ADR 0033](adr/0033-inventario-de-maquinas.md)).
 - De cada foto o documento se guarda su SHA-256, que se comprueba al abrirlo. Un PDF con programas, o que no se puede
   comprobar, queda retenido hasta que lo libera quien gestiona la máquina o la orden
   ([ADR 0024](adr/0024-archivos-protegidos.md)).

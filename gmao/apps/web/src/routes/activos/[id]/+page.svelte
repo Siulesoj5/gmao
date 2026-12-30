@@ -21,6 +21,8 @@
   import CriticidadMaquina from '#lib/features/activos/CriticidadMaquina.svelte';
   import HorasMaquina from '#lib/features/activos/HorasMaquina.svelte';
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
+  import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
+  import TecnicaMaquina from '#lib/features/activos/TecnicaMaquina.svelte';
   import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
@@ -41,11 +43,6 @@
   );
   let todas = $state(false);
   let editando = $state(false);
-  const repuestos = $derived(
-    sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')
-      ? (void version, api('GET', '/api/almacen/repuestos', { query: { activo_id: id } }))
-      : null,
-  );
   const puntos = $derived(
     sesion.puede('preventivo.ver') && sesion.tieneModulo('preventivo')
       ? api('GET', '/api/puntos', { query: { activo_id: id } })
@@ -259,6 +256,7 @@
 
   <Cargando promesa={activo}>
     {#snippet children(a)}
+      <TecnicaMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <CriticidadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <HabilitacionesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
@@ -273,6 +271,9 @@
         </div>
       {/if}
       <HorasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+      {#if sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')}
+        <PiezasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+      {/if}
       <ComponentesMaquina activo={a} />
       {#if sesion.puede('documentos.ver')}
         <DocumentosMaquina activoId={a.id} puedeEditar={sesion.puede('documentos.editar')} />
@@ -296,31 +297,6 @@
                   </td>
                   <td><span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span></td>
                   <td>{fecha(p.fecha_alarma_prevista)}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-      {/snippet}
-    </Cargando>
-  {/if}
-
-  {#if repuestos}
-    <Cargando promesa={repuestos}>
-      {#snippet children(lista)}
-        {#if lista.length}
-          <h2>Repuestos de esta máquina</h2>
-          <table>
-            <thead><tr><th>Código</th><th>Descripción</th><th class="num">Existencias</th><th></th></tr></thead>
-            <tbody>
-              {#each lista as r (r.id)}
-                <tr>
-                  <td><a href={resolve('/almacen/[id]', { id: String(r.id) })}>{r.codigo}</a></td>
-                  <td>{r.descripcion}</td>
-                  <td class="num">{numero(r.existencias)} {r.unidad}</td>
-                  <td>
-                    {#if r.a_pedir}<span class="chapa alerta">Hay que pedir</span>{/if}
-                  </td>
                 </tr>
               {/each}
             </tbody>

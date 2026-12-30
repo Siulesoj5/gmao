@@ -36,4 +36,6 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0029](0029-documentos-con-revisiones.md)                   | Los documentos tienen revisiones que se aprueban, y solo vale una cada día                     |
 | [0030](0030-roles-propios.md)                               | Roles propios de cada organización a partir de los roles del programa                          |
 | [0031](0031-restricciones-por-campo.md)                     | Restricciones por campo: ver o cambiar un dato concreto pide un permiso                        |
+| [0032](0032-ficha-tecnica-y-piezas.md)                      | Los datos técnicos se piden por clase y las piezas se apuntan por máquina                      |
+| [0033](0033-inventario-de-maquinas.md)                      | El inventario apunta lo que se ve y no cambia nada hasta que alguien lo decide                 |
 | [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                           |
