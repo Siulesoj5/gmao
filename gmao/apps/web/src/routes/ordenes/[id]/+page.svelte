@@ -12,6 +12,7 @@
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
   import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
+  import ControlesDe from '#lib/features/calidad/ControlesDe.svelte';
   import CalidadOrden from '#lib/features/calidad/CalidadOrden.svelte';
   import ServiciosOrden from '#lib/features/servicios/ServiciosOrden.svelte';
   import Cobertura from '#lib/features/ordenes/Cobertura.svelte';
@@ -203,6 +204,7 @@
     {#key o}
       <Externalizacion orden={o} alCambiar={() => version++} />
       <ServiciosOrden orden={o} alCambiar={() => version++} />
+      <ControlesDe orden={o.id} cerrada={['terminada', 'cerrada', 'cancelada', 'rechazada'].includes(o.estado)} />
       <CalidadOrden orden={o.id} />
     {/key}
 

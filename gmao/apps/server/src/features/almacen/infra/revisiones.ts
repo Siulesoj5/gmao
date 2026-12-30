@@ -5,6 +5,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalId, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
+import { comprobarControlesDeEntrada } from '../../calidad/infra/controles.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { precioSinEntrada } from '../domain/valoracion.ts';
 import { leerLotes } from '../domain/lotes.ts';
@@ -103,6 +104,7 @@ revisiones.post('/revisiones/:id/decision', async (c) => {
   const b = await readOpBody<'postAlmacenRevisionesByIdDecision'>(c);
   const aceptada = optionalNumber(b.aceptada, 'Cantidad que vale', 0, 1_000_000) ?? fail(400, 'Falta cuánto vale');
   if (aceptada > r.cantidad) fail(400, `Solo han llegado ${r.cantidad}`);
+  if (u.modulos.mejora) await comprobarControlesDeEntrada(db, r.id, aceptada);
   const rechazada = Math.round((r.cantidad - aceptada) * 10_000) / 10_000;
   const comentario = rechazada ? text(b.comentario, 'qué le pasa', 300) : optionalText(b.comentario, 300);
   const destino = rechazada ? oneOf(b.destino, DESTINOS, 'Qué se hace con lo que no vale') : null;
