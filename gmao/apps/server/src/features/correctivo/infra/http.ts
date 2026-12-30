@@ -30,7 +30,7 @@ const CON_ANTERIOR = `WITH f AS (
     LAG(o.horas_uso_fallo) OVER (PARTITION BY o.activo_id, o.elemento_id ORDER BY o.creada, o.id)
       AS horas_anterior_mismo_elemento,
     LAG(o.creada) OVER (PARTITION BY o.activo_id, o.elemento_id ORDER BY o.creada, o.id) AS anterior_mismo_elemento
-  FROM ordenes o WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada')`;
+  FROM ordenes o WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado != 'cancelada')`;
 
 correctivo.get('/averias', async (c) => {
   const q = (k: string) => c.req.query(k) || null;
@@ -130,7 +130,7 @@ correctivo.get('/correctivo', async (c) => {
            COUNT(*) AS averias, MAX(o.creada) AS ultima
          FROM ordenes o JOIN activos a ON a.id = o.activo_id JOIN tax_elementos e ON e.id = o.elemento_id
          JOIN tax_subunidades su ON su.id = e.subunidad_id
-         WHERE o.tipo = 'correctiva' AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-365 days')
+         WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-365 days')
            AND ${visibles}
          GROUP BY o.activo_id, o.elemento_id HAVING COUNT(*) >= 2 ORDER BY averias DESC, ultima DESC LIMIT 10`,
       )

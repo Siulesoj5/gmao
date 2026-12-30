@@ -2248,6 +2248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/continuacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dejar trabajo para otra orden
+         * @description Las tareas sin marcar pasan a la orden nueva.
+         */
+        post: operations["postOrdenesByIdContinuacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/conversacion": {
         parameters: {
             query?: never;
@@ -2471,6 +2491,23 @@ export interface paths {
         post?: never;
         /** Quitar una reserva */
         delete: operations["deleteOrdenesByIdReservasByRepuesto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/seguimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Esperas, documentos usados y órdenes que la continúan */
+        get: operations["getOrdenesByIdSeguimiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4462,7 +4499,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
             /** @description Se enseña una sola vez. Se manda en «Authorization Bearer». */
@@ -10773,6 +10810,7 @@ export interface operations {
                     accion: "aprobar" | "rechazar" | "asignar" | "iniciar" | "pausar" | "reanudar" | "terminar" | "cerrar" | "reabrir" | "cancelar";
                     asignado_id?: number;
                     causa?: string;
+                    /** @description Obligatorio al rechazar y al cancelar */
                     comentario?: string;
                     /** @description La pieza montada que se ha quitado, si se ha sustituido */
                     componente_id?: number;
@@ -10787,6 +10825,11 @@ export interface operations {
                     horas_trabajo?: number;
                     mecanismo?: string;
                     modo?: string;
+                    /**
+                     * @description Obligatorio al pausar
+                     * @enum {string}
+                     */
+                    motivo_espera?: "material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro";
                     proveedor_id?: number;
                     /** @enum {string} */
                     resultado_inspeccion?: "favorable" | "condicionada" | "desfavorable";
@@ -10869,6 +10912,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdContinuacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    titulo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
                 };
             };
             default: components["responses"]["Error"];
@@ -11240,6 +11313,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdSeguimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documentos: {
+                            codigo: string;
+                            id: number;
+                            /** @description La revisión que valía al empezar */
+                            numero: number;
+                            titulo: string;
+                            /** @description La que vale hoy */
+                            vigente: number | null;
+                        }[];
+                        esperas: {
+                            desde: string;
+                            detalle: string;
+                            hasta: string | null;
+                            horas: number;
+                            id: number;
+                            /** @enum {string} */
+                            motivo: "material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro";
+                            usuario: string | null;
+                        }[];
+                        /** @description La orden de la que viene */
+                        sigue_a: number | null;
+                        siguen: {
+                            /** @enum {string} */
+                            estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                            id: number;
+                            titulo: string;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];

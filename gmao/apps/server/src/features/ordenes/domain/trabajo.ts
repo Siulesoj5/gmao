@@ -11,6 +11,17 @@ import { fail } from '../../../shared/errors.ts';
 export const PERMISOS_TRABAJO = ['caliente', 'altura', 'confinado', 'electrico'] as const;
 export type PermisoTrabajo = (typeof PERMISOS_TRABAJO)[number];
 
+/** Por qué se para un trabajo. */
+export const MOTIVOS_ESPERA = [
+  'material',
+  'produccion',
+  'personal',
+  'proveedor',
+  'autorizacion',
+  'seguridad',
+  'otro',
+] as const;
+
 /** Cómo dice quien avisa que está la máquina. No es su estado en el programa ni el del aviso. */
 export const ESTADOS_OBSERVADOS = ['', 'parada', 'fallos', 'a_ratos', 'bien', 'no_se'] as const;
 

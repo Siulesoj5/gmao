@@ -12,9 +12,12 @@
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
+  import Seguimiento from '#lib/features/ordenes/Seguimiento.svelte';
   import Seguridad from '#lib/features/ordenes/Seguridad.svelte';
   import {
     ACCIONES,
+    MOTIVOS_ESPERA,
+    type MotivoEspera,
     accionPrincipal,
     ESTADOS,
     fechaCorta,
@@ -49,6 +52,7 @@
   const asignables = $derived(sesion.puede('ordenes.planificar') ? api('GET', '/api/asignables') : Promise.resolve([]));
   let asignado_id = $state(0);
   let comentario = $state('');
+  let motivo_espera = $state<MotivoEspera | ''>('');
   let cerrando = $state(false);
   // Antes de empezar en una máquina con riesgos o consignación, se confirma que está consignada y con los EPI.
   let confirmando = $state(false);
@@ -101,11 +105,21 @@
       form.error = 'Explica en el comentario por qué se rechaza. Le llegará a quien avisó';
       return;
     }
+    if (accion === 'cancelar' && !comentario.trim()) {
+      form.error = 'Explica en el comentario por qué se cancela';
+      return;
+    }
+    if (accion === 'pausar' && !motivo_espera) {
+      form.error = 'Elige por qué se para';
+      return;
+    }
     if (accion === 'asignar' && !asignado_id) {
       form.error = 'Elige a quién asignarla';
       return;
     }
-    void form.run(() => hacer(accion, accion === 'asignar' ? { asignado_id } : {}));
+    void form.run(() =>
+      hacer(accion, accion === 'asignar' ? { asignado_id } : accion === 'pausar' ? { motivo_espera } : {}),
+    );
   }
 </script>
 
@@ -167,7 +181,7 @@
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
 
-    {#key o}<Conversacion orden={o} {planifica} alCambiar={() => version++} />{/key}
+    <Conversacion orden={o} {planifica} alCambiar={() => version++} />
 
     {#if planifica && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
       {#await asignables then personas}
@@ -290,6 +304,15 @@
             </label>
           {/await}
         {/if}
+        {#if o.acciones.includes('pausar')}
+          <label class="campo">
+            <span><Icono nombre="timer" tamano={16} />Si se para, por qué</span>
+            <select bind:value={motivo_espera}>
+              <option value="">Elige…</option>
+              {#each Object.entries(MOTIVOS_ESPERA) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+            </select>
+          </label>
+        {/if}
         <label class="campo">
           <span><Icono nombre="message-square" tamano={16} />Comentario</span><input
             placeholder="Añadir"
@@ -349,6 +372,8 @@
       puedeSubir={sesion.puede('ordenes.avisar') && !['cerrada', 'cancelada'].includes(o.estado)}
       puedeBorrarTodo={planifica}
     />
+
+    <Seguimiento orden={o} {planifica} />
 
     <h2>Historial</h2>
     <ol class="historial">

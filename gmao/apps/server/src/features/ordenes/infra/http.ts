@@ -42,7 +42,14 @@ import {
   ESTADOS,
   type Estado,
 } from '../domain/estados.ts';
-import { ESTADOS_OBSERVADOS, PERMISOS_TRABAJO, RESULTADOS_INSPECCION, resultadoTarea } from '../domain/trabajo.ts';
+import {
+  ESTADOS_OBSERVADOS,
+  MOTIVOS_ESPERA,
+  PERMISOS_TRABAJO,
+  RESULTADOS_INSPECCION,
+  resultadoTarea,
+} from '../domain/trabajo.ts';
+import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
@@ -52,6 +59,7 @@ import {
   comprobarAsignable,
   comprobarCodigos,
   detalleOrden,
+  esAyudante,
   historial,
   listarOrdenes,
   materiales,
@@ -62,6 +70,7 @@ import {
 /** Órdenes de trabajo: avisos, planificación, ejecución y cierre. Se monta en /api/ordenes. */
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
+ordenes.route('/', seguimiento);
 
 const enlace = (id: number) => `/ordenes/${id}`;
 
@@ -254,6 +263,28 @@ ordenes.post('/:id/acciones', async (c) => {
         }),
       );
   }
+  if (accion === 'cancelar' && !optionalText(b.comentario, 1000))
+    fail(400, 'Explica en el comentario por qué se cancela');
+  if (accion === 'pausar') {
+    const motivo = oneOf(b.motivo_espera, MOTIVOS_ESPERA, 'Por qué se para');
+    const detalle = optionalText(b.comentario, 1000);
+    if (motivo === 'otro' && !detalle) fail(400, 'Explica en el comentario por qué se para');
+    stmts.push(
+      db
+        .prepare('INSERT INTO orden_esperas (orden_id, motivo, detalle, desde, usuario_id) VALUES (?, ?, ?, ?, ?)')
+        .bind(o.id, motivo, detalle, ahora, u.id),
+    );
+  }
+  if (de === 'en_espera')
+    stmts.push(db.prepare('UPDATE orden_esperas SET hasta = ? WHERE orden_id = ? AND hasta IS NULL').bind(ahora, o.id));
+  if (accion === 'cerrar' && (await ajustesDe(db, orgDe(u))).validar_otra_persona === '1') {
+    const trabajo = await db
+      .prepare('SELECT 1 FROM orden_partes WHERE orden_id = ? AND usuario_id = ?')
+      .bind(o.id, u.id)
+      .first();
+    if (trabajo || o.asignado_id === u.id || (await esAyudante(db, o.id, u.id)))
+      fail(403, 'Has trabajado en esta orden: la valida otra persona');
+  }
   if (accion === 'cerrar' && o.tipo === 'correctiva') {
     for (const x of await quienesAvisaron(db, o))
       stmts.push(
@@ -287,7 +318,10 @@ ordenes.post('/:id/acciones', async (c) => {
           .bind(u.id, ahora, o.id),
       );
     }
-    stmts.push(db.prepare('UPDATE ordenes SET inicio = COALESCE(inicio, ?) WHERE id = ?').bind(ahora, o.id));
+    stmts.push(
+      db.prepare('UPDATE ordenes SET inicio = COALESCE(inicio, ?) WHERE id = ?').bind(ahora, o.id),
+      sentenciaFijarDocumentos(db, o.id, o.activo_id, orgDe(u)),
+    );
   }
   if (accion === 'terminar') {
     const faltan = await db
@@ -403,6 +437,7 @@ ordenes.post('/:id/deshacer', async (c) => {
   }
   if (vuelve === 'asignada' && estado === 'en_curso') {
     stmts.push(
+      db.prepare('DELETE FROM orden_documentos WHERE orden_id = ?').bind(o.id),
       db
         .prepare(
           'UPDATE ordenes SET inicio = NULL, seguridad_confirmada = NULL, seguridad_confirmada_por = NULL WHERE id = ?',
@@ -410,6 +445,11 @@ ordenes.post('/:id/deshacer', async (c) => {
         .bind(o.id),
     );
   }
+  // Una espera puesta por error no cuenta, y una que se cerró por error sigue abierta.
+  const ultima = 'id = (SELECT MAX(id) FROM orden_esperas WHERE orden_id = ?)';
+  if (estado === 'en_espera') stmts.push(db.prepare(`DELETE FROM orden_esperas WHERE ${ultima}`).bind(o.id));
+  if (vuelve === 'en_espera')
+    stmts.push(db.prepare(`UPDATE orden_esperas SET hasta = NULL WHERE ${ultima}`).bind(o.id));
   // Al cancelarla, la máquina había vuelto a «servicio».
   if (estado === 'cancelada' && o.maquina_parada) {
     stmts.push(

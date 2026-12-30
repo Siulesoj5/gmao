@@ -125,7 +125,9 @@
         <form onsubmit={(e) => enviar(e, porDefecto)}>
           {#if opciones.length > 1 && !(soyQuienAviso && !d.puede_anotar)}
             <select aria-label="Tipo de mensaje" bind:value={() => elegido ?? porDefecto, (v) => (elegido = v)}>
-              {#each opciones as t (t)}<option value={t}>{TIPOS[t]}</option>{/each}
+              {#each opciones as t (t)}<option value={t}>
+                  {t === 'mensaje' && soyQuienAviso ? 'Mensaje' : TIPOS[t]}
+                </option>{/each}
             </select>
           {/if}
           <textarea required rows="2" maxlength="2000" aria-label="Escribe un mensaje" bind:value={texto}></textarea>

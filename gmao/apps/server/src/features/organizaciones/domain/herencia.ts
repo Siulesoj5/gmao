@@ -71,6 +71,13 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  validar_otra_persona: {
+    nombre: 'El trabajo de una orden lo valida alguien que no ha trabajado en ella',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '0',
+  },
   sugerencias_anonimas: {
     nombre: 'Se pueden enviar sugerencias anónimas',
     tipo: 'si_no',

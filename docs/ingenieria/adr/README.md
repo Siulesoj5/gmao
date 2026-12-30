@@ -39,3 +39,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0032](0032-ficha-tecnica-y-piezas.md)                      | Los datos técnicos se piden por clase y las piezas se apuntan por máquina                      |
 | [0033](0033-inventario-de-maquinas.md)                      | El inventario apunta lo que se ve y no cambia nada hasta que alguien lo decide                 |
 | [0034](0034-hablar-con-quien-avisa.md)                      | Se habla con quien avisa, y un aviso repetido se une al que ya estaba                          |
+| [0035](0035-seguimiento-de-ordenes.md)                      | Una orden dice por qué se paró, con qué documentos se hizo y dónde sigue lo pendiente          |
