@@ -65,6 +65,7 @@ import { versionada } from './shared/version.ts';
 import { identidad } from './features/identidad/infra/http.ts';
 import { transferencias } from './features/organizaciones/infra/transferencias.ts';
 import { retencion } from './features/organizaciones/infra/retencion.ts';
+import { copias } from './features/copias/infra/http.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -141,6 +142,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/panel', panel);
   app.route('/api/busqueda', busqueda);
   app.route('/api/consola', consola);
+  app.route('/api/copias', copias);
   // Las operaciones en bloque cambian cada ficha con la misma API, como la persona que las pide.
   app.route(
     '/api/masivas',

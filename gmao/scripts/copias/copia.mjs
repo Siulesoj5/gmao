@@ -101,13 +101,38 @@ export function empaquetar(
   const migracion = tablas.d1_migrations
     ? (filas(db, 'SELECT name FROM d1_migrations ORDER BY id DESC LIMIT 1')[0]?.name ?? null)
     : null;
+  const entorno = entornoDe(db);
   db.close();
-  const manifiesto = { formato: 1, creada: creada.toISOString(), origen, migracion, avisos: mal, tablas };
+  const manifiesto = { formato: 1, creada: creada.toISOString(), origen, entorno, migracion, avisos: mal, tablas };
   const iv = randomBytes(IV);
   const cifra = createCipheriv('aes-256-gcm', clave, iv);
   cifra.setAAD(MARCA);
   const cuerpo = Buffer.concat([cifra.update(gzipSync(JSON.stringify({ manifiesto, sql }))), cifra.final()]);
   return { manifiesto, archivo: Buffer.concat([MARCA, iv, cifra.getAuthTag(), cuerpo]) };
+}
+
+/**
+ * Si la instalación es de pruebas o de producción. Lo dice el ajuste «entorno» de la propia base de datos: con el valor
+ * «prueba» es de pruebas; sin él, de producción, que es lo prudente.
+ */
+export function entornoDe(/** @type {DatabaseSync} */ db) {
+  const hay = tablasDe(db).some((t) => t.name === 'ajustes');
+  const fila = hay ? filas(db, "SELECT valor FROM ajustes WHERE clave = 'entorno'")[0] : undefined;
+  return fila?.valor === 'prueba' ? 'prueba' : 'produccion';
+}
+
+/**
+ * Una copia de pruebas nunca se restaura sobre producción: se comprueba antes de tocar el destino. Las copias de antes
+ * de guardar el entorno se tienen por de producción.
+ */
+export function comprobarDestino(
+  /** @type {{ entorno?: string }} */ manifiesto,
+  /** @type {'produccion' | 'prueba'} */ destino,
+) {
+  if (destino !== 'produccion' && destino !== 'prueba')
+    throw new Error('El entorno de destino es «produccion» o «prueba»');
+  if ((manifiesto.entorno ?? 'produccion') === 'prueba' && destino === 'produccion')
+    throw new Error('Esta copia es de una instalación de pruebas: no se restaura sobre producción');
 }
 
 /** Abre una copia y comprueba que es la que se hizo, tabla a tabla. */

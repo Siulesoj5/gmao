@@ -4,6 +4,7 @@ import { orgDe, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, reply } from '../../../shared/contract.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import type { Permiso } from '../../usuarios/domain/roles.ts';
+import { alertaCopias, type Apunte } from '../../copias/domain/estado.ts';
 
 /**
  * La consola de administración: las partes de la administración que puede usar la persona, cada una con lo que puede
@@ -149,15 +150,29 @@ consola.get('/', async (c) => {
       `SELECT COUNT(DISTINCT tarea) AS n FROM tareas_ejecuciones WHERE estado = 'error'
          AND inicio >= datetime('now', '-7 days')`,
     ).catch(() => 0);
+    const { results: apuntes } = await c.env.DB.prepare(
+      'SELECT operacion, resultado, detalle, creado FROM copias_registro ORDER BY id DESC LIMIT 50',
+    ).all<Apunte>();
+    const alerta = alertaCopias(apuntes, new Date());
     partes.push({
       clave: 'copias',
       nombre: 'Copias y tareas automáticas',
       descripcion: 'Lo que el programa hace solo (copias, mediciones, avisos) y cuándo salió bien por última vez.',
       ruta: '/configuracion',
-      resumen: fallos
-        ? plural(fallos, 'tarea con fallos en 7 días', 'tareas con fallos en 7 días')
-        : 'Sin fallos en 7 días',
-      acciones: [{ clave: 'tareas', nombre: 'Ver las tareas automáticas', ruta: '/configuracion' }],
+      resumen: [
+        alerta,
+        fallos
+          ? plural(fallos, 'tarea con fallos en 7 días', 'tareas con fallos en 7 días')
+          : alerta
+            ? ''
+            : 'Sin fallos en 7 días',
+      ]
+        .filter(Boolean)
+        .join('. '),
+      acciones: [
+        { clave: 'copias', nombre: 'Ver las copias de seguridad', ruta: '/configuracion' },
+        { clave: 'tareas', nombre: 'Ver las tareas automáticas', ruta: '/configuracion' },
+      ],
     });
   }
   if (administra.length) {

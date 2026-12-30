@@ -1288,6 +1288,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/copias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que ha informado el programa de copias (las 50 últimas) y si hay algo que avisar */
+        get: operations["getCopias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copias/registro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Informar de una copia, comprobación o restauración (lo manda el programa de copias)
+         * @description Solo con una cuenta técnica que pueda gestionar los ajustes. No se manda la copia ni su clave, solo lo que pasó.
+         */
+        post: operations["postCopiasRegistro"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/correctivo": {
         parameters: {
             query?: never;
@@ -10168,6 +10205,86 @@ export interface operations {
                             resumen: string;
                             ruta: string;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCopias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Lo que hay que avisar, si algo va mal */
+                        alerta: string | null;
+                        /** @description Horas sin una copia buena a partir de las que se avisa */
+                        max_horas: number;
+                        registro: {
+                            bytes: number | null;
+                            copia: string;
+                            creado: string;
+                            detalle: string;
+                            /** @enum {string} */
+                            entorno: "produccion" | "prueba";
+                            id: number;
+                            /** @enum {string} */
+                            operacion: "crear" | "comprobar" | "restaurar";
+                            origen: string;
+                            /** @enum {string} */
+                            resultado: "bien" | "mal";
+                            segundos: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCopiasRegistro: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bytes?: number;
+                    copia?: string;
+                    detalle?: string;
+                    /** @enum {string} */
+                    entorno: "produccion" | "prueba";
+                    /** @enum {string} */
+                    operacion: "crear" | "comprobar" | "restaurar";
+                    origen?: string;
+                    /** @enum {string} */
+                    resultado: "bien" | "mal";
+                    segundos?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Apuntado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
                     };
                 };
             };

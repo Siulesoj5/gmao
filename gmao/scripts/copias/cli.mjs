@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   abrir,
+  comprobarDestino,
   diferencias,
   empaquetar,
   leerClave,
@@ -22,9 +23,14 @@ const AYUDA = `Copias de seguridad del GMAO. La clave de cifrado va en la variab
   npm run copia -- crear [--base gmao] [--remote] [--carpeta copias]
   npm run copia -- comprobar <archivo>
   npm run copia -- restaurar <archivo> --destino <base vacía> [--remote --confirmar <base vacía>]
+                  [--entorno-destino produccion|prueba]
 
 Sin --remote se trabaja con la base local. --config elige otro wrangler.toml.
-Cada operación queda apuntada en «registro.jsonl», al lado de la copia.`;
+Una copia de una instalación de pruebas no se restaura sobre producción. El destino es de producción con --remote y
+de pruebas sin él, salvo que --entorno-destino diga otra cosa.
+Cada operación queda apuntada en «registro.jsonl», al lado de la copia. Con GMAO_API (la dirección del programa) y
+GMAO_CREDENCIAL (la de una cuenta técnica que gestione los ajustes), también se informa al programa, que avisa si una
+falla o si hace demasiado que no se hace ninguna.`;
 
 const raiz = fileURLToPath(new URL('../..', import.meta.url));
 const { values: op, positionals } = parseArgs({
@@ -36,6 +42,7 @@ const { values: op, positionals } = parseArgs({
     destino: { type: 'string' },
     confirmar: { type: 'string' },
     remote: { type: 'boolean', default: false },
+    'entorno-destino': { type: 'string' },
   },
 });
 const [orden, archivo] = positionals;
@@ -57,8 +64,39 @@ const exportar = (/** @type {string} */ base) => {
   return readFileSync(salida, 'utf8');
 };
 const segundos = (/** @type {number} */ desde) => Math.round((Date.now() - desde) / 100) / 10;
-const apuntar = (/** @type {string} */ carpeta, /** @type {object} */ dato) =>
+/** Lo que se informa al programa, si está configurado: la última operación, buena o mala. */
+let informe = /** @type {Record<string, unknown> | null} */ (null);
+const apuntar = (/** @type {string} */ carpeta, /** @type {Record<string, unknown>} */ dato) => {
   appendFileSync(join(carpeta, 'registro.jsonl'), `${JSON.stringify({ cuando: new Date().toISOString(), ...dato })}\n`);
+  informe = { ...informe, ...dato };
+};
+
+/** Informa al programa de cómo ha ido. Si no puede, lo dice, pero no cambia el resultado de la copia. */
+async function informar(/** @type {Record<string, unknown>} */ dato) {
+  const api = process.env.GMAO_API;
+  const credencial = process.env.GMAO_CREDENCIAL;
+  if (!api || !credencial) return;
+  const cuerpo = {
+    operacion: dato.operacion,
+    resultado: dato.resultado ?? 'bien',
+    copia: String(dato.copia ?? ''),
+    origen: op.base,
+    entorno: dato.entorno === 'prueba' ? 'prueba' : 'produccion',
+    ...(typeof dato.bytes === 'number' ? { bytes: dato.bytes } : {}),
+    ...(typeof dato.segundos === 'number' ? { segundos: dato.segundos } : {}),
+    detalle: String(dato.detalle ?? '').slice(0, 500),
+  };
+  try {
+    const r = await fetch(new URL('/api/v1/copias/registro', api), {
+      method: 'POST',
+      headers: { authorization: `Bearer ${credencial}`, 'content-type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    if (!r.ok) console.warn(`No se ha podido informar al programa (${r.status})`);
+  } catch {
+    console.warn('No se ha podido informar al programa: no responde');
+  }
+}
 
 /** Abre la copia y falla si algo no cuadra con lo que se copió. */
 function abrirBuena(/** @type {string} */ ruta, /** @type {Buffer} */ clave) {
@@ -80,7 +118,14 @@ function crear() {
   const ruta = join(op.carpeta, `${op.base}-${manifiesto.creada.replace(/[:.]/g, '-')}.gmaocopia`);
   writeFileSync(ruta, datos, { mode: 0o600, flag: 'wx' });
   abrirBuena(ruta, clave);
-  apuntar(op.carpeta, { operacion: 'crear', copia: basename(ruta), bytes: datos.length, avisos: manifiesto.avisos });
+  apuntar(op.carpeta, {
+    operacion: 'crear',
+    copia: basename(ruta),
+    bytes: datos.length,
+    entorno: manifiesto.entorno,
+    avisos: manifiesto.avisos,
+    resultado: 'bien',
+  });
   console.log(`Guardada en ${ruta}. Llévala fuera de la cuenta de Cloudflare.`);
 }
 
@@ -98,12 +143,21 @@ function restaurar(/** @type {string} */ ruta) {
     throw new Error(`Para restaurar en Cloudflare añade --confirmar ${destino}`);
   const t = Date.now();
   const { manifiesto, db } = abrirBuena(ruta, leerClave(process.env.CLAVE_COPIAS));
+  informe = { operacion: 'restaurar', copia: basename(ruta), entorno: manifiesto.entorno };
+  // Antes de tocar el destino: una copia de pruebas no va a producción.
+  const destinoEntorno = op['entorno-destino'] ?? (op.remote ? 'produccion' : 'prueba');
+  comprobarDestino(manifiesto, /** @type {'produccion' | 'prueba'} */ (destinoEntorno));
   // Nunca encima de otra: ni se mezclan datos de dos instalaciones ni se pierde lo que hubiera.
   const consulta =
     "SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND substr(name, 1, 4) <> '_cf_'";
   const n = JSON.parse(d1('execute', destino, '--json', '--command', consulta))[0]?.results?.[0]?.n;
   if (n !== 0) throw new Error(`«${destino}» no está vacía: restaura en una base de datos nueva`);
   prepararRestauracion(db, manifiesto.creada);
+  // Lo que se restaura en pruebas queda marcado como de pruebas, para que sus copias tampoco vayan a producción.
+  if (destinoEntorno === 'prueba')
+    db.exec(
+      "INSERT INTO ajustes (clave, valor) VALUES ('entorno', 'prueba') ON CONFLICT (clave) DO UPDATE SET valor = 'prueba'",
+    );
   const sql = join(temporal, 'restaurar.sql');
   writeFileSync(sql, [...sentencias(db)].join('\n'), { mode: 0o600 });
   d1('execute', destino, '--file', sql);
@@ -115,7 +169,9 @@ function restaurar(/** @type {string} */ ruta) {
     remota: op.remote,
     segundos: segundos(t),
     horasDesdeLaCopia: Math.round((t - Date.parse(manifiesto.creada)) / 36_000) / 100,
+    entorno: manifiesto.entorno,
     resultado: mal.length ? 'mal' : 'bien',
+    detalle: mal.length ? `Lo restaurado no es igual: ${mal.length} diferencias` : '',
   };
   apuntar(dirname(ruta), dato);
   if (mal.length) throw new Error(`Lo restaurado no es igual que la copia; no lo uses:\n- ${mal.join('\n- ')}`);
@@ -130,8 +186,12 @@ try {
   else if (orden === 'restaurar' && archivo) restaurar(resolve(archivo));
   else console.log(AYUDA);
 } catch (e) {
-  console.error(e instanceof Error ? e.message : e);
+  const texto = e instanceof Error ? e.message : String(e);
+  console.error(texto);
   process.exitCode = 1;
+  if (['crear', 'comprobar', 'restaurar'].includes(orden ?? ''))
+    informe = { operacion: orden, ...informe, resultado: 'mal', detalle: texto };
 } finally {
   rmSync(temporal, { recursive: true, force: true });
 }
+if (informe) await informar(informe);
