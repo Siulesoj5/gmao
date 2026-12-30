@@ -118,10 +118,11 @@ export function historiaExistencias(
 /** Cada tipo de movimiento con su icono: lo que entra en verde, lo que sale en rojo y los recuentos en ámbar. */
 export const TIPOS_MOV = {
   entrada: { nombre: 'Entrada', icono: 'arrow-down-left', tono: 'entra' },
-  salida: { nombre: 'Salida a orden', icono: 'arrow-up-right', tono: 'sale' },
+  salida: { nombre: 'Salida', icono: 'arrow-up-right', tono: 'sale' },
   devolucion: { nombre: 'Devolución', icono: 'arrow-down-left', tono: 'entra' },
   devolucion_proveedor: { nombre: 'Devolución al proveedor', icono: 'arrow-up-right', tono: 'sale' },
   ajuste: { nombre: 'Ajuste de inventario', icono: 'scale', tono: 'ajuste' },
+  prestamo: { nombre: 'Préstamo a una persona', icono: 'arrow-left-right', tono: 'ajuste' },
   traslado: { nombre: 'Traslado', icono: 'arrow-left-right', tono: 'ajuste' },
 } as const satisfies Record<string, { nombre: string; icono: NombreIcono; tono: string }>;
 

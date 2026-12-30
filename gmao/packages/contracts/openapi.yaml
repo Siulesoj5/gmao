@@ -96,6 +96,8 @@ tags:
     description: Autoevaluación de la organización y reconocimientos
   - name: sistema-calidad
     description: Qué abarca el sistema de calidad, sus procesos, requisitos y riesgos
+  - name: entregas
+    description: Herramientas y equipos de protección que tiene cada persona
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -347,6 +349,22 @@ paths:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1traslados
   /api/almacen/movimientos/{id}/corregir:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1movimientos~1{id}~1corregir
+  /api/entregas:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas
+  /api/entregas/mias:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1mias
+  /api/entregas/comprobar:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1comprobar
+  /api/entregas/dotaciones:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1dotaciones
+  /api/entregas/dotaciones/{id}:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1dotaciones~1{id}
+  /api/entregas/personas/{id}:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1personas~1{id}
+  /api/entregas/{id}/respuesta:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1{id}~1respuesta
+  /api/entregas/{id}/sucesos:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1{id}~1sucesos
   /api/calendario:
     $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:

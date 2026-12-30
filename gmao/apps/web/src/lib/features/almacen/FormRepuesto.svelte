@@ -43,6 +43,9 @@
   let activo = $state(r ? Boolean(r.activo) : true);
   let notas = $state(r?.notas ?? '');
   let clase = $state(r?.clase ?? 'repuesto');
+  let epi = $state(r?.epi ?? '');
+  let talla = $state(r?.talla ?? '');
+  let vida_meses = $state<number | null>(r?.vida_meses ?? null);
   let stock_critico = $state<number | null>(r?.stock_critico ?? 0);
   let proxima_calibracion = $state(r?.proxima_calibracion ?? '');
   const CLASES = {
@@ -50,6 +53,7 @@
     consumible: 'Consumible',
     herramienta: 'Herramienta',
     instrumento: 'Instrumento de medida',
+    epi: 'Equipo de protección (EPI)',
   };
   const form = new EstadoForm();
   let otros = $state.raw<Esquema<'Repuesto'>[]>([]);
@@ -77,6 +81,7 @@
     activo,
     notas,
     clase,
+    ...(clase === 'epi' ? { epi: epi || null, talla: talla.trim(), vida_meses: vida_meses ?? null } : {}),
     stock_critico: stock_critico ?? 0,
     proxima_calibracion: clase === 'instrumento' ? proxima_calibracion || null : null,
   });
@@ -172,6 +177,21 @@
       <span><Icono nombre="calendar" tamano={16} />Próxima calibración</span><CampoFecha
         bind:value={proxima_calibracion}
       />
+    </label>
+  {/if}
+  {#if clase === 'epi'}
+    <label class="campo">
+      <span><Icono nombre="shield-check" tamano={16} />Qué EPI es</span>
+      <SelectorMaestro lista="epis" required bind:valor={epi} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="ruler" tamano={16} />Talla</span>
+      <input placeholder="42, M…" maxlength="20" bind:value={talla} />
+      <small class="muted">Cada talla es un artículo distinto, con sus existencias.</small>
+    </label>
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Se cambia cada (meses)</span>
+      <input placeholder="Lo que diga el fabricante" type="number" min="1" max="240" step="1" bind:value={vida_meses} />
     </label>
   {/if}
   <h2 class="doc-seccion"><Icono nombre="shopping-cart" tamano={17} />Compra</h2>

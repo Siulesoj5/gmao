@@ -85,3 +85,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0082](0082-objetivos-y-revision.md) | Los objetivos se miden solos y la dirección repasa con las cifras delante |
 | [0083](0083-fiarse-de-las-medidas.md) | Se comprueba si un aparato da medidas de fiar en el trabajo de cada día |
 | [0084](0084-firmas-y-entregas.md) | Los archivos de calidad se revisan y se firman, y cada organización pide lo suyo en cada fase |
+| [0085](0085-entregas-a-personas.md) | Las herramientas y los EPI se entregan a una persona, y se sabe qué tiene y qué le falta |

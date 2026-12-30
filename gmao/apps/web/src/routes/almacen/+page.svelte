@@ -115,6 +115,7 @@
     consumible: 'Consumible',
     herramienta: 'Herramienta',
     instrumento: 'Instrumento',
+    epi: 'EPI',
   };
   const pedirUno = (r: { id: number; proveedor_id: number | null; cantidad_sugerida: number }) =>
     pedir({
@@ -605,7 +606,7 @@
         <p class="resumen">
           <span><b>{n}</b> {n === 1 ? 'movimiento' : 'movimientos'}</span>
           <span><b>{euros(importe('entrada'))}</b> en entradas</span>
-          <span><b>{euros(-importe('salida') || 0)}</b> en salidas a órdenes</span>
+          <span><b>{euros(-importe('salida') || 0)}</b> en salidas</span>
           <span><b>{euros(importe('ajuste'))}</b> en ajustes de inventario</span>
         </p>
 

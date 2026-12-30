@@ -183,7 +183,7 @@ export const MODULOS = {
   rondas: { nombre: 'Rondas de medida', rutas: ['/api/rondas'], requiere: ['preventivo'] },
   almacen: {
     nombre: 'Almacén de repuestos y herramientas',
-    rutas: ['/api/almacen', '/api/importar/repuestos'],
+    rutas: ['/api/almacen', '/api/importar/repuestos', '/api/entregas'],
     requiere: [],
   },
   proveedores: { nombre: 'Proveedores', rutas: ['/api/proveedores', '/api/valoraciones'], requiere: [] },

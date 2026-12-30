@@ -151,7 +151,8 @@ almacen.put('/almacenes/:id', async (c) => {
 /** Las existencias y lo reservado cuentan solo en los almacenes y las órdenes de la organización. */
 const columnasRepuesto = (org: number) => `r.id, r.codigo, r.descripcion, r.familia, f.nombre AS familia_nombre,
   r.unidad, r.fabricante, r.referencia_fabricante, r.proveedor_id, p.nombre AS proveedor, r.referencia_proveedor,
-  r.precio, r.stock_minimo, r.stock_maximo, r.punto_pedido, r.critico, r.notas, r.activo, r.clase, r.stock_critico,
+  r.precio, r.stock_minimo, r.stock_maximo, r.punto_pedido, r.critico, r.notas, r.activo, r.clase, r.epi, r.talla,
+  r.vida_meses, r.stock_critico,
   r.proxima_calibracion, r.revisar_al_recibir, r.control,
   COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v JOIN pedido_lineas l ON l.id = v.pedido_linea_id
     JOIN pedidos x ON x.id = l.pedido_id
@@ -280,6 +281,8 @@ async function camposRepuesto(db: D1Database, b: Record<string, unknown>, unidad
   if (f.familia && !(await db.prepare('SELECT 1 FROM familias_repuesto WHERE codigo = ?').bind(f.familia).first())) {
     fail(400, 'Esa familia no existe');
   }
+  if (f.epi && !(await db.prepare('SELECT 1 FROM epis WHERE codigo = ?').bind(f.epi).first()))
+    fail(400, 'Ese EPI no está en la lista');
   await comprobarProveedor(db, f.proveedor_id);
   f.unidad = (await unidadDeLista(db, f.unidad, unidadActual ? [unidadActual] : [])) || 'ud';
   return f;
@@ -296,6 +299,9 @@ export function leerCamposRepuesto(b: Record<string, unknown>) {
   const punto_pedido = optionalNumber(b.punto_pedido, 'Punto de pedido', 0, 1_000_000);
   if (stock_maximo !== null && punto_pedido !== null && punto_pedido > stock_maximo)
     fail(400, 'El punto de pedido no puede ser mayor que el stock máximo');
+  const clase = oneOf(b.clase ?? 'repuesto', CLASES_ARTICULO, 'Clase');
+  const vida = optionalNumber(b.vida_meses, 'Cada cuántos meses se cambia', 1, 240);
+  if (vida !== null && !Number.isInteger(vida)) fail(400, 'Los meses van sin decimales');
   return {
     codigo: codigoMaestro(b.codigo, 40),
     descripcion: text(b.descripcion, 'la descripción', 200),
@@ -311,7 +317,10 @@ export function leerCamposRepuesto(b: Record<string, unknown>) {
     critico: flag(b.critico, false),
     notas: optionalText(b.notas, 2000),
     activo: flag(b.activo, true),
-    clase: oneOf(b.clase ?? 'repuesto', CLASES_ARTICULO, 'Clase'),
+    clase,
+    epi: clase === 'epi' ? optionalText(b.epi, 40) || null : null,
+    talla: clase === 'epi' ? optionalText(b.talla, 20) : '',
+    vida_meses: clase === 'epi' ? vida : null,
     stock_critico: optionalNumber(b.stock_critico, 'Stock crítico', 0, 1_000_000) ?? 0,
     proxima_calibracion: optionalDate(b.proxima_calibracion, 'Próxima calibración'),
     revisar_al_recibir: flag(b.revisar_al_recibir, false),
@@ -380,6 +389,9 @@ export const CAMPOS_REPUESTO = [
   'notas',
   'activo',
   'clase',
+  'epi',
+  'talla',
+  'vida_meses',
   'stock_critico',
   'proxima_calibracion',
   'revisar_al_recibir',

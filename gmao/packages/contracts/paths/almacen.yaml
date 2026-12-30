@@ -168,6 +168,7 @@
             - consumible
             - herramienta
             - instrumento
+            - epi
         description: Solo los de esta clase
     responses:
       '200':
@@ -242,6 +243,13 @@
                   - consumible
                   - herramienta
                   - instrumento
+                  - epi
+              epi:
+                type: [string, 'null']
+              talla:
+                type: string
+              vida_meses:
+                type: [integer, 'null']
               stock_critico:
                 type: number
               proxima_calibracion:
@@ -327,6 +335,7 @@
                               - salida
                               - devolucion
                               - devolucion_proveedor
+                              - prestamo
                               - ajuste
                               - traslado
                           cantidad:
