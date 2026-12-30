@@ -1147,6 +1147,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El horario que vale en la organización */
+        get: operations["getCalendario"];
+        /**
+         * Cambiar el horario
+         * @description Guarda una versión nueva. Las averías que ya tienen plazos conservan los suyos.
+         */
+        put: operations["putCalendario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coberturas": {
         parameters: {
             query?: never;
@@ -6663,6 +6684,13 @@ export interface components {
          * @enum {string}
          */
         TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documentacion" | "documento";
+        /** @description Si acaba a la hora de empezar o antes, sigue hasta el día siguiente */
+        TramoHorario: {
+            /** @description HH:MM */
+            a: string;
+            /** @description HH:MM */
+            de: string;
+        };
         /** @description La persona que ha entrado, con la lista de lo que puede hacer. */
         Yo: {
             /** @description Solo ve algunas máquinas (permisos por activo). */
@@ -9829,6 +9857,89 @@ export interface operations {
                         clave: "mis_ordenes" | "urgentes" | "paradas";
                         resultados: components["schemas"]["ResultadoBusqueda"][];
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiado: string | null;
+                        cambiado_por: string | null;
+                        /** @description Días que no siguen la semana. Sin tramos, cerrado */
+                        dias: {
+                            /** Format: date */
+                            desde: string;
+                            /** Format: date */
+                            hasta: string;
+                            nombre: string;
+                            tramos: components["schemas"]["TramoHorario"][];
+                        }[];
+                        heredado_de: string | null;
+                        motivo: string;
+                        puede_cambiar: boolean;
+                        /** @description De lunes a domingo, los tramos de cada día */
+                        semana: components["schemas"]["TramoHorario"][][];
+                        /** @description 0 si nadie lo ha puesto */
+                        version: number;
+                        /** @enum {string} */
+                        zona: "Europe/Madrid" | "Atlantic/Canary";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Días que no siguen la semana. Sin tramos, cerrado */
+                    dias: {
+                        /** Format: date */
+                        desde: string;
+                        /** Format: date */
+                        hasta: string;
+                        nombre: string;
+                        tramos: components["schemas"]["TramoHorario"][];
+                    }[];
+                    motivo: string;
+                    /** @description De lunes a domingo, los tramos de cada día */
+                    semana: components["schemas"]["TramoHorario"][][];
+                    version: number;
+                    /** @enum {string} */
+                    zona: "Europe/Madrid" | "Atlantic/Canary";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -18145,6 +18256,8 @@ export interface operations {
                     "application/json": {
                         cambiada: string | null;
                         cambiada_por: string | null;
+                        /** @description Hay un horario del taller puesto */
+                        con_horario: boolean;
                         heredada_de: string | null;
                         /** @description Una fila por gravedad y una columna por urgencia, de más a menos */
                         matriz: number[][];
@@ -18153,6 +18266,8 @@ export interface operations {
                             /** @enum {string} */
                             hito: "revisar" | "empezar" | "resolver";
                             horas: number;
+                            /** @description Solo cuenta el horario del taller */
+                            laboral: boolean;
                             prioridad: number;
                         }[];
                         puede_cambiar: boolean;
@@ -18180,6 +18295,8 @@ export interface operations {
                         /** @enum {string} */
                         hito: "revisar" | "empezar" | "resolver";
                         horas: number;
+                        /** @description Solo cuenta el horario del taller */
+                        laboral?: boolean;
                         prioridad: number;
                     }[];
                     version: number;

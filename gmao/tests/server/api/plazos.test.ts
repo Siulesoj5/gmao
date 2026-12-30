@@ -9,10 +9,10 @@ const MATRIZ = [
   [3, 3, 4, 4],
 ];
 const PLAZOS = [
-  { prioridad: 1, hito: 'revisar' as const, horas: 1 },
-  { prioridad: 1, hito: 'resolver' as const, horas: 8 },
-  { prioridad: 3, hito: 'revisar' as const, horas: 24 },
-  { prioridad: 3, hito: 'resolver' as const, horas: 100 },
+  { prioridad: 1, hito: 'revisar' as const, horas: 1, laboral: false },
+  { prioridad: 1, hito: 'resolver' as const, horas: 8, laboral: false },
+  { prioridad: 3, hito: 'revisar' as const, horas: 24, laboral: false },
+  { prioridad: 3, hito: 'resolver' as const, horas: 100, laboral: false },
 ];
 
 async function taller() {
@@ -97,6 +97,63 @@ describe('plazos de atención', () => {
     await revisarPlazos(s.db);
     expect(await avisos(jefe)).toHaveLength(2);
     expect((await avisos(admin)).length).toBe(antes + 1);
+  });
+});
+
+describe('horario del taller', () => {
+  const J = [{ de: '08:00', a: '16:00' }];
+  const poner = (t: Awaited<ReturnType<typeof taller>>, version = 0, as = t.admin) =>
+    t.s.api('PUT', '/api/calendario', {
+      as,
+      body: {
+        ...{ version, zona: 'Europe/Madrid', semana: [J, J, J, J, J, [], []], motivo: 'El de siempre' },
+        dias: [{ desde: '2026-12-07', hasta: '2026-12-08', nombre: 'Puente', tramos: [] }],
+      },
+    });
+  const laborales = (t: Awaited<ReturnType<typeof taller>>, version = 0) =>
+    t.s.api('PUT', '/api/plazos-atencion', {
+      as: t.admin,
+      body: {
+        ...{ version, matriz: MATRIZ, motivo: 'Sin noches' },
+        plazos: PLAZOS.map((p) => ({ ...p, laboral: p.prioridad === 3 })),
+      },
+    });
+
+  it('solo lo cambia quien administra, y hace falta antes de contar con él', async () => {
+    const t = await taller();
+    expect((await laborales(t)).status).toBe(409);
+    expect((await poner(t, 0, t.jefe)).status).toBe(403);
+    expect((await poner(t)).status).toBe(200);
+    expect((await poner(t)).status).toBe(409);
+    expect((await laborales(t)).status).toBe(200);
+    const { data } = await t.s.api('GET', '/api/calendario', { as: t.jefe });
+    expect(data).toMatchObject({ heredado_de: null, puede_cambiar: false, dias: [{ nombre: 'Puente' }] });
+  });
+
+  it('lo urgente cuenta seguido y lo normal salta el fin de semana y el puente', async () => {
+    const t = await taller();
+    await poner(t);
+    await laborales(t);
+    const id = await t.avisar();
+    // Se ha avisado el viernes 4 de diciembre de 2026 a las 15:00, hora de la península.
+    await t.s.db.prepare("UPDATE ordenes SET creada = '2026-12-04 14:00:00' WHERE id = ?").bind(id).run();
+    await t.s.db.prepare('DELETE FROM orden_plazos').run();
+    const vence = async () =>
+      Object.fromEntries((await t.ver(id)).plazos.filter((p) => !p.sustituido).map((p) => [p.hito, p.vence]));
+    await t.poner(id, { prioridad: 1 });
+    expect(await vence()).toEqual({ revisar: '2026-12-04 15:00:00', resolver: '2026-12-04 22:00:00' });
+    await t.poner(id, { prioridad: 3 });
+    // Revisar en 24 h: 1 el viernes, 8 el miércoles 9, 8 el jueves y 7 el viernes 11, a las 15:00.
+    expect((await vence()).revisar).toBe('2026-12-11 14:00:00');
+  });
+
+  it('una avería nueva guarda con qué horario se calculó', async () => {
+    const t = await taller();
+    await poner(t);
+    await laborales(t);
+    await t.avisar();
+    const { results } = await t.s.db.prepare('SELECT calendario_id FROM orden_plazos').all();
+    expect(results).toEqual([{ calendario_id: 1 }, { calendario_id: 1 }]);
   });
 });
 

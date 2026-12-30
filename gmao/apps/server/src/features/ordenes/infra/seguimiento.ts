@@ -8,7 +8,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import type { Estado } from '../domain/estados.ts';
 import { puedeVer } from './acceso.ts';
-import { sentenciasCrearOrden } from './crear.ts';
+import { laboralesDe, sentenciasCrearOrden } from './crear.ts';
 import { apunteHistorial, buscarOrden } from './d1-repo.ts';
 
 /**
@@ -73,15 +73,19 @@ seguimiento.post('/:id/continuacion', async (c) => {
   const motivo = text(b.motivo, 'qué queda y por qué', 1000);
   const nueva = '(SELECT MAX(id) FROM ordenes)';
   const r = await db.batch<{ id: number }>([
-    ...sentenciasCrearOrden(db, {
-      ...{ activo_id: o.activo_id, tipo: o.tipo, modalidad: o.tipo === 'correctiva' ? 'diferido' : o.modalidad },
-      ...{ prioridad: Math.max(o.prioridad, 2), estado: 'pendiente', solicitante_id: u.id },
-      titulo: optionalText(b.titulo, 160) || `Terminar: ${o.titulo}`.slice(0, 160),
-      descripcion: motivo,
-      especialidad: o.especialidad,
-      permiso: o.permiso,
-      comentario: `Continúa la orden ${o.id}`,
-    }),
+    ...sentenciasCrearOrden(
+      db,
+      {
+        ...{ activo_id: o.activo_id, tipo: o.tipo, modalidad: o.tipo === 'correctiva' ? 'diferido' : o.modalidad },
+        ...{ prioridad: Math.max(o.prioridad, 2), estado: 'pendiente', solicitante_id: u.id },
+        titulo: optionalText(b.titulo, 160) || `Terminar: ${o.titulo}`.slice(0, 160),
+        descripcion: motivo,
+        especialidad: o.especialidad,
+        permiso: o.permiso,
+        comentario: `Continúa la orden ${o.id}`,
+      },
+      await laboralesDe(db, o),
+    ),
     exigir(db, '(SELECT estado FROM ordenes WHERE id = ?) = ?', o.id, o.estado),
     db.prepare(`UPDATE ordenes SET sigue_a = ? WHERE id = ${nueva}`).bind(o.id),
     db

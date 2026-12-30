@@ -1,4 +1,6 @@
 import { notificar, type Notificacion } from '../../notificaciones/infra/notificar.ts';
+import { sumarHorario } from '../../calendario/domain/calendario.ts';
+import { calendarioDe } from '../../calendario/infra/http.ts';
 import type { Hito } from '../domain/politica.ts';
 
 const ACABADA = "('terminada', 'cerrada', 'cancelada')";
@@ -26,26 +28,56 @@ export const POLITICA = (raiz: string) => `WITH RECURSIVE cadena (id, padre, n) 
       ON p.id = (SELECT MAX(id) FROM politicas_atencion WHERE organizacion_id = c.id) ORDER BY c.n LIMIT 1)`;
 
 /**
+ * Cuándo vence cada plazo que solo cuenta el horario del taller, para una avería de la máquina `activo` avisada en
+ * `creada`. Se calcula aquí porque SQLite no sabe de festivos ni de cambios de hora. Es JSON, para `sentenciasPlazos`.
+ */
+export async function vencimientosLaborales(db: D1Database, activo: number, creada: string): Promise<string> {
+  const { results } = await db
+    .prepare(
+      `${POLITICA('(SELECT organizacion_id FROM activos WHERE id = ?1)')}
+       SELECT h.politica_id, h.prioridad, h.hito, h.minutos,
+         (SELECT organizacion_id FROM activos WHERE id = ?1) AS organizacion
+       FROM vale v JOIN politica_plazos h ON h.politica_id = v.id WHERE h.laboral = 1`,
+    )
+    .bind(activo)
+    .all<{ politica_id: number; prioridad: number; hito: Hito; minutos: number; organizacion: number }>();
+  const k = results[0] ? await calendarioDe(db, results[0].organizacion) : null;
+  if (!k) return '[]';
+  return JSON.stringify(
+    results.map((h) => ({
+      ...{ politica: h.politica_id, prioridad: h.prioridad, hito: h.hito },
+      ...{ calendario: k.id, vence: sumarHorario(k, creada, h.minutos) },
+    })),
+  );
+}
+
+/**
  * Pone los plazos de una avería según su prioridad de ahora, contados desde que se avisó. Los de otra prioridad que
  * estén sin cumplir quedan sustituidos, sin borrarse. `orden` es SQL: un número o la consulta que lo da.
+ * `laborales` son los que da `vencimientosLaborales`; los demás se cuentan seguidos.
  */
-export const sentenciasPlazos = (db: D1Database, orden: string | number): D1PreparedStatement[] => [
+export const sentenciasPlazos = (db: D1Database, orden: string | number, laborales: string): D1PreparedStatement[] => [
   db.prepare(
     `UPDATE orden_plazos AS h SET sustituido = datetime('now')
      WHERE h.orden_id = ${orden} AND h.sustituido IS NULL
        AND EXISTS (SELECT 1 FROM ordenes o WHERE o.id = h.orden_id AND o.prioridad <> h.prioridad
          AND (${CUMPLIDO}) IS NULL)`,
   ),
-  db.prepare(
-    `INSERT INTO orden_plazos (orden_id, politica_id, hito, prioridad, vence)
+  db
+    .prepare(
+      `INSERT INTO orden_plazos (orden_id, politica_id, hito, prioridad, vence, calendario_id)
      ${POLITICA(`(SELECT a.organizacion_id FROM ordenes o JOIN activos a ON a.id = o.activo_id WHERE o.id = ${orden})`)}
-     SELECT o.id, h.politica_id, h.hito, h.prioridad, datetime(o.creada, '+' || h.minutos || ' minutes')
+     SELECT o.id, h.politica_id, h.hito, h.prioridad, COALESCE(j.value ->> 'vence', datetime(o.creada, '+' || h.minutos || ' minutes')),
+       j.value ->> 'calendario'
      FROM vale v JOIN politica_plazos h ON h.politica_id = v.id
        JOIN ordenes o ON o.id = ${orden} AND o.prioridad = h.prioridad
+       LEFT JOIN json_each(?) j ON h.laboral = 1 AND j.value ->> 'politica' = h.politica_id
+         AND j.value ->> 'prioridad' = h.prioridad AND j.value ->> 'hito' = h.hito
      WHERE o.tipo = 'correctiva' AND o.estado NOT IN ${ACABADA} AND (h.hito <> 'revisar' OR o.estado = 'aviso')
        AND (${CUMPLIDO}) IS NULL
        AND NOT EXISTS (SELECT 1 FROM orden_plazos y WHERE y.orden_id = o.id AND y.hito = h.hito AND y.sustituido IS NULL)`,
-  ),
+    )
+    .bind(laborales),
 ];
 
 const QUE: Record<Hito, string> = { revisar: 'mirar el aviso', empezar: 'empezar', resolver: 'resolverla' };

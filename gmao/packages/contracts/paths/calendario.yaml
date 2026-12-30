@@ -1,0 +1,123 @@
+# calendario: el horario del taller y los días especiales
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/calendario:
+  get:
+    tags:
+      - calendario
+    operationId: getCalendario
+    summary: El horario que vale en la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  description: 0 si nadie lo ha puesto
+                zona:
+                  type: string
+                  enum: [Europe/Madrid, Atlantic/Canary]
+                semana:
+                  type: array
+                  description: De lunes a domingo, los tramos de cada día
+                  items:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/TramoHorario.yaml
+                dias:
+                  type: array
+                  description: Días que no siguen la semana. Sin tramos, cerrado
+                  items:
+                    type: object
+                    properties:
+                      desde:
+                        type: string
+                        format: date
+                      hasta:
+                        type: string
+                        format: date
+                      nombre:
+                        type: string
+                      tramos:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/TramoHorario.yaml
+                    required: [desde, hasta, nombre, tramos]
+                motivo:
+                  type: string
+                heredado_de:
+                  type:
+                    - string
+                    - 'null'
+                cambiado:
+                  type:
+                    - string
+                    - 'null'
+                cambiado_por:
+                  type:
+                    - string
+                    - 'null'
+                puede_cambiar:
+                  type: boolean
+              required: [version, zona, semana, dias, motivo, heredado_de, cambiado, cambiado_por, puede_cambiar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - calendario
+    operationId: putCalendario
+    summary: Cambiar el horario
+    description: Guarda una versión nueva. Las averías que ya tienen plazos conservan los suyos.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              zona:
+                type: string
+                enum: [Europe/Madrid, Atlantic/Canary]
+              semana:
+                type: array
+                description: De lunes a domingo, los tramos de cada día
+                items:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/TramoHorario.yaml
+              dias:
+                type: array
+                description: Días que no siguen la semana. Sin tramos, cerrado
+                items:
+                  type: object
+                  properties:
+                    desde:
+                      type: string
+                      format: date
+                    hasta:
+                      type: string
+                      format: date
+                    nombre:
+                      type: string
+                    tramos:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/TramoHorario.yaml
+                  required: [desde, hasta, nombre, tramos]
+              motivo:
+                type: string
+            required: [version, zona, semana, dias, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -1,5 +1,6 @@
 import { fail } from '../../../shared/errors.ts';
-import { sentenciasPlazos } from '../../atencion/infra/plazos.ts';
+import { nowStamp } from '../../../shared/http.ts';
+import { sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
 import type { Estado } from '../domain/estados.ts';
 
 /** Lo necesario para crear una orden. Los campos que faltan toman su valor por defecto de la tabla. */
@@ -47,12 +48,16 @@ export async function comprobarGama(
   return g ? { horas: g.horas_estimadas } : fail(400, 'Esa gama no existe o está dada de baja');
 }
 
+/** Los plazos que solo cuentan el horario del taller. Solo los tienen las averías. */
+export const laboralesDe = async (db: D1Database, o: { tipo: string; activo_id: number }): Promise<string> =>
+  o.tipo === 'correctiva' ? vencimientosLaborales(db, o.activo_id, nowStamp()) : '[]';
+
 /**
  * Crea la orden con su primer apunte del historial y, si tiene gama, copia sus tareas (el checklist) y reserva sus
  * repuestos. Si la máquina queda parada, la marca como parada. Devuelve el id.
  */
 export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number> {
-  const [fila] = await db.batch<{ id: number }>(sentenciasCrearOrden(db, o));
+  const [fila] = await db.batch<{ id: number }>(sentenciasCrearOrden(db, o, await laboralesDe(db, o)));
   return fila!.results[0]!.id;
 }
 
@@ -60,7 +65,7 @@ export async function crearOrden(db: D1Database, o: NuevaOrden): Promise<number>
  * Las sentencias que crean la orden, para meterlas en un `batch`: van en una transacción, así que no queda una orden a
  * medias (sin historial o sin las tareas de su gama). La primera devuelve el id.
  */
-export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden): D1PreparedStatement[] {
+export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden, laborales = '[]'): D1PreparedStatement[] {
   const crear = db
     .prepare(
       `INSERT INTO ordenes (activo_id, tipo, prioridad, estado, titulo, descripcion, especialidad, solicitante_id,
@@ -101,7 +106,7 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden): D1PreparedS
       .prepare(`INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (${id}, ?, NULL, ?, ?)`)
       .bind(o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
   ];
-  if (o.tipo === 'correctiva') stmts.push(...sentenciasPlazos(db, id));
+  if (o.tipo === 'correctiva') stmts.push(...sentenciasPlazos(db, id, laborales));
   if (o.gama_id) {
     stmts.push(
       db

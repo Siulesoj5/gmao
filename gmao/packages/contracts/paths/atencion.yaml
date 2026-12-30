@@ -36,7 +36,13 @@
                         enum: [revisar, empezar, resolver]
                       horas:
                         type: number
-                    required: [prioridad, hito, horas]
+                      laboral:
+                        type: boolean
+                        description: Solo cuenta el horario del taller
+                    required: [prioridad, hito, horas, laboral]
+                con_horario:
+                  type: boolean
+                  description: Hay un horario del taller puesto
                 heredada_de:
                   type:
                     - string
@@ -53,7 +59,8 @@
                   type: string
                 puede_cambiar:
                   type: boolean
-              required: [version, matriz, plazos, heredada_de, cambiada, cambiada_por, motivo, puede_cambiar]
+              required:
+                [version, matriz, plazos, con_horario, heredada_de, cambiada, cambiada_por, motivo, puede_cambiar]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -89,6 +96,9 @@
                       enum: [revisar, empezar, resolver]
                     horas:
                       type: number
+                    laboral:
+                      type: boolean
+                      description: Solo cuenta el horario del taller
                   required: [prioridad, hito, horas]
               motivo:
                 type: string

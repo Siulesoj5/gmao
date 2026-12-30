@@ -1,0 +1,10 @@
+type: object
+description: Si acaba a la hora de empezar o antes, sigue hasta el día siguiente
+properties:
+  de:
+    type: string
+    description: 'HH:MM'
+  a:
+    type: string
+    description: 'HH:MM'
+required: [de, a]
