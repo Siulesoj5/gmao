@@ -142,6 +142,9 @@
                           description: Averías del mismo elemento en los 30 días siguientes a su trabajo
                         consumo_repuestos_12_meses:
                           type: number
+                        compromisos_cumplidos_pct:
+                          type: [number, 'null']
+                          description: De las llegadas y soluciones con horas pactadas, cuántas fueron a tiempo
                       required:
                         - pedidos
                         - importe
@@ -154,6 +157,7 @@
                         - horas_parada_intervenciones
                         - reincidencias_30_dias
                         - consumo_repuestos_12_meses
+                        - compromisos_cumplidos_pct
                   required:
                     - estadisticas
       default: *a1

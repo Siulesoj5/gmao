@@ -28,6 +28,7 @@ import { proveedores } from './features/proveedores/infra/http.ts';
 import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
 import { indicadores } from './features/indicadores/infra/http.ts';
+import { servicios } from './features/servicios/infra/http.ts';
 import { ordenes } from './features/ordenes/infra/http.ts';
 import { planes } from './features/preventivo/infra/http.ts';
 import { salud } from './features/salud/infra/http.ts';
@@ -89,6 +90,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/modelos', modelos);
   app.route('/api/componentes', componentes);
   app.route('/api/ordenes', ordenes);
+  app.route('/api/ordenes', servicios);
   app.route('/api/planes', planes);
   app.route('/api/puntos', puntos);
   app.route('/api/indicadores', indicadores);

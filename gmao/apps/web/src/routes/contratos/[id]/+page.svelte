@@ -88,6 +88,19 @@
             <dd>Hasta {numero(c.max_horas_uso)} h</dd>
           </div>
         {/if}
+        {#if c.horas_llegada || c.horas_solucion}
+          <div>
+            <dt>Plazos</dt>
+            <dd>
+              {[
+                c.horas_llegada && `llega en ${numero(c.horas_llegada)} h`,
+                c.horas_solucion && `lo resuelve en ${numero(c.horas_solucion)} h`,
+              ]
+                .filter(Boolean)
+                .join(' y ')}
+            </dd>
+          </div>
+        {/if}
         {#if c.cuota && c.cuota_cada}
           <div>
             <dt>Cuota</dt>
