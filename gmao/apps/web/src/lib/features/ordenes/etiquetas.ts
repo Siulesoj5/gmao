@@ -41,6 +41,17 @@ export const ACCIONES: Record<Accion, string> = {
   cancelar: 'Cancelar la orden',
 };
 
+export const MOTIVOS_ESPERA = {
+  material: 'Falta material',
+  produccion: 'La máquina hace falta para producir',
+  personal: 'Falta personal',
+  proveedor: 'Se espera a un proveedor',
+  autorizacion: 'Falta una autorización',
+  seguridad: 'No es seguro seguir',
+  otro: 'Otro (explícalo en el comentario)',
+} as const;
+export type MotivoEspera = keyof typeof MOTIVOS_ESPERA;
+
 /** La acción que hace avanzar la orden: es el botón que se destaca. */
 const AVANCE: readonly Accion[] = ['aprobar', 'asignar', 'iniciar', 'terminar', 'cerrar', 'reanudar'];
 export const accionPrincipal = (acciones: readonly Accion[]): Accion | undefined =>
@@ -112,7 +123,9 @@ export const RESULTADOS_INSPECCION: Record<Exclude<Orden['resultado_inspeccion']
 export const ESTADOS_MAQUINA = [
   { valor: 'parada', texto: 'Está parada: no puede trabajar', prioridad: 1 },
   { valor: 'fallos', texto: 'Funciona, pero con fallos', prioridad: 2 },
+  { valor: 'a_ratos', texto: 'Falla a ratos', prioridad: 2 },
   { valor: 'bien', texto: 'Funciona bien, pero hay que mirarlo', prioridad: 3 },
+  { valor: 'no_se', texto: 'No lo sé', prioridad: 2 },
 ] as const;
 
 /** Síntomas frecuentes, para escribir el aviso con un toque desde el móvil. */

@@ -42,7 +42,8 @@ function periodo(c: { req: { query(k: string): string | undefined } }) {
 }
 
 // Fallos del periodo: correctivas terminadas o cerradas, por la fecha en que se terminaron.
-const FALLOS = `o.tipo = 'correctiva' AND o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 10) BETWEEN ? AND ?`;
+// Terminar en otra orden lo que quedó de una avería no es otra avería.
+const FALLOS = `o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 10) BETWEEN ? AND ?`;
 
 indicadores.get('/pareto', async (c) => {
   const dimension = oneOf(

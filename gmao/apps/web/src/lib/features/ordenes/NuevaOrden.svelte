@@ -47,6 +47,7 @@
   let activo_id = $state<number | ''>(untrack(() => activoInicial) ?? '');
   let titulo = $state('');
   let descripcion = $state('');
+  let detectada = $state('');
   let estadoMaquina = $state<(typeof ESTADOS_MAQUINA)[number]['valor'] | ''>('');
   let tipo = $state<'correctiva' | 'preventiva' | 'mejora'>('correctiva');
   let prioridad = $state(3);
@@ -119,6 +120,7 @@
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
           prioridad: planifica ? prioridad : (estado?.prioridad ?? 3),
+          ...(tipo === 'correctiva' ? { estado_observado: estadoMaquina, detectada: detectada || null } : {}),
           ...(tipo === 'correctiva' && estadoMaquina === 'parada' ? { maquina_parada: true } : {}),
           ...(planifica
             ? {
@@ -298,6 +300,18 @@
         </label>
       {/each}
     </fieldset>
+    {#if estadoMaquina === 'parada'}
+      <p class="muted" role="note">
+        Si hay peligro para alguien, avisa primero de palabra a la persona responsable. Este aviso no sustituye a las
+        normas de emergencia del centro.
+      </p>
+    {/if}
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Desde qué día</span><CampoFecha
+        max={fechaLocal()}
+        bind:value={detectada}
+      /><small class="muted">Si no lo sabes, déjalo vacío.</small>
+    </label>
   {/if}
   <label class="campo">
     <span><Icono nombre="file-text" tamano={16} />Detalles</span><textarea placeholder="Añadir" bind:value={descripcion}

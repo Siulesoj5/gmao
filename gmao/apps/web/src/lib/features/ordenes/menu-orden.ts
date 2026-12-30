@@ -1,6 +1,6 @@
 import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
 import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
-import { PRIORIDADES, type Accion, type Orden } from './etiquetas.ts';
+import { type Accion, MOTIVOS_ESPERA, type MotivoEspera, type Orden, PRIORIDADES } from './etiquetas.ts';
 
 /**
  * El clic derecho sobre una orden (fila de la lista, tarjeta del Kanban o del calendario y las del inicio).
@@ -48,7 +48,6 @@ export function accionesPosibles(o: Pick<Orden, 'estado' | 'asignado_id'>, q: Qu
 const DIRECTAS: Partial<Record<Accion, string>> = {
   aprobar: 'Aprobar',
   iniciar: 'Empezar',
-  pausar: 'Poner en espera',
   reanudar: 'Seguir',
 };
 const EN_LA_ORDEN: Partial<Record<Accion, string>> = {
@@ -63,7 +62,7 @@ export interface AccionesOrden {
   abrir: (id: number) => void;
   abrirAparte: (id: number) => void;
   copiar: (texto: string, hecho: string) => void;
-  accion: (o: OrdenMenu, accion: Accion, extra?: { asignado_id?: number }) => void;
+  accion: (o: OrdenMenu, accion: Accion, extra?: { asignado_id?: number; motivo_espera?: MotivoEspera }) => void;
   prioridad: (o: OrdenMenu, prioridad: number) => void;
   duplicar: (o: OrdenMenu) => void;
 }
@@ -80,6 +79,14 @@ export function menuOrden(
   const planifica = q.puede('ordenes.planificar');
   const estado: EntradaMenu[] = [
     ...posibles.filter((x) => DIRECTAS[x]).map((x) => ({ texto: DIRECTAS[x]!, hacer: () => a.accion(o, x) })),
+    posibles.includes('pausar') && {
+      texto: 'Poner en espera',
+      // «Otro» hay que explicarlo: se hace en la orden.
+      opciones: (Object.keys(MOTIVOS_ESPERA) as MotivoEspera[]).map((m) => ({
+        texto: m === 'otro' ? 'Otro motivo…' : MOTIVOS_ESPERA[m],
+        hacer: () => (m === 'otro' ? a.abrir(o.id) : a.accion(o, 'pausar', { motivo_espera: m })),
+      })),
+    },
     ...posibles
       .filter((x) => EN_LA_ORDEN[x])
       .map((x) => ({
@@ -93,7 +100,7 @@ export function menuOrden(
     { texto: 'Abrir', icono: 'arrow-right', hacer: () => a.abrir(o.id) },
     { texto: 'Abrir en una pestaña nueva', icono: 'external-link', hacer: () => a.abrirAparte(o.id) },
     'raya',
-    estado.length > 0 && { texto: 'Cambiar el estado', icono: 'refresh-cw', opciones: estado },
+    posibles.some((x) => x !== 'asignar') && { texto: 'Cambiar el estado', icono: 'refresh-cw', opciones: estado },
     posibles.includes('asignar') &&
       personas.length > 0 && {
         texto: 'Asignar a',

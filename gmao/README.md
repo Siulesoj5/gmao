@@ -80,6 +80,8 @@ Aplicación web que instala cada taller o empresa. Todo se maneja desde el naveg
   las averías que se repiten.
 - Costes por mano de obra, repuestos, materiales y servicios externos frente al presupuesto, por mes, tipo y máquina.
 - Producción por turno y OEE (ISO 22400-2:2014). Informe mensual para imprimir o guardar en PDF.
+- Mensajes y preguntas a quien avisa de una avería, notas internas y avisos repetidos que se unen. Cada orden guarda por
+  qué se paró, con qué revisión de los documentos se hizo y qué orden termina lo pendiente.
 - Avisos dentro del programa (campana) y en el navegador; fotos y PDF en órdenes y máquinas, también
   arrastrándolos desde el ordenador.
 - Carga de máquinas y repuestos desde Excel (.xlsx o CSV), validando todo antes de crear nada.

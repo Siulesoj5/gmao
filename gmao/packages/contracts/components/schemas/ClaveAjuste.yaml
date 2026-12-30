@@ -3,6 +3,7 @@ enum:
   - moneda
   - dias_aviso_caducidad
   - umbral_aprobacion_gasto
+  - validar_otra_persona
   - sugerencias_anonimas
   - umbral_doble_aprobacion
   - aprobar_cambios_de_riesgo

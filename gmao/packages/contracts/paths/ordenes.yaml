@@ -127,6 +127,15 @@
               maquina_parada:
                 type: boolean
                 description: 'La máquina no puede trabajar: la avería es urgente y la máquina pasa a «parada»'
+              estado_observado:
+                type: string
+                description: Cómo ve la máquina quien avisa
+                enum: ['', parada, fallos, a_ratos, bien, no_se]
+              detectada:
+                type:
+                  - string
+                  - 'null'
+                description: Desde qué día pasa, si se sabe
               gama_id:
                 type: integer
               fecha_programada:
@@ -469,6 +478,11 @@
                   - cancelar
               comentario:
                 type: string
+                description: Obligatorio al rechazar y al cancelar
+              motivo_espera:
+                type: string
+                description: Obligatorio al pausar
+                enum: [material, produccion, personal, proveedor, autorizacion, seguridad, otro]
               asignado_id:
                 type: integer
               trabajo_realizado:
@@ -1101,5 +1115,334 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/conversacion:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdConversacion
+    summary: Lo hablado sobre la orden
+    description: Quien solo avisó no ve las notas internas ni los avisos de otras personas.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado_observado:
+                  type: string
+                  enum:
+                    - ''
+                    - parada
+                    - fallos
+                    - a_ratos
+                    - bien
+                    - no_se
+                detectada:
+                  type:
+                    - string
+                    - 'null'
+                  description: Desde cuándo pasa, si se sabe
+                duplicada_de:
+                  type:
+                    - integer
+                    - 'null'
+                  description: La orden a la que se unió por repetida
+                espera_respuesta:
+                  type:
+                    - string
+                    - 'null'
+                  description: Desde cuándo se espera a quien avisó
+                mensajes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum:
+                          - mensaje
+                          - pregunta
+                          - nota
+                      texto:
+                        type: string
+                      creado:
+                        type: string
+                      usuario_id:
+                        type:
+                          - integer
+                          - 'null'
+                      usuario:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - id
+                      - tipo
+                      - texto
+                      - creado
+                      - usuario_id
+                      - usuario
+                unidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                    required:
+                      - id
+                      - titulo
+                puede_anotar:
+                  type: boolean
+                puede_preguntar:
+                  type: boolean
+              required:
+                - estado_observado
+                - detectada
+                - duplicada_de
+                - espera_respuesta
+                - mensajes
+                - unidas
+                - puede_anotar
+                - puede_preguntar
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/mensajes:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdMensajes
+    summary: Escribir un mensaje, una pregunta o una nota interna
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - mensaje
+                  - pregunta
+                  - nota
+              texto:
+                type: string
+            required:
+              - texto
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/unir:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdUnir
+    summary: Unir un aviso repetido a la avería que ya estaba
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              orden_id:
+                type: integer
+            required:
+              - orden_id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/seguimiento:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdSeguimiento
+    summary: Esperas, documentos usados y órdenes que la continúan
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sigue_a:
+                  type:
+                    - integer
+                    - 'null'
+                  description: La orden de la que viene
+                siguen:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                        enum:
+                          - aviso
+                          - pendiente
+                          - asignada
+                          - en_curso
+                          - en_espera
+                          - terminada
+                          - cerrada
+                          - cancelada
+                    required:
+                      - id
+                      - titulo
+                      - estado
+                esperas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      motivo:
+                        type: string
+                        enum:
+                          - material
+                          - produccion
+                          - personal
+                          - proveedor
+                          - autorizacion
+                          - seguridad
+                          - otro
+                      detalle:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type:
+                          - string
+                          - 'null'
+                      usuario:
+                        type:
+                          - string
+                          - 'null'
+                      horas:
+                        type: number
+                    required:
+                      - id
+                      - motivo
+                      - detalle
+                      - desde
+                      - hasta
+                      - usuario
+                      - horas
+                documentos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      titulo:
+                        type: string
+                      numero:
+                        type: integer
+                        description: La revisión que valía al empezar
+                      vigente:
+                        type:
+                          - integer
+                          - 'null'
+                        description: La que vale hoy
+                    required:
+                      - id
+                      - codigo
+                      - titulo
+                      - numero
+                      - vigente
+              required:
+                - sigue_a
+                - siguen
+                - esperas
+                - documentos
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/continuacion:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdContinuacion
+    summary: Dejar trabajo para otra orden
+    description: Las tareas sin marcar pasan a la orden nueva.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              motivo:
+                type: string
+            required:
+              - motivo
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml

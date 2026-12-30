@@ -78,7 +78,7 @@ proveedores.get('/:id', async (c) => {
         `SELECT COUNT(*) AS n, COALESCE(SUM(o.coste_externo), 0) AS coste, COALESCE(SUM(o.horas_parada), 0) AS parada,
            COALESCE(SUM(EXISTS (
              SELECT 1 FROM ordenes r WHERE r.activo_id = o.activo_id AND r.elemento_id = o.elemento_id
-               AND r.tipo = 'correctiva' AND r.id != o.id AND r.estado != 'cancelada'
+               AND r.tipo = 'correctiva' AND r.sigue_a IS NULL AND r.id != o.id AND r.estado != 'cancelada'
                AND r.creada > o.fin AND julianday(r.creada) - julianday(o.fin) <= 30)), 0) AS reincidencias
          FROM ordenes o JOIN activos a ON a.id = o.activo_id
          WHERE o.proveedor_id = ? AND o.estado IN ('terminada', 'cerrada') AND a.organizacion_id = ?`,
