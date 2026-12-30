@@ -32,7 +32,7 @@
                     properties:
                       tipo:
                         type: string
-                        enum: [no_conformidad, accion, proyecto, auditoria, control, aparato, proveedor]
+                        enum: [no_conformidad, accion, proyecto, auditoria, control, aparato, proveedor, amfe]
                       id:
                         type: integer
                       titulo:
@@ -54,7 +54,7 @@
                         properties:
                           tipo:
                             type: string
-                            enum: [no_conformidad, proyecto, analisis]
+                            enum: [no_conformidad, proyecto, analisis, amfe]
                           id:
                             type: integer
                         required: [tipo, id]

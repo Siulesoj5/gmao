@@ -90,6 +90,8 @@ tags:
     description: Proyectos de mejora
   - name: panel-calidad
     description: Panel de calidad
+  - name: amfe
+    description: Análisis de modos de fallo y sus efectos
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -791,6 +793,20 @@ paths:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
   /api/calidad:
     $ref: ./paths/panel-calidad.yaml#/~1api~1calidad
+  /api/amfes:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes
+  /api/amfes/escala:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1escala
+  /api/amfes/{id}:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}
+  /api/amfes/{id}/estado:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1estado
+  /api/amfes/{id}/filas:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas
+  /api/amfes/{id}/filas/{fila}:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}
+  /api/amfes/{id}/filas/{fila}/decidir:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}~1decidir
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

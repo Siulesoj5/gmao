@@ -39,6 +39,7 @@ export const PESTANAS_CALIDAD = [
   { valor: 'controles', nombre: 'Controles', icono: 'ruler' },
   { valor: 'auditorias', nombre: 'Auditorías', icono: 'shield-check' },
   { valor: 'instrumentos', nombre: 'Aparatos de medida', icono: 'gauge' },
+  { valor: 'amfe', nombre: 'Qué puede fallar', icono: 'octagon-x' },
   { valor: 'causa', nombre: 'Causa raíz y mejora', icono: 'search-check' },
   { valor: 'proyectos', nombre: 'Proyectos', icono: 'target' },
   { valor: 'acciones', nombre: 'Acciones', icono: 'list-checks' },

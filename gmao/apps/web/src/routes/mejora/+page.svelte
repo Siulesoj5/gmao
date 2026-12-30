@@ -271,6 +271,8 @@
     </a>
   {:else if x.proyecto_id}
     <a class="analisis" href={resolve('/proyectos/[id]', { id: String(x.proyecto_id) })}>{x.proyecto}</a>
+  {:else if x.amfe_id}
+    <a class="analisis" href={resolve('/amfe/[id]', { id: String(x.amfe_id) })}>{x.amfe}</a>
   {:else if x.analisis_id}
     <a class="analisis" href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a>
   {:else}<span class="muted">Suelta</span>{/if}

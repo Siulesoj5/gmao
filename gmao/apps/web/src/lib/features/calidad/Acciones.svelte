@@ -17,13 +17,13 @@
     alCambiar,
   }: {
     acciones: readonly Accion[];
-    /** De qué son: una no conformidad o un proyecto. En un proyecto, si funciona lo dice lo que se mide. */
-    de: { no_conformidad_id: number } | { proyecto_id: number };
+    /** De qué son: una no conformidad, un proyecto o un fallo posible. */
+    de: { no_conformidad_id: number } | { proyecto_id: number } | { amfe_fila_id: number };
     abierto: boolean;
     puede: boolean;
     alCambiar: () => void;
   } = $props();
-  const proyecto = untrack(() => 'proyecto_id' in de);
+  const pideCriterio = untrack(() => 'no_conformidad_id' in de);
   const sesion = leerSesion();
   const yo = sesion.yo!.id;
   const hoy = fechaLocal();
@@ -154,12 +154,7 @@
     <label>Qué hay que hacer <input required maxlength="200" bind:value={titulo} /></label>
     <label>
       Cómo se sabrá si funciona
-      <input
-        required={!proyecto}
-        maxlength="500"
-        placeholder={proyecto ? 'Si se queda vacío, por lo que se mide' : 'Tres meses sin que se repita'}
-        bind:value={criterio}
-      />
+      <input required={pideCriterio} maxlength="500" placeholder="Tres meses sin que se repita" bind:value={criterio} />
     </label>
     <label>
       Quién

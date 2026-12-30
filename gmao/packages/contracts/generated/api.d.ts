@@ -1059,6 +1059,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/amfes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los AMFE de la organización */
+        get: operations["getAmfes"];
+        put?: never;
+        /** Empezar un AMFE */
+        post: operations["postAmfes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un AMFE con sus fallos */
+        get: operations["getAmfesById"];
+        /** Cambiar un AMFE */
+        put: operations["putAmfesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar, retirar o recuperar un AMFE */
+        post: operations["postAmfesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar un fallo posible */
+        post: operations["postAmfesByIdFilas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas/{fila}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar lo que dice un fallo */
+        put: operations["putAmfesByIdFilasByFila"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas/{fila}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a puntuar un fallo, aceptarlo o quitarlo */
+        post: operations["postAmfesByIdFilasByFilaDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/escala": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Con qué se puntúa */
+        get: operations["getAmfesEscala"];
+        put?: never;
+        /** Cambiar con qué se puntúa */
+        post: operations["postAmfesEscala"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/analisis": {
         parameters: {
             query?: never;
@@ -6589,6 +6711,9 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Accion: {
+            amfe: string | null;
+            amfe_fila_id: number | null;
+            amfe_id: number | null;
             analisis: string | null;
             analisis_id: number | null;
             creado: string;
@@ -7705,6 +7830,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    amfe_fila_id?: number | null;
                     analisis_id?: number | null;
                     criterio?: string;
                     descripcion?: string;
@@ -10486,6 +10612,412 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAmfes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        clase: string | null;
+                        /** @enum {string} */
+                        estado: "borrador" | "aprobado" | "con_cambios" | "retirado";
+                        fallos: number;
+                        id: number;
+                        peor: number | null;
+                        por_decidir: number;
+                        responsable: string | null;
+                        revisar: string | null;
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    alcance?: string;
+                    clase_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAmfesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        alcance: string;
+                        aprobado: string | null;
+                        aprobado_por: string | null;
+                        clase: string | null;
+                        clase_id: number | null;
+                        escala: {
+                            deteccion: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            frecuencia: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            gravedad: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            limite_gravedad: number;
+                            limite_npr: number;
+                        };
+                        /** @enum {string} */
+                        estado: "borrador" | "aprobado" | "con_cambios" | "retirado";
+                        falta: string[];
+                        filas: {
+                            acciones: components["schemas"]["Accion"][];
+                            aceptado: string;
+                            averias: number | null;
+                            causa: string;
+                            control: string;
+                            deteccion: number;
+                            efecto: string;
+                            elemento: string | null;
+                            elemento_id: number | null;
+                            fallo: string;
+                            frecuencia: number;
+                            funcion: string;
+                            gravedad: number;
+                            id: number;
+                            npr: number;
+                            /** @enum {string} */
+                            situacion: "bien" | "sin_decidir" | "con_accion" | "por_revalorar" | "aceptada";
+                            valorada: string;
+                            veces: {
+                                creado: string;
+                                deteccion: number;
+                                frecuencia: number;
+                                gravedad: number;
+                                motivo: string;
+                                npr: number;
+                                usuario: string | null;
+                            }[];
+                        }[];
+                        id: number;
+                        puede_cambiar: boolean;
+                        puede_planificar: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        titulo: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAmfesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    alcance?: string;
+                    clase_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "retirar" | "recuperar";
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdFilas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    causa?: string;
+                    control?: string;
+                    deteccion: number;
+                    efecto: string;
+                    elemento_id?: number | null;
+                    fallo: string;
+                    frecuencia: number;
+                    funcion: string;
+                    gravedad: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAmfesByIdFilasByFila: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fila: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    causa?: string;
+                    control?: string;
+                    efecto: string;
+                    elemento_id?: number | null;
+                    fallo: string;
+                    funcion: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdFilasByFilaDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fila: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    deteccion?: number;
+                    frecuencia?: number;
+                    gravedad?: number;
+                    motivo: string;
+                    /** @enum {string} */
+                    que: "puntuar" | "aceptar" | "quitar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAmfesEscala: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        escala: {
+                            deteccion: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            frecuencia: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            gravedad: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            limite_gravedad: number;
+                            limite_npr: number;
+                        };
+                        numero: number;
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesEscala: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    deteccion: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    frecuencia: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    gravedad: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    limite_gravedad: number;
+                    limite_npr: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAnalisis: {
         parameters: {
             query?: {
@@ -11574,7 +12106,7 @@ export interface operations {
                             de: {
                                 id: number;
                                 /** @enum {string} */
-                                tipo: "no_conformidad" | "proyecto" | "analisis";
+                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe";
                             } | null;
                             fecha: string | null;
                             grave: boolean;
@@ -11584,7 +12116,7 @@ export interface operations {
                             responsable: string | null;
                             responsable_id: number | null;
                             /** @enum {string} */
-                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor";
+                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe";
                             titulo: string;
                         }[];
                     };

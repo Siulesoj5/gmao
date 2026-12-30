@@ -90,6 +90,7 @@ describe('menú según los permisos', () => {
       'Controles',
       'Auditorías',
       'Aparatos de medida',
+      'Qué puede fallar',
       'Causa raíz y mejora',
       'Proyectos de mejora',
       'Indicadores',

@@ -7,6 +7,7 @@ const FICHAS = [
   '/almacen/solicitudes/[id]',
   '/almacen/[id]',
   '/activos/[id]',
+  '/amfe/[id]',
   '/auditorias/[id]',
   '/contratos/[id]',
   '/controles/[id]',

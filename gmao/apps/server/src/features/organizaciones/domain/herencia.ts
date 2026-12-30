@@ -196,6 +196,7 @@ export const MODULOS = {
       '/api/estudios',
       '/api/proyectos',
       '/api/calidad',
+      '/api/amfes',
       '/api/instrumentos',
     ],
     requiere: [],

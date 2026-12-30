@@ -3,7 +3,7 @@ import type { Notificacion } from '../../notificaciones/infra/notificar.ts';
 import { lectorDeAjustes } from '../../organizaciones/infra/ajustes.ts';
 
 interface Tarde {
-  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto';
+  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe';
   id: number;
   titulo: string;
   organizacion_id: number;
@@ -16,6 +16,7 @@ const QUE = {
   accion: 'La acción',
   auditoria: 'La auditoría',
   proyecto: 'El proyecto de mejora',
+  amfe: 'La revisión del AMFE',
 } as const;
 
 /**
@@ -30,12 +31,15 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
            '/no-conformidades/' || id AS enlace FROM no_conformidades WHERE estado = 'abierta' AND fecha_objetivo < ?1
          UNION ALL SELECT 'accion', id, titulo, organizacion_id, responsable_id, fecha_limite,
            CASE WHEN no_conformidad_id IS NOT NULL THEN '/no-conformidades/' || no_conformidad_id
-             WHEN proyecto_id IS NOT NULL THEN '/proyectos/' || proyecto_id ELSE '/mejora?pestana=acciones' END
+             WHEN proyecto_id IS NOT NULL THEN '/proyectos/' || proyecto_id
+             WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id) ELSE '/mejora?pestana=acciones' END
          FROM acciones WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite < ?1
          UNION ALL SELECT 'auditoria', id, titulo, organizacion_id, auditor_id, fecha, '/auditorias/' || id
          FROM calidad_auditorias WHERE estado = 'planificada' AND fecha < ?1
          UNION ALL SELECT 'proyecto', id, titulo, organizacion_id, responsable_id, fecha_limite, '/proyectos/' || id
-         FROM proyectos_mejora WHERE estado = 'abierto' AND fecha_limite < ?1`,
+         FROM proyectos_mejora WHERE estado = 'abierto' AND fecha_limite < ?1
+         UNION ALL SELECT 'amfe', id, titulo, organizacion_id, responsable_id, revisar, '/amfe/' || id
+         FROM amfes WHERE retirado = 0 AND revisar < ?1`,
       )
       .bind(hoy)
       .all<Tarde>(),
@@ -59,11 +63,11 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
   const ajustes = await lectorDeAjustes(db);
   const dias = new Map<number, number>();
   for (const x of tarde.results) {
-    if (x.tipo === 'proyecto')
+    if (x.tipo === 'proyecto' || x.tipo === 'amfe')
       ns.push({
         ...{ para: x.responsable_id ? [x.responsable_id] : 'ordenes.planificar', organizacion: x.organizacion_id },
-        ...{ tipo: 'accion', texto: `${QUE.proyecto} «${x.titulo}» tenía que estar el ${x.fecha}` },
-        ...{ enlace: x.enlace, clave: `proyecto:${x.id}:${x.fecha}` },
+        ...{ tipo: 'accion', texto: `${QUE[x.tipo]} «${x.titulo}» tenía que estar el ${x.fecha}` },
+        ...{ enlace: x.enlace, clave: `${x.tipo}:${x.id}:${x.fecha}` },
       });
     let n = dias.get(x.organizacion_id);
     if (n === undefined) dias.set(x.organizacion_id, (n = Number(ajustes(x.organizacion_id).dias_escalar_calidad)));

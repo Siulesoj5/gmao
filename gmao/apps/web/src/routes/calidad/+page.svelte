@@ -40,6 +40,8 @@
         return resolve('/controles/[id]', { id });
       case 'aparato':
         return resolve('/instrumentos/[id]', { id });
+      case 'amfe':
+        return resolve('/amfe/[id]', { id });
       case 'proveedor':
         return resolve('/proveedores/[id]', { id });
       default:
