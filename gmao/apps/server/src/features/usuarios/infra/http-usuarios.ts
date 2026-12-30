@@ -3,6 +3,7 @@ import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
+import { diferencias } from '../../../shared/cambios.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
@@ -251,6 +252,18 @@ usuarios.patch('/:id', async (c) => {
     cuenta.organizacion_id = destino;
   }
   await actualizarPersona(db, id, cuenta, { org, cols: relacion });
+  const cambios = diferencias(
+    actual as unknown as Record<string, unknown>,
+    { ...cuenta, ...relacion, rol: rol ?? undefined, relacion_hasta: relacion.hasta },
+    CAMPOS_HISTORIAL_PERSONA,
+  );
+  if (cambios.length)
+    await auditar(c, {
+      accion: 'usuario.cambio',
+      objeto: `usuario:${id}`,
+      detalle: cambios.map((x) => x.nombre).join(', '),
+      cambios,
+    }).run();
   return reply<'patchUsuariosById'>(c, { ok: true });
 });
 
@@ -673,3 +686,25 @@ usuarios.post('/:id/baja', async (c) => {
   await db.batch(stmts);
   return reply<'postUsuariosByIdBaja'>(c, { ok: true });
 });
+
+/** Los campos de una persona que se apuntan en el historial, con su nombre. */
+const CAMPOS_HISTORIAL_PERSONA: Record<string, string> = {
+  nombre: 'Nombre',
+  email: 'Email',
+  rol: 'Rol',
+  rol_propio_id: 'Rol propio',
+  activo: 'Activa',
+  especialidad: 'Especialidad',
+  coste_hora: 'Coste por hora',
+  horas_semana: 'Horas a la semana',
+  organizacion_id: 'Organización principal',
+  tipologia: 'Tipología',
+  vigente_hasta: 'Fin de acceso',
+  responsable_id: 'Responsable',
+  telefono: 'Teléfono',
+  puesto: 'Puesto',
+  email_contacto: 'Email de contacto',
+  funciones: 'Funciones',
+  notas: 'Notas',
+  relacion_hasta: 'Fin de la relación',
+};

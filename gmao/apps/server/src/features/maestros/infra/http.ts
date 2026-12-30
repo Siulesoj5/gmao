@@ -2,6 +2,7 @@ import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireCatalogoComun, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
+import { type Cambio, diferencias } from '../../../shared/cambios.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, optionalNumber, optionalText, simbolo, text } from '../../../shared/http.ts';
@@ -104,12 +105,21 @@ export function simboloLibre(
 }
 
 /** Queda en la auditoría quién añade, cambia o borra un código, y qué cambia. */
-export const apunteMaestro = (c: Context<AppEnv>, l: Lista, que: string, codigo: string, detalle = '', motivo = '') =>
+export const apunteMaestro = (
+  c: Context<AppEnv>,
+  l: Lista,
+  que: string,
+  codigo: string,
+  detalle = '',
+  motivo = '',
+  cambios: readonly Cambio[] = [],
+) =>
   auditar(c, {
     accion: `maestros.${que}`,
     objeto: `${l.tabla}:${codigo}`,
     detalle: `${l.nombre}. ${detalle}`.trim().slice(0, 500),
     ...(motivo ? { motivo } : {}),
+    cambios,
   });
 
 /** Los códigos de especialidades y tipologías van en minúsculas (los usa el programa: «general», «externo»…). */
@@ -247,7 +257,38 @@ maestros.put('/:lista/:codigo', async (c) => {
     ...(estado !== actual.estado
       ? [sentenciaFicha(db, l.clave, codigo, { estado, organizacion_id: actual.organizacion_id })]
       : []),
-    ...(cambios.length ? [apunteMaestro(c, l, 'cambio', codigo, cambios.join('; '))] : []),
+    ...(cambios.length
+      ? [
+          apunteMaestro(
+            c,
+            l,
+            'cambio',
+            codigo,
+            cambios.join('; '),
+            '',
+            diferencias(
+              {
+                nombre: actual.nombre,
+                detalle: actual.detalle,
+                numero: actual.numero,
+                estado: NOMBRE_ESTADO[actual.estado],
+              },
+              {
+                nombre,
+                detalle: l.detalle ? detalle : undefined,
+                numero: l.numero ? x.at(-1)![1] : undefined,
+                estado: NOMBRE_ESTADO[estado],
+              },
+              {
+                nombre: 'Nombre',
+                detalle: l.detalle?.nombre ?? 'Dato',
+                numero: l.numero?.nombre ?? 'Número',
+                estado: 'Estado',
+              },
+            ),
+          ),
+        ]
+      : []),
   ]);
   return reply<'putMaestrosByListaByCodigo'>(c, { ok: true });
 });

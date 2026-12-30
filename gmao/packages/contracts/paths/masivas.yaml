@@ -1,0 +1,85 @@
+# Operaciones en bloque: simularlas y hacerlas, con el resultado de cada ficha.
+/api/masivas:
+  post:
+    tags:
+      - masivas
+    operationId: postMasivas
+    summary: Simular o hacer una operación en bloque, con el resultado de cada ficha
+    description: >-
+      Con `simular` (por defecto) no se cambia nada. Cada ficha se cambia con la misma ruta que se usa para cambiarla
+      sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              operacion:
+                $ref: ../components/schemas/OperacionMasiva.yaml
+              ids:
+                type: array
+                items:
+                  type: integer
+              valores:
+                type: object
+                description: Lo que pide la operación (criticidad o ubicacion_id).
+                properties:
+                  criticidad:
+                    type: string
+                    enum: [A, B, C]
+                  ubicacion_id:
+                    type: integer
+              motivo:
+                type: string
+              simular:
+                type: boolean
+            required: [operacion, ids]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operacion:
+                  $ref: ../components/schemas/OperacionMasiva.yaml
+                simulada:
+                  type: boolean
+                resumen:
+                  type: object
+                  properties:
+                    total:
+                      type: integer
+                    cambian:
+                      type: integer
+                    sin_cambio:
+                      type: integer
+                    errores:
+                      type: integer
+                    fuera:
+                      type: integer
+                  required: [total, cambian, sin_cambio, errores, fuera]
+                filas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: [string, 'null']
+                      resultado:
+                        type: string
+                        enum: [cambia, sin_cambio, error, fuera_de_ambito, hecho]
+                      antes:
+                        type: [string, 'null']
+                      despues:
+                        type: [string, 'null']
+                      mensaje:
+                        type: string
+                    required: [id, nombre, resultado, antes, despues, mensaje]
+              required: [operacion, simulada, resumen, filas]
+      default:
+        $ref: ../components/responses/Error.yaml

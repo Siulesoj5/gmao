@@ -9,6 +9,7 @@ import { episDeLista } from '../../maestros/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
 import { auditar } from '../../../shared/auditoria.ts';
+import { diferencias } from '../../../shared/cambios.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts';
 import { criticidad } from './criticidad.ts';
@@ -250,6 +251,12 @@ activos.put('/:id', async (c) => {
   const hoy = nowStamp().slice(0, 10);
   const fecha = fechaEfectiva(b.fecha_cambio, hoy);
   const otroCodigo = eventos.some((e) => e.tipo === 'codigo');
+  // Lo de antes y lo de después de cada campo (ubicación y conjunto, por su nombre).
+  const cambios = diferencias(
+    { ...a, ubicacion: a.ubicacion ?? null, conjunto: a.padre_codigo ?? null },
+    { ...f, ubicacion: nombres.ubicacion || null, conjunto: nombres.conjunto || null },
+    CAMPOS_HISTORIAL_ACTIVO,
+  );
   await db.batch([
     exigir(db, '(SELECT version FROM activos WHERE id = ?) = ?', a.id, a.version),
     db
@@ -264,16 +271,37 @@ activos.put('/:id', async (c) => {
         ]
       : []),
     ...eventos.map((e) => sentenciaEvento(c, a.id, { ...e, fecha, motivo })),
-    ...(eventos.length
+    ...(eventos.length || cambios.length
       ? [
           auditar(c, {
             accion: 'activo.cambio',
             objeto: `activo:${a.id}`,
             detalle: eventos.map((e) => `${e.tipo}: ${e.antes || '—'} → ${e.despues || '—'}`).join('. '),
             motivo,
+            cambios,
           }),
         ]
       : []),
   ]);
   return reply<'putActivosById'>(c, { ok: true });
 });
+
+/** Los campos de la ficha de una máquina que se apuntan en el historial, con su nombre. */
+const CAMPOS_HISTORIAL_ACTIVO: Record<string, string> = {
+  codigo: 'Código',
+  nombre: 'Nombre',
+  fabricante: 'Fabricante',
+  modelo: 'Modelo',
+  anio: 'Año',
+  ubicacion: 'Ubicación',
+  conjunto: 'Conjunto',
+  criticidad: 'Criticidad',
+  estado: 'Estado',
+  notas: 'Notas',
+  numero_serie: 'Número de serie',
+  fecha_puesta_servicio: 'Puesta en servicio',
+  garantia_hasta: 'Garantía hasta',
+  valor_reposicion: 'Valor de reposición',
+  ciclo_ideal_s: 'Ciclo ideal (s)',
+  centro_coste: 'Centro de coste',
+};
