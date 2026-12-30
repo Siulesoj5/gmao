@@ -53,6 +53,7 @@ import {
 } from '../domain/trabajo.ts';
 import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
+import { sentenciasExternalizar } from './externalizar.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
@@ -364,7 +365,8 @@ ordenes.post('/:id/acciones', async (c) => {
     stmts.push(
       db
         .prepare(
-          `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
+          `UPDATE ordenes SET coste_hora = (SELECT u.coste_hora FROM usuarios u WHERE u.id = ordenes.asignado_id),
+             fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
              coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
                WHERE m.orden_id = ordenes.id), 0), 2),
              elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, tipo_reparacion = ?,
@@ -601,7 +603,8 @@ ordenes.post('/:id/partes', async (c) => {
   const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? fail(400, 'Faltan las horas');
   const fila = await db
     .prepare(
-      'INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario) VALUES (?, ?, ?, ?, ?) RETURNING id',
+      `INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario, coste_hora)
+       VALUES (?1, ?2, ?3, ?4, ?5, (SELECT coste_hora FROM usuarios WHERE id = ?2)) RETURNING id`,
     )
     .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300))
     .first<{ id: number }>();
@@ -743,35 +746,8 @@ ordenes.put('/:id/externalizacion', async (c) => {
   )
     fail(400, 'Ese motivo de externalización no existe');
   const presupuesto = interna ? null : optionalNumber(b.presupuesto_externo, 'Presupuesto', 0, 10_000_000);
-  const mismoGasto = presupuesto === o.presupuesto_externo && proveedor === o.proveedor_id;
   await db.batch([
-    db
-      .prepare(
-        `UPDATE ordenes SET ejecucion = ?, proveedor_id = ?, motivo_externalizacion = ?, presupuesto_externo = ?,
-           gasto_aprobado = CASE WHEN ? THEN gasto_aprobado END,
-           gasto_aprobado_por = CASE WHEN ? THEN gasto_aprobado_por END,
-           gasto_rechazado = CASE WHEN ? THEN gasto_rechazado END,
-           gasto_rechazado_por = CASE WHEN ? THEN gasto_rechazado_por END,
-           gasto_rechazo_motivo = CASE WHEN ? THEN gasto_rechazo_motivo END,
-           presupuesto_por = CASE WHEN ? THEN presupuesto_por ELSE ? END
-         WHERE id = ?`,
-      )
-      .bind(
-        ejecucion,
-        proveedor,
-        motivo,
-        presupuesto,
-        mismoGasto ? 1 : 0,
-        mismoGasto ? 1 : 0,
-        mismoGasto ? 1 : 0,
-        mismoGasto ? 1 : 0,
-        mismoGasto ? 1 : 0,
-        mismoGasto ? 1 : 0,
-        presupuesto === null ? null : u.id,
-        o.id,
-      ),
-    // Un gasto distinto empieza sin aprobaciones y sin rechazo.
-    db.prepare(`DELETE FROM aprobaciones_gasto WHERE orden_id = ? AND ?`).bind(o.id, mismoGasto ? 0 : 1),
+    ...sentenciasExternalizar(db, o, { ejecucion, proveedor, motivo, presupuesto }, u.id),
     apunteHistorial(
       db,
       o.id,

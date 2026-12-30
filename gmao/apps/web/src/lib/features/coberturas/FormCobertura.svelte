@@ -40,6 +40,8 @@
   let excluye = $state(x?.excluye ?? '');
   let max_intervenciones = $state<number | null>(x?.max_intervenciones ?? null);
   let max_horas_uso = $state<number | null>(x?.max_horas_uso ?? null);
+  let horas_llegada = $state<number | null>(x?.horas_llegada ?? null);
+  let horas_solucion = $state<number | null>(x?.horas_solucion ?? null);
   let cuota = $state<number | null>(x?.cuota ?? null);
   let cuota_cada = $state(x?.cuota_cada ?? 'mes');
   let motivo = $state('');
@@ -56,6 +58,7 @@
         ...{ titulo: titulo.trim(), proveedor_id, referencia, desde, hasta: hasta || null },
         ...{ renueva_meses: garantia || !hasta ? null : renueva_meses, preaviso_dias: preaviso_dias ?? 0 },
         ...{ mano_obra, repuestos, desplazamiento, incluye, excluye, max_intervenciones, max_horas_uso },
+        ...{ horas_llegada, horas_solucion },
         ...{ cuota: garantia ? null : cuota, cuota_cada: !garantia && cuota ? cuota_cada : null },
         ...{ responsable_id: x?.responsable_id ?? null, activos: elegidas },
       };
@@ -163,6 +166,15 @@
         <span><Icono nombre="gauge" tamano={16} />Horas de uso</span>
         <input type="number" min="1" step="any" placeholder="Sin límite" bind:value={max_horas_uso} />
         <small class="muted">Cubre hasta que la máquina llegue a ellas.</small>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="clock" tamano={16} />Llega en (horas)</span>
+        <input type="number" min="0.25" max="8760" step="any" placeholder="Sin pactar" bind:value={horas_llegada} />
+        <small class="muted">Horas seguidas desde que se le avisa.</small>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="clock" tamano={16} />Lo resuelve en (horas)</span>
+        <input type="number" min="0.25" max="8760" step="any" placeholder="Sin pactar" bind:value={horas_solucion} />
       </label>
       {#if !garantia}
         <div class="campo">

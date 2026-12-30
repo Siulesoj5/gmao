@@ -109,6 +109,12 @@
               <span class="grande">{euros(e.importe + e.coste_intervenciones)}</span>
               pagado en pedidos y trabajos
             </div>
+            {#if e.compromisos_cumplidos_pct !== null}
+              <div>
+                <span class="grande">{pct(e.compromisos_cumplidos_pct)}</span>
+                llega y resuelve en el plazo del contrato
+              </div>
+            {/if}
             <div>
               <span class="grande" class:alerta={e.reincidencias_30_dias > 0}>{e.reincidencias_30_dias}</span>
               {e.reincidencias_30_dias === 1 ? 'reincidencia' : 'reincidencias'} en 30 días

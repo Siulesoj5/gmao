@@ -60,6 +60,10 @@ properties:
     type:
       - number
       - 'null'
+  horas_llegada:
+    type: [number, 'null']
+  horas_solucion:
+    type: [number, 'null']
   cuota:
     type:
       - number
@@ -109,6 +113,8 @@ required:
   - max_intervenciones
   - usadas
   - max_horas_uso
+  - horas_llegada
+  - horas_solucion
   - cuota
   - cuota_cada
   - cuota_anual

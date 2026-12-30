@@ -41,12 +41,15 @@ export function partidas(d: DatosCoste): Partidas {
   return { ...p, total: r2(p.mano_obra + p.repuestos + p.otros_materiales + p.externo) };
 }
 
-/** Lo mismo en SQL, para sumar muchas órdenes en la base de datos (alias de la orden: `o`). */
+/**
+ * Lo mismo en SQL, para sumar muchas órdenes en la base de datos (alias de la orden: `o`). La hora cuesta lo
+ * que costaba cuando se trabajó; si entonces no se sabía, lo que cuesta ahora.
+ */
 export const manoObraSql = (alias = 'o'): string => SQL_MANO_OBRA.replace(/\bo\./g, `${alias}.`);
 export const SQL_MANO_OBRA = `COALESCE(
-  (SELECT SUM(pa.horas * COALESCE(up.coste_hora, 0)) FROM orden_partes pa JOIN usuarios up ON up.id = pa.usuario_id
+  (SELECT SUM(pa.horas * COALESCE(pa.coste_hora, up.coste_hora, 0)) FROM orden_partes pa JOIN usuarios up ON up.id = pa.usuario_id
    WHERE pa.orden_id = o.id),
-  COALESCE(o.horas_trabajo, 0) * COALESCE((SELECT ua.coste_hora FROM usuarios ua WHERE ua.id = o.asignado_id), 0))`;
+  COALESCE(o.horas_trabajo, 0) * COALESCE(o.coste_hora, (SELECT ua.coste_hora FROM usuarios ua WHERE ua.id = o.asignado_id), 0))`;
 export const SQL_REPUESTOS = `COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m WHERE m.orden_id = o.id), 0)`;
 export const SQL_COSTE_TOTAL = `(${SQL_MANO_OBRA} + COALESCE(o.coste_materiales, 0) + COALESCE(o.coste_externo, 0))`;
 

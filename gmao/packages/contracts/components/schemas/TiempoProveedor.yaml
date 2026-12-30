@@ -1,0 +1,14 @@
+type: object
+properties:
+  horas:
+    type: number
+    description: Desde el aviso hasta que lo hizo, o hasta ahora
+  cuentan:
+    type: number
+    description: Sin lo que ha esperado por culpa nuestra
+  pactadas:
+    type: [number, 'null']
+  estado:
+    type: [string, 'null']
+    enum: [en_plazo, a_tiempo, tarde, null]
+required: [horas, cuentan, pactadas, estado]
