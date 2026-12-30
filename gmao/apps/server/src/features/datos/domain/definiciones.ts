@@ -1,6 +1,7 @@
-import { filtroActivos, filtroOrg, orgDe } from '../../../shared/acceso.ts';
+import { filtroActivos, filtroOrg, orgDe, tiene } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
+import { CATALOGO } from '../../indicadores/domain/catalogo.ts';
 import { METRICAS } from '../../derechos/domain/reglas.ts';
 import {
   accion,
@@ -18,6 +19,7 @@ import {
   texto,
 } from './tabla.ts';
 
+const NOMBRES_INDICADOR = Object.fromEntries(CATALOGO.map((d) => [d.codigo, d.nombre]));
 /** Nombres de las métricas de las cuotas, para enseñarlas. */
 const METRICAS_DATOS = Object.fromEntries(Object.entries(METRICAS).map(([k, v]) => [k, v.nombre]));
 
@@ -1934,6 +1936,58 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/mejora',
     enlace: "'/mejora/' || x.analisis_id",
   },
+  indicador_objetivos: {
+    nombre: 'Objetivos de los indicadores',
+    uso: 'A qué se quiere llegar en cada indicador y desde cuándo.',
+    cubre: ['indicador_objetivos'],
+    permiso: 'indicadores.ver',
+    modulo: 'indicadores',
+    desde: 'indicador_objetivos x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR),
+      num('Objetivo', 'x.meta'),
+      num('Límite', 'x.limite'),
+      fecha('Desde', 'x.desde'),
+      texto('Por qué', 'x.motivo'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.indicador, x.desde DESC, x.id DESC',
+    pantalla: '/indicadores',
+    enlace: "'/indicadores/catalogo'",
+  },
+  indicador_cierres: {
+    nombre: 'Indicadores de los meses cerrados',
+    uso: 'Lo que valía cada indicador al cerrar el mes. No cambia aunque luego se corrijan los datos.',
+    cubre: ['indicador_cierres'],
+    permiso: 'indicadores.ver',
+    modulo: 'indicadores',
+    desde: 'indicador_cierres x',
+    // Son cifras de todas las máquinas, y las de costes solo las ve quien ve los costes.
+    filtro: (u) =>
+      `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}${tiene(u, 'costes.ver') ? '' : " AND x.indicador NOT LIKE 'coste%'"}`,
+    columnas: [
+      texto('Mes', 'x.mes'),
+      num('Revisión', 'x.revision'),
+      opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR),
+      num('Valor', 'x.valor'),
+      opcion('Datos', 'x.estado', {
+        valido: 'Completos',
+        parcial: 'Falta parte',
+        no_evaluable: 'No se puede calcular',
+      }),
+      num('Objetivo', 'x.meta'),
+      num('Versión de la fórmula', 'x.version'),
+      texto('De qué sale', 'x.componentes'),
+      texto('Por qué se revisó', 'x.motivo'),
+      persona('Quién lo revisó', 'x.usuario_id'),
+      sello('Calculado', 'x.creado'),
+    ],
+    orden: 'x.mes DESC, x.revision DESC, x.id',
+    pantalla: '/indicadores',
+    enlace: "'/indicadores/cierres?mes=' || x.mes",
+  },
   instrumentos: {
     nombre: 'Aparatos de medida',
     uso: 'Cada aparato con lo que mide, el error que se le permite y cada cuánto se calibra.',
@@ -2817,6 +2871,7 @@ const REGISTROS: Record<string, TablaDatos> = {
         stock: 'Existencias',
         pedido_tarde: 'Pedido con retraso',
         contrato: 'Contrato o garantía que se acaba',
+        indicador: 'Indicador lejos de su objetivo',
         inspeccion: 'Inspección',
         accion: 'Acción de mejora',
         parte_por_validar: 'Parte por validar',
@@ -3279,6 +3334,8 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     importe_aceptado: 'El importe se ve en la orden, con el permiso de ver los costes',
     cargo_id: 'El dinero que vuelve sale en los gastos sin orden',
   },
+  indicador_objetivos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
+  indicador_cierres: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   instrumentos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   no_conformidades: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   planes: { dia_mes: 'El día del mes de los de fecha fija' },

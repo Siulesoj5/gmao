@@ -233,3 +233,367 @@
                 - maquinas
       default:
         $ref: ../components/responses/Error.yaml
+/api/indicadores/catalogo:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresCatalogo
+    summary: Todos los indicadores con de dónde sale cada uno
+    parameters:
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                puede_cambiar:
+                  type: boolean
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      version:
+                        type: integer
+                      nombre:
+                        type: string
+                      familia:
+                        type: string
+                      unidad:
+                        type: string
+                      sentido:
+                        type: string
+                        enum: [sube, baja, sin]
+                      cuenta:
+                        type: string
+                        enum: [periodo, corte]
+                      formula:
+                        type: string
+                      fuera:
+                        type: string
+                      sin_datos:
+                        type: string
+                      norma:
+                        type: string
+                      decimales:
+                        type: integer
+                      con_objetivo:
+                        type: boolean
+                      por_maquina:
+                        type: boolean
+                      valor:
+                        type: [number, 'null']
+                      estado:
+                        type: string
+                        enum: [valido, parcial, no_evaluable]
+                      nota:
+                        type: string
+                      anterior:
+                        type: [number, 'null']
+                      cumple:
+                        type: [string, 'null']
+                        enum: [bien, aviso, mal, null]
+                      componentes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            nombre:
+                              type: string
+                            valor:
+                              type: number
+                          required: [nombre, valor]
+                      objetivo:
+                        oneOf:
+                          - $ref: ../components/schemas/ObjetivoIndicador.yaml
+                          - type: 'null'
+                    required:
+                      [
+                        codigo,
+                        version,
+                        nombre,
+                        familia,
+                        unidad,
+                        sentido,
+                        cuenta,
+                        formula,
+                        fuera,
+                        sin_datos,
+                        norma,
+                        decimales,
+                        con_objetivo,
+                        por_maquina,
+                        valor,
+                        estado,
+                        nota,
+                        anterior,
+                        cumple,
+                        componentes,
+                        objetivo,
+                      ]
+              required: [desde, hasta, puede_cambiar, lista]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/objetivos:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresObjetivos
+    summary: Los objetivos que valen un día
+    parameters:
+      - name: dia
+        in: query
+        required: false
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/ObjetivoIndicador.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - indicadores
+    operationId: putIndicadoresObjetivos
+    summary: Poner, cambiar o quitar un objetivo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              indicador:
+                type: string
+              meta:
+                type: [number, 'null']
+              limite:
+                type: [number, 'null']
+              desde:
+                type: string
+              motivo:
+                type: string
+            required: [indicador, meta, desde, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/cierres:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresCierres
+    summary: Un mes cerrado y lo que sale hoy
+    parameters:
+      - name: mes
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: revision
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mes:
+                  type: [string, 'null']
+                revision:
+                  type: [integer, 'null']
+                puede_cambiar:
+                  type: boolean
+                meses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                      revision:
+                        type: integer
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                    required: [mes, revision, motivo, creado, usuario]
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      indicador:
+                        type: string
+                      nombre:
+                        type: string
+                      familia:
+                        type: string
+                      unidad:
+                        type: string
+                      decimales:
+                        type: integer
+                      version:
+                        type: integer
+                      otra_formula:
+                        type: boolean
+                      valor:
+                        type: [number, 'null']
+                      estado:
+                        type: string
+                        enum: [valido, parcial, no_evaluable]
+                      meta:
+                        type: [number, 'null']
+                      cumple:
+                        type: [string, 'null']
+                        enum: [bien, aviso, mal, null]
+                      hoy:
+                        type: [number, 'null']
+                      componentes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            nombre:
+                              type: string
+                            valor:
+                              type: number
+                          required: [nombre, valor]
+                    required:
+                      [
+                        indicador,
+                        nombre,
+                        familia,
+                        unidad,
+                        decimales,
+                        version,
+                        otra_formula,
+                        valor,
+                        estado,
+                        meta,
+                        cumple,
+                        hoy,
+                        componentes,
+                      ]
+              required: [mes, revision, puede_cambiar, meses, lista]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - indicadores
+    operationId: postIndicadoresCierres
+    summary: Volver a calcular un mes cerrado
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              mes:
+                type: string
+              motivo:
+                type: string
+            required: [mes, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revision:
+                  type: integer
+              required: [revision]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/{codigo}/detalle:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresByCodigoDetalle
+    summary: De qué órdenes sale un indicador
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: desde
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: activo_id
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  texto:
+                    type: string
+                  dato:
+                    type: string
+                  fecha:
+                    type: string
+                  enlace:
+                    type: string
+                required: [texto, dato, fecha, enlace]
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -2042,6 +2042,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/{codigo}/detalle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De qué órdenes sale un indicador */
+        get: operations["getIndicadoresByCodigoDetalle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todos los indicadores con de dónde sale cada uno */
+        get: operations["getIndicadoresCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/cierres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un mes cerrado y lo que sale hoy */
+        get: operations["getIndicadoresCierres"];
+        put?: never;
+        /** Volver a calcular un mes cerrado */
+        post: operations["postIndicadoresCierres"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/disponibilidad": {
         parameters: {
             query?: never;
@@ -2052,6 +2104,24 @@ export interface paths {
         /** Disponibilidad de cada máquina en el periodo, con el mismo cálculo que el resumen */
         get: operations["getIndicadoresDisponibilidad"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/objetivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los objetivos que valen un día */
+        get: operations["getIndicadoresObjetivos"];
+        /** Poner, cambiar o quitar un objetivo */
+        put: operations["putIndicadoresObjetivos"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6168,6 +6238,13 @@ export interface components {
             responsable: string | null;
             responsable_id: number | null;
             titulo: string;
+        };
+        ObjetivoIndicador: {
+            desde: string;
+            indicador: string;
+            limite: number | null;
+            meta: number;
+            motivo: string;
         };
         /** @description Respuesta de las rutas que solo confirman que se ha hecho. */
         Ok: {
@@ -12145,6 +12222,182 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getIndicadoresByCodigoDetalle: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        dato: string;
+                        enlace: string;
+                        fecha: string;
+                        texto: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresCatalogo: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        lista: {
+                            anterior: number | null;
+                            codigo: string;
+                            componentes: {
+                                nombre: string;
+                                valor: number;
+                            }[];
+                            con_objetivo: boolean;
+                            /** @enum {string} */
+                            cuenta: "periodo" | "corte";
+                            /** @enum {string|null} */
+                            cumple: "bien" | "aviso" | "mal" | null;
+                            decimales: number;
+                            /** @enum {string} */
+                            estado: "valido" | "parcial" | "no_evaluable";
+                            familia: string;
+                            formula: string;
+                            fuera: string;
+                            nombre: string;
+                            norma: string;
+                            nota: string;
+                            objetivo: components["schemas"]["ObjetivoIndicador"] | null;
+                            por_maquina: boolean;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                            sin_datos: string;
+                            unidad: string;
+                            valor: number | null;
+                            version: number;
+                        }[];
+                        puede_cambiar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresCierres: {
+        parameters: {
+            query?: {
+                mes?: string;
+                revision?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lista: {
+                            componentes: {
+                                nombre: string;
+                                valor: number;
+                            }[];
+                            /** @enum {string|null} */
+                            cumple: "bien" | "aviso" | "mal" | null;
+                            decimales: number;
+                            /** @enum {string} */
+                            estado: "valido" | "parcial" | "no_evaluable";
+                            familia: string;
+                            hoy: number | null;
+                            indicador: string;
+                            meta: number | null;
+                            nombre: string;
+                            otra_formula: boolean;
+                            unidad: string;
+                            valor: number | null;
+                            version: number;
+                        }[];
+                        mes: string | null;
+                        meses: {
+                            creado: string;
+                            mes: string;
+                            motivo: string;
+                            revision: number;
+                            usuario: string | null;
+                        }[];
+                        puede_cambiar: boolean;
+                        revision: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIndicadoresCierres: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mes: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        revision: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getIndicadoresDisponibilidad: {
         parameters: {
             query?: {
@@ -12175,6 +12428,60 @@ export interface operations {
                             horas_parada: number;
                         }[];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresObjetivos: {
+        parameters: {
+            query?: {
+                dia?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjetivoIndicador"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putIndicadoresObjetivos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    indicador: string;
+                    limite?: number | null;
+                    meta: number | null;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

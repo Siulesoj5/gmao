@@ -329,6 +329,14 @@ paths:
     $ref: ./paths/importar.yaml#/~1api~1importar~1repuestos
   /api/importar/historial:
     $ref: ./paths/importar.yaml#/~1api~1importar~1historial
+  /api/indicadores/catalogo:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1catalogo
+  /api/indicadores/objetivos:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1objetivos
+  /api/indicadores/cierres:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1cierres
+  /api/indicadores/{codigo}/detalle:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1{codigo}~1detalle
   /api/indicadores/pareto:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:

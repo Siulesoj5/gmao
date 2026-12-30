@@ -3,6 +3,7 @@ import { revisarPlazos } from './features/atencion/infra/plazos.ts';
 import { revisarCopias } from './features/copias/infra/http.ts';
 import { apuntarCuotas } from './features/costes/infra/cargos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
+import { cerrarMeses } from './features/indicadores/infra/cierres.ts';
 import { revisarAvisos } from './features/notificaciones/infra/revisar.ts';
 import { aplicarCambiosProgramados } from './features/organizaciones/infra/configuracion.ts';
 import { generarCondicionales, generarPreventivas } from './features/preventivo/infra/generar.ts';
@@ -39,6 +40,7 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       nombre: 'Aplicar cambios programados de la configuración',
       run: (env) => aplicarCambiosProgramados(env.DB, hoy),
     },
+    { id: 'indicadores', nombre: 'Cerrar los indicadores del mes', run: (env) => cerrarMeses(env.DB, hoy) },
     { id: 'consumos', nombre: 'Medir el consumo de las cuotas', run: (env) => medirConsumos(env.DB, hoy) },
     { id: 'copias', nombre: 'Revisar las copias de seguridad', run: (env) => revisarCopias(env.DB, ahora) },
     {

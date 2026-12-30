@@ -1,0 +1,13 @@
+type: object
+properties:
+  indicador:
+    type: string
+  meta:
+    type: number
+  limite:
+    type: [number, 'null']
+  desde:
+    type: string
+  motivo:
+    type: string
+required: [indicador, meta, limite, desde, motivo]
