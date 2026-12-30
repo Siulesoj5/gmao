@@ -82,6 +82,8 @@ tags:
     description: Auditorías, sus listas de preguntas y lo que sale de ellas
   - name: controles
     description: Planes de control y controles de calidad
+  - name: estudios
+    description: Gráficos de control y capacidad de un proceso
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -191,6 +193,22 @@ paths:
     $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1decidir
   /api/controles/{id}/anular:
     $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1anular
+  /api/estudios:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios
+  /api/estudios/{id}:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}
+  /api/estudios/{id}/puntos:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1puntos
+  /api/estudios/{id}/traer:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1traer
+  /api/estudios/{id}/puntos/{numero}:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1puntos~1{numero}
+  /api/estudios/{id}/limites:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1limites
+  /api/estudios/{id}/conclusion:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1conclusion
+  /api/estudios/{id}/estado:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1estado
   /api/instrumentos:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
   /api/instrumentos/{id}:

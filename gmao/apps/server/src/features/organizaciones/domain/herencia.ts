@@ -182,6 +182,7 @@ export const MODULOS = {
       '/api/no-conformidades',
       '/api/auditorias-calidad',
       '/api/controles',
+      '/api/estudios',
       '/api/instrumentos',
     ],
     requiere: [],
