@@ -11,11 +11,16 @@ info:
     Lo que reciben y devuelven las rutas de la API. La pantalla (apps/web) y el servidor (apps/server) lo cumplen; las pruebas lo comprueban.
 
     Cualquier escritura admite la cabecera `Idempotency-Key` (de 16 a 64 letras, cifras, guiones o guiones bajos). Si se repite la misma petición con la misma clave en menos de un día, no se hace otra vez: se devuelve la primera respuesta, con la cabecera `Idempotencia: repetida`. Si todavía no se sabe cómo acabó la primera, responde 409 con `Idempotencia: en-curso`. La misma clave con otra petición responde 422. Las rutas de sesión, cuentas y credenciales no la tienen en cuenta.
+
+    **Versión.** La versión de la API es la 1. Se puede llamar con el número en la ruta (`/api/v1/activos`) o sin él (`/api/activos`), que es lo mismo; un programa externo debería usar siempre el número. Cada respuesta lleva la cabecera `API-Version`. Una versión que no existe responde 404. Una versión nueva se anunciará aquí sin cambiar lo que contesta la 1 mientras se mantenga.
+
+    **Quién puede qué.** Cada operación comprueba la organización en la que se trabaja y el permiso del rol para esa operación (ver, crear, cambiar, aprobar, exportar…), también cuando se llama directamente sin pasar por la pantalla. Los programas externos entran con una cuenta técnica, con la cabecera `Authorization: Bearer <credencial>`, y solo pueden lo que permite su rol.
 servers:
   - url: /
     description: El mismo origen que la pantalla
 security:
   - sesion: []
+  - credencial: []
 tags:
   - name: salud
     description: Comprobar que el servidor responde
@@ -677,3 +682,7 @@ components:
       in: cookie
       name: gmao_sesion
       description: Cookie de sesión que pone POST /api/entrar.
+    credencial:
+      type: http
+      scheme: bearer
+      description: Credencial de una cuenta técnica (POST /api/cuentas-tecnicas); se enseña una sola vez.

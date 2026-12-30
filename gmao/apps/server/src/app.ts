@@ -59,6 +59,7 @@ import { sugerencias } from './features/sugerencias/infra/http.ts';
 import { handleError, notFound } from './shared/errors.ts';
 import { auditarDenegacion, correlacion, maintenance, sameOrigin, securityHeaders } from './shared/security.ts';
 import { sinRepetir } from './shared/repetidas.ts';
+import { versionada } from './shared/version.ts';
 import { identidad } from './features/identidad/infra/http.ts';
 
 /**
@@ -68,6 +69,11 @@ import { identidad } from './features/identidad/infra/http.ts';
  */
 export function createApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
+  // Primero la versión: `/api/v1/...` es la misma petición que `/api/...`, y vuelve a pasar por todo lo de abajo.
+  app.use(
+    '/api/*',
+    versionada((r, env, ctx) => Promise.resolve(app.fetch(r, env, ctx))),
+  );
   app.use('*', securityHeaders);
   app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession, sinRepetir);
 
