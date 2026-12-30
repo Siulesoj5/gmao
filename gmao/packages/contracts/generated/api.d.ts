@@ -5390,6 +5390,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proyectos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proyectos de mejora */
+        get: operations["getProyectos"];
+        put?: never;
+        /** Empezar un proyecto de mejora */
+        post: operations["postProyectos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un proyecto de mejora */
+        get: operations["getProyectosById"];
+        /** Cambiar un proyecto de mejora */
+        put: operations["putProyectosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una medida */
+        post: operations["postProyectosByIdMedidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/medidas/{medida}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una medida */
+        delete: operations["deleteProyectosByIdMedidasByMedida"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/paso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasar de fase, volver, dar otra vuelta o terminar */
+        post: operations["postProyectosByIdPaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/puntos": {
         parameters: {
             query?: never;
@@ -6505,6 +6592,8 @@ export interface components {
             no_conformidad: string | null;
             no_conformidad_id: number | null;
             prorroga_motivo: string;
+            proyecto: string | null;
+            proyecto_id: number | null;
             responsable: string | null;
             responsable_id: number | null;
             titulo: string;
@@ -7604,6 +7693,7 @@ export interface operations {
                     descripcion?: string;
                     fecha_limite?: string | null;
                     no_conformidad_id?: number | null;
+                    proyecto_id?: number | null;
                     responsable_id?: number | null;
                     titulo: string;
                 };
@@ -21420,6 +21510,302 @@ export interface operations {
                     /** @enum {string} */
                     tipo?: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
                     web?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProyectos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        acciones_abiertas: number;
+                        aprendido: string;
+                        esfuerzo: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "cancelado";
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        fecha_limite: string | null;
+                        id: number;
+                        impacto: number;
+                        logro: number | null;
+                        /** @enum {string} */
+                        metodo: "pdca" | "dmaic";
+                        objetivo: number | null;
+                        partida: number | null;
+                        prioridad: number;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        riesgo: number;
+                        titulo: string;
+                        ultimo: number | null;
+                        unidad: string;
+                        vuelta: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    analisis_id?: number | null;
+                    esfuerzo?: number;
+                    fecha_limite?: string | null;
+                    impacto?: number;
+                    medida: string;
+                    /** @enum {string} */
+                    metodo?: "pdca" | "dmaic";
+                    objetivo?: number | null;
+                    partida?: number | null;
+                    partida_fuente?: string;
+                    problema: string;
+                    responsable_id?: number | null;
+                    riesgo?: number;
+                    sugerencia_id?: number | null;
+                    titulo: string;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProyectosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        acciones_abiertas: number;
+                        analisis: string | null;
+                        analisis_id: number | null;
+                        aprendido: string;
+                        cerrado: string | null;
+                        creado: string;
+                        esfuerzo: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "cancelado";
+                        falta: string[];
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        fecha_limite: string | null;
+                        fijado: boolean;
+                        id: number;
+                        impacto: number;
+                        lista_acciones: components["schemas"]["Accion"][];
+                        logro: number | null;
+                        medida: string;
+                        medidas: {
+                            fecha: string;
+                            id: number;
+                            nota: string;
+                            usuario: string | null;
+                            valor: number;
+                        }[];
+                        /** @enum {string} */
+                        metodo: "pdca" | "dmaic";
+                        objetivo: number | null;
+                        partida: number | null;
+                        partida_fuente: string;
+                        pasos: {
+                            creado: string;
+                            /** @enum {string} */
+                            fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                            /** @enum {string} */
+                            que: "pasar" | "volver" | "otra_vuelta" | "cerrar" | "cancelar";
+                            texto: string;
+                            usuario: string | null;
+                            vuelta: number;
+                        }[];
+                        prioridad: number;
+                        problema: string;
+                        puede_cambiar: boolean;
+                        puede_llevar: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        riesgo: number;
+                        sugerencia_id: number | null;
+                        titulo: string;
+                        ultimo: number | null;
+                        unidad: string;
+                        vuelta: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putProyectosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    analisis_id?: number | null;
+                    esfuerzo?: number;
+                    fecha_limite?: string | null;
+                    impacto?: number;
+                    medida: string;
+                    /** @enum {string} */
+                    metodo?: "pdca" | "dmaic";
+                    objetivo?: number | null;
+                    partida?: number | null;
+                    partida_fuente?: string;
+                    problema: string;
+                    responsable_id?: number | null;
+                    riesgo?: number;
+                    sugerencia_id?: number | null;
+                    titulo: string;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosByIdMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha: string;
+                    nota?: string;
+                    valor: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosByIdMedidasByMedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                medida: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosByIdPaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    que: "pasar" | "volver" | "otra_vuelta" | "cerrar" | "cancelar";
+                    texto: string;
                 };
             };
         };

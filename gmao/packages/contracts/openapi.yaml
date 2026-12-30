@@ -86,6 +86,8 @@ tags:
     description: Gráficos de control y capacidad de un proceso
   - name: valoraciones
     description: Valoración de los proveedores
+  - name: proyectos
+    description: Proyectos de mejora
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -775,6 +777,16 @@ paths:
     $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1de~1{id}
   /api/valoraciones/{id}/estado:
     $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1{id}~1estado
+  /api/proyectos:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos
+  /api/proyectos/{id}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}
+  /api/proyectos/{id}/medidas:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas
+  /api/proyectos/{id}/medidas/{medida}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas~1{medida}
+  /api/proyectos/{id}/paso:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

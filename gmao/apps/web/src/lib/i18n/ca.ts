@@ -13,6 +13,7 @@ export const CA: Readonly<Record<string, string>> = {
   'No conformidades': 'No conformitats',
   Controles: 'Controls',
   Auditorías: 'Auditories',
+  'Proyectos de mejora': 'Projectes de millora',
   'Causa raíz y mejora': 'Causa arrel i millora',
   'Codificación de averías': "Codificació d'avaries",
   Configuración: 'Configuració',

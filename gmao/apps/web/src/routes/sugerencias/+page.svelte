@@ -149,6 +149,13 @@
       s.estado !== 'rechazada' &&
       s.estado !== 'hecha' &&
       s.activo_id && { texto: 'Crear orden de mejora', icono: 'ordenes', hacer: () => aOrden(s) },
+    sesion.puede('ordenes.planificar') &&
+      s.estado !== 'rechazada' &&
+      s.estado !== 'hecha' && {
+        texto: 'Empezar un proyecto de mejora',
+        icono: 'target',
+        hacer: () => irA(`${resolve('/proyectos')}?sugerencia=${s.id}`),
+      },
     s.orden_id && {
       texto: `Abrir la orden ${s.orden_id}`,
       icono: 'ordenes',
@@ -274,6 +281,7 @@
           >
             <Icono nombre="wrench" tamano={15} />Crear orden de mejora
           </button>
+          <a class="btn" href="{resolve('/proyectos')}?sugerencia={s.id}">Empezar un proyecto</a>
         {/if}
       </div>
     </section>

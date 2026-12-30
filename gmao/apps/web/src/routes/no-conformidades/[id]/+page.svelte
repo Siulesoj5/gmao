@@ -162,7 +162,13 @@
       </dl>
 
       <h2>Acciones para que no se repita</h2>
-      {#key x}<Acciones ficha={x} alCambiar={() => void leer()} />{/key}
+      {#key x}<Acciones
+          acciones={x.acciones}
+          de={{ no_conformidad_id: x.id }}
+          abierto={x.estado === 'abierta'}
+          puede={x.puede_cambiar}
+          alCambiar={() => void leer()}
+        />{/key}
 
       <h2>Cambios</h2>
       <ul>
