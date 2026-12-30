@@ -117,7 +117,7 @@ amfes.post('/escala', async (c) => {
     .run();
   await auditar(c, {
     ...{ accion: 'amfe.escala', modulo: 'mejora', objeto: `amfe_escala:${numero}`, detalle: `Versión ${numero}` },
-  });
+  }).run();
   return reply<'postAmfesEscala'>(c, { ok: true }, 201);
 });
 
@@ -285,7 +285,7 @@ amfes.post('/:id/estado', async (c) => {
       .prepare('UPDATE amfes SET retirado = ? WHERE id = ?')
       .bind(accion === 'retirar' ? 1 : 0, x.id)
       .run();
-  await auditar(c, { ...{ accion: 'amfe.estado', modulo: 'mejora', objeto: `amfe:${x.id}`, detalle: accion } });
+  await auditar(c, { ...{ accion: 'amfe.estado', modulo: 'mejora', objeto: `amfe:${x.id}`, detalle: accion } }).run();
   return reply<'postAmfesByIdEstado'>(c, { ok: true });
 });
 
@@ -409,6 +409,6 @@ amfes.post('/:id/filas/:fila/decidir', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'amfe.fallo', modulo: 'mejora', objeto: `amfe_fila:${f.id}`, detalle: que, motivo },
-  });
+  }).run();
   return reply<'postAmfesByIdFilasByFilaDecidir'>(c, { ok: true });
 });

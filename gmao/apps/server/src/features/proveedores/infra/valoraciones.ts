@@ -243,7 +243,7 @@ valoraciones.post('/modelos', async (c) => {
   await auditar(c, {
     ...{ accion: 'valoraciones.modelo', modulo: 'proveedores', objeto: `valoracion_modelo:${para}` },
     detalle: criterios.map((x) => `${x.criterio} ${x.peso}`).join(', '),
-  });
+  }).run();
   return reply<'postValoracionesModelos'>(c, { ok: true }, 201);
 });
 
@@ -334,6 +334,6 @@ valoraciones.post('/:id/estado', async (c) => {
   await auditar(c, {
     ...{ accion: 'valoraciones.decidir', modulo: 'proveedores', objeto: `proveedor:${v.proveedor_id}` },
     detalle: `${accion}: ${v.nota}, ${v.recomendacion}`,
-  });
+  }).run();
   return reply<'postValoracionesByIdEstado'>(c, { ok: true });
 });

@@ -150,7 +150,7 @@ autoevaluaciones.post('/modelos', async (c) => {
   await auditar(c, {
     ...{ accion: 'autoevaluacion.modelo', modulo: 'mejora', objeto: `excelencia_modelo:${meta.last_row_id}` },
     detalle: `${nombre}, versión ${numero}`,
-  });
+  }).run();
   return reply<'postAutoevaluacionesModelos'>(c, { id: meta.last_row_id }, 201);
 });
 
@@ -224,7 +224,7 @@ autoevaluaciones.delete('/reconocimientos/:id', async (c) => {
   await c.env.DB.prepare('DELETE FROM reconocimientos WHERE id = ?').bind(x.id).run();
   await auditar(c, {
     ...{ accion: 'reconocimiento.borrar', modulo: 'mejora', objeto: `reconocimiento:${x.id}`, detalle: x.titulo },
-  });
+  }).run();
   return reply<'deleteAutoevaluacionesReconocimientosById'>(c, { ok: true });
 });
 
@@ -437,6 +437,6 @@ autoevaluaciones.post('/:id/estado', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'autoevaluacion.estado', modulo: 'mejora', objeto: `autoevaluacion:${x.id}`, detalle: accion },
-  });
+  }).run();
   return reply<'postAutoevaluacionesByIdEstado'>(c, { ok: true });
 });

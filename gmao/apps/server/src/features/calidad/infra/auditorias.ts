@@ -326,7 +326,7 @@ auditoriasCalidad.post('/', async (c) => {
     );
   await auditar(c, {
     ...{ accion: 'auditorias.crear', modulo: 'mejora', objeto: `auditoria:${id}`, detalle: f.titulo },
-  });
+  }).run();
   return reply<'postAuditoriasCalidad'>(c, { id }, 201);
 });
 
@@ -618,6 +618,6 @@ auditoriasCalidad.post('/:id/estado', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'auditorias.estado', modulo: 'mejora', objeto: `auditoria:${x.id}`, detalle: que, motivo: detalle },
-  });
+  }).run();
   return reply<'postAuditoriasCalidadByIdEstado'>(c, { ok: true });
 });

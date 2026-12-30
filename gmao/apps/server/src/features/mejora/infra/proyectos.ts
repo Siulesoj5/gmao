@@ -316,6 +316,6 @@ proyectos.post('/:id/paso', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'proyectos.paso', modulo: 'mejora', objeto: `proyecto:${x.id}`, detalle: que, motivo: escrito },
-  });
+  }).run();
   return reply<'postProyectosByIdPaso'>(c, { ok: true });
 });

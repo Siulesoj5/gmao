@@ -187,7 +187,12 @@ instrumentos.post('/', async (c) => {
     .bind(...Object.values(f))
     .run();
   const id = r.meta.last_row_id;
-  await auditar(c, { accion: 'instrumentos.crear', modulo: 'mejora', objeto: `instrumento:${id}`, detalle: f.codigo });
+  await auditar(c, {
+    accion: 'instrumentos.crear',
+    modulo: 'mejora',
+    objeto: `instrumento:${id}`,
+    detalle: f.codigo,
+  }).run();
   return reply<'postInstrumentos'>(c, { id }, 201);
 });
 
@@ -212,7 +217,7 @@ instrumentos.put('/:id', async (c) => {
   await auditar(c, {
     ...{ accion: 'instrumentos.cambiar', modulo: 'mejora', objeto: `instrumento:${x.id}` },
     detalle: cambia.map(([k, v]) => `${k}: ${x[k as keyof Guardado]} → ${v}`).join('; '),
-  });
+  }).run();
   return reply<'putInstrumentosById'>(c, { ok: true });
 });
 
@@ -228,7 +233,7 @@ instrumentos.post('/:id/estado', async (c) => {
     .run();
   await auditar(c, {
     ...{ accion: 'instrumentos.cambiar', modulo: 'mejora', objeto: `instrumento:${x.id}`, detalle: estado, motivo },
-  });
+  }).run();
   return reply<'postInstrumentosByIdEstado'>(c, { ok: true });
 });
 
@@ -336,7 +341,7 @@ instrumentos.post('/:id/actuaciones', async (c) => {
   await auditar(c, {
     ...{ accion: 'instrumentos.actuacion', modulo: 'mejora', objeto: `instrumento:${x.id}` },
     detalle: `${tipo} ${fecha}: ${resultado ?? 'sin resultado'}`,
-  });
+  }).run();
   return reply<'postInstrumentosByIdActuaciones'>(c, { id, resultado, dudosas }, 201);
 });
 
@@ -361,7 +366,7 @@ instrumentos.post('/:id/actuaciones/:actuacion/anular', async (c) => {
       detalle: 'anulada',
       motivo,
     },
-  });
+  }).run();
   return reply<'postInstrumentosByIdActuacionesByActuacionAnular'>(c, { ok: true });
 });
 
