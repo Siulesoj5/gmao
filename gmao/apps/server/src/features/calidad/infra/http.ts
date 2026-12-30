@@ -106,6 +106,9 @@ const apuntar = (db: D1Database, id: number | null, que: Ficha['cambios'][number
 noConformidades.post('/', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
+  // Verla basta para leerla; para apuntarla hay que poder avisar, trabajar o planificar (no solo consultar).
+  if (!(['ordenes.avisar', 'ordenes.ejecutar', 'ordenes.planificar'] as const).some((p) => tiene(u, p)))
+    fail(403, 'Quien solo consulta no apunta no conformidades');
   const b = await readOpBody<'postNoConformidades'>(c);
   const detectada = isoDate(b.detectada) ?? fail(400, 'Falta cuándo se vio');
   if (detectada > nowStamp().slice(0, 10)) fail(400, 'Ese día todavía no ha llegado');
