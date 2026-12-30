@@ -9,7 +9,7 @@ import { recorridosRepetidos } from './lecturas.ts';
  * exec). D1 es SQLite, así que las consultas se comportan igual; cada prueba crea la suya y empieza vacía.
  *
  * Además vigila lo que con pocos datos no se nota: una consulta que recorrería una tabla grande una vez por cada fila
- * de otra hace fallar la prueba, y `consultasHechas` cuenta los viajes a la base de datos (un lote es uno).
+ * de otra hace fallar la prueba, igual que pasar los límites de D1, y `consultasHechas` cuenta los viajes a la base de datos (un lote es uno).
  */
 
 const MIGRATIONS = fileURLToPath(new URL('../../../apps/server/migrations/', import.meta.url));
@@ -42,6 +42,9 @@ function revisar(db: DatabaseSync, sql: string): void {
   revisadas.add(sql);
 }
 
+/** Los límites de D1 que SQLite no tiene: 100 columnas en un resultado y 100 valores en una consulta. */
+const LIMITE_D1 = 100;
+
 const viajes = new WeakMap<object, number>();
 /** Cuántos viajes a la base de datos se han hecho desde que se creó. */
 export const consultasHechas = (db: D1Database): number => viajes.get(db) ?? 0;
@@ -63,10 +66,11 @@ class TestStatement {
   /** Ejecuta y devuelve las filas y los datos que da D1 en `meta`. */
   execute() {
     revisar(this.db, this.sql);
-    const rows = this.db
-      .prepare(this.sql)
-      .all(...this.params)
-      .map(plain);
+    const consulta = this.db.prepare(this.sql);
+    if (consulta.columns().length > LIMITE_D1)
+      throw new Error('D1_ERROR: too many columns in result set: SQLITE_ERROR');
+    if (this.params.length > LIMITE_D1) throw new Error('D1_ERROR: too many SQL variables: SQLITE_ERROR');
+    const rows = consulta.all(...this.params).map(plain);
     const info = this.db.prepare('SELECT changes() AS changes, last_insert_rowid() AS last_row_id').get() as {
       changes: number;
       last_row_id: number;
