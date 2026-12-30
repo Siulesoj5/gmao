@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adjuntos/{id}/firmas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisar un archivo de calidad y firmarlo */
+        post: operations["postAdjuntosByIdFirmas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/adjuntos/{id}/liberar": {
         parameters: {
             query?: never;
@@ -5775,6 +5792,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proyectos/{id}/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que está hecho algo de lo que se pide */
+        post: operations["postProyectosByIdEntregas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/entregas/{entrega}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar algo dado por hecho */
+        delete: operations["deleteProyectosByIdEntregasByEntrega"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proyectos/{id}/medidas": {
         parameters: {
             query?: never;
@@ -5821,6 +5872,41 @@ export interface paths {
         /** Pasar de fase, volver, dar otra vuelta o terminar */
         post: operations["postProyectosByIdPaso"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que la organización pide en cada fase de un proyecto */
+        get: operations["getProyectosRequisitos"];
+        put?: never;
+        /** Pedir algo más en una fase */
+        post: operations["postProyectosRequisitos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/requisitos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dejar de pedir algo en una fase */
+        delete: operations["deleteProyectosRequisitosById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9167,7 +9253,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion";
+                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
                 id?: number;
             };
             header?: never;
@@ -9184,6 +9270,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         creado: string;
+                        /** @enum {string|null} */
+                        firma: "vale" | "no_vale" | null;
+                        firma_nota: string;
+                        firmado: string | null;
+                        firmado_por: string | null;
                         /** @description SHA-256 del archivo; null si se subió antes de guardarla y aún no se ha abierto. */
                         huella: string | null;
                         id: number;
@@ -9213,7 +9304,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion";
+                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
@@ -9284,6 +9375,38 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAdjuntosByIdFirmas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    huella: string;
+                    nota?: string;
+                    /** @enum {string} */
+                    resultado: "vale" | "no_vale";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23548,6 +23671,16 @@ export interface operations {
                         aprendido: string;
                         cerrado: string | null;
                         creado: string;
+                        entregas: {
+                            creado: string | null;
+                            /** @enum {string} */
+                            fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                            id: number | null;
+                            nota: string;
+                            requisito_id: number;
+                            texto: string;
+                            usuario: string | null;
+                        }[];
                         esfuerzo: number;
                         /** @enum {string} */
                         estado: "abierto" | "cerrado" | "cancelado";
@@ -23645,6 +23778,62 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postProyectosByIdEntregas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota: string;
+                    requisito_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosByIdEntregasByEntrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postProyectosByIdMedidas: {
         parameters: {
             query?: never;
@@ -23718,6 +23907,86 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProyectosRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        id: number;
+                        texto: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosRequisitosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

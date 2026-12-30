@@ -211,6 +211,7 @@
       id={x.id}
       yo={sesion.yo!.id}
       puedeSubir={x.puede_auditar && x.estado !== 'cerrada' && x.estado !== 'cancelada'}
+      puedeFirmar={sesion.puede('ordenes.planificar')}
       puedeBorrarTodo={x.puede_auditar && x.estado !== 'cerrada' && x.estado !== 'cancelada'}
     />
 

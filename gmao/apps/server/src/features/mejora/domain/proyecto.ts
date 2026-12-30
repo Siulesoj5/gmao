@@ -7,6 +7,7 @@ export const FASES = {
   pdca: ['planificar', 'hacer', 'comprobar', 'actuar'],
   dmaic: ['definir', 'medir', 'analizar', 'mejorar', 'controlar'],
 } as const;
+export const TODAS_LAS_FASES = [...FASES.pdca, ...FASES.dmaic] as const;
 export type Metodo = keyof typeof FASES;
 export type Fase = (typeof FASES)[Metodo][number];
 export const METODOS_PROYECTO = Object.keys(FASES) as Metodo[];
@@ -30,6 +31,8 @@ export interface ParaPasar {
   /** Las acciones de esta vuelta que no se han descartado. */
   acciones: readonly { hecha: string | null }[];
   medidas: readonly { fecha: string }[];
+  /** Lo que pide además la organización en esta fase y todavía no está hecho. */
+  pedido?: readonly string[];
 }
 
 /** Lo que falta para dar por acabada la fase, en palabras. */
@@ -53,7 +56,7 @@ export function falta(f: Fase, x: ParaPasar): string[] {
     mejorar: [alguna, hechas],
     controlar: [hechas, medida],
   };
-  return pide[f].filter((t) => t !== false);
+  return [...pide[f].filter((t) => t !== false), ...(x.pedido ?? []).map((t) => `entregar «${t}»`)];
 }
 
 /** Qué parte del camino se ha hecho, en %: 0 es como al principio y 100 el objetivo. Puede pasarse o ir hacia atrás. */

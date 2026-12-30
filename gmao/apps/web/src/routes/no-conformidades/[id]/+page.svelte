@@ -178,6 +178,7 @@
         id={x.id}
         yo={sesion.yo!.id}
         puedeSubir={x.estado === 'abierta' && sesion.puede('ordenes.avisar')}
+        puedeFirmar={sesion.puede('ordenes.planificar')}
         puedeBorrarTodo={x.estado === 'abierta' && sesion.puede('ordenes.planificar')}
       />
 

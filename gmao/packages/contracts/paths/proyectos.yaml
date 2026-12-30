@@ -259,6 +259,27 @@
                       creado:
                         type: string
                     required: [que, fase, vuelta, texto, usuario, creado]
+                entregas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      requisito_id:
+                        type: integer
+                      fase:
+                        type: string
+                        enum: [planificar, hacer, comprobar, actuar, definir, medir, analizar, mejorar, controlar]
+                      texto:
+                        type: string
+                      id:
+                        type: [integer, 'null']
+                      nota:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: [string, 'null']
+                    required: [requisito_id, fase, texto, id, nota, usuario, creado]
                 falta:
                   type: array
                   items:
@@ -303,6 +324,7 @@
                   lista_acciones,
                   medidas,
                   pasos,
+                  entregas,
                   falta,
                   fijado,
                   puede_cambiar,
@@ -455,6 +477,147 @@
               texto:
                 type: string
             required: [que, texto]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proyectos/requisitos:
+  get:
+    tags:
+      - proyectos
+    operationId: getProyectosRequisitos
+    summary: Lo que la organización pide en cada fase de un proyecto
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  fase:
+                    type: string
+                    enum: [planificar, hacer, comprobar, actuar, definir, medir, analizar, mejorar, controlar]
+                  texto:
+                    type: string
+                required: [id, fase, texto]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - proyectos
+    operationId: postProyectosRequisitos
+    summary: Pedir algo más en una fase
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fase:
+                type: string
+                enum: [planificar, hacer, comprobar, actuar, definir, medir, analizar, mejorar, controlar]
+              texto:
+                type: string
+            required: [fase, texto]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proyectos/requisitos/{id}:
+  delete:
+    tags:
+      - proyectos
+    operationId: deleteProyectosRequisitosById
+    summary: Dejar de pedir algo en una fase
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proyectos/{id}/entregas:
+  post:
+    tags:
+      - proyectos
+    operationId: postProyectosByIdEntregas
+    summary: Apuntar que está hecho algo de lo que se pide
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              requisito_id:
+                type: integer
+              nota:
+                type: string
+            required: [requisito_id, nota]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proyectos/{id}/entregas/{entrega}:
+  delete:
+    tags:
+      - proyectos
+    operationId: deleteProyectosByIdEntregasByEntrega
+    summary: Quitar algo dado por hecho
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: entrega
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto

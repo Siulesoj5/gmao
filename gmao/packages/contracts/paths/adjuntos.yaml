@@ -20,6 +20,7 @@
             - no_conformidad
             - auditoria
             - calibracion
+            - proyecto
       - name: id
         in: query
         required: false
@@ -61,6 +62,15 @@
                   retenido:
                     type: string
                     description: Por qué no se puede abrir; vacío si se puede.
+                  firma:
+                    type: [string, 'null']
+                    enum: [vale, no_vale, null]
+                  firma_nota:
+                    type: string
+                  firmado_por:
+                    type: [string, 'null']
+                  firmado:
+                    type: [string, 'null']
                 required:
                   - id
                   - nombre
@@ -71,6 +81,10 @@
                   - creado
                   - huella
                   - retenido
+                  - firma
+                  - firma_nota
+                  - firmado_por
+                  - firmado
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -95,6 +109,7 @@
                   - no_conformidad
                   - auditoria
                   - calibracion
+                  - proyecto
               entidad_id:
                 type: integer
               nombre:
@@ -217,6 +232,42 @@
     responses:
       '200':
         description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/adjuntos/{id}/firmas:
+  post:
+    tags:
+      - adjuntos
+    operationId: postAdjuntosByIdFirmas
+    summary: Revisar un archivo de calidad y firmarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: string
+                enum: [vale, no_vale]
+              nota:
+                type: string
+              huella:
+                type: string
+            required: [resultado, huella]
+    responses:
+      '201':
+        description: Creado
         content:
           application/json:
             schema:
