@@ -1,0 +1,18 @@
+type: object
+description: >-
+  Lo copiado por una transferencia y su conciliación: lo que hay en el destino tiene que coincidir con el manifiesto, y
+  el origen no tiene que haber cambiado.
+properties:
+  copiado:
+    $ref: ./CopiaEntorno.yaml
+  conciliacion:
+    type: object
+    properties:
+      coincide:
+        type: boolean
+      encontrado:
+        $ref: ./CopiaEntorno.yaml
+      origen_intacto:
+        type: boolean
+    required: [coincide, encontrado, origen_intacto]
+required: [copiado, conciliacion]

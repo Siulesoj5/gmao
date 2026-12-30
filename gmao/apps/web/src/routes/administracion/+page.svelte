@@ -18,6 +18,7 @@
   import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
   import PuestaEnMarcha from '#lib/features/organizaciones/PuestaEnMarcha.svelte';
   import CierreOrganizacion from '#lib/features/organizaciones/CierreOrganizacion.svelte';
+  import TransferenciasPrueba from '#lib/features/organizaciones/TransferenciasPrueba.svelte';
   import SimularPermisos from '#lib/features/organizaciones/SimularPermisos.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { ESTADOS_ORG, ESTADOS_SOPORTE, type EstadoOrganizacion } from '#lib/features/organizaciones/etiquetas.ts';
@@ -417,6 +418,9 @@
             <button class="btn" type="button" onclick={entornoPrueba}>
               <Icono nombre="plus" tamano={15} />Crear entorno de prueba con sus datos
             </button>
+            {#if entornos.length}
+              <TransferenciasPrueba id={org.id} {entornos} yo={sesion.yo?.nombre ?? ''} alCambiar={cargar} />
+            {/if}
           {/if}
         {:else if pestana === 'configuracion'}
           <Configuracion id={org.id} />
