@@ -1908,6 +1908,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maestros/{lista}/{codigo}/renombre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer un nombre nuevo para un código (lo acepta otra persona que pueda cambiarlo)
+         * @description Lo propone quien puede cambiar el código o, para el catálogo común, quien administra una organización. Solo una propuesta pendiente por código.
+         */
+        post: operations["postMaestrosByListaByCodigoRenombre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maestros/{lista}/{codigo}/traducciones/{idioma}": {
         parameters: {
             query?: never;
@@ -1973,6 +1993,43 @@ export interface paths {
          * @description Con algún error no se crea nada; con `validar`, solo se comprueba. Los posibles duplicados se avisan, pero no paran la carga.
          */
         post: operations["postMaestrosByListaImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/renombres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los cambios de nombre propuestos que faltan por resolver, de los códigos que se ven */
+        get: operations["getMaestrosByListaRenombres"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maestros/{lista}/renombres/{id}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar, rechazar (con motivo) o retirar un cambio de nombre propuesto
+         * @description Acepta o rechaza otra persona que pueda cambiar el código; la retira quien la propuso. Si el nombre ha cambiado desde que se propuso, no se acepta.
+         */
+        post: operations["postMaestrosByListaRenombresByIdResolver"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4650,7 +4707,7 @@ export interface components {
         /** @enum {string} */
         ListaMaestra: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
-        MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas";
+        MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
             activo?: boolean;
             clase_id: number;
@@ -10069,6 +10126,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postMaestrosByListaByCodigoRenombre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Propuesto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putMaestrosByListaByCodigoTraduccionesByIdioma: {
         parameters: {
             query?: never;
@@ -10208,6 +10298,75 @@ export interface operations {
                         total: number;
                         validas: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosByListaRenombres: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        id: number;
+                        motivo: string;
+                        nombre_antes: string;
+                        nombre_nuevo: string;
+                        propuesto: string;
+                        propuesto_por: string | null;
+                        /** @description Si quien pregunta puede aceptarla o rechazarla (puede cambiar el código y no la propuso). */
+                        puede_aceptar: boolean;
+                        /** @description Si quien pregunta la propuso y puede retirarla. */
+                        puede_retirar: boolean;
+                        /** @description Cuántas veces se usa el código. */
+                        usos: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaestrosByListaRenombresByIdResolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "aceptar" | "rechazar" | "retirar";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

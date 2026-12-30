@@ -7,6 +7,7 @@ import {
   esMetrica,
   type FilaDerecho,
   type Metrica,
+  mbDe,
 } from '../domain/reglas.ts';
 
 /** Lo mínimo de una organización para saber qué cuenta en las cuotas. */
@@ -54,11 +55,58 @@ export function cuentanEn(filas: readonly OrgCuota[], derechos: readonly FilaDer
     .map((o) => o.id);
 }
 
-/** Lo que se consume ahora de una métrica en unas organizaciones, contado en los datos (se puede reproducir). */
-export async function medir(db: D1Database, metrica: Metrica, orgs: readonly number[]): Promise<number> {
+/**
+ * La organización de cada archivo adjunto: la de su máquina (o la de la máquina de su orden) o la de su documento.
+ * `x` es la tabla `adjuntos`.
+ */
+const ORG_ADJUNTO = `FROM adjuntos x
+  LEFT JOIN ordenes o ON x.entidad = 'orden' AND o.id = x.entidad_id
+  LEFT JOIN activos m ON m.id = CASE x.entidad WHEN 'activo' THEN x.entidad_id WHEN 'orden' THEN o.activo_id END
+  LEFT JOIN documento_revisiones r ON x.entidad = 'revision' AND r.id = x.entidad_id
+  LEFT JOIN documentos d ON d.id = r.documento_id`;
+
+/** Bytes que ocupan los archivos adjuntos de unas organizaciones. */
+export async function bytesAdjuntos(db: D1Database, orgs: readonly number[]): Promise<number> {
   if (!orgs.length) return 0;
   const lista = orgs.map((x) => Math.trunc(Number(x)) || 0).join(', ');
-  const sql: Record<Metrica, string> = {
+  const fila = await db
+    .prepare(
+      `SELECT COALESCE(SUM(x.tamano), 0) AS n ${ORG_ADJUNTO} WHERE COALESCE(m.organizacion_id, d.organizacion_id) IN (${lista})`,
+    )
+    .first<{ n: number }>();
+  return Number(fila?.n ?? 0);
+}
+
+/** La organización a la que irá un archivo que se adjunta a una orden, una máquina o una revisión de documento. */
+export async function organizacionDeAdjunto(db: D1Database, entidad: string, id: number): Promise<number | null> {
+  const sql: Record<string, string> = {
+    orden: 'SELECT a.organizacion_id AS org FROM ordenes o JOIN activos a ON a.id = o.activo_id WHERE o.id = ?',
+    activo: 'SELECT organizacion_id AS org FROM activos WHERE id = ?',
+    revision:
+      'SELECT d.organizacion_id AS org FROM documento_revisiones r JOIN documentos d ON d.id = r.documento_id WHERE r.id = ?',
+  };
+  if (!sql[entidad]) return null;
+  return (await db.prepare(sql[entidad]).bind(id).first<{ org: number }>())?.org ?? null;
+}
+
+/**
+ * Lo que se consume ahora de una métrica en unas organizaciones, contado en los datos (se puede reproducir). El
+ * almacenamiento va en MB enteros redondeados hacia arriba (para guardarlo y enseñarlo); con `exacto`, en MB con
+ * decimales (para comparar con el límite sin que el redondeo bloquee de más).
+ */
+export async function medir(
+  db: D1Database,
+  metrica: Metrica,
+  orgs: readonly number[],
+  exacto = false,
+): Promise<number> {
+  if (!orgs.length) return 0;
+  if (metrica === 'almacenamiento') {
+    const mb = mbDe(await bytesAdjuntos(db, orgs));
+    return exacto ? mb : Math.ceil(mb);
+  }
+  const lista = orgs.map((x) => Math.trunc(Number(x)) || 0).join(', ');
+  const sql: Record<Exclude<Metrica, 'almacenamiento'>, string> = {
     personas: `SELECT COUNT(DISTINCT r.usuario_id) AS n FROM relaciones r JOIN usuarios u ON u.id = r.usuario_id
       WHERE r.estado = 'activa' AND u.activo = 1 AND u.tecnica = 0 AND u.estado_cuenta <> 'baja'
         AND r.organizacion_id IN (${lista})`,
@@ -72,7 +120,7 @@ export async function medir(db: D1Database, metrica: Metrica, orgs: readonly num
 /**
  * Antes de dar de alta algo que cuenta en una cuota en la organización `orgId`: mira las cuotas de ella y de todas las
  * de arriba, y si alguna con límite duro ya está llena, no se deja (409). Si la organización es de prueba o ficticia,
- * no cuenta y no se comprueba.
+ * no cuenta y no se comprueba. Para el almacenamiento, `nuevos` son los MB del archivo (con decimales).
  */
 export async function comprobarCuotaAlta(
   db: D1Database,
@@ -92,7 +140,7 @@ export async function comprobarCuotaAlta(
   // Si donde se da de alta no cuenta (prueba o ficticia), no hay nada que comprobar.
   if (!cuentanEn(filas, derechos, orgId, hoy).includes(orgId)) return;
   for (const c of cuotas.filter((x) => arriba.includes(x.organizacion_id))) {
-    const consumo = await medir(db, metrica, cuentanEn(filas, derechos, c.organizacion_id, hoy));
+    const consumo = await medir(db, metrica, cuentanEn(filas, derechos, c.organizacion_id, hoy), true);
     comprobarAlta(metrica, consumo, [c], nuevos);
   }
 }

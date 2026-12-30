@@ -203,6 +203,12 @@ maestros.put('/:lista/:codigo', async (c) => {
   const otras = visibles(todas, ambito).filter((f) => f.codigo !== codigo && f.estado !== 'archivado');
   const igual = repetido(nombre, otras);
   if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
+  // Un código que ya se usa, si la instalación pide validar los maestros, no cambia de nombre sin que otra persona lo acepte.
+  if (nombre !== actual.nombre && actual.usos && (await validarMaestros(db)))
+    fail(
+      409,
+      'Este código ya se usa y la instalación pide validar los cambios: propón el nombre nuevo y lo acepta otra persona',
+    );
   const detalle = detalleDe(l, b);
   simboloLibre(
     l,

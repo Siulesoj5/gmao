@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cifra,
+  mbDe,
   comprobarAlta,
   comprobarCuota,
   comprobarModulos,
@@ -207,5 +209,16 @@ describe('cuotas', () => {
     expect(error(() => comprobarCuota(-1, 10)).status).toBe(400);
     expect(error(() => comprobarCuota(1.5, 10)).status).toBe(400);
     expect(error(() => comprobarCuota(null, 2_000_000)).status).toBe(400);
+  });
+});
+
+describe('almacenamiento en MB', () => {
+  it('1 MB son 1.048.576 bytes y se enseña hacia arriba a una décima', () => {
+    expect(mbDe(1_048_576)).toBe(1);
+    expect(mbDe(2_097_152)).toBe(2);
+    // 1.153.434 / 1.048.576 = 1,1000004: hacia arriba a una décima, 1,2.
+    expect(cifra(mbDe(1_153_434))).toBe('1,2');
+    expect(cifra(mbDe(524_288))).toBe('0,5');
+    expect(cifra(3)).toBe('3');
   });
 });
