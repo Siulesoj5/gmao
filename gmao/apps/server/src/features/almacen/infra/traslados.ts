@@ -7,6 +7,7 @@ import { optionalNumber, optionalText, param, text } from '../../../shared/http.
 import { exigir } from '../../../shared/simultaneo.ts';
 import { precioSinEntrada } from '../domain/valoracion.ts';
 import { avisoStockBajo } from './avisos.ts';
+import { loteQueSale } from './lotes.ts';
 import { estadoRepuesto, sentenciasMovimiento, type TipoMovimiento } from './stock.ts';
 
 /** Pasar repuestos de un almacén a otro y corregir un movimiento mal apuntado. Se monta en /api/almacen. */
@@ -42,10 +43,12 @@ traslados.post('/traslados', async (c) => {
     fail(409, 'Los dos almacenes no son del mismo dueño: un traslado no cambia de quién es el material');
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
   if (cantidad > r.enAlmacen) fail(409, `En ${origen.nombre} solo hay ${r.enAlmacen}`);
+  const lote_id = await loteQueSale(db, orgDe(u), r, de, b.lote_id, cantidad, false);
   const nota = optionalText(b.comentario, 200);
   const pata = (almacen_id: number, n: number, texto: string) =>
     sentenciasMovimiento(db, {
       ...{ repuesto_id: r.id, almacen_id, tipo: 'traslado', cantidad: n, precio: r.precio, usuario_id: u.id },
+      lote_id,
       comentario: nota ? `${texto}. ${nota}` : texto,
     });
   await db.batch([
@@ -66,7 +69,7 @@ traslados.post('/movimientos/:id/corregir', async (c) => {
   const m =
     (await db
       .prepare(
-        `SELECT m.id, m.repuesto_id, m.almacen_id, m.tipo, m.cantidad, m.precio, m.pedido_id, m.corrige_id,
+        `SELECT m.id, m.repuesto_id, m.almacen_id, m.tipo, m.cantidad, m.precio, m.pedido_id, m.corrige_id, m.lote_id,
            EXISTS (SELECT 1 FROM movimientos y WHERE y.corrige_id = m.id) AS corregido
          FROM movimientos m JOIN almacenes a ON a.id = m.almacen_id WHERE m.id = ? AND a.organizacion_id = ?`,
       )
@@ -80,6 +83,7 @@ traslados.post('/movimientos/:id/corregir', async (c) => {
         precio: number;
         pedido_id: number | null;
         corrige_id: number | null;
+        lote_id: number | null;
         corregido: 0 | 1;
       }>()) ?? fail(404, 'Ese movimiento no existe');
   if (m.corregido || m.corrige_id !== null) fail(409, 'Ese movimiento ya está corregido');
@@ -91,7 +95,7 @@ traslados.post('/movimientos/:id/corregir', async (c) => {
   await db.batch([
     ...sentenciasMovimiento(db, {
       ...{ repuesto_id: r.id, almacen_id: m.almacen_id, tipo: m.tipo, cantidad: -m.cantidad, precio: m.precio },
-      ...{ usuario_id: u.id, corrige_id: m.id, comentario: motivo },
+      ...{ usuario_id: u.id, corrige_id: m.id, comentario: motivo, lote_id: m.lote_id },
     }),
     nadaEnNegativo(db, r.id, m.almacen_id),
     ...(m.tipo === 'entrada' && !enPrueba(u)

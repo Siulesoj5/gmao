@@ -1,5 +1,8 @@
 import { fail } from '../../../shared/errors.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
+import type { Control, EntradaLote } from '../domain/lotes.ts';
 import { precioMedio } from '../domain/valoracion.ts';
+import { lotesCuadran } from './lotes.ts';
 
 /** Movimientos de existencias que comparten el almacén y las órdenes de trabajo. */
 
@@ -18,6 +21,10 @@ export interface Movimiento {
   comentario?: string;
   /** El movimiento que este deja sin efecto. */
   corrige_id?: number;
+  /** El lote del que sale o al que vuelve. */
+  lote_id?: number | null;
+  /** En una entrada, cuánto entra de cada lote: suman `cantidad`. */
+  lotes?: EntradaLote[];
 }
 
 export interface EstadoRepuesto {
@@ -27,6 +34,9 @@ export interface EstadoRepuesto {
   total: number;
   /** Existencias del almacén pedido. */
   enAlmacen: number;
+  control: Control;
+  /** De lo que hay en ese almacén, lo que se sabe de qué lote es. */
+  enLotes: number;
 }
 
 /** El repuesto y sus existencias, comprobando que el almacén es de la organización en la que se trabaja. */
@@ -52,8 +62,10 @@ export async function estadosRepuestos(
     .prepare(
       `SELECT r.id, r.precio,
          COALESCE((SELECT SUM(cantidad) FROM existencias WHERE repuesto_id = r.id), 0) AS total,
-         COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = r.id AND almacen_id = ?), 0) AS enAlmacen
-       FROM repuestos r WHERE r.id IN (SELECT value FROM json_each(?))`,
+         COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = r.id AND almacen_id = ?1), 0) AS enAlmacen, r.control,
+         CASE WHEN r.control = 'no' THEN 0 ELSE COALESCE((SELECT SUM(cantidad) FROM movimientos
+           WHERE repuesto_id = r.id AND almacen_id = ?1 AND lote_id IS NOT NULL), 0) END AS enLotes
+       FROM repuestos r WHERE r.id IN (SELECT value FROM json_each(?2))`,
     )
     .bind(almacenId, JSON.stringify(repuestos))
     .all<EstadoRepuesto>();
@@ -68,11 +80,12 @@ export async function estadosRepuestos(
 
 /** Las sentencias que apuntan un movimiento y cambian las existencias (para meterlas en un `batch`). */
 export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedStatement[] {
+  if (m.lotes?.length) return sentenciasLotes(db, m, m.lotes);
   return [
     db
       .prepare(
         `INSERT INTO movimientos (repuesto_id, almacen_id, tipo, cantidad, precio, orden_id, pedido_id, usuario_id,
-           comentario, corrige_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           comentario, corrige_id, lote_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         m.repuesto_id,
@@ -85,13 +98,54 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
         m.usuario_id,
         m.comentario ?? '',
         m.corrige_id ?? null,
+        m.lote_id ?? null,
       ),
+    sumar(db, m),
+    ...(m.cantidad < 0 ? [lotesCuadran(db, m.repuesto_id, m.almacen_id)] : []),
+  ];
+}
+
+const sumar = (db: D1Database, m: Movimiento) =>
+  db
+    .prepare(
+      `INSERT INTO existencias (repuesto_id, almacen_id, cantidad) VALUES (?, ?, ?)
+       ON CONFLICT (repuesto_id, almacen_id) DO UPDATE SET cantidad = round(cantidad + excluded.cantidad, 4)`,
+    )
+    .bind(m.repuesto_id, m.almacen_id, m.cantidad);
+
+/** Una entrada por lotes: un movimiento por lote. Son siempre las mismas sentencias, sean los que sean. */
+function sentenciasLotes(db: D1Database, m: Movimiento, lotes: EntradaLote[]): D1PreparedStatement[] {
+  const datos = JSON.stringify(lotes);
+  const org = '(SELECT organizacion_id FROM almacenes WHERE id = ?2)';
+  return [
     db
       .prepare(
-        `INSERT INTO existencias (repuesto_id, almacen_id, cantidad) VALUES (?, ?, ?)
-         ON CONFLICT (repuesto_id, almacen_id) DO UPDATE SET cantidad = round(cantidad + excluded.cantidad, 4)`,
+        `INSERT INTO lotes (organizacion_id, repuesto_id, codigo, caduca, certificado)
+         SELECT ${org}, ?1, j.value ->> 'codigo', j.value ->> 'caduca', j.value ->> 'certificado'
+         FROM json_each(?3) j WHERE true
+         ON CONFLICT (organizacion_id, repuesto_id, codigo) DO UPDATE SET caduca = COALESCE(caduca, excluded.caduca),
+           certificado = CASE WHEN certificado = '' THEN excluded.certificado ELSE certificado END`,
       )
-      .bind(m.repuesto_id, m.almacen_id, m.cantidad),
+      .bind(m.repuesto_id, m.almacen_id, datos),
+    db
+      .prepare(
+        `INSERT INTO movimientos (repuesto_id, almacen_id, tipo, cantidad, precio, pedido_id, usuario_id, comentario,
+           lote_id)
+         SELECT ?1, ?2, ?4, j.value ->> 'cantidad', ?5, ?6, ?7, ?8, x.id FROM json_each(?3) j
+           JOIN lotes x ON x.organizacion_id = ${org} AND x.repuesto_id = ?1 AND x.codigo = j.value ->> 'codigo'`,
+      )
+      .bind(
+        ...[m.repuesto_id, m.almacen_id, datos, m.tipo, m.precio, m.pedido_id ?? null, m.usuario_id],
+        m.comentario ?? '',
+      ),
+    sumar(db, m),
+    // La misma pieza no entra dos veces.
+    exigir(
+      db,
+      `(SELECT control FROM repuestos WHERE id = ?1) <> 'serie' OR NOT EXISTS (SELECT 1 FROM movimientos
+         WHERE repuesto_id = ?1 AND lote_id IS NOT NULL GROUP BY lote_id HAVING SUM(cantidad) > 1.0001)`,
+      m.repuesto_id,
+    ),
   ];
 }
 

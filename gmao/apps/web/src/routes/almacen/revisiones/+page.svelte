@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
+  import { loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import { DESTINOS, type Revision } from '#lib/features/almacen/solicitudes.ts';
@@ -16,12 +18,14 @@
   const lista = $derived((void version, api('GET', '/api/almacen/revisiones')));
   const form = new EstadoForm();
   let abierta = $state(0);
+  let entran = $state([loteVacio()]);
   let aceptada = $state<number | null>(null);
   let destino = $state<NonNullable<Revision['destino']>>('reponer');
   let comentario = $state('');
 
   function abrir(r: Revision) {
     [abierta, aceptada, destino, comentario] = [r.id, r.cantidad, 'reponer', ''];
+    entran = [loteVacio()];
     form.error = '';
   }
   function decidir(e: SubmitEvent, r: Revision) {
@@ -30,7 +34,12 @@
       const mal = (aceptada ?? 0) < r.cantidad;
       await api('POST', '/api/almacen/revisiones/{id}/decision', {
         params: { id: r.id },
-        body: { aceptada: aceptada ?? 0, comentario: comentario.trim(), ...(mal ? { destino } : {}) },
+        body: {
+          aceptada: aceptada ?? 0,
+          comentario: comentario.trim(),
+          ...(mal ? { destino } : {}),
+          ...(aceptada ? paraEnviar(r.control, entran) : {}),
+        },
       });
       avisos.ok(aceptada ? `${numero(aceptada)} ${r.unidad} al almacén` : 'No ha entrado nada en el almacén');
       abierta = 0;
@@ -71,6 +80,9 @@
                 Cuánto está bien, de {numero(r.cantidad)}
                 <input type="number" {...cantidadDe(r.unidad, true)} max={r.cantidad} required bind:value={aceptada} />
               </label>
+              {#if aceptada}
+                <LotesQueEntran control={r.control} cantidad={aceptada} nombre={r.codigo} bind:lotes={entran} />
+              {/if}
               {#if (aceptada ?? 0) < r.cantidad}
                 <label>
                   Qué le pasa al resto

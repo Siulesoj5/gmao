@@ -363,6 +363,10 @@
                               - 'null'
                           comentario:
                             type: string
+                          lote:
+                            type:
+                              - string
+                              - 'null'
                           recuento_id:
                             type:
                               - integer
@@ -392,6 +396,7 @@
                           - usuario
                           - usuario_id
                           - comentario
+                          - lote
                           - recuento_id
                           - corrige_id
                           - corregido
@@ -559,6 +564,15 @@
               precio:
                 type: number
                 minimum: 0
+              lotes:
+                type: array
+                description: Obligatorio si el repuesto se lleva por lotes o series. Suman la cantidad
+                items:
+                  $ref: ../components/schemas/EntradaLote.yaml
+              lote_id:
+                type:
+                  - integer
+                  - 'null'
               hueco:
                 type: string
               comentario:
@@ -764,6 +778,8 @@
                           en_revision:
                             type: number
                             description: De lo recibido, lo que falta por revisar
+                          control:
+                            $ref: ../components/schemas/ControlRepuesto.yaml
                           revisar:
                             type: integer
                             enum: [0, 1]
@@ -783,6 +799,7 @@
                           - recibida
                           - devuelta
                           - en_revision
+                          - control
                           - revisar
                           - solicitud_id
                   required:
@@ -861,6 +878,11 @@
                     cantidad:
                       type: number
                       minimum: 0
+                    lotes:
+                      type: array
+                      description: Obligatorio si el repuesto se lleva por lotes o series. Suman la cantidad
+                      items:
+                        $ref: ../components/schemas/EntradaLote.yaml
                     revisar:
                       type: boolean
                       description: Hay que mirarlo antes de usarlo. No cuenta en el almacén hasta aceptarlo

@@ -6,6 +6,9 @@ import { medidas, type Tiempos } from '../../servicios/domain/tiempos.ts';
 import { calibracionesQueVencen } from '../../instrumentos/infra/consultas.ts';
 import { notificar, type Notificacion } from './notificar.ts';
 
+/** Con cuántos días de antelación se avisa de un lote que caduca. */
+const DIAS_LOTE = 30;
+
 /**
  * Lo que se comprueba en la tarea programada para avisar sin que nadie tenga que mirar: pedidos que no han llegado en
  * la fecha prevista, inspecciones obligatorias y documentos que caducan o hay que revisar en 30 días o menos, y acciones
@@ -199,6 +202,28 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
           clave: `proveedor_${hito}:${t.orden_id}`,
         });
   }
+  const { results: caducan } = await db
+    .prepare(
+      `SELECT * FROM (SELECT x.id, x.codigo, x.caduca, x.organizacion_id, x.repuesto_id, r.codigo AS repuesto,
+         (SELECT SUM(cantidad) FROM movimientos WHERE lote_id = x.id) AS hay
+       FROM lotes x JOIN repuestos r ON r.id = x.repuesto_id WHERE x.caduca <= ? AND x.retirado = '') WHERE hay > 0`,
+    )
+    .bind(sumarDias(hoy, DIAS_LOTE))
+    .all<{
+      id: number;
+      codigo: string;
+      caduca: string;
+      organizacion_id: number;
+      repuesto_id: number;
+      repuesto: string;
+    }>();
+  for (const x of caducan)
+    ns.push({
+      ...{ para: 'almacen.gestionar', organizacion: x.organizacion_id, tipo: 'stock' },
+      texto: `${x.repuesto}, ${x.codigo}: ${x.caduca < hoy ? 'caducó' : 'caduca'} el ${x.caduca}`,
+      enlace: `/almacen/${x.repuesto_id}`,
+      clave: `lote:${x.id}:${x.caduca}:${x.caduca < hoy ? 'pasado' : 'cerca'}`,
+    });
   await notificar(db, ...ns);
   return ns.length;
 }

@@ -250,6 +250,14 @@
                             type: integer
                           almacen:
                             type: string
+                          lote_id:
+                            type:
+                              - integer
+                              - 'null'
+                          lote:
+                            type:
+                              - string
+                              - 'null'
                           cantidad:
                             type: number
                           coste:
@@ -261,6 +269,8 @@
                           - unidad
                           - almacen_id
                           - almacen
+                          - lote_id
+                          - lote
                           - cantidad
                           - coste
                     tareas:
@@ -627,6 +637,10 @@
               cantidad:
                 type: number
                 exclusiveMinimum: 0
+              lote_id:
+                type:
+                  - integer
+                  - 'null'
               devolver:
                 type: boolean
               comentario:

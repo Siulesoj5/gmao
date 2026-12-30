@@ -1,9 +1,12 @@
 <script lang="ts">
+  import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
+  import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
+  import { type LoteQueEntra, loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '#lib/api/client.ts';
+  import { type Respuesta, api } from '#lib/api/client.ts';
   import { ESTADOS_PEDIDO, tonoPedido } from '#lib/features/proveedores/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -54,15 +57,28 @@
   function abrirRecepcion(lineas: { id: number; cantidad: number; recibida: number; revisar: 0 | 1 }[]) {
     revisar = Object.fromEntries(lineas.map((l) => [l.id, l.revisar === 1]));
     cantidades = Object.fromEntries(lineas.map((l) => [l.id, Math.max(0, l.cantidad - l.recibida)]));
+    entran = Object.fromEntries(lineas.map((l) => [l.id, [loteVacio()]]));
     incidencia = '';
     recibiendo = true;
   }
 
-  function recibir(e: SubmitEvent) {
+  /** Lo que se queda por revisar dice su lote al aceptarlo, no ahora. */
+  const lotesDe = (p: Respuesta<'/api/almacen/pedidos/{id}'>, linea: number) => {
+    const l = p.lineas.find((x) => x.id === linea)!;
+    return revisar[linea] ? {} : paraEnviar(l.control, $state.snapshot(entran[linea] ?? []));
+  };
+  let entran = $state<Record<number, LoteQueEntra[]>>({});
+  let lote_id = $state<number | null>(null);
+  function recibir(e: SubmitEvent, p: Respuesta<'/api/almacen/pedidos/{id}'>) {
     e.preventDefault();
     void formRecepcion.run(async () => {
       const lineas = Object.entries(cantidades)
-        .map(([linea, c]) => ({ linea_id: Number(linea), cantidad: c ?? 0, revisar: revisar[Number(linea)] ?? false }))
+        .map(([linea, c]) => ({
+          linea_id: Number(linea),
+          cantidad: c ?? 0,
+          revisar: revisar[Number(linea)] ?? false,
+          ...lotesDe(p, Number(linea)),
+        }))
         .filter((l) => l.cantidad > 0);
       const r = await api('POST', '/api/almacen/pedidos/{id}/recepcion', {
         params: { id },
@@ -87,7 +103,7 @@
     void formDevolucion.run(async () => {
       await api('POST', '/api/almacen/pedidos/{id}/devolucion', {
         params: { id },
-        body: { ...$state.snapshot(devolucion), linea_id: devolviendo, cantidad: devolucion.cantidad ?? 0 },
+        body: { ...$state.snapshot(devolucion), linea_id: devolviendo, cantidad: devolucion.cantidad ?? 0, lote_id },
       });
       avisos.ok('Devolución apuntada');
       devolviendo = 0;
@@ -188,7 +204,7 @@
     {#if gestiona}
       {#if accion.error}<p class="error" role="alert">{accion.error}</p>{/if}
       {#if recibiendo}
-        <form class="formulario" onsubmit={recibir}>
+        <form class="formulario" onsubmit={(e) => recibir(e, p)}>
           <div class="rejilla">
             <label class="campo">
               <span><Icono nombre="warehouse" tamano={16} />Almacén donde entra</span>
@@ -206,6 +222,16 @@
               Material dañado, equivocado, falta albarán… Si llega más de lo pedido, qué se hace con ello.
             </small>
           </label>
+          {#each p.lineas as l (l.id)}
+            {#if l.control !== 'no' && (cantidades[l.id] ?? 0) > 0 && !revisar[l.id] && entran[l.id]}
+              <LotesQueEntran
+                control={l.control}
+                cantidad={cantidades[l.id] ?? 0}
+                nombre={l.repuesto_codigo}
+                bind:lotes={entran[l.id]!}
+              />
+            {/if}
+          {/each}
           {#if formRecepcion.error}<p class="error" role="alert">{formRecepcion.error}</p>{/if}
           <div class="fila">
             <button class="btn primario" disabled={formRecepcion.ocupado || !almacen_id}>Registrar la recepción</button>
@@ -213,6 +239,7 @@
           </div>
         </form>
       {:else if devolviendo}
+        {@const devuelve = p.lineas.find((l) => l.id === devolviendo)}
         <form class="formulario" onsubmit={devolver}>
           <h2>Devolver al proveedor</h2>
           <div class="rejilla">
@@ -245,6 +272,9 @@
                 {/await}
               </select>
             </label>
+            {#if devuelve && devuelve.control !== 'no' && devolucion.almacen_id}
+              <ElegirLote repuestoId={devuelve.repuesto_id} almacenId={devolucion.almacen_id} bind:lote_id />
+            {/if}
           </div>
           <label class="campo">
             <span><Icono nombre="circle-alert" tamano={16} />Por qué</span>
@@ -276,6 +306,7 @@
               class="btn"
               type="button"
               onclick={() => {
+                lote_id = null;
                 devolucion = { cantidad: null, almacen_id: 0, motivo: '', reponer: false };
                 devolviendo = p.lineas.find((l) => devolubles(l) > 0)?.id ?? 0;
               }}

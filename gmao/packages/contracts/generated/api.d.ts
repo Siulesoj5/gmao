@@ -540,6 +540,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/lotes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corregir un lote, retirarlo o volver a permitirlo */
+        put: operations["putAlmacenLotesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/movimientos": {
         parameters: {
             query?: never;
@@ -787,6 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir si hay que saber el lote o el número de serie */
+        put: operations["putAlmacenRepuestosByIdControl"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/datos-tecnicos": {
         parameters: {
             query?: never;
@@ -822,6 +856,23 @@ export interface paths {
         get: operations["getAlmacenRepuestosByIdEquivalentes"];
         /** Cambia la lista de equivalentes del repuesto (sustituye a la anterior) */
         put: operations["putAlmacenRepuestosByIdEquivalentes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/lotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los lotes de un repuesto, dónde están y en qué órdenes se han usado */
+        get: operations["getAlmacenRepuestosByIdLotes"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -6046,6 +6097,11 @@ export interface components {
             responsable_id?: number | null;
             titulo: string;
         };
+        /**
+         * @description Si hay que saber el lote o el número de serie de cada pieza
+         * @enum {string}
+         */
+        ControlRepuesto: "no" | "lote" | "serie";
         /** @description Cuánto de cada cosa se copia (o se copiaría) a un entorno de prueba. */
         CopiaEntorno: {
             activos: number;
@@ -6155,6 +6211,15 @@ export interface components {
             /** @enum {string} */
             origen?: "contrato" | "prueba" | "convenio" | "interno";
             responsable_id?: number | null;
+        };
+        /** @description Un lote que entra, o una pieza con su número de serie */
+        EntradaLote: {
+            /** @description Último día en que se puede usar */
+            caduca?: string | null;
+            /** @description Con número de serie es siempre 1 */
+            cantidad?: number;
+            certificado?: string;
+            codigo: string;
         };
         /** @description Un repuesto que sirve igual que otro, con lo que hay disponible en la organización. */
         Equivalente: {
@@ -6661,6 +6726,7 @@ export interface components {
             /** @enum {string} */
             clase: "repuesto" | "consumible" | "herramienta" | "instrumento";
             codigo: string;
+            control: components["schemas"]["ControlRepuesto"];
             /** @enum {integer} */
             critico: 0 | 1;
             descripcion: string;
@@ -8158,6 +8224,38 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putAlmacenLotesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caduca: string | null;
+                    certificado: string;
+                    /** @description Por qué no se puede usar. Vacío, se puede */
+                    retirado: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenMovimientos: {
         parameters: {
             query?: {
@@ -8187,6 +8285,7 @@ export interface operations {
                         corrige_id: number | null;
                         creado: string;
                         id: number;
+                        lote: string | null;
                         orden_id: number | null;
                         pedido_id: number | null;
                         precio: number;
@@ -8219,6 +8318,9 @@ export interface operations {
                     cantidad: number;
                     comentario?: string;
                     hueco?: string;
+                    lote_id?: number | null;
+                    /** @description Obligatorio si el repuesto se lleva por lotes o series. Suman la cantidad */
+                    lotes?: components["schemas"]["EntradaLote"][];
                     precio?: number;
                     repuesto_id: number;
                     /** @enum {string} */
@@ -8389,6 +8491,7 @@ export interface operations {
                     } & {
                         lineas: {
                             cantidad: number;
+                            control: components["schemas"]["ControlRepuesto"];
                             /** @description De lo recibido, lo devuelto o desechado que no se espera que repongan */
                             devuelta: number;
                             /** @description De lo recibido, lo que falta por revisar */
@@ -8460,6 +8563,7 @@ export interface operations {
                     almacen_id: number;
                     cantidad: number;
                     linea_id: number;
+                    lote_id?: number | null;
                     motivo: string;
                     /** @description El pedido vuelve a esperarlo */
                     reponer?: boolean;
@@ -8501,6 +8605,8 @@ export interface operations {
                     lineas: {
                         cantidad: number;
                         linea_id: number;
+                        /** @description Obligatorio si el repuesto se lleva por lotes o series. Suman la cantidad */
+                        lotes?: components["schemas"]["EntradaLote"][];
                         /** @description Hay que mirarlo antes de usarlo. No cuenta en el almacén hasta aceptarlo */
                         revisar?: boolean;
                     }[];
@@ -8818,6 +8924,7 @@ export interface operations {
                             corrige_id: number | null;
                             creado: string;
                             id: number;
+                            lote: string | null;
                             orden_id: number | null;
                             pedido_id: number | null;
                             precio: number;
@@ -8885,6 +8992,35 @@ export interface operations {
                     stock_maximo?: number | null;
                     stock_minimo?: number;
                     unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdControl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    control: components["schemas"]["ControlRepuesto"];
                 };
             };
         };
@@ -9064,6 +9200,58 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdLotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        control: components["schemas"]["ControlRepuesto"];
+                        lotes: {
+                            caduca: string | null;
+                            certificado: string;
+                            codigo: string;
+                            hay: number;
+                            id: number;
+                            /** @description Por qué no se puede usar */
+                            no_usar: string | null;
+                            ordenes: {
+                                activo_id: number;
+                                cantidad: number;
+                                maquina: string;
+                                orden_id: number;
+                            }[];
+                            por_almacen: {
+                                almacen: string;
+                                almacen_id: number;
+                                cantidad: number;
+                            }[];
+                            retirado: string;
+                        }[];
+                        /** @description Lo que hay sin lote en cada almacén */
+                        sueltas: {
+                            almacen: string;
+                            almacen_id: number;
+                            cantidad: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenRepuestosByIdMaquinas: {
         parameters: {
             query?: never;
@@ -9181,6 +9369,7 @@ export interface operations {
                         cantidad: number;
                         codigo: string;
                         comentario: string;
+                        control: components["schemas"]["ControlRepuesto"];
                         creado: string;
                         decidido: string | null;
                         decidido_por: string | null;
@@ -9219,6 +9408,8 @@ export interface operations {
                      * @enum {string}
                      */
                     destino?: "reponer" | "devolver" | "desechar";
+                    /** @description Obligatorio si el repuesto se lleva por lotes o series. Suman la cantidad */
+                    lotes?: components["schemas"]["EntradaLote"][];
                 };
             };
         };
@@ -9550,6 +9741,7 @@ export interface operations {
                     cantidad: number;
                     comentario?: string;
                     de_id: number;
+                    lote_id?: number | null;
                     repuesto_id: number;
                 };
             };
@@ -15133,6 +15325,8 @@ export interface operations {
                             codigo: string;
                             coste: number;
                             descripcion: string;
+                            lote: string | null;
+                            lote_id: number | null;
                             repuesto_id: number;
                             unidad: string;
                         }[];
@@ -15498,6 +15692,7 @@ export interface operations {
                     cantidad: number;
                     comentario?: string;
                     devolver?: boolean;
+                    lote_id?: number | null;
                     repuesto_id: number;
                 };
             };

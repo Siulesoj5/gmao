@@ -1,4 +1,8 @@
 <script lang="ts">
+  import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
+  import Lotes from '#lib/features/almacen/Lotes.svelte';
+  import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
+  import { type Control, loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -53,6 +57,8 @@
   let precio = $state<number | null>(null);
   let hueco = $state('');
   let comentario = $state('');
+  let entran = $state([loteVacio()]);
+  let lote_id = $state<number | null>(null);
   // Los huecos ya usados, para no escribir el mismo de dos maneras.
   let huecos = $state.raw<string[]>([]);
   if (gestiona)
@@ -67,9 +73,11 @@
     cantidad = null;
     precio = null;
     comentario = '';
+    entran = [loteVacio()];
+    lote_id = null;
   }
 
-  function registrar(e: SubmitEvent) {
+  function registrar(e: SubmitEvent, control: Control) {
     e.preventDefault();
     if (!tipo || cantidad === null) return;
     const t = tipo;
@@ -83,6 +91,7 @@
           ...(t === 'entrada' && precio !== null ? { precio } : {}),
           ...(hueco.trim() ? { hueco: hueco.trim() } : {}),
           comentario,
+          ...(t === 'entrada' ? paraEnviar(control, entran) : { lote_id }),
         },
       });
       avisos.ok(t === 'entrada' ? 'Entrada registrada' : 'Recuento guardado');
@@ -98,7 +107,7 @@
     e.preventDefault();
     void formMov.run(async () => {
       await api('POST', '/api/almacen/traslados', {
-        body: { ...$state.snapshot(traslado), repuesto_id: id, cantidad: traslado.cantidad ?? 0 },
+        body: { ...$state.snapshot(traslado), repuesto_id: id, cantidad: traslado.cantidad ?? 0, lote_id },
       });
       avisos.ok('Traslado apuntado');
       trasladando = false;
@@ -220,6 +229,7 @@
                       type="button"
                       onclick={() => {
                         tipo = null;
+                        lote_id = null;
                         traslado = {
                           ...{ de_id: r.por_almacen.find((a) => a.cantidad > 0)?.almacen_id ?? 0, a_id: 0 },
                           ...{ cantidad: null, comentario: '' },
@@ -268,7 +278,7 @@
           </p>
 
           {#if tipo}
-            <form class="formulario" onsubmit={registrar}>
+            <form class="formulario" onsubmit={(e) => registrar(e, r.control)}>
               <h3>{tipo === 'entrada' ? 'Entrada sin pedido' : 'Recuento de inventario'}</h3>
               <div class="rejilla">
                 <label class="campo">
@@ -282,7 +292,11 @@
                 </label>
                 <label class="campo">
                   <span>
-                    <Icono nombre="boxes" tamano={16} />{tipo === 'entrada' ? 'Cantidad que entra' : 'Cantidad contada'}
+                    <Icono nombre="boxes" tamano={16} />{tipo === 'entrada'
+                      ? 'Cantidad que entra'
+                      : r.control === 'no'
+                        ? 'Cantidad contada'
+                        : 'Cuánto hay de ese'}
                   </span>
                   <input
                     placeholder="Obligatorio"
@@ -293,6 +307,9 @@
                     bind:value={cantidad}
                   />
                 </label>
+                {#if tipo === 'ajuste' && r.control !== 'no' && almacen_id}
+                  <ElegirLote repuestoId={r.id} almacenId={almacen_id} bind:lote_id />
+                {/if}
                 {#if tipo === 'entrada'}
                   <label class="campo">
                     <span><Icono nombre="euro" tamano={16} />Precio unitario (€)</span>
@@ -322,6 +339,9 @@
                   bind:value={comentario}
                 />
               </label>
+              {#if tipo === 'entrada'}
+                <LotesQueEntran control={r.control} {cantidad} nombre={r.codigo} bind:lotes={entran} />
+              {/if}
               {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
               <div class="fila">
                 <button class="btn primario" disabled={formMov.ocupado || !almacen_id}>Guardar</button>
@@ -364,6 +384,9 @@
                     bind:value={traslado.cantidad}
                   />
                 </label>
+                {#if r.control !== 'no'}
+                  <ElegirLote repuestoId={r.id} almacenId={traslado.de_id} bind:lote_id />
+                {/if}
               </div>
               <label class="campo">
                 <span><Icono nombre="message-square" tamano={16} />Comentario</span>
@@ -401,6 +424,10 @@
             apuntan la diferencia con lo que había).
           </p>
 
+          {#key version}
+            <Lotes id={r.id} unidad={r.unidad} {gestiona} alCambiar={() => version++} />
+          {/key}
+
           <DondeSeCompra repuestoId={r.id} unidad={r.unidad} puedeCambiar={gestiona} />
           <Equivalentes repuestoId={r.id} puedeCambiar={gestiona} />
 
@@ -428,6 +455,7 @@
                       {:else if m.tipo === 'ajuste'}Recuento de inventario
                       {:else if m.tipo === 'entrada'}Entrada sin pedido
                       {:else}{t.nombre}{/if}
+                      {#if m.lote}<span class="muted"> · {m.lote}</span>{/if}
                       {#if m.comentario && !m.pedido_id && !m.orden_id}<span class="muted"> · {m.comentario}</span>{/if}
                     </td>
                     <td class="muted">

@@ -314,6 +314,10 @@
                 type: integer
               cantidad:
                 type: number
+              lote_id:
+                type:
+                  - integer
+                  - 'null'
               comentario:
                 type: string
             required: [repuesto_id, de_id, a_id, cantidad]

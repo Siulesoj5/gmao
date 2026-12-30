@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
@@ -28,6 +29,8 @@
       almacen: string;
       cantidad: number;
       coste: number;
+      lote_id: number | null;
+      lote: string | null;
     }[];
     puedeMover: boolean;
     alCambiar: () => void;
@@ -37,6 +40,7 @@
   let repuesto_id = $state(0);
   let almacen_id = $state(0);
   let cantidad = $state<number | null>(1);
+  let lote_id = $state<number | null>(null);
   const form = new EstadoForm();
   const datos = $derived(
     abierto === 'sacar'
@@ -53,6 +57,7 @@
     repuesto_id = 0;
     almacen_id = 0;
     cantidad = 1;
+    lote_id = null;
   }
 
   function enviar(e: SubmitEvent) {
@@ -61,7 +66,7 @@
     void form.run(async () => {
       await api('POST', '/api/ordenes/{id}/materiales', {
         params: { id: ordenId },
-        body: { repuesto_id, almacen_id, cantidad: cantidad ?? 0, ...(devolver ? { devolver: true } : {}) },
+        body: { repuesto_id, almacen_id, cantidad: cantidad ?? 0, lote_id, ...(devolver ? { devolver: true } : {}) },
       });
       avisos.ok(devolver ? 'Devuelto al almacén' : 'Sacado del almacén');
       abierto = null;
@@ -77,9 +82,9 @@
     <tr><th>Repuesto</th><th>Almacén</th><th class="num">Cantidad</th><th class="num">Coste</th></tr>
   </thead>
   <tbody>
-    {#each materiales as m (`${m.repuesto_id}-${m.almacen_id}`)}
+    {#each materiales as m (`${m.repuesto_id}-${m.almacen_id}-${m.lote_id}`)}
       <tr>
-        <td>{m.codigo} · {m.descripcion}</td>
+        <td>{m.codigo} · {m.descripcion}{m.lote ? ` · ${m.lote}` : ''}</td>
         <td>{m.almacen}</td>
         <td class="num">{numero(m.cantidad)} {m.unidad}</td>
         <td class="num">{euros(m.coste)}</td>
@@ -109,7 +114,7 @@
           <div class="rejilla">
             <label class="campo">
               <span><Icono nombre="package" tamano={16} />Repuesto</span>
-              <select required bind:value={repuesto_id}>
+              <select required bind:value={repuesto_id} onchange={() => (lote_id = null)}>
                 <option value={0} disabled>Elige…</option>
                 {#if deLaMaquina.length}
                   <optgroup label="De esta máquina">
@@ -127,11 +132,14 @@
             </label>
             <label class="campo">
               <span><Icono nombre="warehouse" tamano={16} />Almacén</span>
-              <select required bind:value={almacen_id}>
+              <select required bind:value={almacen_id} onchange={() => (lote_id = null)}>
                 <option value={0} disabled>Elige…</option>
                 {#each almacenes.filter((a) => a.activo) as a (a.id)}<option value={a.id}>{a.nombre}</option>{/each}
               </select>
             </label>
+            {#if elegido && elegido.control !== 'no' && almacen_id}
+              <ElegirLote repuestoId={repuesto_id} almacenId={almacen_id} usar bind:lote_id />
+            {/if}
             <label class="campo">
               <span><Icono nombre="boxes" tamano={16} />Cantidad{elegido ? ` (${elegido.unidad})` : ''}</span>
               <input
@@ -153,23 +161,28 @@
       {/if}
     {/await}
   {:else if abierto === 'devolver'}
-    {@const elegido = materiales.find((m) => m.repuesto_id === repuesto_id && m.almacen_id === almacen_id)}
+    {@const elegido = materiales.find(
+      (m) => m.repuesto_id === repuesto_id && m.almacen_id === almacen_id && m.lote_id === lote_id,
+    )}
     <form class="formulario" onsubmit={enviar}>
       <div class="rejilla">
         <label class="campo">
           <span><Icono nombre="package" tamano={16} />Repuesto</span>
           <select
             required
-            value={`${repuesto_id}-${almacen_id}`}
+            value={`${repuesto_id}-${almacen_id}-${lote_id ?? 0}`}
             onchange={(e) => {
-              const [r, a] = e.currentTarget.value.split('-').map(Number);
+              const [r, a, l] = e.currentTarget.value.split('-').map(Number);
               repuesto_id = r ?? 0;
               almacen_id = a ?? 0;
+              lote_id = l || null;
             }}
           >
-            <option value="0-0" disabled>Elige…</option>
-            {#each materiales.filter((m) => m.cantidad > 0) as m (`${m.repuesto_id}-${m.almacen_id}`)}
-              <option value={`${m.repuesto_id}-${m.almacen_id}`}>{m.codigo} · {m.descripcion} ({m.almacen})</option>
+            <option value="0-0-0" disabled>Elige…</option>
+            {#each materiales.filter((m) => m.cantidad > 0) as m (`${m.repuesto_id}-${m.almacen_id}-${m.lote_id}`)}
+              <option value={`${m.repuesto_id}-${m.almacen_id}-${m.lote_id ?? 0}`}>
+                {m.codigo} · {m.descripcion}{m.lote ? ` · ${m.lote}` : ''} ({m.almacen})
+              </option>
             {/each}
           </select>
         </label>

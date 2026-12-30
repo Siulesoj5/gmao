@@ -82,6 +82,8 @@ properties:
     type:
       - string
       - 'null'
+  control:
+    $ref: ControlRepuesto.yaml
   revisar_al_recibir:
     type: integer
     enum: [0, 1]
@@ -143,6 +145,7 @@ required:
   - clase
   - stock_critico
   - proxima_calibracion
+  - control
   - revisar_al_recibir
   - en_revision
   - existencias_propias
