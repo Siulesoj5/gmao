@@ -953,6 +953,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/consola": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las partes de la administración que puede usar quien pregunta, con sus acciones y un resumen
+         * @description Solo salen las partes y las acciones que la persona puede usar. Los resúmenes se cuentan en su ámbito (la organización en la que trabaja y las que administra o audita). La pantalla solo enseña: decide cada ruta.
+         */
+        get: operations["getConsola"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/correctivo": {
         parameters: {
             query?: never;
@@ -7731,6 +7751,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getConsola: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        organizacion: string | null;
+                        partes: {
+                            acciones: {
+                                clave: string;
+                                nombre: string;
+                                ruta: string;
+                            }[];
+                            /** @enum {string} */
+                            clave: "organizaciones" | "identidades" | "roles" | "integraciones" | "configuracion" | "auditoria" | "copias" | "soporte" | "derechos";
+                            descripcion: string;
+                            nombre: string;
+                            resumen: string;
+                            ruta: string;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];
