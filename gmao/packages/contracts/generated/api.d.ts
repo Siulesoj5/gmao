@@ -1988,6 +1988,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/instrumentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aparatos de medida y si se puede medir con ellos */
+        get: operations["getInstrumentos"];
+        put?: never;
+        /** Dar de alta un aparato */
+        post: operations["postInstrumentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un aparato con sus calibraciones y las medidas en duda */
+        get: operations["getInstrumentosById"];
+        /** Cambiar un aparato */
+        put: operations["putInstrumentosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/actuaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una calibración, una comprobación o un ajuste */
+        post: operations["postInstrumentosByIdActuaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/actuaciones/{actuacion}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular una actuación mal apuntada */
+        post: operations["postInstrumentosByIdActuacionesByActuacionAnular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejarlo fuera de servicio, retirarlo o volver a usarlo */
+        post: operations["postInstrumentosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/impactos/{impacto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir si vale una medida en duda */
+        put: operations["putInstrumentosByIdImpactosByImpacto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integraciones": {
         parameters: {
             query?: never;
@@ -5806,6 +5910,40 @@ export interface components {
                 modulo: components["schemas"]["Modulo"];
                 nombre: string;
             }[];
+        };
+        Instrumento: {
+            /** @enum {string} */
+            aptitud: "apto" | "restringido" | "pendiente" | "vencido" | "no_apto" | "fuera_servicio" | "retirado";
+            cada_meses: number;
+            cada_motivo: string;
+            clase: string;
+            codigo: string;
+            custodio: string | null;
+            custodio_id: number | null;
+            error_maximo: number;
+            es_patron: number;
+            /** @enum {string} */
+            estado: "en_uso" | "fuera_servicio" | "retirado";
+            estado_motivo: string;
+            id: number;
+            incertidumbre_maxima: number | null;
+            magnitud: string;
+            magnitud_nombre: string;
+            motivo: string;
+            nombre: string;
+            numero_serie: string;
+            rango_max: number | null;
+            rango_min: number | null;
+            /** @enum {string} */
+            regla: "simple" | "guarda";
+            repuesto: string | null;
+            repuesto_id: number | null;
+            resolucion: number | null;
+            restriccion: string;
+            ubicacion: string | null;
+            ubicacion_id: number | null;
+            unidad: string;
+            vence: string | null;
         };
         /** @enum {string} */
         ListaMaestra: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
@@ -11666,6 +11804,337 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getInstrumentos: {
+        parameters: {
+            query?: {
+                magnitud?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Instrumento"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cada_meses: number;
+                    cada_motivo: string;
+                    clase?: string;
+                    codigo: string;
+                    custodio_id?: number | null;
+                    error_maximo: number;
+                    es_patron?: boolean;
+                    incertidumbre_maxima?: number | null;
+                    magnitud: string;
+                    nombre: string;
+                    numero_serie?: string;
+                    rango_max?: number | null;
+                    rango_min?: number | null;
+                    /** @enum {string} */
+                    regla?: "simple" | "guarda";
+                    repuesto_id?: number | null;
+                    resolucion?: number | null;
+                    restriccion?: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInstrumentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Instrumento"] & {
+                        actuaciones: {
+                            anulada: string | null;
+                            anulada_motivo: string;
+                            certificado: string;
+                            condiciones: string;
+                            error_maximo: number;
+                            fecha: string;
+                            id: number;
+                            metodo: string;
+                            nota: string;
+                            patron: string | null;
+                            patron_id: number | null;
+                            proveedor: string | null;
+                            proveedor_id: number | null;
+                            /** @enum {string} */
+                            regla: "simple" | "guarda";
+                            /** @enum {string|null} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                            /** @enum {string|null} */
+                            resultado_antes: "conforme" | "no_conforme" | "indeterminado" | null;
+                            resultados: {
+                                error: number;
+                                factor_k: number | null;
+                                incertidumbre: number | null;
+                                indicacion: number;
+                                /** @enum {string} */
+                                momento: "antes" | "despues";
+                                referencia: number;
+                            }[];
+                            /** @enum {string} */
+                            tipo: "calibracion" | "verificacion" | "ajuste";
+                            usuario: string | null;
+                            vence: string | null;
+                        }[];
+                        impactos: {
+                            activo: string;
+                            /** @enum {string|null} */
+                            evaluacion: "vale" | "repetir" | "no_vale" | null;
+                            fecha: string;
+                            id: number;
+                            nota: string;
+                            punto: string;
+                            punto_id: number;
+                            usuario: string | null;
+                            valor: number;
+                        }[];
+                        puede_cambiar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInstrumentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cada_meses: number;
+                    cada_motivo: string;
+                    clase?: string;
+                    codigo: string;
+                    custodio_id?: number | null;
+                    error_maximo: number;
+                    es_patron?: boolean;
+                    incertidumbre_maxima?: number | null;
+                    magnitud: string;
+                    nombre: string;
+                    numero_serie?: string;
+                    rango_max?: number | null;
+                    rango_min?: number | null;
+                    /** @enum {string} */
+                    regla?: "simple" | "guarda";
+                    repuesto_id?: number | null;
+                    resolucion?: number | null;
+                    restriccion?: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdActuaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    certificado?: string;
+                    condiciones?: string;
+                    fecha: string;
+                    metodo?: string;
+                    nota?: string;
+                    patron_id?: number | null;
+                    proveedor_id?: number | null;
+                    /** @enum {string|null} */
+                    resultado?: "conforme" | "no_conforme" | "indeterminado" | null;
+                    resultados?: {
+                        factor_k?: number | null;
+                        incertidumbre?: number | null;
+                        indicacion: number;
+                        /** @enum {string} */
+                        momento?: "antes" | "despues";
+                        referencia: number;
+                    }[];
+                    /** @enum {string} */
+                    tipo: "calibracion" | "verificacion" | "ajuste";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        dudosas: number;
+                        id: number;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdActuacionesByActuacionAnular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actuacion: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "en_uso" | "fuera_servicio" | "retirado";
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInstrumentosByIdImpactosByImpacto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                impacto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    evaluacion: "vale" | "repetir" | "no_vale";
+                    nota: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getIntegraciones: {
         parameters: {
             query?: never;
@@ -13204,6 +13673,7 @@ export interface operations {
                     descripcion: string;
                     detectada: string;
                     evidencia?: string;
+                    instrumento_id?: number | null;
                     orden_id?: number | null;
                     /** @enum {string} */
                     origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
@@ -13278,6 +13748,8 @@ export interface operations {
                         evidencia: string;
                         /** @description Lo que falta para cerrarla */
                         falta: string[];
+                        instrumento: string | null;
+                        instrumento_id: number | null;
                         /** @enum {integer|null} */
                         necesita_accion: 0 | 1 | null;
                         necesita_motivo: string;
@@ -16367,7 +16839,7 @@ export interface operations {
                             id: number;
                             nombre: string;
                             /** @enum {string} */
-                            tipo: "calibracion" | "habilitacion" | "homologacion";
+                            tipo: "calibracion" | "instrumento" | "habilitacion" | "homologacion";
                         }[];
                         coste_mes: {
                             externo: number;
@@ -17459,8 +17931,12 @@ export interface operations {
                     "application/json": components["schemas"]["PuntoMedida"] & {
                         lecturas: {
                             comentario: string;
+                            /** @description 1 si el aparato medía mal y la medida no se ha dado por buena */
+                            en_duda: number | null;
                             fecha: string;
                             id: number;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
                             /** @enum {string} */
                             nivel: "sin_datos" | "normal" | "alerta" | "alarma";
                             usuario: string | null;
@@ -17536,6 +18012,7 @@ export interface operations {
                     comentario?: string;
                     /** Format: date */
                     fecha?: string;
+                    instrumento_id?: number | null;
                     valor: number;
                 };
             };

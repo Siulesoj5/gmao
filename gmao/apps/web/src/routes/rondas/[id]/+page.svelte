@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
+  import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, numero } from '#lib/ui/formato.ts';
@@ -16,6 +17,7 @@
   let paso = $state(0);
   let valor = $state<number | null>(null);
   let comentario = $state('');
+  let instrumento_id = $state(0);
   const hechos = $state<Record<number, { valor: number; nivel: keyof typeof NIVELES; orden: number | null }>>({});
   const form = new EstadoForm();
 
@@ -24,7 +26,7 @@
     void form.run(async () => {
       const r = await api('POST', '/api/puntos/{id}/lecturas', {
         params: { id: puntoId },
-        body: { valor: valor ?? 0, ...(comentario.trim() ? { comentario: comentario.trim() } : {}) },
+        body: { valor: valor ?? 0, comentario: comentario.trim(), instrumento_id: instrumento_id || null },
       });
       hechos[puntoId] = { valor: valor ?? 0, nivel: r.nivel, orden: r.orden_id };
       valor = null;
@@ -79,6 +81,7 @@
                   bind:value={valor}
                 />
                 <span>{p.unidad}</span>
+                {#key p.magnitud}<SelectorInstrumento magnitud={p.magnitud} bind:valor={instrumento_id} />{/key}
                 <input class="comentario" placeholder="Comentario (opcional)" maxlength="300" bind:value={comentario} />
                 <button class="btn primario" disabled={form.ocupado}>Guardar y seguir</button>
                 {#if i < r.puntos.length - 1}

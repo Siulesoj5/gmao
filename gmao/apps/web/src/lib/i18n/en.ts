@@ -9,6 +9,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Buzón de sugerencias': 'Suggestion box',
   'Cambios en bloque': 'Bulk changes',
   'Cargar desde Excel': 'Load from Excel',
+  'Aparatos de medida': 'Measuring instruments',
   'No conformidades': 'Non-conformities',
   'Causa raíz y mejora': 'Root cause and improvement',
   'Codificación de averías': 'Failure coding',

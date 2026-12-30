@@ -15,12 +15,19 @@
   let {
     orden = 0,
     maquina = 0,
+    instrumento = 0,
     alGuardar,
     alCancelar,
-  }: { orden?: number; maquina?: number; alGuardar: (id: number) => void; alCancelar: () => void } = $props();
+  }: {
+    orden?: number;
+    maquina?: number;
+    instrumento?: number;
+    alGuardar: (id: number) => void;
+    alCancelar: () => void;
+  } = $props();
   const sesion = leerSesion();
   let titulo = $state('');
-  let origen = $state<NoConformidad['origen']>('trabajo');
+  let origen = $state<NoConformidad['origen']>(untrack(() => (instrumento ? 'medicion' : 'trabajo')));
   let detectada = $state(fechaLocal());
   let descripcion = $state('');
   let requisito = $state('');
@@ -39,6 +46,7 @@
           ...{ titulo: titulo.trim(), origen, detectada, descripcion: descripcion.trim(), requisito: requisito.trim() },
           ...{ evidencia, contencion, orden_id: orden || null, activo_id: orden ? null : activo_id || null },
           proveedor_id: proveedor_id || null,
+          instrumento_id: instrumento || null,
         },
       });
       avisos.ok('Apuntada');
@@ -114,6 +122,7 @@
       {:else}
         <p class="muted">Queda unida a la orden {orden} y a su máquina.</p>
       {/if}
+      {#if instrumento}<p class="muted">Queda unida al aparato de medida.</p>{/if}
       {#if sesion.puede('proveedores.ver')}
         <label class="campo">
           <span><Icono nombre="externos" tamano={16} />Proveedor</span><SelectorProveedor bind:valor={proveedor_id} />

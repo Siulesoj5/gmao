@@ -58,3 +58,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
 | [0052](0052-servicios-del-proveedor.md)                     | Ofertas, tiempos y reclamaciones a proveedores se apuntan en la orden                             |
 | [0053](0053-no-conformidades.md)                            | Una no conformidad no se cierra hasta comprobar que lo que se hizo ha funcionado                  |
+| [0054](0054-aparatos-de-medida.md)                          | Si se puede medir con un aparato se calcula de lo comprobado, y lo medido cuando fallaba se revisa |

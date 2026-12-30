@@ -57,6 +57,8 @@
                 type: [integer, 'null']
               proveedor_id:
                 type: [integer, 'null']
+              instrumento_id:
+                type: [integer, 'null']
             required: [titulo, origen, detectada, descripcion, requisito]
     responses:
       '201':
@@ -100,6 +102,10 @@
                     proveedor_id:
                       type: [integer, 'null']
                     proveedor:
+                      type: [string, 'null']
+                    instrumento_id:
+                      type: [integer, 'null']
+                    instrumento:
                       type: [string, 'null']
                     contencion:
                       type: string
@@ -194,6 +200,8 @@
                       orden_id,
                       proveedor_id,
                       proveedor,
+                      instrumento_id,
+                      instrumento,
                       contencion,
                       alcance,
                       disposicion,
