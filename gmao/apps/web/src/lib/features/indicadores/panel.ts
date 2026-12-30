@@ -6,17 +6,12 @@ import { sumarDias } from '#lib/ui/formato.ts';
 import type { MesPeriodo } from './serie.ts';
 
 /**
- * Objetivos que se fija el taller para colorear los indicadores y el informe. No salen de ninguna norma (la UNE-EN
- * 15341 define los indicadores, no sus valores); se cambian aquí.
+ * Los objetivos de la organización, por el código del indicador. No salen de ninguna norma (la UNE-EN 15341 define los
+ * indicadores, no sus valores): los pone cada una, y puede no haberlos.
  */
-export const OBJETIVOS = {
-  /** Disponibilidad mínima, en %. */
-  disponibilidad: 97,
-  /** Horas de preventivo sobre las de mantenimiento, mínimo en %. */
-  preventivo: 65,
-  /** Tiempo medio de reparación máximo, en horas. */
-  mttr: 4,
-} as const;
+export type Objetivos = Partial<Record<string, number>>;
+export const objetivosDe = (lista: readonly { indicador: string; meta: number }[]): Objetivos =>
+  Object.fromEntries(lista.map((o) => [o.indicador, o.meta]));
 
 export const PERIODOS = {
   '12m': 'Últimos 12 meses',
@@ -78,7 +73,7 @@ export function chispa(valores: readonly (number | null)[], ancho: number, alto:
 }
 
 /** ¿Cumple el objetivo? Los que mejoran al subir (disponibilidad, preventivo) piden llegar; el MTTR, no pasarse. */
-export function cumple(valor: number | null, objetivo: number, mejorSiSube: boolean): boolean | null {
-  if (valor === null) return null;
+export function cumple(valor: number | null, objetivo: number | undefined, mejorSiSube: boolean): boolean | null {
+  if (valor === null || objetivo === undefined) return null;
   return mejorSiSube ? valor >= objetivo : valor <= objetivo;
 }

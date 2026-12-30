@@ -4,7 +4,10 @@
   import CabeceraPestanas from '#lib/ui/CabeceraPestanas.svelte';
 
   /** Cabecera de Indicadores e informes: los indicadores, el análisis de averías y el informe mensual. */
-  let { actual, herramientas }: { actual: 'indicadores' | 'analisis' | 'informe'; herramientas?: Snippet } = $props();
+  let {
+    actual,
+    herramientas,
+  }: { actual: 'indicadores' | 'catalogo' | 'analisis' | 'cierres' | 'informe'; herramientas?: Snippet } = $props();
   const pestanas = [
     { valor: 'indicadores', nombre: 'Indicadores', icono: 'gauge', href: resolve('/indicadores') },
     {
@@ -13,6 +16,8 @@
       icono: 'chart-bar-big',
       href: `${resolve('/indicadores')}?pestana=analisis`,
     },
+    { valor: 'catalogo', nombre: 'Todos', icono: 'list-checks', href: resolve('/indicadores/catalogo') },
+    { valor: 'cierres', nombre: 'Meses cerrados', icono: 'calendar-check', href: resolve('/indicadores/cierres') },
     { valor: 'informe', nombre: 'Informe mensual', icono: 'file-text', href: resolve('/informe') },
   ] as const;
 </script>

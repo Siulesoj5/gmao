@@ -116,10 +116,10 @@ export function valorar(
 export function fraseResumen(
   r: { disponibilidad: number | null; mttr: number | null; porcentaje_preventivo: number | null; fallos: number },
   ra: { mttr: number | null; fallos: number },
-  objetivos: { disponibilidad: number; preventivo: number },
+  objetivos: { disponibilidad?: number; preventivo?: number },
 ): string {
   const partes: string[] = [];
-  if (r.disponibilidad !== null)
+  if (r.disponibilidad !== null && objetivos.disponibilidad !== undefined)
     partes.push(
       r.disponibilidad >= objetivos.disponibilidad
         ? 'la disponibilidad está en el objetivo o por encima'
@@ -131,7 +131,7 @@ export function fraseResumen(
     partes.push(
       `hay ${r.fallos < ra.fallos ? 'menos' : 'más'} averías que el mes anterior (${r.fallos} frente a ${ra.fallos})`,
     );
-  if (r.porcentaje_preventivo !== null)
+  if (r.porcentaje_preventivo !== null && objetivos.preventivo !== undefined)
     partes.push(
       r.porcentaje_preventivo >= objetivos.preventivo
         ? 'el preventivo llega a su objetivo'

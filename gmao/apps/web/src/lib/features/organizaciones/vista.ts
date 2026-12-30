@@ -381,6 +381,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'maestros.borrado': 'Borró un código de una tabla maestra',
   'servicios.elegir_oferta': 'Eligió una oferta',
   'servicios.reclamar': 'Reclamó a un proveedor',
+  'indicadores.objetivo': 'Cambió un objetivo',
+  'indicadores.cierre': 'Volvió a calcular un mes cerrado',
   'instrumentos.crear': 'Dio de alta un aparato de medida',
   'instrumentos.cambiar': 'Cambió un aparato de medida',
   'instrumentos.actuacion': 'Apuntó o anuló una calibración',

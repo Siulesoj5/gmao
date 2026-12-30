@@ -89,6 +89,8 @@ describe('apartados generados', () => {
         'plan_cambios',
         'coberturas',
         'cargos',
+        'indicador_objetivos',
+        'indicador_cierres',
         'instrumentos',
         'instrumento_actuaciones',
         'instrumento_resultados',
