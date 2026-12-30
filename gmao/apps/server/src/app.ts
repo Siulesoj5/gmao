@@ -43,6 +43,7 @@ import { derechos } from './features/derechos/infra/http.ts';
 import { roles } from './features/roles/infra/http.ts';
 import { restricciones } from './features/restricciones/infra/http.ts';
 import { configuracion } from './features/organizaciones/infra/configuracion.ts';
+import { cierre } from './features/organizaciones/infra/cierre.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { documentos } from './features/documentos/infra/http.ts';
 import { atencion } from './features/atencion/infra/http.ts';
@@ -111,6 +112,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', produccion);
   app.route('/api/importar', importar);
   app.route('/api/organizaciones', configuracion);
+  app.route('/api/organizaciones', cierre);
   app.route('/api/organizaciones', derechos);
   app.route('/api/roles', roles);
   app.route('/api/restricciones', restricciones);

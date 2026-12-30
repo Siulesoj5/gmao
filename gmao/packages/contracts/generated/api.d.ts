@@ -3177,6 +3177,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cómo va el cierre de la organización
+         * @description Los pasos del cierre (revocar accesos, parar integraciones, exportar, archivar y el plazo de conservación), lo que se conserva siempre y lo que falta para eliminarla. Sin cierre empezado, la lista de pasos va vacía.
+         */
+        get: operations["getOrganizacionesByIdCierre"];
+        put?: never;
+        /**
+         * Empezar el cierre de la organización
+         * @description La pasa a «en baja» si no lo estaba y fija hasta cuándo se conservan sus datos (365 días si no se dice). No se empieza si alguna organización de debajo sigue en uso, ni en la organización a la que pertenece quien lo pide.
+         */
+        post: operations["postOrganizacionesByIdCierre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/cierre/autorizar-exportacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Autorizar la exportación de sus datos
+         * @description La autoriza quien administra la organización de arriba (arriba del todo, quien gestiona los derechos de uso), con un motivo. Queda en la auditoría.
+         */
+        post: operations["postOrganizacionesByIdCierreAutorizarExportacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/cierre/exportacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar la exportación de sus datos
+         * @description Solo con la exportación autorizada. Tabla a tabla, sin las columnas internas. Queda en la auditoría.
+         */
+        get: operations["getOrganizacionesByIdCierreExportacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/cierre/parar-integraciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parar las integraciones de la organización que se cierra
+         * @description Suspende sus cuentas técnicas, revoca sus llaves y cierra sus sesiones.
+         */
+        post: operations["postOrganizacionesByIdCierrePararIntegraciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/cierre/revocar-accesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revocar los accesos de la organización que se cierra
+         * @description Da de baja sus relaciones, suspende las cuentas de su gente y cierra sus sesiones, y revoca invitaciones pendientes, delegaciones vigentes y accesos del soporte. Solo de esta organización.
+         */
+        post: operations["postOrganizacionesByIdCierreRevocarAccesos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/configuracion": {
         parameters: {
             query?: never;
@@ -3520,7 +3624,7 @@ export interface paths {
         put?: never;
         /**
          * Cambiar el estado de la organización
-         * @description Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
+         * @description Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar piden un motivo; pasar a prueba o a activa pide lo obligatorio de la puesta en marcha (persona responsable, la de arriba en uso y un derecho de uso que deje trabajar). Queda en la auditoría.
          */
         post: operations["postOrganizacionesByIdEstado"];
         delete?: never;
@@ -3541,6 +3645,26 @@ export interface paths {
          * @description Usa el mismo cálculo que el servidor en cada petición. Con `permiso`, `decision` dice si podría hacer esa acción. Solo para personas de las organizaciones que se administran.
          */
         get: operations["getOrganizacionesByIdPermisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/puesta-en-marcha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Puesta en marcha de la organización
+         * @description Los pasos para dejarla lista, cuáles son obligatorios y cuáles están hechos, y su estado de preparación. Mientras falte un paso obligatorio no puede pasar de «en alta» a prueba ni a activa.
+         */
+        get: operations["getOrganizacionesByIdPuestaEnMarcha"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13763,6 +13887,214 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrganizacionesByIdCierre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cierre: {
+                            accesos_revocados: string | null;
+                            conservar_hasta: string;
+                            exportacion_autorizada: string | null;
+                            exportacion_autorizada_por: string | null;
+                            exportacion_motivo: string;
+                            exportado: string | null;
+                            iniciado: string;
+                            iniciado_por: string | null;
+                            integraciones_paradas: string | null;
+                            motivo: string;
+                        } | null;
+                        estado: components["schemas"]["EstadoOrganizacion"];
+                        /** @description Lo que se conserva siempre, también al eliminarla. */
+                        evidencia: {
+                            auditoria: number;
+                            documentos: number;
+                        };
+                        falta_para_eliminar: string[];
+                        pasos: {
+                            /** @enum {string} */
+                            clave: "accesos" | "integraciones" | "exportacion" | "archivo" | "conservacion";
+                            detalle: string;
+                            falta: string;
+                            hecho: boolean;
+                            nombre: string;
+                            obligatorio: boolean;
+                        }[];
+                        /** @description Si quien pregunta puede autorizar la exportación. */
+                        puede_autorizar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdCierre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dias_conservacion?: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Empezado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        conservar_hasta: string;
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdCierreAutorizarExportacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdCierreExportacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        generada: string;
+                        organizacion: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        };
+                        tablas: {
+                            /** @description Falso si había más filas de las que caben (5.000 por tabla). */
+                            completa: boolean;
+                            filas: {
+                                [key: string]: unknown;
+                            }[];
+                            tabla: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdCierrePararIntegraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        paradas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdCierreRevocarAccesos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        revocados: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getOrganizacionesByIdConfiguracion: {
         parameters: {
             query?: never;
@@ -14619,6 +14951,51 @@ export interface operations {
                         }[];
                         soporte: boolean;
                         usuario_id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdPuestaEnMarcha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        estado: components["schemas"]["EstadoOrganizacion"];
+                        pasos: {
+                            /** @enum {string|null} */
+                            apartado: "datos" | "configuracion" | "derechos" | "administradores" | null;
+                            /** @enum {string} */
+                            clave: "responsable" | "arriba" | "derecho" | "configuracion" | "personas" | "ubicaciones";
+                            detalle: string;
+                            falta: string;
+                            hecho: boolean;
+                            nombre: string;
+                            obligatorio: boolean;
+                            ruta: string | null;
+                        }[];
+                        preparacion: {
+                            /** @enum {string} */
+                            estado: "lista" | "usable" | "incompleta";
+                            falta: string[];
+                            hechos: number;
+                            porcentaje: number;
+                            total: number;
+                        };
                     };
                 };
             };

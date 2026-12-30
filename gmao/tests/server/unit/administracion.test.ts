@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { pideMotivo } from '../../../apps/server/src/features/organizaciones/domain/estados.ts';
 import {
   comprobarRequisitos,
   faltaParaActivar,
-  pideMotivo,
-} from '../../../apps/server/src/features/organizaciones/domain/estados.ts';
+} from '../../../apps/server/src/features/organizaciones/domain/puesta-en-marcha.ts';
 import {
   comprobarDependencias,
   dependenciasRotas,
@@ -166,7 +166,7 @@ describe('cambios de estado de una organización', () => {
   });
 
   it('para empezar a usarla hace falta responsable y que la de arriba esté en uso', () => {
-    const ok = { responsable: true, estadoPadre: 'activa' as const };
+    const ok = { responsable: true, estadoPadre: 'activa' as const, derecho: 'vigente' as const };
     expect(faltaParaActivar('alta', 'activa', ok)).toEqual([]);
     expect(faltaParaActivar('alta', 'prueba', { ...ok, responsable: false })).toEqual([
       'una persona responsable (activa)',

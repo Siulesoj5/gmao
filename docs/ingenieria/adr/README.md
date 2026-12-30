@@ -49,5 +49,9 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                              |
 | [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                               |
 | [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                      |
+| [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                     |
+| [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación                |
 | [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |
 | [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
+| N.º                                                         | Decisión                                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------    |

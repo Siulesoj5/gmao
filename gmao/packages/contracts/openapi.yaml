@@ -592,6 +592,18 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1aplicar
   /api/organizaciones/{id}/configuracion/plantillas/{plantilla}/archivar:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1configuracion~1plantillas~1{plantilla}~1archivar
+  /api/organizaciones/{id}/puesta-en-marcha:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1puesta-en-marcha
+  /api/organizaciones/{id}/cierre:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1cierre
+  /api/organizaciones/{id}/cierre/revocar-accesos:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1cierre~1revocar-accesos
+  /api/organizaciones/{id}/cierre/parar-integraciones:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1cierre~1parar-integraciones
+  /api/organizaciones/{id}/cierre/autorizar-exportacion:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1cierre~1autorizar-exportacion
+  /api/organizaciones/{id}/cierre/exportacion:
+    $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1cierre~1exportacion
   /api/organizaciones/{id}/administradores:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:

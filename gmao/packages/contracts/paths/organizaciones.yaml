@@ -187,7 +187,8 @@
     summary: Cambiar el estado de la organización
     description: >-
       Al eliminarla se borran los datos personales de su gente. Suspender, dar de baja, archivar, eliminar o reactivar
-      piden un motivo; pasar a prueba o a activa pide una persona responsable. Queda en la auditoría.
+      piden un motivo; pasar a prueba o a activa pide lo obligatorio de la puesta en marcha (persona responsable, la de
+      arriba en uso y un derecho de uso que deje trabajar). Queda en la auditoría.
     parameters:
       - name: id
         in: path
@@ -973,6 +974,369 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/puesta-en-marcha:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdPuestaEnMarcha
+    summary: Puesta en marcha de la organización
+    description: >-
+      Los pasos para dejarla lista, cuáles son obligatorios y cuáles están hechos, y su estado de preparación. Mientras
+      falte un paso obligatorio no puede pasar de «en alta» a prueba ni a activa.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  $ref: ../components/schemas/EstadoOrganizacion.yaml
+                pasos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum: [responsable, arriba, derecho, configuracion, personas, ubicaciones]
+                      nombre:
+                        type: string
+                      obligatorio:
+                        type: boolean
+                      hecho:
+                        type: boolean
+                      detalle:
+                        type: string
+                      falta:
+                        type: string
+                      apartado:
+                        type: [string, 'null']
+                        enum: [datos, configuracion, derechos, administradores, null]
+                      ruta:
+                        type: [string, 'null']
+                    required: [clave, nombre, obligatorio, hecho, detalle, falta, apartado, ruta]
+                preparacion:
+                  type: object
+                  properties:
+                    estado:
+                      type: string
+                      enum: [lista, usable, incompleta]
+                    hechos:
+                      type: integer
+                    total:
+                      type: integer
+                    porcentaje:
+                      type: integer
+                    falta:
+                      type: array
+                      items:
+                        type: string
+                  required: [estado, hechos, total, porcentaje, falta]
+              required: [estado, pasos, preparacion]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cierre:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdCierre
+    summary: Cómo va el cierre de la organización
+    description: >-
+      Los pasos del cierre (revocar accesos, parar integraciones, exportar, archivar y el plazo de conservación), lo que
+      se conserva siempre y lo que falta para eliminarla. Sin cierre empezado, la lista de pasos va vacía.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  $ref: ../components/schemas/EstadoOrganizacion.yaml
+                cierre:
+                  type: [object, 'null']
+                  properties:
+                    iniciado:
+                      type: string
+                    iniciado_por:
+                      type: [string, 'null']
+                    motivo:
+                      type: string
+                    conservar_hasta:
+                      type: string
+                    accesos_revocados:
+                      type: [string, 'null']
+                    integraciones_paradas:
+                      type: [string, 'null']
+                    exportacion_autorizada:
+                      type: [string, 'null']
+                    exportacion_autorizada_por:
+                      type: [string, 'null']
+                    exportacion_motivo:
+                      type: string
+                    exportado:
+                      type: [string, 'null']
+                  required:
+                    [
+                      iniciado,
+                      iniciado_por,
+                      motivo,
+                      conservar_hasta,
+                      accesos_revocados,
+                      integraciones_paradas,
+                      exportacion_autorizada,
+                      exportacion_autorizada_por,
+                      exportacion_motivo,
+                      exportado,
+                    ]
+                pasos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum: [accesos, integraciones, exportacion, archivo, conservacion]
+                      nombre:
+                        type: string
+                      obligatorio:
+                        type: boolean
+                      hecho:
+                        type: boolean
+                      detalle:
+                        type: string
+                      falta:
+                        type: string
+                    required: [clave, nombre, obligatorio, hecho, detalle, falta]
+                evidencia:
+                  type: object
+                  description: Lo que se conserva siempre, también al eliminarla.
+                  properties:
+                    auditoria:
+                      type: integer
+                    documentos:
+                      type: integer
+                  required: [auditoria, documentos]
+                puede_autorizar:
+                  type: boolean
+                  description: Si quien pregunta puede autorizar la exportación.
+                falta_para_eliminar:
+                  type: array
+                  items:
+                    type: string
+              required: [estado, cierre, pasos, evidencia, puede_autorizar, falta_para_eliminar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdCierre
+    summary: Empezar el cierre de la organización
+    description: >-
+      La pasa a «en baja» si no lo estaba y fija hasta cuándo se conservan sus datos (365 días si no se dice). No se
+      empieza si alguna organización de debajo sigue en uso, ni en la organización a la que pertenece quien lo pide.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              dias_conservacion:
+                type: integer
+                minimum: 0
+                maximum: 3650
+            required:
+              - motivo
+    responses:
+      '201':
+        description: Empezado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                conservar_hasta:
+                  type: string
+              required: [ok, conservar_hasta]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cierre/revocar-accesos:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdCierreRevocarAccesos
+    summary: Revocar los accesos de la organización que se cierra
+    description: >-
+      Da de baja sus relaciones, suspende las cuentas de su gente y cierra sus sesiones, y revoca invitaciones pendientes,
+      delegaciones vigentes y accesos del soporte. Solo de esta organización.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                revocados:
+                  type: integer
+              required: [ok, revocados]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cierre/parar-integraciones:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdCierrePararIntegraciones
+    summary: Parar las integraciones de la organización que se cierra
+    description: >-
+      Suspende sus cuentas técnicas, revoca sus llaves y cierra sus sesiones.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                paradas:
+                  type: integer
+              required: [ok, paradas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cierre/autorizar-exportacion:
+  post:
+    tags:
+      - organizaciones
+    operationId: postOrganizacionesByIdCierreAutorizarExportacion
+    summary: Autorizar la exportación de sus datos
+    description: >-
+      La autoriza quien administra la organización de arriba (arriba del todo, quien gestiona los derechos de uso), con un
+      motivo. Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/organizaciones/{id}/cierre/exportacion:
+  get:
+    tags:
+      - organizaciones
+    operationId: getOrganizacionesByIdCierreExportacion
+    summary: Descargar la exportación de sus datos
+    description: >-
+      Solo con la exportación autorizada. Tabla a tabla, sin las columnas internas. Queda en la auditoría.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizacion:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    codigo:
+                      type: string
+                    nombre:
+                      type: string
+                  required: [id, codigo, nombre]
+                generada:
+                  type: string
+                tablas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tabla:
+                        type: string
+                      completa:
+                        type: boolean
+                        description: Falso si había más filas de las que caben (5.000 por tabla).
+                      filas:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                    required: [tabla, completa, filas]
+              required: [organizacion, generada, tablas]
       default:
         $ref: ../components/responses/Error.yaml
 /api/organizaciones/{id}/administradores:
