@@ -243,7 +243,36 @@
                         type:
                           - string
                           - 'null'
+                      id:
+                        type: integer
+                      revision:
+                        type: integer
+                        description: Sube cada vez que cambia
+                      cada_horas:
+                        type:
+                          - number
+                          - 'null'
+                      fija:
+                        type: integer
+                        enum: [0, 1]
+                      antelacion_dias:
+                        type: integer
+                      margen_dias:
+                        type: integer
+                      origen:
+                        type: string
+                        enum: ['', fabricante, norma, experiencia, analisis, contrato]
+                      evita:
+                        type: string
                     required:
+                      - id
+                      - revision
+                      - cada_horas
+                      - fija
+                      - antelacion_dias
+                      - margen_dias
+                      - origen
+                      - evita
                       - titulo
                       - instrucciones
                       - especialidad
@@ -318,5 +347,103 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/modelos/{id}/maquinas:
+  get:
+    tags:
+      - modelos
+    operationId: getModelosByIdMaquinas
+    summary: Cómo está cada plantilla de plan en las máquinas de un modelo
+    description: Solo las máquinas que ve la persona, sin las que están de baja.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  planes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        plantilla_id:
+                          type: integer
+                        titulo:
+                          type: string
+                        plan_id:
+                          type:
+                            - integer
+                            - 'null'
+                        estado:
+                          type: string
+                          enum: [falta, igual, cambiada, propia]
+                          description: 'cambiada: la plantilla ha cambiado desde que se puso. propia: se cambió en la máquina'
+                        cambios:
+                          type: string
+                          description: Qué cambiaría si se pone la plantilla
+                      required: [plantilla_id, titulo, plan_id, estado, cambios]
+                required: [id, codigo, nombre, planes]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - modelos
+    operationId: postModelosByIdMaquinas
+    summary: Pasar las plantillas elegidas a las máquinas
+    description: Crea los planes que faltan y deja los demás como la plantilla. No toca cuándo se hicieron.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              aplicar:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    activo_id:
+                      type: integer
+                    plantilla_id:
+                      type: integer
+                  required: [activo_id, plantilla_id]
+            required: [aplicar]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                creados:
+                  type: integer
+                cambiados:
+                  type: integer
+              required: [creados, cambiados]
       default:
         $ref: ../components/responses/Error.yaml

@@ -60,15 +60,14 @@ export function planesModelo(v: unknown) {
   if (!Array.isArray(v) || v.length > 50) fail(400, 'Lista de planes no válida');
   const vistos = new Set<string>();
   return (v as Record<string, unknown>[]).map((p) => {
-    const { titulo, instrucciones, frecuencia_tipo, frecuencia_valor } = camposPlan({ ...p });
+    const campos = camposPlan({ ...p });
+    const { titulo } = campos;
     const clave = titulo.toLowerCase();
     if (vistos.has(clave)) fail(400, `El plan «${titulo}» está repetido`);
     vistos.add(clave);
     return {
-      titulo,
-      instrucciones,
-      frecuencia_tipo,
-      frecuencia_valor,
+      ...campos,
+      id: optionalId(p.id, 'Plan'),
       especialidad: p.especialidad,
       gama_id: optionalId(p.gama_id, 'Gama'),
     };

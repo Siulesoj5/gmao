@@ -3013,6 +3013,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/modelos/{id}/maquinas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cómo está cada plantilla de plan en las máquinas de un modelo
+         * @description Solo las máquinas que ve la persona, sin las que están de baja.
+         */
+        get: operations["getModelosByIdMaquinas"];
+        put?: never;
+        /**
+         * Pasar las plantillas elegidas a las máquinas
+         * @description Crea los planes que faltan y deja los demás como la plantilla. No toca cuándo se hicieron.
+         */
+        post: operations["postModelosByIdMaquinas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/no-conformidades": {
         parameters: {
             query?: never;
@@ -4655,6 +4679,23 @@ export interface paths {
          * @description Aunque no le toque todavía. El plan tiene que estar en uso y sin otra orden abierta.
          */
         post: operations["postPlanesByIdOrden"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/plantilla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guardar un plan como plantilla del modelo de su máquina */
+        post: operations["postPlanesByIdPlantilla"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6318,12 +6359,22 @@ export interface components {
             notas?: string;
             /** @description Si no llega, no se tocan */
             planes?: {
+                antelacion_dias?: number;
+                cada_horas?: number | null;
                 especialidad?: string;
+                evita?: string;
+                /** @enum {integer} */
+                fija?: 0 | 1;
                 /** @enum {string} */
                 frecuencia_tipo: "dias" | "meses" | "horas";
                 frecuencia_valor: number;
                 gama_id?: number | null;
+                /** @description El que ya tenía, para poder cambiarle el nombre. Sin él, se busca por el título */
+                id?: number;
                 instrucciones?: string;
+                margen_dias?: number;
+                /** @enum {string} */
+                origen?: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
                 titulo: string;
             }[];
             potencia_kw?: number | null;
@@ -6600,10 +6651,15 @@ export interface components {
             instrucciones: string;
             /** @description Días después de que toque en que todavía vale hacerlo */
             margen_dias: number;
+            /** @description El modelo de su máquina */
+            modelo: string | null;
+            modelo_id: number | null;
             normativa: string | null;
             orden_abierta: number | null;
             /** @enum {string} */
             origen: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
+            /** @description La plantilla de la que sale */
+            plantilla_id: number | null;
             proveedor: string | null;
             proveedor_id: number | null;
             proxima_fecha: string | null;
@@ -14750,13 +14806,24 @@ export interface operations {
                         notas: string;
                         /** @description null si la persona no puede ver el preventivo */
                         planes: {
+                            antelacion_dias: number;
+                            cada_horas: number | null;
                             especialidad: string;
+                            evita: string;
+                            /** @enum {integer} */
+                            fija: 0 | 1;
                             /** @enum {string} */
                             frecuencia_tipo: "dias" | "meses" | "horas";
                             frecuencia_valor: number;
                             gama: string | null;
                             gama_id: number | null;
+                            id: number;
                             instrucciones: string;
+                            margen_dias: number;
+                            /** @enum {string} */
+                            origen: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
+                            /** @description Sube cada vez que cambia */
+                            revision: number;
                             titulo: string;
                         }[] | null;
                         potencia_kw: number | null;
@@ -14826,6 +14893,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getModelosByIdMaquinas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        id: number;
+                        nombre: string;
+                        planes: {
+                            /** @description Qué cambiaría si se pone la plantilla */
+                            cambios: string;
+                            /**
+                             * @description cambiada: la plantilla ha cambiado desde que se puso. propia: se cambió en la máquina
+                             * @enum {string}
+                             */
+                            estado: "falta" | "igual" | "cambiada" | "propia";
+                            plan_id: number | null;
+                            plantilla_id: number;
+                            titulo: string;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postModelosByIdMaquinas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aplicar: {
+                        activo_id: number;
+                        plantilla_id: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiados: number;
+                        creados: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -18560,6 +18701,29 @@ export interface operations {
         };
     };
     postPlanesByIdOrden: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Creada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdPlantilla: {
         parameters: {
             query?: never;
             header?: never;

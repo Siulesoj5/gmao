@@ -10,6 +10,7 @@
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { ORIGENES } from '#lib/features/preventivo/planes.ts';
   import { type DatoTecnico, TECNICOS } from './tecnicos.ts';
 
   /**
@@ -53,6 +54,13 @@
       frecuencia_tipo: p.frecuencia_tipo,
       frecuencia_valor: p.frecuencia_valor as number | null,
       gama_id: p.gama_id ?? 0,
+      id: p.id as number | null,
+      cada_horas: p.cada_horas,
+      fija: p.fija === 1,
+      antelacion_dias: p.antelacion_dias as number | null,
+      margen_dias: p.margen_dias as number | null,
+      origen: p.origen,
+      evita: p.evita,
     })) ?? [],
   );
   const form = new EstadoForm();
@@ -93,7 +101,15 @@
           ? {
               planes: planes
                 .filter((p) => p.titulo.trim())
-                .map((p) => ({ ...p, frecuencia_valor: p.frecuencia_valor ?? 0, gama_id: p.gama_id || null })),
+                .map(({ id, ...p }) => ({
+                  ...p,
+                  ...(id === null ? {} : { id }),
+                  frecuencia_valor: p.frecuencia_valor ?? 0,
+                  gama_id: p.gama_id || null,
+                  fija: p.fija ? (1 as const) : (0 as const),
+                  antelacion_dias: p.antelacion_dias ?? 0,
+                  margen_dias: p.margen_dias ?? 0,
+                })),
             }
           : {}),
       };
@@ -219,6 +235,40 @@
             bind:valor={p.especialidad}
           />
         </div>
+        <details>
+          <summary>Más detalles</summary>
+          <div class="fila mas">
+            {#if p.frecuencia_tipo !== 'horas'}
+              <label>
+                O cada tantas horas
+                <input class="corto" type="number" min="1" step="any" placeholder="No" bind:value={p.cada_horas} />
+              </label>
+              <label>
+                La siguiente cuenta
+                <select bind:value={p.fija}>
+                  <option value={false}>desde que se hace</option>
+                  <option value={true}>desde el día que tocaba</option>
+                </select>
+              </label>
+              <label>
+                Días de antelación
+                <input class="corto" type="number" min="0" max="180" step="1" bind:value={p.antelacion_dias} />
+              </label>
+            {/if}
+            <label>
+              Días de margen
+              <input class="corto" type="number" min="0" max="180" step="1" bind:value={p.margen_dias} />
+            </label>
+            <label>
+              De dónde sale
+              <select bind:value={p.origen}>
+                {#each Object.entries(ORIGENES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+              </select>
+            </label>
+          </div>
+          <label>Qué evita<input maxlength="300" bind:value={p.evita} /></label>
+          <label>Instrucciones<textarea rows="2" maxlength="4000" bind:value={p.instrucciones}></textarea></label>
+        </details>
       </fieldset>
     {/each}
     <div>
@@ -233,6 +283,13 @@
             frecuencia_tipo: 'meses',
             frecuencia_valor: null,
             gama_id: 0,
+            id: null,
+            cada_horas: null,
+            fija: false,
+            antelacion_dias: 0,
+            margen_dias: 0,
+            origen: '',
+            evita: '',
           })}
       >
         <Icono nombre="plus" tamano={15} />Añadir plan
@@ -275,6 +332,14 @@
     border-bottom: 1px solid var(--border);
     margin: 0;
     padding: 0 0 12px;
+  }
+  details[open] summary {
+    margin-bottom: 8px;
+  }
+  details label {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 8px;
   }
   .plan .fila {
     flex-wrap: wrap;

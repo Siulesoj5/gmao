@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
+import { conPermiso, filtroActivos, orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { optionalDate, optionalText, param, readBody, text } from '../../../shared/http.ts';
@@ -23,6 +23,7 @@ import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { prevision } from './prevision.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
+import { CAMPOS_PLANTILLA } from '../../modelos/domain/plantillas.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { optionalId } from '../../../shared/http.ts';
 
@@ -48,6 +49,7 @@ planes.use('*', conPermiso('preventivo.ver'));
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
   p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.activo, a.horas_uso,
+  p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
   ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
   (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
@@ -314,6 +316,44 @@ planes.post('/:id/aplazar', async (c) => {
     auditar(c, { accion: 'planes.aplazar', modulo: 'preventivo', objeto: `plan:${p.id}`, detalle, motivo }),
   ]);
   return reply<'postPlanesByIdAplazar'>(c, { ok: true });
+});
+
+/** Guardar el plan como plantilla del modelo de su máquina: las máquinas nuevas de ese modelo empezarán con él. */
+planes.post('/:id/plantilla', async (c) => {
+  requirePermiso(c, 'activos.editar');
+  requirePermiso(c, 'preventivo.gestionar');
+  requireCatalogoComun(c);
+  const db = c.env.DB;
+  const p = await planVisible(c);
+  const m = await db
+    .prepare('SELECT a.modelo_id AS id FROM planes p JOIN activos a ON a.id = p.activo_id WHERE p.id = ?')
+    .bind(p.id)
+    .first<{ id: number | null }>();
+  if (!m?.id) fail(409, 'La máquina no tiene modelo: elígelo antes en su ficha');
+  const yaEsta = `SELECT 1 FROM modelo_planes t JOIN planes p ON p.id = ? WHERE t.modelo_id = ?
+    AND (t.id = p.plantilla_id OR lower(t.titulo) = lower(p.titulo))`;
+  if (await db.prepare(yaEsta).bind(p.id, m.id).first()) fail(409, 'Ese modelo ya tiene una plantilla para este plan');
+  const campos = CAMPOS_PLANTILLA.join(', ');
+  const [, creada] = await db.batch<{ id: number }>([
+    exigir(db, `NOT EXISTS (${yaEsta})`, p.id, m.id),
+    db
+      .prepare(
+        `INSERT INTO modelo_planes (modelo_id, ${campos}) SELECT ?, ${campos} FROM planes WHERE id = ? RETURNING id`,
+      )
+      .bind(m.id, p.id),
+    db
+      .prepare(
+        'UPDATE planes SET plantilla_id = (SELECT MAX(id) FROM modelo_planes), plantilla_revision = 1 WHERE id = ?',
+      )
+      .bind(p.id),
+    auditar(c, {
+      accion: 'planes.plantilla',
+      modulo: 'preventivo',
+      objeto: `modelo:${m.id}`,
+      detalle: `Nueva plantilla: ${p.titulo}`,
+    }),
+  ]);
+  return reply<'postPlanesByIdPlantilla'>(c, { id: creada!.results[0]!.id }, 201);
 });
 
 /**

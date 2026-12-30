@@ -310,6 +310,27 @@
                 - condicionales
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/{id}/plantilla:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdPlantilla
+    summary: Guardar un plan como plantilla del modelo de su máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '201':
+        description: Creada
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/planes/{id}/orden:
   post:
     tags:

@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
+  import EnMaquinas from '#lib/features/modelos/EnMaquinas.svelte';
   import FormModelo from '#lib/features/modelos/FormModelo.svelte';
   import { TECNICOS } from '#lib/features/modelos/tecnicos.ts';
   import { frecuenciaTexto } from '#lib/features/preventivo/planes.ts';
@@ -77,7 +78,7 @@
               <Icono nombre="planes" tamano={17} />Planes de mantenimiento <span class="n">{m.planes.length}</span>
             </h2>
             <ul class="propiedades lista">
-              {#each m.planes as p (p.titulo)}
+              {#each m.planes as p (p.id)}
                 <li>
                   {p.titulo}
                   <span class="sub">
@@ -88,6 +89,7 @@
                 <li class="muted">Ninguno todavía.</li>
               {/each}
             </ul>
+            <EnMaquinas {id} gestiona={sesion.puede('preventivo.gestionar')} />
           {/if}
 
           {#if m.repuestos}

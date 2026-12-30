@@ -394,6 +394,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'coberturas.cambiar': 'Cambió un contrato o una garantía',
   'coberturas.estado': 'Cambió el estado de un contrato o una garantía',
   'planes.aplazar': 'Aplazó un plan preventivo',
+  'planes.plantilla': 'Pasó plantillas de un modelo a los planes de sus máquinas',
   'planes.saltar': 'Saltó una vez de un plan preventivo',
   'usuario.alta': 'Dio de alta a una persona',
   'usuario.baja': 'Dio de baja a una persona',

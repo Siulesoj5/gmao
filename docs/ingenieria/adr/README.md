@@ -63,6 +63,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0056](0056-calendario-laboral.md)                          | El horario del taller lo pone cada organización, y los plazos pueden contar solo ese horario       |
 | [0057](0057-ausencias-y-suplentes.md)                       | Mientras alguien no está, sus avisos llegan también a quien le sustituye                           |
 | [0058](0058-lotes-y-series.md)                              | Lo que se lleva por lotes o con número de serie dice de cuál es cada movimiento                    |
+| [0059](0059-plantillas-de-plan.md)                          | Los planes de un modelo son la plantilla de los de sus máquinas, y nada se propaga solo            |
 | [0060](0060-retencion-y-bloqueos.md)                        | Retención por categoría que el cierre respeta, y bloqueos por investigación que impiden eliminar   |
 | [0061](0061-aviso-de-copias-y-entorno.md)                   | Aviso cuando una copia falla o falta, y copias de pruebas que no se restauran sobre producción     |
 | [0062](0062-plan-de-continuidad.md)                         | Plan de continuidad con objetivos de recuperación por servicio y simulaciones que lo comparan      |

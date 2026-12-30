@@ -7,7 +7,9 @@ import { param } from '../../../shared/http.ts';
 import { claseExiste } from '../../activos/infra/d1-repo.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
+import { CAMPOS_PLANTILLA, type Contenido, contenido, type Plantilla } from '../domain/plantillas.ts';
 import { camposModelo, COLUMNAS_MODELO, planesModelo, repuestosModelo } from '../domain/reglas.ts';
+import { rutasPlantillas } from './plantillas.ts';
 
 /**
  * Modelos de máquina: lo que comparten las máquinas iguales (fabricante, clase, datos técnicos, repuestos y planes).
@@ -15,6 +17,7 @@ import { camposModelo, COLUMNAS_MODELO, planesModelo, repuestosModelo } from '..
  */
 export const modelos = new Hono<AppEnv>();
 modelos.use('*', conPermiso('activos.ver'));
+rutasPlantillas(modelos);
 
 type Modelo = OpResponse<'getModelos'>[number];
 
@@ -55,8 +58,7 @@ modelos.get('/:id', async (c) => {
     verPlanes
       ? db
           .prepare(
-            `SELECT x.titulo, x.instrucciones, x.especialidad, x.frecuencia_tipo, x.frecuencia_valor, x.gama_id,
-               g.nombre AS gama
+            `SELECT x.id, x.revision, ${CAMPOS_PLANTILLA.map((k) => `x.${k}`).join(', ')}, g.nombre AS gama
              FROM modelo_planes x LEFT JOIN gamas g ON g.id = x.gama_id WHERE x.modelo_id = ? ORDER BY x.id`,
           )
           .bind(id)
@@ -90,17 +92,29 @@ async function leer(db: D1Database, b: Record<string, unknown>, id = 0) {
   const planes = planesModelo(b.planes);
   // Lo que ya tenía el modelo se respeta aunque se haya dado de baja.
   const { results: antes } = await db
-    .prepare('SELECT titulo, especialidad, gama_id FROM modelo_planes WHERE modelo_id = ?')
+    .prepare(`SELECT id, revision, ${CAMPOS_PLANTILLA.join(', ')} FROM modelo_planes WHERE modelo_id = ?`)
     .bind(id)
-    .all<{ titulo: string; especialidad: string; gama_id: number | null }>();
-  const conEspecialidad = [];
+    .all<Plantilla & { titulo: string; especialidad: string; gama_id: number | null }>();
+  const listos: { viejo: Plantilla | undefined; nuevo: Contenido }[] = [];
   for (const p of planes ?? []) {
-    const viejo = antes.find((x) => x.titulo.toLowerCase() === p.titulo.toLowerCase());
+    // Por su número, si se dice; si no, por el nombre, como siempre.
+    const viejo =
+      antes.find((x) => x.id === p.id) ?? antes.find((x) => x.titulo.toLowerCase() === p.titulo.toLowerCase());
+    if (viejo && listos.some((x) => x.viejo === viejo)) fail(400, `El plan «${p.titulo}» está repetido`);
     await comprobarGama(db, p.gama_id, viejo?.gama_id);
-    conEspecialidad.push({ ...p, especialidad: await comprobarEspecialidad(db, p.especialidad, viejo?.especialidad) });
+    const especialidad = await comprobarEspecialidad(db, p.especialidad, viejo?.especialidad);
+    // Lo que no llega se queda como estaba.
+    const dicho = Object.fromEntries(Object.entries({ ...p, especialidad }).filter(([, v]) => v !== undefined));
+    listos.push({ viejo, nuevo: contenido({ ...VACIA, ...viejo, ...dicho }) });
   }
-  return { f, repuestos, planes: planes && conEspecialidad };
+  return { f, repuestos, planes: planes && listos };
 }
+
+/** Lo que lleva una plantilla cuando no se dice otra cosa. */
+const VACIA: Contenido = {
+  ...{ titulo: '', instrucciones: '', especialidad: '', frecuencia_tipo: 'meses', frecuencia_valor: 1, gama_id: null },
+  ...{ cada_horas: null, fija: 0, antelacion_dias: 0, margen_dias: 0, origen: '', evita: '' },
+};
 
 /** Las sentencias que dejan los repuestos y los planes del modelo como llegan (lo que no llega no se toca). */
 function sentenciasDetalle(db: D1Database, id: number, x: Awaited<ReturnType<typeof leer>>): D1PreparedStatement[] {
@@ -117,15 +131,23 @@ function sentenciasDetalle(db: D1Database, id: number, x: Awaited<ReturnType<typ
       : []),
     ...(x.planes
       ? [
-          db.prepare('DELETE FROM modelo_planes WHERE modelo_id = ?').bind(id),
-          ...x.planes.map((p) =>
-            db
-              .prepare(
-                `INSERT INTO modelo_planes (modelo_id, titulo, instrucciones, especialidad, frecuencia_tipo,
-                   frecuencia_valor, gama_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-              )
-              .bind(id, p.titulo, p.instrucciones, p.especialidad, p.frecuencia_tipo, p.frecuencia_valor, p.gama_id),
-          ),
+          db
+            .prepare('DELETE FROM modelo_planes WHERE modelo_id = ? AND id NOT IN (SELECT value FROM json_each(?))')
+            .bind(id, JSON.stringify(x.planes.flatMap((p) => (p.viejo ? [p.viejo.id] : [])))),
+          // El número sube solo si cambia algo: con él se sabe qué máquinas llevan todavía lo de antes.
+          ...x.planes
+            .filter((p) => !p.viejo || CAMPOS_PLANTILLA.some((k) => p.viejo![k] !== p.nuevo[k]))
+            .map((p) =>
+              db
+                .prepare(
+                  p.viejo
+                    ? `UPDATE modelo_planes SET ${CAMPOS_PLANTILLA.map((k) => `${k} = ?`).join(', ')},
+                         revision = revision + 1 WHERE id = ?`
+                    : `INSERT INTO modelo_planes (${CAMPOS_PLANTILLA.join(', ')}, modelo_id)
+                       VALUES (${CAMPOS_PLANTILLA.map(() => '?').join(', ')}, ?)`,
+                )
+                .bind(...CAMPOS_PLANTILLA.map((k) => p.nuevo[k]), p.viejo ? p.viejo.id : id),
+            ),
         ]
       : []),
   ];

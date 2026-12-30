@@ -409,6 +409,8 @@ paths:
     $ref: ./paths/modelos.yaml#/~1api~1modelos
   /api/modelos/{id}:
     $ref: ./paths/modelos.yaml#/~1api~1modelos~1{id}
+  /api/modelos/{id}/maquinas:
+    $ref: ./paths/modelos.yaml#/~1api~1modelos~1{id}~1maquinas
   /api/componentes:
     $ref: ./paths/componentes.yaml#/~1api~1componentes
   /api/componentes/{id}:
@@ -485,6 +487,8 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1prevision
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/plantilla:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1plantilla
   /api/planes/{id}/orden:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1orden
   /api/planes/{id}/aplazar:
