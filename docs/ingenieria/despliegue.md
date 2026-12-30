@@ -111,4 +111,13 @@ npx wrangler d1 time-travel restore gmao --timestamp 2026-12-28T10:00:00Z -c app
 
 En «Versión y novedades» se ve qué versión está instalada y, para quien gestiona los ajustes, si a la base de datos le falta alguna migración ([ADR 0064](adr/0064-versiones-y-retirada.md)).
 
-Antes de aplicar migraciones, haz una copia. Cada versión nueva: `npm run build`, aplicar las migraciones nuevas (`migrations apply … --remote`) y `npm run deploy`.
+Cada versión nueva: `npm run build`, aplicar las migraciones nuevas y `npm run deploy`. Las migraciones se aplican con
+`npm run copia -- migrar`, que hace antes una copia, las ensaya en ella y solo si salen bien las aplica; después
+comprueba que están todas y que las relaciones cuadran ([ADR 0065](adr/0065-migraciones-ensayadas.md)):
+
+```sh
+npm run copia -- migrar --remote --confirmar gmao --carpeta ~/copias-gmao
+```
+
+Si falla en el ensayo, no se ha tocado nada: corrige la migración. Si falla al aplicarla, restaura la copia que acaba
+de hacer (la dice el mensaje) como en «Si se pierde todo».

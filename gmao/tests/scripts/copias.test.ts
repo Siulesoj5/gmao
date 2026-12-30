@@ -8,6 +8,9 @@ import {
   comprobarDestino,
   diferencias,
   empaquetar,
+  ensayarMigraciones,
+  migracionesDe,
+  pendientes,
   extraerOrganizacion,
   leerClave,
   montar,
@@ -183,6 +186,48 @@ describe('copias de seguridad', () => {
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(() => db.exec('DELETE FROM auditoria')).toThrow();
     expect(() => extraerOrganizacion(db, 3)).toThrow('no tiene la organización 3');
+  });
+
+  it('dice qué migraciones faltan y las ensaya en la copia antes de aplicarlas', () => {
+    expect(pendientes(['0002_b.sql', '0001_a.sql', '0003_c.sql'], ['0001_a.sql'])).toEqual([
+      '0002_b.sql',
+      '0003_c.sql',
+    ]);
+    const db = montar(sql);
+    expect(migracionesDe(db)).toEqual([]);
+    db.exec(
+      "CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT); INSERT INTO d1_migrations (name) VALUES ('0001_a.sql')",
+    );
+    expect(migracionesDe(db)).toEqual(['0001_a.sql']);
+    const tablas = ensayarMigraciones(db, [
+      { nombre: '0002_b.sql', sql: 'CREATE TABLE nueva (id INTEGER PRIMARY KEY); INSERT INTO nueva VALUES (1);' },
+    ]);
+    expect(tablas.nueva?.filas).toBe(1);
+  });
+
+  it('una migración que falla en el ensayo no deja nada a medias y dice cuál es', () => {
+    const db = montar(sql);
+    const antes = resumir(db);
+    expect(() =>
+      ensayarMigraciones(db, [
+        { nombre: '0002_bien.sql', sql: 'CREATE TABLE primera (id INTEGER PRIMARY KEY);' },
+        // La primera sentencia sale bien y la segunda falla: ninguna de las dos se queda.
+        { nombre: '0003_mal.sql', sql: 'CREATE TABLE segunda (id INTEGER); INSERT INTO no_existe VALUES (1);' },
+      ]),
+    ).toThrow('La migración 0003_mal.sql falla en el ensayo: no such table: no_existe');
+    const despues = resumir(db);
+    expect(despues.segunda).toBeUndefined();
+    expect(despues.primera).toBeDefined();
+    expect(Object.keys(despues).filter((t) => t !== 'primera')).toEqual(Object.keys(antes));
+    // Y una que rompe una relación, aunque se aplique, no pasa.
+    expect(() =>
+      ensayarMigraciones(montar(sql), [
+        {
+          nombre: '0004_rota.sql',
+          sql: "INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas) VALUES (999, 7, '2026-12-01', 1);",
+        },
+      ]),
+    ).toThrow('no queda bien');
   });
 
   it('no hace copias de una base de datos vacía', () => {
