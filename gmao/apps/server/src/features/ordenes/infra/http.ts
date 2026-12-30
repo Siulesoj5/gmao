@@ -49,6 +49,7 @@ import {
   RESULTADOS_INSPECCION,
   resultadoTarea,
 } from '../domain/trabajo.ts';
+import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
@@ -71,6 +72,7 @@ import {
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', seguimiento);
+ordenes.route('/', rutasPrioridad);
 
 const enlace = (id: number) => `/ordenes/${id}`;
 
@@ -139,7 +141,9 @@ ordenes.post('/', async (c) => {
   if (asignado) await comprobarAsignable(db, asignado, { org: orgDe(u), activoId: activo.id });
   const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
-  const prioridad = parada && !planifica ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
+  const riesgo = tipo === 'correctiva' && Boolean(b.riesgo);
+  const prioridad =
+    riesgo || (parada && !planifica) ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
   const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
   const gama = await comprobarGama(db, gamaId);
   const observado = tipo === 'correctiva' ? oneOf(b.estado_observado ?? '', ESTADOS_OBSERVADOS, 'Cómo está') : '';
@@ -161,6 +165,7 @@ ordenes.post('/', async (c) => {
     modalidad: modalidadPara(tipo, planifica ? b.modalidad : undefined, prioridad),
     gama_id: gamaId,
     maquina_parada: parada,
+    riesgo,
     estado_observado: observado,
     detectada,
     fecha_programada: planifica ? optionalDate(b.fecha_programada, 'Fecha programada') : null,
@@ -175,7 +180,7 @@ ordenes.post('/', async (c) => {
           para: 'ordenes.planificar',
           organizacion: orgDe(u),
           tipo: 'averia_urgente',
-          texto: `${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
+          texto: `${riesgo ? 'Peligro. ' : ''}${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
           enlace: enlace(id),
           salvo: u.id,
         })
@@ -490,7 +495,11 @@ ordenes.put('/:id/planificacion', async (c) => {
     );
   if (b.horas_estimadas !== undefined)
     poner('horas_estimadas', optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000));
-  if (b.prioridad !== undefined) poner('prioridad', optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3);
+  if (b.prioridad !== undefined) {
+    const nueva = optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3;
+    if (nueva !== o.prioridad)
+      stmts.push(...(await sentenciasPrioridad(db, o, { id: u.id, org: orgDe(u) }, { prioridad: nueva, motivo: '' })));
+  }
   if (b.permiso !== undefined) {
     const permiso = b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '';
     if (permiso !== o.permiso) {
@@ -524,8 +533,8 @@ ordenes.put('/:id/planificacion', async (c) => {
       );
     }
   }
-  if (!set.length) return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
-  await db.batch([db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id), ...stmts]);
+  if (set.length) stmts.unshift(db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id));
+  if (stmts.length) await db.batch(stmts);
   return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
 });
 

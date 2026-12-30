@@ -292,6 +292,13 @@
                         type: string
                       activo_nombre:
                         type: string
+                      riesgo:
+                        type: integer
+                        enum: [0, 1]
+                      vence:
+                        type:
+                          - string
+                          - 'null'
                       criticidad:
                         type: string
                       activo_estado:
@@ -317,6 +324,8 @@
                       - activo_id
                       - activo_codigo
                       - activo_nombre
+                      - riesgo
+                      - vence
                       - criticidad
                       - activo_estado
                       - titulo

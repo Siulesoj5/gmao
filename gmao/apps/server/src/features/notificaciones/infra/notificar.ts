@@ -33,6 +33,7 @@ export const TIPOS_NOTIFICACION = [
   'parte_por_validar',
   'documento',
   'conversacion',
+  'plazo',
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 

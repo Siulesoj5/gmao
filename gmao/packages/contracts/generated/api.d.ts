@@ -2496,6 +2496,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/prioridad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De qué sale la prioridad de una orden y qué plazos lleva */
+        get: operations["getOrdenesByIdPrioridad"];
+        /**
+         * Evaluar una avería y decidir su prioridad
+         * @description Pide el motivo si la prioridad se aparta de la que sale de la tabla, o si se baja o se quita un peligro declarado.
+         */
+        put: operations["putOrdenesByIdPrioridad"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/rechazar-gasto": {
         parameters: {
             query?: never;
@@ -3325,6 +3346,27 @@ export interface paths {
         put?: never;
         /** Ver qué pasaría al cambiarlos */
         post: operations["postPlantillasTecnicasByClaseImpacto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plazos-atencion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La tabla de prioridades y los plazos que valen en la organización */
+        get: operations["getPlazosAtencion"];
+        /**
+         * Cambiar la tabla de prioridades y los plazos
+         * @description Guarda una versión nueva. Las averías que ya tienen plazos conservan los suyos.
+         */
+        put: operations["putPlazosAtencion"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4841,6 +4883,11 @@ export interface components {
             punto_id: number | null;
             /** @enum {string} */
             resultado_inspeccion: "" | "favorable" | "condicionada" | "desfavorable";
+            /**
+             * @description Quien avisó dijo que hay peligro para alguien o para el medio ambiente
+             * @enum {integer}
+             */
+            riesgo: 0 | 1;
             /** @description Cuándo se confirmaron la consignación y los EPI al empezar */
             seguridad_confirmada: string | null;
             solicitante: string | null;
@@ -4855,6 +4902,8 @@ export interface components {
             tipo_reparacion_nombre: string | null;
             titulo: string;
             trabajo_realizado: string;
+            /** @description Cuándo vence lo siguiente que hay que hacer, si la organización ha puesto plazos (UTC) */
+            vence: string | null;
         };
         /**
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
@@ -7808,7 +7857,10 @@ export interface operations {
                             id: number;
                             modalidad: string;
                             prioridad: number;
+                            /** @enum {integer} */
+                            riesgo: 0 | 1;
                             titulo: string;
+                            vence: string | null;
                         }[];
                         por_estado: {
                             [key: string]: number;
@@ -10840,6 +10892,8 @@ export interface operations {
                     /** @enum {string} */
                     permiso?: "" | "caliente" | "altura" | "confinado" | "electrico";
                     prioridad?: number;
+                    /** @description Hay peligro para alguien o para el medio ambiente. La avería entra como urgente */
+                    riesgo?: boolean;
                     /** @enum {string} */
                     tipo?: "correctiva" | "preventiva" | "mejora";
                     titulo: string;
@@ -11376,6 +11430,88 @@ export interface operations {
                     /** @enum {string} */
                     permiso?: "" | "caliente" | "altura" | "confinado" | "electrico";
                     prioridad?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdPrioridad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambios: {
+                            a: number;
+                            creado: string;
+                            de: number;
+                            id: number;
+                            motivo: string;
+                            usuario: string | null;
+                        }[];
+                        /** @description De 1 (muy grave) a 4 (leve). Vacío si nadie la ha evaluado */
+                        gravedad: number | null;
+                        matriz: number[][];
+                        plazos: {
+                            cumplido: string | null;
+                            /** @enum {string} */
+                            hito: "revisar" | "empezar" | "resolver";
+                            id: number;
+                            prioridad: number;
+                            /** @description Cuándo dejó de valer por un cambio de prioridad */
+                            sustituido: string | null;
+                            /** @enum {integer} */
+                            tarde: 0 | 1;
+                            vence: string;
+                        }[];
+                        /** @description De 1 (ya) a 4 (cuando se pueda). Vacío si nadie la ha evaluado */
+                        urgencia: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdPrioridad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    gravedad?: number | null;
+                    motivo?: string;
+                    prioridad: number;
+                    riesgo?: boolean;
+                    urgencia?: number | null;
                 };
             };
         };
@@ -13259,6 +13395,78 @@ export interface operations {
                         maquinas: number;
                         nombre: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlazosAtencion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiada: string | null;
+                        cambiada_por: string | null;
+                        heredada_de: string | null;
+                        /** @description Una fila por gravedad y una columna por urgencia, de más a menos */
+                        matriz: number[][];
+                        motivo: string;
+                        plazos: {
+                            /** @enum {string} */
+                            hito: "revisar" | "empezar" | "resolver";
+                            horas: number;
+                            prioridad: number;
+                        }[];
+                        puede_cambiar: boolean;
+                        /** @description 0 si nadie ha puesto nada */
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPlazosAtencion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    matriz: number[][];
+                    motivo: string;
+                    plazos: {
+                        /** @enum {string} */
+                        hito: "revisar" | "empezar" | "resolver";
+                        horas: number;
+                        prioridad: number;
+                    }[];
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

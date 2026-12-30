@@ -64,11 +64,24 @@ export const TIPOS: Record<Orden['tipo'], string> = {
 };
 
 export const PRIORIDADES: Record<number, string> = {
-  1: 'Urgente: máquina parada',
+  1: 'Urgente',
   2: 'Alta',
   3: 'Normal',
   4: 'Baja',
 };
+
+export const GRAVEDADES = [
+  'Muy grave: peligro para personas o el medio ambiente',
+  'Grave: la producción está parada',
+  'Media: se trabaja peor',
+  'Leve: casi no se nota',
+];
+export const URGENCIAS = ['Ya', 'Hoy', 'Esta semana', 'Cuando se pueda'];
+export const HITOS = { revisar: 'Mirar el aviso', empezar: 'Empezar', resolver: 'Resolver' } as const;
+
+/** ¿Se ha pasado ya ese momento? Los sellos del servidor van en UTC. */
+export const pasado = (vence: string | null): boolean =>
+  vence !== null && Date.parse(`${vence.replace(' ', 'T')}Z`) < Date.now();
 
 /**
  * Tono de la pastilla de cada estado: el aviso, en ámbar (espera que alguien lo mire); lo parado, en rojo; lo que

@@ -127,6 +127,9 @@
               maquina_parada:
                 type: boolean
                 description: 'La máquina no puede trabajar: la avería es urgente y la máquina pasa a «parada»'
+              riesgo:
+                type: boolean
+                description: Hay peligro para alguien o para el medio ambiente. La avería entra como urgente
               estado_observado:
                 type: string
                 description: Cómo ve la máquina quien avisa
@@ -1444,5 +1447,136 @@
           application/json:
             schema:
               $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/prioridad:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdPrioridad
+    summary: De qué sale la prioridad de una orden y qué plazos lleva
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                gravedad:
+                  type:
+                    - integer
+                    - 'null'
+                  description: De 1 (muy grave) a 4 (leve). Vacío si nadie la ha evaluado
+                urgencia:
+                  type:
+                    - integer
+                    - 'null'
+                  description: De 1 (ya) a 4 (cuando se pueda). Vacío si nadie la ha evaluado
+                matriz:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: integer
+                plazos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      hito:
+                        type: string
+                        enum: [revisar, empezar, resolver]
+                      prioridad:
+                        type: integer
+                      vence:
+                        type: string
+                      sustituido:
+                        type:
+                          - string
+                          - 'null'
+                        description: Cuándo dejó de valer por un cambio de prioridad
+                      cumplido:
+                        type:
+                          - string
+                          - 'null'
+                      tarde:
+                        type: integer
+                        enum: [0, 1]
+                    required: [id, hito, prioridad, vence, sustituido, cumplido, tarde]
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      de:
+                        type: integer
+                      a:
+                        type: integer
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      usuario:
+                        type:
+                          - string
+                          - 'null'
+                    required: [id, de, a, motivo, creado, usuario]
+              required: [gravedad, urgencia, matriz, plazos, cambios]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdPrioridad
+    summary: Evaluar una avería y decidir su prioridad
+    description: Pide el motivo si la prioridad se aparta de la que sale de la tabla, o si se baja o se quita un peligro declarado.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              prioridad:
+                type: integer
+                minimum: 1
+                maximum: 4
+              gravedad:
+                type:
+                  - integer
+                  - 'null'
+              urgencia:
+                type:
+                  - integer
+                  - 'null'
+              riesgo:
+                type: boolean
+              motivo:
+                type: string
+            required: [prioridad]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

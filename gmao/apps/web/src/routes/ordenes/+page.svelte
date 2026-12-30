@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
-  import { ESTADOS, PRIORIDADES, tonoEstado, TIPOS, type Estado } from '#lib/features/ordenes/etiquetas.ts';
+  import { ESTADOS, pasado, PRIORIDADES, tonoEstado, TIPOS, type Estado } from '#lib/features/ordenes/etiquetas.ts';
   import {
     ORDEN_ESTADOS,
     CRITERIOS,
@@ -265,6 +265,8 @@
                         {#if o.maquina_parada}<span class="parada" title="Máquina parada">
                             <Icono nombre="circle-alert" tamano={15} />
                           </span>{/if}
+                        {#if o.riesgo}<span class="chapa alerta sin-punto">Peligro</span>{/if}
+                        {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
                         <span class="sub">{o.activo_codigo} · {o.activo_nombre} · {TIPOS[o.tipo]}</span>
                       </td>
                       <td class="ancho" class:urgente={o.prioridad === 1}>{prioridadCorta(o.prioridad)}</td>
@@ -302,6 +304,7 @@
             <div class="pie">
               <span class="numero">{o.id}</span>
               {#if o.prioridad === 1}<span class="chapa alerta sin-punto">Urgente</span>{/if}
+              {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
               <span class="espacio"></span>
               {#if o.fecha_programada}<span class:alerta={vencida(o, hoy)}>{diaCorto(o.fecha_programada)}</span>{/if}
               <span {...conFicha(o.asignado_id, o.asignado)}><Avatar nombre={o.asignado} /></span>

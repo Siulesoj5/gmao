@@ -22,6 +22,15 @@ properties:
     type: integer
     minimum: 1
     maximum: 4
+  riesgo:
+    type: integer
+    enum: [0, 1]
+    description: Quien avisó dijo que hay peligro para alguien o para el medio ambiente
+  vence:
+    type:
+      - string
+      - 'null'
+    description: Cuándo vence lo siguiente que hay que hacer, si la organización ha puesto plazos (UTC)
   estado:
     type: string
     enum:
@@ -269,6 +278,8 @@ required:
   - deteccion
   - tipo_reparacion
   - tipo_reparacion_nombre
+  - riesgo
+  - vence
   - horas_uso_fallo
   - modalidad
   - proveedor_id

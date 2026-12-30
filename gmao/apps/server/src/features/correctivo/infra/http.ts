@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos } from '../../../shared/acceso.ts';
 import { manoObraSql } from '../../costes/domain/coste.ts';
@@ -101,7 +102,7 @@ correctivo.get('/correctivo', async (c) => {
   const [abiertas, cerradas, repetitivas] = await Promise.all([
     db
       .prepare(
-        `SELECT o.id, o.creada, o.estado, o.prioridad, o.modalidad, o.activo_id, a.codigo AS activo_codigo,
+        `SELECT o.id, o.creada, o.estado, o.prioridad, o.riesgo, ${VENCE} AS vence, o.modalidad, o.activo_id, a.codigo AS activo_codigo,
            a.nombre AS activo_nombre, a.criticidad, a.estado AS activo_estado, o.titulo, p.nombre AS asignado, o.asignado_id,
            round(julianday('now') - julianday(o.creada), 1) AS dias_abierta
          FROM ordenes o JOIN activos a ON a.id = o.activo_id LEFT JOIN usuarios p ON p.id = o.asignado_id

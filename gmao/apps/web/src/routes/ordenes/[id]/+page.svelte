@@ -10,6 +10,7 @@
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
+  import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
   import Seguimiento from '#lib/features/ordenes/Seguimiento.svelte';
@@ -21,6 +22,7 @@
     accionPrincipal,
     ESTADOS,
     fechaCorta,
+    pasado,
     PRIORIDADES,
     RESULTADOS_INSPECCION,
     tonoEstado,
@@ -132,6 +134,8 @@
       {#if o.maquina_parada && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
         <span class="chapa alerta">Máquina parada</span>
       {/if}
+      {#if o.riesgo}<span class="chapa alerta">Peligro</span>{/if}
+      {#if pasado(o.vence)}<span class="chapa alerta">Fuera de plazo</span>{/if}
       {#if o.tipo_inspeccion}<span class="chapa aviso">Inspección obligatoria</span>{/if}
       <span>{TIPOS[o.tipo]}</span>
       {#if o.modalidad}<span class="muted">· {MODALIDADES[o.modalidad] ?? o.modalidad}</span>{/if}
@@ -180,6 +184,8 @@
     </div>
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
+
+    <Prioridad orden={o} {planifica} alCambiar={() => version++} />
 
     <Conversacion orden={o} {planifica} alCambiar={() => version++} />
 
