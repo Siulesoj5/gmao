@@ -84,6 +84,7 @@ async function informar(/** @type {Record<string, unknown>} */ dato) {
     entorno: dato.entorno === 'prueba' ? 'prueba' : 'produccion',
     ...(typeof dato.bytes === 'number' ? { bytes: dato.bytes } : {}),
     ...(typeof dato.segundos === 'number' ? { segundos: dato.segundos } : {}),
+    ...(typeof dato.horasDesdeLaCopia === 'number' ? { horas_copia: dato.horasDesdeLaCopia } : {}),
     detalle: String(dato.detalle ?? '').slice(0, 500),
   };
   try {

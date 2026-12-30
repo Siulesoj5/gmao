@@ -1288,6 +1288,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/continuidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El plan de continuidad: servicios críticos, simulaciones registradas y restauraciones por registrar */
+        get: operations["getContinuidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/continuidad/servicios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un servicio crítico al plan */
+        post: operations["postContinuidadServicios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/continuidad/servicios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar o retirar un servicio crítico */
+        post: operations["postContinuidadServiciosById"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/continuidad/simulaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar un simulacro o un ensayo de restauración y compararlo con los objetivos
+         * @description Un ensayo de restauración toma lo medido de una restauración informada por el programa de copias. Un simulacro lleva su secuencia de pasos. No se cambian ni se borran.
+         */
+        post: operations["postContinuidadSimulaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/copias": {
         parameters: {
             query?: never;
@@ -10134,6 +10205,215 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getContinuidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        restauraciones: {
+                            copia: string;
+                            creado: string;
+                            horas_copia: number | null;
+                            id: number;
+                            /** @enum {string} */
+                            resultado: "bien" | "mal";
+                            segundos: number | null;
+                        }[];
+                        servicios: {
+                            activo: boolean;
+                            cambiado: string;
+                            comunicaciones: string;
+                            /** @enum {string} */
+                            criticidad: "alta" | "media" | "baja";
+                            id: number;
+                            nombre: string;
+                            prioridad: number;
+                            procedimiento: string;
+                            responsable: string;
+                            responsable_id: number;
+                            rpo_horas: number;
+                            rto_horas: number;
+                            ultima_simulacion: string | null;
+                            /** @enum {string|null} */
+                            ultimo_resultado: "cumple" | "no_cumple" | null;
+                        }[];
+                        simulaciones: {
+                            conclusiones: string;
+                            copia_registro_id: number | null;
+                            datos_utilizables: boolean;
+                            duracion_horas: number;
+                            fin: string;
+                            id: number;
+                            incumple: string[];
+                            inicio: string;
+                            pasos: {
+                                hora: string;
+                                nota: string;
+                                paso: string;
+                                /** @enum {string} */
+                                resultado: "bien" | "mal" | "omitido";
+                            }[];
+                            perdida_horas: number;
+                            registrada: string;
+                            registrada_por: string | null;
+                            /** @enum {string} */
+                            resultado: "cumple" | "no_cumple";
+                            rpo_horas: number;
+                            rto_horas: number;
+                            servicio: string;
+                            servicio_id: number;
+                            /** @enum {string} */
+                            tipo: "simulacro" | "ensayo_restauracion";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postContinuidadServicios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A quién se avisa y cómo */
+                    comunicaciones?: string;
+                    /** @enum {string} */
+                    criticidad: "alta" | "media" | "baja";
+                    nombre: string;
+                    prioridad: number;
+                    procedimiento?: string;
+                    responsable_id: number;
+                    /** @description Punto de recuperación: lo más que se puede perder, en horas de datos */
+                    rpo_horas: number;
+                    /** @description Tiempo de recuperación: lo más que se puede tardar, en horas */
+                    rto_horas: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postContinuidadServiciosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    /** @description A quién se avisa y cómo */
+                    comunicaciones?: string;
+                    /** @enum {string} */
+                    criticidad: "alta" | "media" | "baja";
+                    nombre: string;
+                    prioridad: number;
+                    procedimiento?: string;
+                    responsable_id: number;
+                    /** @description Punto de recuperación: lo más que se puede perder, en horas de datos */
+                    rpo_horas: number;
+                    /** @description Tiempo de recuperación: lo más que se puede tardar, en horas */
+                    rto_horas: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postContinuidadSimulaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    conclusiones?: string;
+                    copia_registro_id?: number;
+                    datos_utilizables?: boolean;
+                    fin?: string;
+                    /** @description AAAA-MM-DD HH:MM, UTC */
+                    inicio?: string;
+                    pasos?: {
+                        hora: string;
+                        nota?: string;
+                        paso: string;
+                        /** @enum {string} */
+                        resultado: "bien" | "mal" | "omitido";
+                    }[];
+                    perdida_horas?: number;
+                    servicio_id: number;
+                    /** @enum {string} */
+                    tipo: "simulacro" | "ensayo_restauracion";
+                };
+            };
+        };
+        responses: {
+            /** @description Registrada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        duracion_horas: number;
+                        id: number;
+                        incumple: string[];
+                        /** @enum {string} */
+                        resultado: "cumple" | "no_cumple";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCopias: {
         parameters: {
             query?: never;
@@ -10190,6 +10470,8 @@ export interface operations {
                     detalle?: string;
                     /** @enum {string} */
                     entorno: "produccion" | "prueba";
+                    /** @description Lo vieja que era la copia al restaurarla, en horas */
+                    horas_copia?: number;
                     /** @enum {string} */
                     operacion: "crear" | "comprobar" | "restaurar";
                     origen?: string;

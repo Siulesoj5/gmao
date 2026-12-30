@@ -125,6 +125,10 @@
               detalle:
                 type: string
                 maxLength: 500
+              horas_copia:
+                type: number
+                minimum: 0
+                description: Lo vieja que era la copia al restaurarla, en horas
             required:
               - operacion
               - resultado
