@@ -71,6 +71,8 @@ tags:
     description: Avisos a cada persona
   - name: adjuntos
     description: Fotos y documentos
+  - name: documentos
+    description: Manuales, planos y procedimientos con revisiones
   - name: rondas
     description: Rondas de medida
   - name: mejora
@@ -106,12 +108,46 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
   /api/activos/{id}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
+  /api/activos/{id}/eventos:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1eventos
+  /api/activos/{id}/pendientes:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1pendientes
+  /api/activos/{id}/baja:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1baja
+  /api/activos/{id}/reactivar:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1reactivar
+  /api/activos/{id}/criticidad:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1criticidad
+  /api/criticidad/metodo:
+    $ref: ./paths/activos.yaml#/~1api~1criticidad~1metodo
+  /api/activos/{id}/usos:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1usos
+  /api/activos/{id}/usos/{uso}/corregir:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1usos~1{uso}~1corregir
+  /api/activos/{id}/contador:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contador
   /api/activos/{id}/seguridad:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1seguridad
   /api/activos/{id}/uso:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1uso
   /api/adjuntos:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
+  /api/documentos:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos
+  /api/documentos/{id}:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}
+  /api/documentos/{id}/revisiones:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1revisiones
+  /api/documentos/{id}/borrador:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1borrador
+  /api/documentos/{id}/enviar:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1enviar
+  /api/documentos/{id}/devolver:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1devolver
+  /api/documentos/{id}/aprobar:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1aprobar
+  /api/documentos/{id}/retirar:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}~1retirar
   /api/adjuntos/{id}/liberar:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1liberar
   /api/adjuntos/{id}:

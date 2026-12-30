@@ -103,6 +103,23 @@ properties:
       - integer
       - 'null'
     description: Su modelo. El fabricante y el nombre del modelo salen de él
+  criticidad_nivel:
+    type:
+      - string
+      - 'null'
+    enum:
+      - baja
+      - media
+      - alta
+      - critica
+      - null
+    description: El de su última evaluación; null si no se ha evaluado con criterios
+  contador_desfase:
+    type: number
+    description: 'Horas de la máquina menos lo que marca su cuentahoras: no es 0 si se lo han cambiado'
+  version:
+    type: integer
+    description: Sube con cada cambio de la ficha
 required:
   - id
   - codigo
@@ -132,3 +149,6 @@ required:
   - padre_codigo
   - centro_coste
   - modelo_id
+  - version
+  - criticidad_nivel
+  - contador_desfase

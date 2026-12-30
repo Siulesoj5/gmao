@@ -20,14 +20,11 @@ const estado = (f: () => unknown) => {
 describe('roles propios', () => {
   it('dan los permisos de la plantilla, sin los quitados y con los añadidos', () => {
     const p = permisosDeRolPropio('operador', { anadidos: ['ordenes.ver_todas'], quitados: ['produccion.registrar'] });
-    expect(p).toEqual([
-      'activos.ver',
-      'uso.registrar',
-      'ordenes.ver_todas',
-      'ordenes.avisar',
-      'taxonomia.ver',
-      'sugerencias.enviar',
-    ]);
+    expect(new Set(p)).toEqual(
+      new Set([...permisosDe('operador').filter((x) => x !== 'produccion.registrar'), 'ordenes.ver_todas']),
+    );
+    expect(p).toContain('ordenes.ver_todas');
+    expect(p).not.toContain('produccion.registrar');
     // Sin cambios, lo mismo que la plantilla; y la plantilla no cambia.
     expect(permisosDeRolPropio('tecnico', { anadidos: [], quitados: [] })).toEqual(permisosDe('tecnico'));
     expect(permisosDe('operador')).toContain('produccion.registrar');

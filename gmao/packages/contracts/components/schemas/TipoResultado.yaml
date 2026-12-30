@@ -12,5 +12,6 @@ enum:
   - persona
   - analisis
   - sugerencia
+  - documentacion
   - documento
 description: Lo que encuentra la búsqueda general.

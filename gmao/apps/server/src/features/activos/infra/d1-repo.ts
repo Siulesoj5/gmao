@@ -16,7 +16,8 @@ const RUTAS = `WITH RECURSIVE ru (id, ruta) AS (
 const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fabricante, a.modelo, a.anio, a.ubicacion_id,
   COALESCE(ru.ruta, '') AS ubicacion, a.criticidad, a.estado, a.horas_uso, a.notas, a.numero_serie,
   a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
-  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id,
+  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id, a.version, a.contador_desfase,
+  (SELECT e.nivel FROM criticidad_evaluaciones e WHERE e.activo_id = a.id ORDER BY e.id DESC LIMIT 1) AS criticidad_nivel,
   (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
 
 const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id
@@ -39,10 +40,15 @@ export async function buscarActivo(db: D1Database, id: number, u: Ambito): Promi
   );
 }
 
+/** Por su código de ahora o, si nadie lo tiene, por uno que tuvo: una etiqueta QR antigua sigue sirviendo. */
 export async function activoPorCodigo(db: D1Database, codigo: string, u: Ambito): Promise<Activo> {
   return (
     (await db
-      .prepare(`${RUTAS} SELECT ${COLUMNAS} ${DESDE} WHERE a.codigo = ? AND ${filtroActivos(u)}`)
+      .prepare(
+        `${RUTAS} SELECT ${COLUMNAS} ${DESDE} WHERE a.id = COALESCE(
+           (SELECT id FROM activos WHERE codigo = ?1), (SELECT activo_id FROM activo_alias WHERE codigo = ?1))
+         AND ${filtroActivos(u)}`,
+      )
       .bind(codigo.toUpperCase())
       .first<Activo>()) ?? fail(404, 'No hay ningún activo con ese código')
   );
@@ -52,6 +58,8 @@ export async function codigoLibre(db: D1Database, codigo: string, id = 0): Promi
   if (await db.prepare('SELECT 1 FROM activos WHERE codigo = ? AND id != ?').bind(codigo, id).first()) {
     fail(409, `Ya hay un activo con el código ${codigo}`);
   }
+  if (await db.prepare('SELECT 1 FROM activo_alias WHERE codigo = ? AND activo_id != ?').bind(codigo, id).first())
+    fail(409, `Otra máquina tuvo el código ${codigo} y su etiqueta sigue llevando a ella: elige otro`);
 }
 
 /**
@@ -109,4 +117,20 @@ export async function centroCosteExiste(
     !(await db.prepare('SELECT 1 FROM centros_coste WHERE codigo = ? AND activo = 1').bind(codigo).first())
   )
     fail(400, 'Ese centro de coste no existe');
+}
+
+/** Cómo se leen el sitio y la máquina de la que forma parte, para el historial. */
+export async function nombresDe(
+  db: D1Database,
+  ubicacion: number | null,
+  padre: number | null,
+): Promise<{ ubicacion: string; conjunto: string }> {
+  const n = await db
+    .prepare(
+      `${RUTAS} SELECT COALESCE((SELECT ruta FROM ru WHERE id = ?), '') AS ubicacion,
+         COALESCE((SELECT codigo FROM activos WHERE id = ?), '') AS conjunto`,
+    )
+    .bind(ubicacion, padre)
+    .first<{ ubicacion: string; conjunto: string }>();
+  return n!;
 }
