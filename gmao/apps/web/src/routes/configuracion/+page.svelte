@@ -11,22 +11,25 @@
   const ajustes = api('GET', '/api/ajustes');
   let nombre_taller = $state('');
   let codigo_fuente = $state('');
+  let validar_maestros = $state(false);
   const form = new EstadoForm();
-  const rellenar = (a: { nombre_taller: string; codigo_fuente: string }) => {
+  type Valores = { nombre_taller: string; codigo_fuente: string; validar_maestros: boolean };
+  const rellenar = (a: Valores) => {
     nombre_taller = a.nombre_taller;
     codigo_fuente = a.codigo_fuente;
+    validar_maestros = a.validar_maestros;
   };
   /** Lo último guardado, para poder deshacer. */
-  let antes: { nombre_taller: string; codigo_fuente: string } | null = null;
+  let antes: Valores | null = null;
   void ajustes.then((a) => {
     rellenar(a);
-    antes = { nombre_taller: a.nombre_taller, codigo_fuente: a.codigo_fuente };
+    antes = { nombre_taller: a.nombre_taller, codigo_fuente: a.codigo_fuente, validar_maestros: a.validar_maestros };
   });
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      const body = { nombre_taller: nombre_taller.trim(), codigo_fuente: codigo_fuente.trim() };
+      const body = { nombre_taller: nombre_taller.trim(), codigo_fuente: codigo_fuente.trim(), validar_maestros };
       const previo = antes;
       await api('PUT', '/api/ajustes', { body });
       antes = body;
@@ -60,8 +63,26 @@
         Licencia AGPL: quien usa el programa tiene derecho a verlo.
       </small>
     </label>
+    <label class="casilla">
+      <input type="checkbox" bind:checked={validar_maestros} />
+      <span>
+        Los códigos nuevos de las tablas maestras comunes los valida otra persona
+        <small class="muted">(hasta entonces quedan pendientes y no se ofrecen)</small>
+      </span>
+    </label>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
   </form>
 </Cargando>
 <TareasAutomaticas />
+
+<style>
+  .casilla {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .casilla input {
+    margin-top: 3px;
+  }
+</style>

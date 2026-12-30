@@ -1,0 +1,9 @@
+# Estado de un código de una tabla maestra. Solo «activo» se ofrece para usarlo.
+type: string
+enum:
+  - borrador
+  - pendiente
+  - activo
+  - suspendido
+  - obsoleto
+  - archivado

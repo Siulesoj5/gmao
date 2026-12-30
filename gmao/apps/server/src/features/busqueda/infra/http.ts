@@ -1,3 +1,4 @@
+import { limites } from '../../restricciones/infra/http.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, tiene } from '../../../shared/acceso.ts';
@@ -34,6 +35,12 @@ busqueda.get('/', async (c) => {
   const pedido = c.req.query('tipo');
   const solo = pedido ? oneOf(pedido, TIPOS_RESULTADO, 'Tipo') : null;
   const fuentes = fuentesPara(u);
+  // Por un campo que no ve (ADR 0031) no se busca: encontrar la máquina ya diría lo que vale.
+  if (fuentes.maquina && (await limites(c.env.DB, u, 'activos')).ocultos.includes('numero_serie'))
+    fuentes.maquina = {
+      ...fuentes.maquina,
+      otros: (fuentes.maquina.otros ?? []).filter((x) => x !== 'a.numero_serie'),
+    };
   const tipos = TIPOS_RESULTADO.filter((t) => fuentes[t]);
   const elegidos = tipos.filter((t) => solo === null || t === solo);
   if (!sePuedeBuscar(q) || elegidos.length === 0) return reply<'getBusqueda'>(c, { tipos, grupos: [] });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
@@ -141,6 +142,7 @@
       alGuardar();
     });
   }
+  void restricciones.cargar();
 </script>
 
 <div class="ficha">
@@ -198,12 +200,12 @@
       <label class="campo">
         <span><Icono nombre="euro" tamano={16} />Coste por hora (€)</span>
         <input
-          placeholder="Añadir"
           type="number"
           max="1000"
           min="0"
           step="0.01"
-          disabled={!principal}
+          disabled={!principal || restricciones.fijo('personas', 'coste_hora')}
+          placeholder={restricciones.oculto('personas', 'coste_hora') ? 'Restringido' : 'Añadir'}
           bind:value={coste_hora}
         />
       </label>

@@ -24,6 +24,9 @@ import type { SessionUser } from '../../../shared/user.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
 import { quitarSegundoFactor } from '../../sesion/infra/segundo-factor.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { rolPropioAsignable } from '../../roles/infra/http.ts';
+import { comprobarEscritura, ocultar } from '../../restricciones/domain/reglas.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import { comprobarCambio, llevaEspecialidad } from '../domain/cambios.ts';
 import { checkEmail, checkPassword } from '../domain/credenciales.ts';
 import {
@@ -77,7 +80,13 @@ async function comprobarResponsableCuenta(db: D1Database, org: number, id: numbe
     fail(400, 'El responsable tiene que ser una persona de esta organización');
 }
 
-usuarios.get('/', async (c) => reply<'getUsuarios'>(c, await listarPersonas(c.env.DB, orgDe(c.get('user')))));
+usuarios.get('/', async (c) => {
+  const [filas, l] = await Promise.all([
+    listarPersonas(c.env.DB, orgDe(c.get('user'))),
+    limites(c.env.DB, c.get('user'), 'personas'),
+  ]);
+  return reply<'getUsuarios'>(c, ocultar('personas', filas, l));
+});
 
 /**
  * La organización a la que se pasa a una persona tiene que ser la actual o una que cuelgue de ella (no se puede
@@ -107,6 +116,8 @@ usuarios.post('/', async (c) => {
   comprobarExterno({ tipologia, vigente_hasta, responsable_id }, nowStamp());
   await comprobarResponsableCuenta(db, org, responsable_id);
   const f = ficha(b);
+  // Un campo restringido (ADR 0031) solo llega vacío de quien no lo puede cambiar.
+  const p = comprobarEscritura('personas', parametros(b), null, await limites(db, c.get('user'), 'personas'));
   await comprobarCuotaAlta(db, org, 'personas', nowStamp().slice(0, 10));
   const id = await crearPersona(db, {
     organizacion_id: org,
@@ -122,7 +133,7 @@ usuarios.post('/', async (c) => {
     telefono: f.telefono,
     puesto: f.puesto,
     notas: f.notas,
-    ...parametros(b),
+    ...p,
   });
   if (f.email_contacto || f.funciones)
     await actualizarPersona(db, id, {}, { org, cols: { email_contacto: f.email_contacto, funciones: f.funciones } });
@@ -149,7 +160,17 @@ usuarios.patch('/:id', async (c) => {
   const actual = (await buscarPersona(db, id, org)) ?? fail(404, 'Esa persona no existe');
   const principal = actual.principal === 1;
   const b = await readOpBody<'patchUsuariosById'>(c);
-  const rol = b.rol === undefined ? undefined : esRol(b.rol) ? b.rol : fail(400, 'Rol no válido');
+  let rol = b.rol === undefined ? undefined : esRol(b.rol) ? b.rol : fail(400, 'Rol no válido');
+  // Un rol propio (ADR 0030) va con su plantilla como rol; cambiar el rol sin decir otro quita el rol propio.
+  let rolPropio: number | null | undefined = rol === undefined ? undefined : null;
+  if (b.rol_propio_id !== undefined && b.rol_propio_id !== null) {
+    if (id === u.id) fail(400, 'No puedes cambiarte tu propio rol');
+    const rp = await rolPropioAsignable(db, u, Number(b.rol_propio_id));
+    if (rol !== undefined && rol !== rp.plantilla)
+      fail(400, `El rol propio «${rp.nombre}» parte de otro rol: no se dan los dos a la vez`);
+    rol = rp.plantilla;
+    rolPropio = rp.id;
+  } else if (b.rol_propio_id === null) rolPropio = null;
   const activo = b.activo === undefined ? undefined : Boolean(b.activo);
   comprobarCambio({ rol, activo }, { propio: id === u.id });
   const cuenta: Parameters<typeof actualizarPersona>[2] = {};
@@ -175,6 +196,7 @@ usuarios.patch('/:id', async (c) => {
     if (principal) cuenta.rol = rol;
     else relacion.rol = rol;
   }
+  if (rolPropio !== undefined) relacion.rol_propio_id = rolPropio;
   if (activo !== undefined) {
     if (actual.estado_cuenta === 'baja') fail(409, 'Una cuenta dada de baja no se reactiva');
     cuenta.activo = activo ? 1 : 0;
@@ -190,6 +212,13 @@ usuarios.patch('/:id', async (c) => {
     );
   }
   const p = parametros(b);
+  if (b.coste_hora !== undefined)
+    p.coste_hora = comprobarEscritura(
+      'personas',
+      { coste_hora: p.coste_hora },
+      { coste_hora: actual.coste_hora },
+      await limites(db, u, 'personas'),
+    ).coste_hora;
   for (const k of ['coste_hora', 'horas_semana'] as const) if (b[k] !== undefined) cuenta[k] = p[k];
   const f = ficha(b);
   for (const k of ['telefono', 'puesto', 'email_contacto', 'funciones', 'notas'] as const)

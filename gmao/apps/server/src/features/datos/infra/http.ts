@@ -1,3 +1,5 @@
+import { RECURSOS } from '../../restricciones/domain/reglas.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { type OpResponse, reply } from '../../../shared/contract.ts';
@@ -52,7 +54,13 @@ datos.get('/:tabla', async (c) => {
   const clave = c.req.param('tabla');
   const t = Object.hasOwn(TABLAS, clave) ? TABLAS[clave]! : fail(404, 'Esa tabla no existe');
   if (!visible(t, u)) fail(403, 'No tienes permiso para ver esta tabla');
-  const columnas = columnasVisibles(t, u);
+  // Los campos restringidos que no puede ver no salen, ni se busca por ellos (ADR 0031).
+  const ocultos = new Set(
+    (
+      await Promise.all(RECURSOS.map(async (r) => (await limites(c.env.DB, u, r)).ocultos.map((k) => `${r}.${k}`)))
+    ).flat(),
+  );
+  const columnas = columnasVisibles(t, u, ocultos);
   const buscar = optionalText(c.req.query('buscar'), 100);
   const pagina = Math.round(optionalNumber(c.req.query('pagina'), 'Página', 1, 1e6) ?? 1);
   const cuantas = Math.round(

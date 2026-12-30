@@ -31,7 +31,9 @@ export type Ruta =
   | '/usuarios'
   | '/importar'
   | '/configuracion'
+  | '/restricciones'
   | '/invitaciones'
+  | '/roles'
   | '/cuentas-tecnicas';
 
 /**
@@ -136,6 +138,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/usuarios', nombre: 'Personas', permiso: 'usuarios.gestionar' },
         { ruta: '/invitaciones', nombre: 'Invitaciones', permiso: 'usuarios.gestionar' },
         { ruta: '/cuentas-tecnicas', nombre: 'Cuentas técnicas', permiso: 'usuarios.gestionar' },
+        { ruta: '/roles', nombre: 'Roles propios', permiso: 'usuarios.gestionar' },
       ],
     },
     {
@@ -201,6 +204,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       pestanasPropias: true,
       paginas: [
         { ruta: '/administracion', nombre: 'Organizaciones', permiso: 'organizaciones.gestionar' },
+        { ruta: '/restricciones', nombre: 'Restricciones por campo', permiso: 'organizaciones.gestionar' },
         { ruta: '/configuracion', nombre: 'Configuración', permiso: 'ajustes.gestionar' },
       ],
     },

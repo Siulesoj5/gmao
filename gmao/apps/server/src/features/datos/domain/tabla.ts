@@ -1,3 +1,4 @@
+import type { CampoRestringible } from '../../restricciones/domain/reglas.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import type { Modulo } from '../../organizaciones/domain/herencia.ts';
 import type { Permiso } from '../../usuarios/domain/roles.ts';
@@ -21,6 +22,8 @@ export interface Columna {
   persona?: string;
   /** Solo la ve quien tiene este permiso, además del de la tabla. */
   permiso?: Permiso;
+  /** Un campo que se puede restringir (ADR 0031): no sale a quien no lo puede ver. */
+  campo?: CampoRestringible;
 }
 
 export interface TablaDatos {
@@ -80,8 +83,12 @@ export const maestro = (nombre: string, sql: string, tabla: string): Columna =>
   texto(nombre, `COALESCE((SELECT ma.nombre FROM ${tabla} ma WHERE ma.codigo = ${sql}), ${sql})`);
 
 /** Las columnas de una tabla que ve la persona. */
-export const columnasVisibles = (t: TablaDatos, u: Pick<SessionUser, 'permisos'>): Columna[] =>
-  t.columnas.filter((c) => !c.permiso || u.permisos.includes(c.permiso));
+export const columnasVisibles = (
+  t: TablaDatos,
+  u: Pick<SessionUser, 'permisos'>,
+  ocultos: ReadonlySet<string> = new Set(),
+): Columna[] =>
+  t.columnas.filter((c) => (!c.permiso || u.permisos.includes(c.permiso)) && !(c.campo && ocultos.has(c.campo)));
 
 /** ¿Puede ver la persona esta tabla? Por su permiso y porque el módulo esté activado. */
 export const visible = (t: TablaDatos, u: Pick<SessionUser, 'permisos' | 'modulos'>): boolean =>

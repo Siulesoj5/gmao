@@ -1,0 +1,402 @@
+# Gobierno de las tablas maestras: estados, consolidación, códigos externos, idiomas, carga y conversión de unidades.
+/api/maestros/unidades/conversion:
+  get:
+    tags:
+      - maestros-gobierno
+    operationId: getMaestrosUnidadesConversion
+    summary: Pasar un valor de una unidad a otra de la misma magnitud
+    description: Entre magnitudes distintas, o entre unidades que solo cuentan, responde 409.
+    parameters:
+      - name: valor
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: desde
+        in: query
+        required: true
+        description: Código o símbolo de la unidad.
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valor:
+                  type: number
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                resultado:
+                  type: number
+              required: [valor, desde, hasta, resultado]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/unidades/{codigo}/conversion:
+  put:
+    tags:
+      - maestros-gobierno
+    operationId: putMaestrosUnidadesByCodigoConversion
+    summary: Cambiar la magnitud de una unidad y cómo se pasa a la unidad base
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dimension:
+                type: string
+              factor:
+                type: [number, 'null']
+              desplazamiento:
+                type: [number, 'null']
+            required: [dimension]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/duplicados:
+  get:
+    tags:
+      - maestros-gobierno
+    operationId: getMaestrosByListaDuplicados
+    summary: Parejas de códigos que pueden ser el mismo, para revisarlas (nunca se juntan solas)
+    parameters:
+      - &lista
+        name: lista
+        in: path
+        required: true
+        schema:
+          $ref: ../components/schemas/ListaMaestra.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  a: &corto
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      estado:
+                        $ref: ../components/schemas/EstadoMaestro.yaml
+                      usos:
+                        type: integer
+                      local:
+                        type: [string, 'null']
+                    required: [codigo, nombre, estado, usos, local]
+                  b: *corto
+                  motivo:
+                    type: string
+                required: [a, b, motivo]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/correspondencia:
+  get:
+    tags:
+      - maestros-gobierno
+    operationId: getMaestrosByListaCorrespondencia
+    summary: El código propio que corresponde a uno de otro sistema
+    parameters:
+      - *lista
+      - name: sistema
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: codigo
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigo:
+                  type: string
+              required: [codigo]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/importar:
+  post:
+    tags:
+      - maestros-gobierno
+    operationId: postMaestrosByListaImportar
+    summary: Cargar códigos desde una hoja de cálculo, con errores y posibles duplicados antes de crear nada
+    description: >-
+      Con algún error no se crea nada; con `validar`, solo se comprueba. Los posibles duplicados se avisan, pero no
+      paran la carga.
+    parameters:
+      - *lista
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+              local:
+                type: boolean
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                validas:
+                  type: integer
+                creadas:
+                  type: integer
+                estado:
+                  $ref: ../components/schemas/EstadoMaestro.yaml
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      error:
+                        type: string
+                    required: [fila, error]
+                avisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      aviso:
+                        type: string
+                    required: [fila, aviso]
+              required: [total, validas, creadas, estado, errores, avisos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/estado:
+  post:
+    tags:
+      - maestros-gobierno
+    operationId: postMaestrosByListaByCodigoEstado
+    summary: Cambiar el estado de un código (validar, rechazar, suspender, dejar obsoleto, archivar…)
+    description: Validar uno pendiente lo hace otra persona que no lo propuso. Dejarlo sin uso pide motivo.
+    parameters:
+      - *lista
+      - &codigo
+        name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                $ref: ../components/schemas/EstadoMaestro.yaml
+              motivo:
+                type: string
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/consolidar:
+  post:
+    tags:
+      - maestros-gobierno
+    operationId: postMaestrosByListaByCodigoConsolidar
+    summary: Consolidar un código con otro que es el mismo (queda obsoleto; lo que ya lo usaba no cambia)
+    parameters:
+      - *lista
+      - *codigo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              en:
+                type: string
+                description: El código que se usa en su lugar.
+              motivo:
+                type: string
+            required: [en, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/externos:
+  get:
+    tags:
+      - maestros-gobierno
+    operationId: getMaestrosByListaByCodigoExternos
+    summary: Los códigos de otros sistemas que corresponden a este
+    parameters:
+      - *lista
+      - *codigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  sistema:
+                    type: string
+                  codigo_externo:
+                    type: string
+                  autor:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                required: [sistema, codigo_externo, autor, creado]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - maestros-gobierno
+    operationId: postMaestrosByListaByCodigoExternos
+    summary: Apuntar el código de otro sistema (uno por sistema; en cada sistema, de un solo código propio)
+    parameters:
+      - *lista
+      - *codigo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              sistema:
+                type: string
+              codigo_externo:
+                type: string
+            required: [sistema, codigo_externo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/externos/{sistema}:
+  delete:
+    tags:
+      - maestros-gobierno
+    operationId: deleteMaestrosByListaByCodigoExternosBySistema
+    summary: Quitar el código de un sistema
+    parameters:
+      - *lista
+      - *codigo
+      - name: sistema
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/traducciones/{idioma}:
+  put:
+    tags:
+      - maestros-gobierno
+    operationId: putMaestrosByListaByCodigoTraduccionesByIdioma
+    summary: Poner (o quitar, vacío) el nombre del código en otro idioma; el código no cambia
+    parameters:
+      - *lista
+      - *codigo
+      - name: idioma
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

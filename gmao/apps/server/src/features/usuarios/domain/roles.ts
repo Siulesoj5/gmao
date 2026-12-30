@@ -5,6 +5,7 @@
  * Cada persona tiene un rol (lo que puede hacer) y, si es técnico u operador, una especialidad (de qué trabajos se
  * encarga), que sirve para repartir las órdenes de trabajo.
  */
+import { fail } from '../../../shared/errors.ts';
 
 export const ROLES = [
   'administrador',
@@ -227,6 +228,7 @@ export interface PermisoPropio {
 /** De dónde sale un permiso, para explicarlo en la simulación. */
 export type OrigenPermiso =
   | { tipo: 'rol'; rol: Rol }
+  | { tipo: 'rol_propio'; rol_id: number; nombre: string }
   | { tipo: 'propio'; hasta: string | null }
   | { tipo: 'alcance'; organizacion_id: number }
   | { tipo: 'delegacion'; otorgante_id: number; hasta: string }
@@ -252,6 +254,51 @@ export interface EvaluacionPermisos {
   descartados: PermisoDescartado[];
 }
 
+/**
+ * Un rol propio de una organización (ADR 0030): parte de una plantilla (el rol de la relación) y le añade o le quita
+ * permisos. Solo cuenta si está activo; si no, vale la plantilla tal cual.
+ */
+export interface RolPropioAplicable {
+  id: number;
+  nombre: string;
+  anadidos: readonly Permiso[];
+  quitados: readonly Permiso[];
+}
+
+/** Los roles del programa que sirven de plantilla para un rol propio (el soporte y la plataforma no). */
+export const PLANTILLAS: readonly Rol[] = ['administrador', 'responsable', 'tecnico', 'operador', 'consulta'];
+
+/** Los permisos que da un rol propio: los de su plantilla, sin los quitados y con los añadidos. */
+export const permisosDeRolPropio = (plantilla: Rol, r: Pick<RolPropioAplicable, 'anadidos' | 'quitados'>): Permiso[] =>
+  PERMISOS.filter((p) => (MATRIZ[plantilla].includes(p) && !r.quitados.includes(p)) || r.anadidos.includes(p));
+
+/**
+ * Comprueba lo que un rol propio cambia de su plantilla. Añadir lo que la plantilla ya da, o quitar lo que no da, no
+ * cambia nada y se rechaza para que se vea; los permisos centrales no se añaden (solo valen desde la central y se dan
+ * con un alcance de administración). Devuelve los cambios ordenados.
+ */
+export function comprobarAjustesRol(
+  plantilla: Rol,
+  cambios: readonly { permiso: unknown; concedido: unknown }[],
+): { anadidos: Permiso[]; quitados: Permiso[] } {
+  const anadidos = new Set<Permiso>();
+  const quitados = new Set<Permiso>();
+  for (const c of cambios) {
+    if (!esPermiso(c.permiso)) fail(400, `Permiso no válido: ${String(c.permiso)}`);
+    const tieneYa = MATRIZ[plantilla].includes(c.permiso);
+    if (c.concedido === true) {
+      if (tieneYa) fail(400, `«${c.permiso}» ya lo da la plantilla`);
+      if (PERMISOS_CENTRALES.includes(c.permiso))
+        fail(409, `«${c.permiso}» solo vale desde la organización central: se da con un alcance`);
+      anadidos.add(c.permiso);
+    } else {
+      if (!tieneYa) fail(400, `«${c.permiso}» no lo da la plantilla: no hay nada que quitar`);
+      quitados.add(c.permiso);
+    }
+  }
+  return { anadidos: PERMISOS.filter((p) => anadidos.has(p)), quitados: PERMISOS.filter((p) => quitados.has(p)) };
+}
+
 /** Un alcance de administración que cubre la organización: dónde está puesto y qué permisos da. */
 export interface AlcanceAplicable {
   organizacion_id: number;
@@ -260,8 +307,8 @@ export interface AlcanceAplicable {
 
 /**
  * Los permisos de una persona en la organización en la que está trabajando, con su origen. Reglas sin base de datos:
- * 1. Los de su rol, si la organización es la suya o cuelga de ella (`enSuRama`), y sus permisos propios concedidos
- *    y vigentes.
+ * 1. Los de su rol (o los de su rol propio, si tiene uno), si la organización es la suya o cuelga de ella
+ *    (`enSuRama`), y sus permisos propios concedidos y vigentes.
  * 2. Los de cada alcance de administración que cubra esa organización.
  * 3. Los de consulta, si tiene un acceso de soporte autorizado y vigente para ella.
  * 4. Los que otra persona le ha delegado allí, si sigue teniendo relación con la organización (`enSuRama`).
@@ -273,6 +320,8 @@ export interface AlcanceAplicable {
  */
 export function evaluarPermisos(x: {
   rol: Rol;
+  /** El rol propio de su relación, si tiene uno activo: cambia lo que da el rol. */
+  rolPropio?: RolPropioAplicable | null;
   enSuRama: boolean;
   /** ¿Es la persona de la organización central? (para los permisos centrales de su rol y propios) */
   rolCentral?: boolean;
@@ -300,7 +349,11 @@ export function evaluarPermisos(x: {
   };
   const vigente = (p: PermisoPropio) => !p.hasta || !x.ahora || p.hasta > x.ahora;
   if (x.enSuRama) {
-    for (const p of MATRIZ[x.rol]) anadir(p, { tipo: 'rol', rol: x.rol }, rolCentral);
+    const r = x.rolPropio;
+    if (r)
+      for (const p of permisosDeRolPropio(x.rol, r))
+        anadir(p, { tipo: 'rol_propio', rol_id: r.id, nombre: r.nombre }, rolCentral);
+    else for (const p of MATRIZ[x.rol]) anadir(p, { tipo: 'rol', rol: x.rol }, rolCentral);
     for (const p of x.propios)
       if (p.concedido && vigente(p)) anadir(p.permiso, { tipo: 'propio', hasta: p.hasta ?? null }, rolCentral);
   }

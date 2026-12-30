@@ -17,6 +17,8 @@ import { tecnica } from './tecnica.ts';
 import { uso } from './uso.ts';
 import { sentenciaEvento, vida } from './vida.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
+import { comprobarEscritura, ocultar } from '../../restricciones/domain/reglas.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import {
   type Activo,
@@ -40,12 +42,21 @@ activos.route('/', uso);
 activos.route('/', tecnica);
 activos.route('/', piezas);
 
-activos.get('/', async (c) => reply<'getActivos'>(c, await listarActivos(c.env.DB, c.get('user'))));
+// Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.
+activos.get('/', async (c) => {
+  const [filas, l] = await Promise.all([
+    listarActivos(c.env.DB, c.get('user')),
+    limites(c.env.DB, c.get('user'), 'activos'),
+  ]);
+  return reply<'getActivos'>(c, ocultar('activos', filas, l));
+});
 
 /** Lo que abre la etiqueta QR de la máquina: el activo por su código. */
-activos.get('/codigo/:codigo', async (c) =>
-  reply<'getActivosCodigoByCodigo'>(c, await activoPorCodigo(c.env.DB, c.req.param('codigo'), c.get('user'))),
-);
+activos.get('/codigo/:codigo', async (c) => {
+  const a = await activoPorCodigo(c.env.DB, c.req.param('codigo'), c.get('user'));
+  const [visto] = ocultar('activos', [a], await limites(c.env.DB, c.get('user'), 'activos'));
+  return reply<'getActivosCodigoByCodigo'>(c, visto!);
+});
 
 activos.get('/:id', async (c) => {
   const db = c.env.DB;
@@ -77,8 +88,9 @@ activos.get('/:id', async (c) => {
       .bind(a.id)
       .all<{ id: number; codigo: string; nombre: string }>(),
   ]);
+  const [visto] = ocultar('activos', [a], await limites(db, c.get('user'), 'activos'));
   return reply<'getActivosById'>(c, {
-    ...a,
+    ...visto!,
     riesgos: riesgos.results,
     habilitaciones: habilitaciones.results,
     personas_habilitadas: personas.results,
@@ -176,7 +188,12 @@ async function comprobar(
 
 activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
-  const f = camposActivo(await readOpBody<'postActivos'>(c));
+  const f = comprobarEscritura(
+    'activos',
+    camposActivo(await readOpBody<'postActivos'>(c)),
+    null,
+    await limites(c.env.DB, c.get('user'), 'activos'),
+  );
   await comprobar(c.env.DB, f, c.get('user'));
   await comprobarCuotaAlta(c.env.DB, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10));
   const fila = await c.env.DB.prepare(
@@ -215,7 +232,12 @@ activos.put('/:id', async (c) => {
   const a = await buscarActivo(db, param(c), c.get('user'));
   if (b.version !== undefined && b.version !== a.version)
     fail(409, 'Otra persona ha cambiado esta ficha mientras la editabas: ábrela otra vez para ver sus cambios');
-  const f = camposActivo({ ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad });
+  const f = comprobarEscritura(
+    'activos',
+    camposActivo({ ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad }),
+    a,
+    await limites(db, c.get('user'), 'activos'),
+  );
   if (a.criticidad_nivel !== null && f.criticidad !== a.criticidad)
     fail(409, 'Su criticidad sale de una evaluación: para cambiarla, evalúala otra vez');
   await comprobar(db, f, c.get('user'), a);

@@ -11,6 +11,7 @@ import {
   type PermisoDelegado,
   type PermisoPropio,
   type Rol,
+  type RolPropioAplicable,
 } from '../../usuarios/domain/roles.ts';
 import { cadena, dentroDe, ruta } from '../domain/arbol.ts';
 import { acceso, type EstadoOrganizacion } from '../domain/estados.ts';
@@ -67,6 +68,23 @@ interface Relacion {
   organizacion_id: number;
   rol: Rol;
   hasta: string | null;
+  /** Su rol propio, si tiene uno activo con su rol como plantilla (ADR 0030). */
+  rol_propio_id: number | null;
+  rol_propio: string | null;
+  /** Lo que el rol propio cambia: «+permiso» o «-permiso», separados por comas. */
+  ajustes: string | null;
+}
+
+/** El rol propio de la relación, listo para evaluar los permisos. */
+function rolPropioDe(r: Relacion | null): RolPropioAplicable | null {
+  if (!r?.rol_propio_id) return null;
+  const cambios = (r.ajustes ?? '').split(',').filter(Boolean);
+  const de = (signo: string) =>
+    cambios
+      .filter((x) => x.startsWith(signo))
+      .map((x) => x.slice(1))
+      .filter(esPermiso);
+  return { id: r.rol_propio_id, nombre: r.rol_propio ?? '', anadidos: de('+'), quitados: de('-') };
 }
 
 interface PropioEn extends PermisoPropio {
@@ -113,7 +131,14 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
     await db.batch([
       db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
       db
-        .prepare("SELECT organizacion_id, rol, hasta FROM relaciones WHERE usuario_id = ? AND estado = 'activa'")
+        .prepare(
+          `SELECT r.organizacion_id, r.rol, r.hasta, x.id AS rol_propio_id, x.nombre AS rol_propio,
+             (SELECT group_concat(CASE a.concedido WHEN 1 THEN '+' ELSE '-' END || a.permiso)
+                FROM rol_propio_permisos a WHERE a.rol_id = x.id) AS ajustes
+           FROM relaciones r
+           LEFT JOIN roles_propios x ON x.id = r.rol_propio_id AND x.activo = 1 AND x.plantilla = r.rol
+           WHERE r.usuario_id = ? AND r.estado = 'activa'`,
+        )
         .bind(p.id),
       db.prepare('SELECT organizacion_id, permisos FROM administradores WHERE usuario_id = ?').bind(p.id),
       db
@@ -231,6 +256,7 @@ function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: strin
   const aplica = (x: { organizacion_id: number }) => dentroDe(d.filas, o.id, x.organizacion_id);
   const base = {
     rol: relacion?.rol ?? p.rol,
+    rolPropio: rolPropioDe(relacion),
     enSuRama: relacion !== null,
     rolCentral: relacion?.organizacion_id === ORGANIZACION_CENTRAL,
     alcances: d.alcances
