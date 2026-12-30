@@ -83,6 +83,25 @@ properties:
           type:
             - integer
             - 'null'
+        id:
+          type: integer
+          description: El que ya tenía, para poder cambiarle el nombre. Sin él, se busca por el título
+        cada_horas:
+          type:
+            - number
+            - 'null'
+        fija:
+          type: integer
+          enum: [0, 1]
+        antelacion_dias:
+          type: integer
+        margen_dias:
+          type: integer
+        origen:
+          type: string
+          enum: ['', fabricante, norma, experiencia, analisis, contrato]
+        evita:
+          type: string
       required:
         - titulo
         - frecuencia_tipo
