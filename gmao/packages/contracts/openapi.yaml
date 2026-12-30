@@ -77,7 +77,9 @@ tags:
   - name: servicios
     description: Ofertas, tiempos y reclamaciones de los proveedores
   - name: calidad
-    description: No conformidades y aparatos de medida
+    description: No conformidades
+  - name: instrumentos
+    description: Aparatos de medida y sus calibraciones
   - name: almacen
     description: Almacén de repuestos
   - name: plan
@@ -317,6 +319,8 @@ paths:
     $ref: ./paths/importar.yaml#/~1api~1importar~1activos
   /api/importar/repuestos:
     $ref: ./paths/importar.yaml#/~1api~1importar~1repuestos
+  /api/importar/historial:
+    $ref: ./paths/importar.yaml#/~1api~1importar~1historial
   /api/indicadores/pareto:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:

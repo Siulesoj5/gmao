@@ -43,6 +43,18 @@ async function taller() {
 }
 
 describe('no conformidades', () => {
+  it('quien solo consulta las ve, pero no las apunta; un técnico sí', async () => {
+    const t = await taller();
+    const lector = await t.s.persona({ rol: 'consulta' });
+    const r = await t.s.request('POST', '/api/no-conformidades', {
+      as: lector,
+      body: { ...t.nueva, activo_id: t.torno },
+    });
+    expect(r.status).toBe(403);
+    expect(await t.s.db.prepare('SELECT COUNT(*) AS n FROM no_conformidades').first<number>('n')).toBe(0);
+    expect(await t.apuntar({}, t.tec)).toBeGreaterThan(0);
+  });
+
   it('no se cierra hasta que otra persona comprueba que la acción ha funcionado', async () => {
     const t = await taller();
     const id = await t.apuntar();

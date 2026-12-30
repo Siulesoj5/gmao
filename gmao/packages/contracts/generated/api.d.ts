@@ -1888,9 +1888,26 @@ export interface paths {
         put?: never;
         /**
          * Cargar máquinas
-         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. O entran todas o ninguna.
+         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.
          */
         post: operations["postImportarActivos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/importar/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las cargas consolidadas de la organización, las últimas primero (100 como mucho) */
+        get: operations["getImportarHistorial"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1908,7 +1925,7 @@ export interface paths {
         put?: never;
         /**
          * Cargar repuestos
-         * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. O entran todas o ninguna.
+         * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.
          */
         post: operations["postImportarRepuestos"];
         delete?: never;
@@ -6335,6 +6352,32 @@ export interface components {
             } | null;
             /** @description La versión creada, si se aplicó ya */
             version: number | null;
+        };
+        /** @description El informe previo de una carga y, si se ha consolidado, su conciliación. Cada problema dice su clase: dato (un valor no válido), duplicado (el código se repite en la hoja o ya existe) o referencia (un desplegable con un valor que no existe). */
+        ResultadoImportacion: {
+            /** @description Después de consolidar, cuántas de las creadas se han vuelto a encontrar y qué códigos faltan */
+            conciliacion: {
+                encontradas: number;
+                esperadas: number;
+                faltan: string[];
+            } | null;
+            creadas: number;
+            errores: {
+                error: string;
+                /** @description Fila de la hoja (la 1 es la de los títulos) */
+                fila: number;
+                /** @enum {string} */
+                tipo: "dato" | "duplicado" | "referencia";
+            }[];
+            /** @description La importación guardada, si se ha consolidado */
+            importacion_id: number | null;
+            resumen: {
+                datos: number;
+                duplicados: number;
+                referencias: number;
+            };
+            total: number;
+            validas: number;
         };
         /**
          * @description Ver features/usuarios/domain/roles.ts.
@@ -11465,6 +11508,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Nombre del archivo, para reconocer la carga en el historial */
+                    archivo?: string;
                     filas: {
                         [key: string]: string | number | boolean | null;
                     }[];
@@ -11480,16 +11525,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ResultadoImportacion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getImportarHistorial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": {
+                        archivo: string;
+                        creada: string;
+                        creada_por: string | null;
                         creadas: number;
-                        errores: {
-                            error: string;
-                            /** @description Fila de la hoja (la 1 es la de los títulos) */
-                            fila: number;
-                        }[];
-                        total: number;
-                        validas: number;
-                    };
+                        encontradas: number | null;
+                        filas: number;
+                        id: number;
+                        /** @enum {string} */
+                        tipo: "activos" | "repuestos";
+                    }[];
                 };
             };
             default: components["responses"]["Error"];
@@ -11505,6 +11572,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Nombre del archivo, para reconocer la carga en el historial */
+                    archivo?: string;
                     filas: {
                         [key: string]: string | number | boolean | null;
                     }[];
@@ -11520,16 +11589,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        creadas: number;
-                        errores: {
-                            error: string;
-                            /** @description Fila de la hoja (la 1 es la de los títulos) */
-                            fila: number;
-                        }[];
-                        total: number;
-                        validas: number;
-                    };
+                    "application/json": components["schemas"]["ResultadoImportacion"];
                 };
             };
             default: components["responses"]["Error"];

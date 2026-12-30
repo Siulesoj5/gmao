@@ -1,7 +1,7 @@
 /api/instrumentos:
   get:
     tags:
-      - calidad
+      - instrumentos
     operationId: getInstrumentos
     summary: Aparatos de medida y si se puede medir con ellos
     parameters:
@@ -22,7 +22,7 @@
         $ref: ../components/responses/Error.yaml
   post:
     tags:
-      - calidad
+      - instrumentos
     operationId: postInstrumentos
     summary: Dar de alta un aparato
     requestBody:
@@ -82,7 +82,7 @@
 /api/instrumentos/{id}:
   get:
     tags:
-      - calidad
+      - instrumentos
     operationId: getInstrumentosById
     summary: Un aparato con sus calibraciones y las medidas en duda
     parameters:
@@ -222,7 +222,7 @@
         $ref: ../components/responses/Error.yaml
   put:
     tags:
-      - calidad
+      - instrumentos
     operationId: putInstrumentosById
     summary: Cambiar un aparato
     parameters:
@@ -288,7 +288,7 @@
 /api/instrumentos/{id}/estado:
   post:
     tags:
-      - calidad
+      - instrumentos
     operationId: postInstrumentosByIdEstado
     summary: Dejarlo fuera de servicio, retirarlo o volver a usarlo
     parameters:
@@ -322,7 +322,7 @@
 /api/instrumentos/{id}/actuaciones:
   post:
     tags:
-      - calidad
+      - instrumentos
     operationId: postInstrumentosByIdActuaciones
     summary: Apuntar una calibración, una comprobación o un ajuste
     parameters:
@@ -397,7 +397,7 @@
 /api/instrumentos/{id}/actuaciones/{actuacion}/anular:
   post:
     tags:
-      - calidad
+      - instrumentos
     operationId: postInstrumentosByIdActuacionesByActuacionAnular
     summary: Anular una actuación mal apuntada
     parameters:
@@ -433,7 +433,7 @@
 /api/instrumentos/{id}/impactos/{impacto}:
   put:
     tags:
-      - calidad
+      - instrumentos
     operationId: putInstrumentosByIdImpactosByImpacto
     summary: Decir si vale una medida en duda
     parameters:

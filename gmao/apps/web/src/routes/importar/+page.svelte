@@ -6,12 +6,13 @@
   import { aObjetos, type Celda, leerCsv, leerXlsx } from '#lib/features/importar/hoja.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { descargarCsv } from '#lib/ui/formato.ts';
+  import { descargarCsv, fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
-   * Cargar muchas máquinas o repuestos de una vez desde Excel (.xlsx) o CSV. Primero se comprueba todo y se enseñan
-   * los errores fila a fila; solo si no hay ninguno se crean (o todas o ninguna). Las columnas de desplegable
+   * Cargar muchas máquinas o repuestos de una vez desde Excel (.xlsx) o CSV. Primero se simula: se comprueba todo y se
+   * enseña el informe previo fila a fila, con la clase de cada problema (dato, duplicado o valor que no existe). Solo
+   * si no hay ninguno se crean (o todas o ninguna), y después se concilia: se vuelve a buscar cada ficha creada. Las columnas de desplegable
    * (ubicación, clase, familia, proveedor) tienen que existir ya: así la carga no inventa ubicaciones nuevas.
    */
   const sesion = leerSesion();
@@ -118,7 +119,7 @@
   const form = new EstadoForm();
 
   function enviar(validar: boolean) {
-    const body = { filas, validar };
+    const body = { filas, validar, archivo };
     return tipo === 'activos'
       ? api('POST', '/api/importar/activos', { body })
       : api('POST', '/api/importar/repuestos', { body });
@@ -143,6 +144,8 @@
     void form.run(async () => {
       resultado = await enviar(false);
       if (resultado.creadas) {
+        conciliada = { ...resultado.conciliacion!, archivo };
+        version++;
         avisos.ok(`Creados ${resultado.creadas} ${PLANTILLAS[tipo].nombre}`);
         filas = [];
         archivo = '';
@@ -172,6 +175,15 @@
       errores.map((x) => [x.fila, ...columnas.map((c) => (filas[x.fila - 2]?.[c] ?? '') as string), x.error]),
     );
   }
+  /** Qué clase de problema tiene cada fila, para el informe previo. */
+  const CLASES = { dato: 'Dato no válido', duplicado: 'Duplicado', referencia: 'No existe' } as const;
+  let conciliada = $state<{ esperadas: number; encontradas: number; faltan: string[]; archivo: string } | null>(null);
+  let version = $state(0);
+  const historial = $derived.by(() => {
+    void version;
+    return api('GET', '/api/importar/historial').catch(() => []);
+  });
+  const conClase = $derived(new Map((resultado?.errores ?? []).map((x) => [x.fila, CLASES[x.tipo]])));
   const conError = $derived(new Map((resultado?.errores ?? []).map((x) => [x.fila, x.error])));
 </script>
 
@@ -222,6 +234,22 @@
 {/if}
 {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
 
+{#if conciliada && !filas.length}
+  <div class="panel" role="status">
+    {#if conciliada.faltan.length}
+      <p class="error">
+        De «{conciliada.archivo}» se esperaban {conciliada.esperadas} y solo se encuentran {conciliada.encontradas}.
+        Faltan: {conciliada.faltan.join(', ')}.
+      </p>
+    {:else}
+      <p>
+        <Icono nombre="check" tamano={15} /> Conciliado: las {conciliada.esperadas} fichas de «{conciliada.archivo}»
+        están creadas.
+      </p>
+    {/if}
+  </div>
+{/if}
+
 {#if resultado && filas.length}
   {@const malas = resultado.errores.length}
   {@const visibles = filas
@@ -246,6 +274,9 @@
     <span><b>{resultado.total}</b> filas</span>
     <span class="bien"><b>{resultado.validas}</b> correctas</span>
     {#if malas}<span class="alerta"><b>{malas}</b> con errores</span>{/if}
+    {#if resultado.resumen.datos}<span>{resultado.resumen.datos} con datos no válidos</span>{/if}
+    {#if resultado.resumen.duplicados}<span>{resultado.resumen.duplicados} duplicadas</span>{/if}
+    {#if resultado.resumen.referencias}<span>{resultado.resumen.referencias} con valores que no existen</span>{/if}
     <span class="muted">{malas ? 'Hasta que no se corrijan, no se carga ninguna.' : 'Todo listo para cargar.'}</span>
   </p>
 
@@ -274,7 +305,8 @@
             {#each columnas as c (c)}<td>{x.f[c] ?? ''}</td>{/each}
             <td class="rojo">
               {#if conError.has(x.n)}<span class="error-fila">
-                  <Icono nombre="circle-alert" tamano={14} />{conError.get(x.n)}
+                  <Icono nombre="circle-alert" tamano={14} /><b>{conClase.get(x.n)}:</b>
+                  {conError.get(x.n)}
                 </span>{/if}
             </td>
           </tr>
@@ -298,6 +330,36 @@
     {/if}
   </div>
 {/if}
+
+{#await historial then lista}
+  {#if lista.length}
+    <h2>Cargas hechas</h2>
+    <div class="tabla-ancha">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Qué</th><th>Archivo</th><th>Filas</th><th>Creadas</th><th>Conciliación</th><th>Quién</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each lista as i (i.id)}
+            <tr>
+              <td class="muted">{fechaHora(i.creada)}</td>
+              <td>{i.tipo === 'activos' ? 'Máquinas' : 'Repuestos'}</td>
+              <td>{i.archivo || '—'}</td>
+              <td>{i.filas}</td>
+              <td>{i.creadas}</td>
+              <td class:rojo={i.encontradas !== i.creadas}>
+                {i.encontradas === null ? 'Sin hacer' : `${i.encontradas} de ${i.creadas} encontradas`}
+              </td>
+              <td>{i.creada_por ?? '—'}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
+{/await}
 
 <style>
   .pasos-linea {
@@ -407,6 +469,9 @@
   }
   tr.mal td {
     background: color-mix(in srgb, var(--danger) 8%, transparent);
+  }
+  .panel {
+    margin: 12px 0 20px;
   }
   .rojo {
     color: var(--danger);
