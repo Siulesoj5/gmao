@@ -297,6 +297,45 @@ export function extraerOrganizacion(/** @type {DatabaseSync} */ db, /** @type {n
   return { organizaciones: conservadas, quitadas, ajenas };
 }
 
+/** Las migraciones que faltan por aplicar, en orden. */
+export function pendientes(/** @type {readonly string[]} */ archivos, /** @type {readonly string[]} */ aplicadas) {
+  const hechas = new Set(aplicadas);
+  return [...archivos].sort().filter((m) => !hechas.has(m));
+}
+
+/** Las migraciones aplicadas en una copia abierta (la tabla de Wrangler), o ninguna si no la tiene. */
+export function migracionesDe(/** @type {DatabaseSync} */ db) {
+  if (!tablasDe(db).some((t) => t.name === 'd1_migrations')) return [];
+  return filas(db, 'SELECT name FROM d1_migrations ORDER BY id').map((r) => String(r.name));
+}
+
+/**
+ * Ensaya las migraciones sobre una copia en memoria, antes de tocar la base de datos real: cada una en su propio punto
+ * de guardado, para que una que falle no deje nada a medias, y al final todo tiene que quedar sano y con las relaciones
+ * bien. Falla diciendo cuál y por qué.
+ */
+export function ensayarMigraciones(
+  /** @type {DatabaseSync} */ db,
+  /** @type {readonly { nombre: string, sql: string }[]} */ migraciones,
+) {
+  for (const m of migraciones) {
+    db.exec('SAVEPOINT ensayo');
+    try {
+      db.exec(m.sql);
+      db.exec('RELEASE ensayo');
+    } catch (e) {
+      db.exec('ROLLBACK TO ensayo');
+      db.exec('RELEASE ensayo');
+      throw new Error(`La migración ${m.nombre} falla en el ensayo: ${e instanceof Error ? e.message : e}`, {
+        cause: e,
+      });
+    }
+  }
+  const mal = revisar(db);
+  if (mal.length) throw new Error(`Después de las migraciones la base no queda bien: ${mal.slice(0, 5).join('; ')}`);
+  return resumir(db);
+}
+
 /**
  * Deja la base de datos lista para abrirla en otro sitio: nadie sigue dentro con una sesión de antes y las integraciones
  * no vuelven a funcionar solas. Queda apuntado en el registro de actividad.

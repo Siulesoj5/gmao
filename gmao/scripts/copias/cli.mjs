@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -12,6 +12,9 @@ import {
   extraerOrganizacion,
   diferencias,
   empaquetar,
+  ensayarMigraciones,
+  migracionesDe,
+  pendientes,
   leerClave,
   montar,
   prepararRestauracion,
@@ -23,6 +26,7 @@ const AYUDA = `Copias de seguridad del GMAO. La clave de cifrado va en la variab
 
   npm run copia -- crear [--base gmao] [--remote] [--carpeta copias]
   npm run copia -- comprobar <archivo>
+  npm run copia -- migrar [--base gmao] [--remote --confirmar <base>]
   npm run copia -- restaurar <archivo> --destino <base vacía> [--remote --confirmar <base vacía>]
                   [--entorno-destino produccion|prueba] [--organizacion <id>]
 
@@ -32,6 +36,8 @@ de pruebas sin él, salvo que --entorno-destino diga otra cosa.
 Con --organizacion se restaura solo esa organización (con las que dependen de ella, lo que hereda de las de arriba y los
 catálogos comunes), y solo en una base de pruebas. Las personas de fuera que aparecen en sus datos quedan sin datos
 personales.
+«migrar» hace antes una copia, ensaya en ella las migraciones que faltan y solo si salen bien las aplica; después
+comprueba que están todas y que las relaciones cuadran. Si algo falla, dice cómo recuperar desde esa copia.
 Cada operación queda apuntada en «registro.jsonl», al lado de la copia. Con GMAO_API (la dirección del programa) y
 GMAO_CREDENCIAL (la de una cuenta técnica que gestione los ajustes), también se informa al programa, que avisa si una
 falla o si hace demasiado que no se hace ninguna.`;
@@ -133,6 +139,7 @@ function crear() {
     resultado: 'bien',
   });
   console.log(`Guardada en ${ruta}. Llévala fuera de la cuenta de Cloudflare.`);
+  return ruta;
 }
 
 function comprobar(/** @type {string} */ ruta) {
@@ -140,6 +147,67 @@ function comprobar(/** @type {string} */ ruta) {
   abrirBuena(ruta, leerClave(process.env.CLAVE_COPIAS));
   apuntar(dirname(ruta), { operacion: 'comprobar', copia: basename(ruta), segundos: segundos(t), resultado: 'bien' });
   console.log('Está completa y las huellas coinciden.');
+}
+
+/** La consulta a D1 y sus filas. */
+const consultar = (/** @type {string} */ base, /** @type {string} */ sql) =>
+  /** @type {Record<string, unknown>[]} */ (
+    JSON.parse(d1('execute', base, '--json', '--command', sql))[0]?.results ?? []
+  );
+
+function migrar() {
+  if (op.remote && op.confirmar !== op.base) throw new Error(`Para migrar en Cloudflare añade --confirmar ${op.base}`);
+  const t = Date.now();
+  const carpeta = join(dirname(resolve(op.config)), 'migrations');
+  const archivos = readdirSync(carpeta).filter((f) => f.endsWith('.sql'));
+  // 1. La copia de antes: si algo sale mal, se vuelve a ella.
+  const ruta = crear();
+  const { db } = abrirBuena(ruta, leerClave(process.env.CLAVE_COPIAS));
+  const faltan = pendientes(archivos, migracionesDe(db));
+  const registrar = (/** @type {Record<string, unknown>} */ dato) =>
+    appendFileSync(
+      join(op.carpeta, 'registro.jsonl'),
+      `${JSON.stringify({ cuando: new Date().toISOString(), operacion: 'migrar', copia: basename(ruta), ...dato })}\n`,
+    );
+  if (!faltan.length) {
+    registrar({ migraciones: [], segundos: segundos(t), resultado: 'bien' });
+    console.log(`«${op.base}» está al día: no falta ninguna migración.`);
+    return;
+  }
+  console.log(`Faltan ${faltan.length}: ${faltan.join(', ')}`);
+  // 2. El ensayo, en la copia: si una falla, no se toca la base real.
+  try {
+    ensayarMigraciones(
+      db,
+      faltan.map((nombre) => ({ nombre, sql: readFileSync(join(carpeta, nombre), 'utf8') })),
+    );
+  } catch (e) {
+    registrar({ migraciones: faltan, resultado: 'mal', detalle: e instanceof Error ? e.message : String(e) });
+    throw new Error(`${e instanceof Error ? e.message : e}\nNo se ha tocado «${op.base}».`, { cause: e });
+  }
+  console.log('El ensayo ha salido bien. Aplicando…');
+  // 3. De verdad, y 4. comprobar después.
+  const recuperar = `Para recuperar: restaura ${ruta} en una base nueva y apunta a ella (docs/ingenieria/despliegue.md).`;
+  try {
+    d1('migrations', 'apply', op.base);
+    const siguen = pendientes(
+      archivos,
+      consultar(op.base, 'SELECT name FROM d1_migrations').map((f) => String(f.name)),
+    );
+    if (siguen.length) throw new Error(`Siguen sin aplicar: ${siguen.join(', ')}`);
+    const rotas = consultar(op.base, 'PRAGMA foreign_key_check');
+    if (rotas.length) throw new Error(`Hay ${rotas.length} relaciones rotas`);
+  } catch (e) {
+    registrar({ migraciones: faltan, resultado: 'mal', detalle: e instanceof Error ? e.message : String(e) });
+    throw new Error(
+      `Las migraciones han fallado en «${op.base}»: ${e instanceof Error ? e.message : e}\n${recuperar}`,
+      {
+        cause: e,
+      },
+    );
+  }
+  registrar({ migraciones: faltan, segundos: segundos(t), resultado: 'bien' });
+  console.log(`Aplicadas y comprobadas en «${op.base}» en ${segundos(t)} s. La copia de antes está en ${ruta}.`);
 }
 
 function restaurar(/** @type {string} */ ruta) {
@@ -205,6 +273,7 @@ function restaurar(/** @type {string} */ ruta) {
 try {
   if (orden === 'crear') crear();
   else if (orden === 'comprobar' && archivo) comprobar(resolve(archivo));
+  else if (orden === 'migrar') migrar();
   else if (orden === 'restaurar' && archivo) restaurar(resolve(archivo));
   else console.log(AYUDA);
 } catch (e) {
