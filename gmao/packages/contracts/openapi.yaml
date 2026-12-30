@@ -75,6 +75,8 @@ tags:
     description: Fotos y documentos
   - name: plantillas-tecnicas
     description: Datos técnicos que se piden a cada clase de máquina
+  - name: recuentos
+    description: Recuentos, traslados y correcciones del almacén
   - name: atencion
     description: Prioridad de las averías y plazos para atenderlas
   - name: inventarios
@@ -142,6 +144,18 @@ paths:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}
   /api/plantillas-tecnicas/{clase}/impacto:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
+  /api/almacen/recuentos:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos
+  /api/almacen/recuentos/{id}:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}
+  /api/almacen/recuentos/{id}/repuestos/{repuesto}:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1repuestos~1{repuesto}
+  /api/almacen/recuentos/{id}/cerrar:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1cerrar
+  /api/almacen/traslados:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1traslados
+  /api/almacen/movimientos/{id}/corregir:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1movimientos~1{id}~1corregir
   /api/plazos-atencion:
     $ref: ./paths/atencion.yaml#/~1api~1plazos-atencion
   /api/inventarios:

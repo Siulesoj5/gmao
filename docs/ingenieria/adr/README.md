@@ -41,3 +41,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0034](0034-hablar-con-quien-avisa.md)                      | Se habla con quien avisa, y un aviso repetido se une al que ya estaba                             |
 | [0035](0035-seguimiento-de-ordenes.md)                      | Una orden dice por qué se paró, con qué documentos se hizo y dónde sigue lo pendiente             |
 | [0036](0036-prioridad-y-plazos.md)                          | La prioridad de una avería sale de su gravedad y su urgencia, y cada organización pone sus plazos |
+| [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                             |

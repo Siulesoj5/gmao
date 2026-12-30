@@ -3,7 +3,7 @@ import { precioMedio } from '../domain/valoracion.ts';
 
 /** Movimientos de existencias que comparten el almacén y las órdenes de trabajo. */
 
-export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion' | 'ajuste';
+export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion' | 'ajuste' | 'traslado';
 
 export interface Movimiento {
   repuesto_id: number;
@@ -16,6 +16,8 @@ export interface Movimiento {
   pedido_id?: number | null;
   usuario_id: number;
   comentario?: string;
+  /** El movimiento que este deja sin efecto. */
+  corrige_id?: number;
 }
 
 export interface EstadoRepuesto {
@@ -70,7 +72,7 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
     db
       .prepare(
         `INSERT INTO movimientos (repuesto_id, almacen_id, tipo, cantidad, precio, orden_id, pedido_id, usuario_id,
-           comentario) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           comentario, corrige_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         m.repuesto_id,
@@ -82,6 +84,7 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
         m.pedido_id ?? null,
         m.usuario_id,
         m.comentario ?? '',
+        m.corrige_id ?? null,
       ),
     db
       .prepare(

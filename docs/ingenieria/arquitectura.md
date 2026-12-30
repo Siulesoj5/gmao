@@ -98,6 +98,8 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   pendiente ([ADR 0035](adr/0035-seguimiento-de-ordenes.md)).
 - Los plazos de una avería se guardan al avisar, y si se cumplieron se calcula con su estado y sus fechas
   ([ADR 0036](adr/0036-prioridad-y-plazos.md)).
+- Las existencias solo cambian con movimientos. Un traslado, un recuento o una corrección apuntan otros y no tocan los de
+  antes ([ADR 0037](adr/0037-traslados-y-recuentos.md)).
 - De cada foto o documento se guarda su SHA-256, que se comprueba al abrirlo. Un PDF con programas, o que no se puede
   comprobar, queda retenido hasta que lo libera quien gestiona la máquina o la orden
   ([ADR 0024](adr/0024-archivos-protegidos.md)).

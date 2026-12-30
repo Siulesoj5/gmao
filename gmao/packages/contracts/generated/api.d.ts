@@ -561,6 +561,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/movimientos/{id}/corregir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dejar sin efecto una entrada sin pedido o un ajuste
+         * @description Apunta el movimiento contrario. El original no se toca.
+         */
+        post: operations["postAlmacenMovimientosByIdCorregir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/pedidos": {
         parameters: {
             query?: never;
@@ -630,6 +650,78 @@ export interface paths {
          * @description Lo recibido entra en el almacén elegido y recalcula el precio medio.
          */
         post: operations["postAlmacenPedidosByIdRecepcion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/recuentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los recuentos del almacén */
+        get: operations["getAlmacenRecuentos"];
+        put?: never;
+        /** Empezar a contar un almacén */
+        post: operations["postAlmacenRecuentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/recuentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un recuento con lo contado
+         * @description Lo que dice el programa solo sale en lo que ya se ha contado.
+         */
+        get: operations["getAlmacenRecuentosById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/recuentos/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el recuento y ajustar las existencias */
+        post: operations["postAlmacenRecuentosByIdCerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/recuentos/{id}/repuestos/{repuesto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar lo contado de un repuesto */
+        put: operations["putAlmacenRecuentosByIdRepuestosByRepuesto"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -749,6 +841,23 @@ export interface paths {
         /** Cambia la lista de proveedores del repuesto (sustituye a la anterior); uno es el habitual */
         put: operations["putAlmacenRepuestosByIdProveedores"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/traslados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasar un repuesto de un almacén a otro */
+        post: operations["postAlmacenTraslados"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6540,16 +6649,21 @@ export interface operations {
                         almacen_id: number;
                         cantidad: number;
                         comentario: string;
+                        /** @enum {integer} */
+                        corregido: 0 | 1;
+                        /** @description El movimiento que este deja sin efecto */
+                        corrige_id: number | null;
                         creado: string;
                         id: number;
                         orden_id: number | null;
                         pedido_id: number | null;
                         precio: number;
+                        recuento_id: number | null;
                         repuesto: string;
                         repuesto_codigo: string;
                         repuesto_id: number;
                         /** @enum {string} */
-                        tipo: "entrada" | "salida" | "devolucion" | "ajuste";
+                        tipo: "entrada" | "salida" | "devolucion" | "ajuste" | "traslado";
                         unidad: string;
                         usuario: string | null;
                         usuario_id: number | null;
@@ -6583,6 +6697,35 @@ export interface operations {
         responses: {
             /** @description Creado */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenMovimientosByIdCorregir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6801,6 +6944,184 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRecuentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string;
+                        almacen_id: number;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        contadas: number;
+                        creado: string;
+                        creado_por: string | null;
+                        diferencias: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        id: number;
+                        justificacion: string;
+                        nombre: string;
+                        total: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRecuentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id: number;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRecuentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string;
+                        almacen_id: number;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        contadas: number;
+                        creado: string;
+                        creado_por: string | null;
+                        diferencias: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        id: number;
+                        justificacion: string;
+                        lineas: {
+                            anterior: number | null;
+                            codigo: string;
+                            contada: number | null;
+                            contada_en: string | null;
+                            contada_por: string | null;
+                            descripcion: string;
+                            diferencia: number | null;
+                            habia: number | null;
+                            hueco: string;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        nombre: string;
+                        total: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRecuentosByIdCerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    justificacion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ajustes: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRecuentosByIdRepuestosByRepuesto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                repuesto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    contada: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenRepuestos: {
         parameters: {
             query?: {
@@ -6906,16 +7227,21 @@ export interface operations {
                             almacen_id: number;
                             cantidad: number;
                             comentario: string;
+                            /** @enum {integer} */
+                            corregido: 0 | 1;
+                            /** @description El movimiento que este deja sin efecto */
+                            corrige_id: number | null;
                             creado: string;
                             id: number;
                             orden_id: number | null;
                             pedido_id: number | null;
                             precio: number;
+                            recuento_id: number | null;
                             repuesto: string;
                             repuesto_codigo: string;
                             repuesto_id: number;
                             /** @enum {string} */
-                            tipo: "entrada" | "salida" | "devolucion" | "ajuste";
+                            tipo: "entrada" | "salida" | "devolucion" | "ajuste" | "traslado";
                             unidad: string;
                             usuario: string | null;
                             usuario_id: number | null;
@@ -7234,6 +7560,37 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenTraslados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a_id: number;
+                    cantidad: number;
+                    comentario?: string;
+                    de_id: number;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -121,6 +121,7 @@ export const TIPOS_MOV = {
   salida: { nombre: 'Salida a orden', icono: 'arrow-up-right', tono: 'sale' },
   devolucion: { nombre: 'Devolución', icono: 'arrow-down-left', tono: 'entra' },
   ajuste: { nombre: 'Ajuste de inventario', icono: 'scale', tono: 'ajuste' },
+  traslado: { nombre: 'Traslado', icono: 'arrow-left-right', tono: 'ajuste' },
 } as const satisfies Record<string, { nombre: string; icono: NombreIcono; tono: string }>;
 
 /** Una cantidad con su signo delante: +60, −2 (con el signo menos de verdad, no el guion). */

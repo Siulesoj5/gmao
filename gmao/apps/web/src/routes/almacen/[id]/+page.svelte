@@ -63,6 +63,7 @@
 
   function abrir(t: 'entrada' | 'ajuste') {
     tipo = t;
+    trasladando = false;
     cantidad = null;
     precio = null;
     comentario = '';
@@ -86,6 +87,38 @@
       });
       avisos.ok(t === 'entrada' ? 'Entrada registrada' : 'Recuento guardado');
       tipo = null;
+      version++;
+    });
+  }
+
+  // Pasar a otro almacén.
+  let trasladando = $state(false);
+  let traslado = $state({ de_id: 0, a_id: 0, cantidad: null as number | null, comentario: '' });
+  function trasladar(e: SubmitEvent) {
+    e.preventDefault();
+    void formMov.run(async () => {
+      await api('POST', '/api/almacen/traslados', {
+        body: { ...$state.snapshot(traslado), repuesto_id: id, cantidad: traslado.cantidad ?? 0 },
+      });
+      avisos.ok('Traslado apuntado');
+      trasladando = false;
+      version++;
+    });
+  }
+
+  // Dejar sin efecto un movimiento mal apuntado.
+  let corrigiendo = $state(0);
+  let motivo = $state('');
+  function corregir(e: SubmitEvent) {
+    e.preventDefault();
+    void formMov.run(async () => {
+      await api('POST', '/api/almacen/movimientos/{id}/corregir', {
+        params: { id: corrigiendo },
+        body: { motivo: motivo.trim() },
+      });
+      avisos.ok('Corregido');
+      corrigiendo = 0;
+      motivo = '';
       version++;
     });
   }
@@ -180,6 +213,24 @@
                 <button class="btn" type="button" onclick={() => abrir('ajuste')}>
                   <Icono nombre="clipboard-check" tamano={15} />Recuento
                 </button>
+                {#await almacenes then lista}
+                  {#if r.existencias > 0 && lista.filter((a) => a.activo).length > 1}
+                    <button
+                      class="btn"
+                      type="button"
+                      onclick={() => {
+                        tipo = null;
+                        traslado = {
+                          ...{ de_id: r.por_almacen.find((a) => a.cantidad > 0)?.almacen_id ?? 0, a_id: 0 },
+                          ...{ cantidad: null, comentario: '' },
+                        };
+                        trasladando = true;
+                      }}
+                    >
+                      <Icono nombre="arrow-left-right" tamano={15} />Trasladar
+                    </button>
+                  {/if}
+                {/await}
                 <button class="btn" class:primario={r.a_pedir} type="button" onclick={() => (pidiendo = true)}>
                   <Icono nombre="shopping-cart" tamano={15} />Pedir{r.a_pedir ? ` ${numero(r.cantidad_sugerida)}` : ''}
                 </button>
@@ -269,6 +320,53 @@
             </form>
           {/if}
 
+          {#if trasladando}
+            <form class="formulario" onsubmit={trasladar}>
+              <h3>Pasar a otro almacén</h3>
+              <div class="rejilla">
+                <label class="campo">
+                  <span><Icono nombre="warehouse" tamano={16} />De</span>
+                  <select required bind:value={traslado.de_id}>
+                    {#each r.por_almacen.filter((a) => a.cantidad > 0) as a (a.almacen_id)}
+                      <option value={a.almacen_id}>{a.almacen} ({numero(a.cantidad)} {r.unidad})</option>
+                    {/each}
+                  </select>
+                </label>
+                <label class="campo">
+                  <span><Icono nombre="warehouse" tamano={16} />A</span>
+                  <select required bind:value={traslado.a_id}>
+                    <option value={0} disabled>Elige un almacén</option>
+                    {#await almacenes then lista}
+                      {#each lista.filter((a) => a.activo && a.id !== traslado.de_id) as a (a.id)}
+                        <option value={a.id}>{a.nombre}</option>
+                      {/each}
+                    {/await}
+                  </select>
+                </label>
+                <label class="campo">
+                  <span><Icono nombre="boxes" tamano={16} />Cantidad</span>
+                  <input
+                    type="number"
+                    placeholder="Obligatorio"
+                    {...cantidadDe(r.unidad)}
+                    max="1000000"
+                    required
+                    bind:value={traslado.cantidad}
+                  />
+                </label>
+              </div>
+              <label class="campo">
+                <span><Icono nombre="message-square" tamano={16} />Comentario</span>
+                <input placeholder="Añadir" maxlength="200" bind:value={traslado.comentario} />
+              </label>
+              {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
+              <div class="fila">
+                <button class="btn primario" disabled={formMov.ocupado || !traslado.a_id}>Trasladar</button>
+                <button class="btn sutil" type="button" onclick={() => (trasladando = false)}>Cancelar</button>
+              </div>
+            </form>
+          {/if}
+
           <div class="cifras">
             <div>
               <span class="grande" class:falta={r.a_pedir}>{numero(r.existencias)} {r.unidad}</span>
@@ -314,17 +412,45 @@
                         <a href={resolve('/ordenes/[id]', { id: String(m.orden_id) })}>Orden {m.orden_id}</a>
                       {:else if m.pedido_id}
                         <a href={resolve('/almacen/pedidos/[id]', { id: String(m.pedido_id) })}>Pedido {m.pedido_id}</a>
+                      {:else if m.corrige_id}Corrección
+                      {:else if m.recuento_id}
+                        <a href={resolve('/almacen/recuentos/[id]', { id: String(m.recuento_id) })}>Recuento</a>
                       {:else if m.tipo === 'ajuste'}Recuento de inventario
                       {:else if m.tipo === 'entrada'}Entrada sin pedido
                       {:else}{t.nombre}{/if}
                       {#if m.comentario && !m.pedido_id && !m.orden_id}<span class="muted"> · {m.comentario}</span>{/if}
                     </td>
-                    <td class="muted">{m.almacen}</td>
+                    <td class="muted">
+                      {m.almacen}
+                      {#if m.corregido}<span class="chapa gris sin-punto">Corregido</span>
+                      {:else if gestiona && !m.corrige_id && !m.pedido_id && ['entrada', 'ajuste'].includes(m.tipo)}
+                        <button class="btn sutil peq" type="button" onclick={() => (corrigiendo = m.id)}>
+                          Corregir
+                        </button>
+                      {/if}
+                    </td>
                     <td class="num cantidad {t.tono}">{conSigno(m.cantidad)}</td>
                     <td class="muted">
                       <span {...conFicha(m.usuario_id, m.usuario)}>{m.usuario ? nombreCorto(m.usuario) : '—'}</span>
                     </td>
                   </tr>
+                  {#if corrigiendo === m.id}
+                    <tr>
+                      <td colspan="6">
+                        <form class="fila corregir" onsubmit={corregir}>
+                          <label>
+                            Por qué está mal
+                            <input required maxlength="200" bind:value={motivo} />
+                          </label>
+                          <button class="btn primario" disabled={formMov.ocupado}>
+                            Quitar este movimiento ({conSigno(-m.cantidad)})
+                          </button>
+                          <button class="btn sutil" type="button" onclick={() => (corrigiendo = 0)}>Cancelar</button>
+                        </form>
+                        {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
+                      </td>
+                    </tr>
+                  {/if}
                 {/each}
               </tbody>
             </table>
@@ -569,6 +695,14 @@
   }
   .cantidad {
     font-weight: 600;
+  }
+  .corregir {
+    align-items: end;
+  }
+  .corregir label {
+    display: grid;
+    gap: 4px;
+    flex: 1 1 220px;
   }
   .lista {
     list-style: none;

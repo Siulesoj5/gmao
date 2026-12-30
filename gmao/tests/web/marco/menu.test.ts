@@ -78,6 +78,7 @@ describe('menú según los permisos', () => {
       'Gamas de trabajo',
       'Codificación de averías',
       'Almacén',
+      'Recuentos',
       'Proveedores',
       'Costes y presupuesto',
       'Causa raíz y mejora',

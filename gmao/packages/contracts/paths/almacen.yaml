@@ -324,6 +324,7 @@
                               - salida
                               - devolucion
                               - ajuste
+                              - traslado
                           cantidad:
                             type: number
                           precio:
@@ -358,6 +359,18 @@
                               - 'null'
                           comentario:
                             type: string
+                          recuento_id:
+                            type:
+                              - integer
+                              - 'null'
+                          corrige_id:
+                            type:
+                              - integer
+                              - 'null'
+                            description: El movimiento que este deja sin efecto
+                          corregido:
+                            type: integer
+                            enum: [0, 1]
                         required:
                           - id
                           - creado
@@ -375,6 +388,9 @@
                           - usuario
                           - usuario_id
                           - comentario
+                          - recuento_id
+                          - corrige_id
+                          - corregido
                     maquinas:
                       type: array
                       items:

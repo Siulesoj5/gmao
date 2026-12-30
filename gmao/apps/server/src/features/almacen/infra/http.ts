@@ -42,6 +42,8 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { recuentos } from './recuentos.ts';
+import { traslados } from './traslados.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
 import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
@@ -56,6 +58,8 @@ type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 export const almacen = new Hono<AppEnv>();
 almacen.use('*', conPermiso('almacen.ver'));
 almacen.route('/', datosTecnicos);
+almacen.route('/', recuentos);
+almacen.route('/', traslados);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -475,7 +479,8 @@ async function listarMovimientos(
     .prepare(
       `SELECT m.id, m.creado, m.tipo, m.cantidad, m.precio, m.repuesto_id, r.codigo AS repuesto_codigo,
          r.descripcion AS repuesto, r.unidad, m.almacen_id, a.codigo AS almacen, m.orden_id, m.pedido_id,
-         u.nombre AS usuario, m.usuario_id, m.comentario
+         u.nombre AS usuario, m.usuario_id, m.comentario, m.recuento_id, m.corrige_id,
+         EXISTS (SELECT 1 FROM movimientos y WHERE y.corrige_id = m.id) AS corregido
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
        LEFT JOIN usuarios u ON u.id = m.usuario_id
        WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 300`,
