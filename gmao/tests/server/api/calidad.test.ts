@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { revisarAvisos } from '../../../apps/server/src/features/notificaciones/infra/revisar.ts';
+import { sumarDias } from '../../../apps/server/src/features/preventivo/domain/vencimiento.ts';
+import { createTestServer } from '../support/server.ts';
+
+const HOY = new Date().toISOString().slice(0, 10);
+
+async function taller() {
+  const s = createTestServer();
+  const jefe = await s.persona({ rol: 'responsable' });
+  const otro = await s.persona({ rol: 'responsable' });
+  const tec = await s.persona({ rol: 'tecnico' });
+  const torno = await s.maquina({ codigo: 'TOR-01' });
+  const nueva = {
+    ...{ titulo: 'Eje fuera de medida', origen: 'trabajo' as const, detectada: HOY },
+    ...{ descripcion: 'El eje rectificado mide 0,05 mm de más', requisito: 'Plano 12: 40 h6' },
+  };
+  const apuntar = async (b: object = {}, as = jefe) =>
+    (await s.api('POST', '/api/no-conformidades', { as, body: { ...nueva, activo_id: torno, ...b } })).data.id;
+  const ver = async (id: number, as = jefe) =>
+    (await s.api('GET', '/api/no-conformidades/{id}', { as, params: { id } })).data;
+  const tratar = (id: number, b: object = {}, as = jefe) =>
+    s.api('PUT', '/api/no-conformidades/{id}', {
+      ...{ as, params: { id } },
+      body: {
+        ...{ titulo: nueva.titulo, descripcion: nueva.descripcion, requisito: nueva.requisito },
+        ...{ gravedad: 'mayor', contencion: 'Apartado', disposicion: 'retrabajo', necesita_accion: true, ...b },
+      } as never,
+    });
+  const pasar = (id: number, body: object, as = jefe) =>
+    s.api('POST', '/api/no-conformidades/{id}/estado', { as, params: { id }, body: body as never });
+  const encargar = (id: number, b: object = {}) =>
+    s.api('POST', '/api/acciones', {
+      as: jefe,
+      body: {
+        ...{ no_conformidad_id: id, titulo: 'Calibrar el micrómetro', criterio: 'Diez ejes seguidos en medida' },
+        ...{ responsable_id: tec.id, fecha_limite: sumarDias(HOY, 10), ...b },
+      },
+    });
+  const accion = (id: number, body: object, as = jefe) =>
+    s.api('PUT', '/api/acciones/{id}', { as, params: { id }, body: body as never });
+  return { s, jefe, otro, tec, torno, nueva, apuntar, ver, tratar, pasar, encargar, accion };
+}
+
+describe('no conformidades', () => {
+  it('no se cierra hasta que otra persona comprueba que la acción ha funcionado', async () => {
+    const t = await taller();
+    const id = await t.apuntar();
+    expect((await t.ver(id)).falta).toHaveLength(3);
+    expect((await t.pasar(id, { estado: 'cerrada' })).status).toBe(409);
+    expect((await t.tratar(id)).status).toBe(200);
+    expect((await t.encargar(id, { criterio: '' })).status).toBe(400);
+    const a = (await t.encargar(id, { responsable_id: t.otro.id })).data.id;
+    expect((await t.accion(a, { estado: 'hecha' }, t.otro)).status).toBe(200);
+    expect((await t.accion(a, { eficacia: 'eficaz' }, t.otro)).status).toBe(403);
+    const suelta = (await t.encargar(id, { responsable_id: null })).data.id;
+    await t.accion(suelta, { estado: 'hecha' });
+    expect((await t.accion(suelta, { eficacia: 'eficaz' })).status).toBe(403);
+    expect((await t.accion(suelta, { eficacia: 'eficaz' }, t.otro)).status).toBe(200);
+    expect((await t.pasar(id, { estado: 'cerrada' })).status).toBe(409);
+    expect((await t.accion(a, { eficacia: 'eficaz' })).status).toBe(200);
+    expect((await t.ver(id)).falta).toEqual([]);
+    expect((await t.pasar(id, { estado: 'cerrada' })).status).toBe(200);
+    expect((await t.tratar(id)).status).toBe(409);
+    expect((await t.encargar(id)).status).toBe(400);
+    expect((await t.pasar(id, { estado: 'abierta', texto: '' })).status).toBe(400);
+    expect((await t.pasar(id, { estado: 'abierta', texto: 'Ha vuelto a pasar' })).status).toBe(200);
+    expect((await t.ver(id)).cambios.map((x) => x.que)).toEqual(['reabierta', 'cerrada', 'cambiada', 'creada']);
+  });
+
+  it('una acción no se valora antes de hacerla ni se toca con la no conformidad cerrada', async () => {
+    const t = await taller();
+    const id = await t.apuntar();
+    await t.tratar(id);
+    const a = (await t.encargar(id)).data.id;
+    expect((await t.accion(a, { eficacia: 'eficaz' })).status).not.toBe(200);
+    await t.accion(a, { estado: 'hecha' });
+    expect((await t.accion(a, { responsable_id: t.otro.id })).status).toBe(409);
+    await t.accion(a, { eficacia: 'eficaz' });
+    await t.pasar(id, { estado: 'cerrada' });
+    expect((await t.accion(a, { eficacia: 'no_eficaz' })).status).toBe(409);
+  });
+
+  it('alargar el plazo de una acción pide el motivo y guarda la primera fecha', async () => {
+    const t = await taller();
+    const id = await t.apuntar();
+    const a = (await t.encargar(id)).data.id;
+    expect((await t.accion(a, { fecha_limite: sumarDias(HOY, 20) })).status).toBe(400);
+    for (const d of [20, 30])
+      expect((await t.accion(a, { fecha_limite: sumarDias(HOY, d), prorroga_motivo: `Motivo ${d}` })).status).toBe(200);
+    expect((await t.ver(id)).acciones[0]).toMatchObject({
+      ...{ fecha_original: sumarDias(HOY, 10), fecha_limite: sumarDias(HOY, 30), prorroga_motivo: 'Motivo 30' },
+    });
+  });
+
+  it('decir que no hace falta quitar la causa, o aceptarlo así, pide explicarlo', async () => {
+    const t = await taller();
+    const id = await t.apuntar();
+    expect((await t.tratar(id, { necesita_accion: false })).status).toBe(400);
+    expect((await t.tratar(id, { disposicion: 'concesion' })).status).toBe(400);
+    const motivos = { necesita_motivo: 'Caso aislado', disposicion_detalle: 'Solo este eje, montado con ajuste' };
+    expect((await t.tratar(id, { necesita_accion: false, disposicion: 'concesion', ...motivos })).status).toBe(200);
+    expect((await t.pasar(id, { estado: 'cerrada' })).status).toBe(200);
+  });
+
+  it('una repetida pasa sus acciones a la que sigue', async () => {
+    const t = await taller();
+    const [buena, copia] = [await t.apuntar(), await t.apuntar()];
+    await t.encargar(copia);
+    expect((await t.pasar(copia, { estado: 'duplicada', duplicada_de: copia })).status).toBe(400);
+    expect((await t.pasar(copia, { estado: 'duplicada', duplicada_de: buena })).status).toBe(200);
+    expect((await t.ver(buena)).acciones).toHaveLength(1);
+    expect((await t.ver(copia)).duplicada_de).toBe(buena);
+  });
+
+  it('desde una orden queda unida a su máquina, y el técnico no decide', async () => {
+    const t = await taller();
+    const orden = (
+      await t.s.api('POST', '/api/ordenes', {
+        as: t.jefe,
+        body: { activo_id: t.torno, titulo: 'Rectificar', tipo: 'mejora', asignado_id: t.tec.id },
+      })
+    ).data.id;
+    const id = await t.apuntar({ orden_id: orden, activo_id: null });
+    expect(await t.ver(id)).toMatchObject({ activo_id: t.torno, orden_id: orden, estado: 'abierta' });
+    expect((await t.tratar(id, {}, t.tec)).status).toBe(403);
+    const manana = await t.s.api('POST', '/api/no-conformidades', {
+      ...{ as: t.jefe, body: { ...t.nueva, detectada: sumarDias(HOY, 1) } },
+    });
+    expect(manana.status).toBe(400);
+  });
+
+  it('avisa a quien la lleva cuando pasa la fecha', async () => {
+    const t = await taller();
+    const id = await t.apuntar();
+    await t.tratar(id, { responsable_id: t.otro.id, fecha_objetivo: sumarDias(HOY, -1) });
+    await revisarAvisos(t.s.env.DB, HOY);
+    const { data } = await t.s.api('GET', '/api/notificaciones', { as: t.otro });
+    expect(data.lista.filter((n) => n.enlace === `/no-conformidades/${id}`).map((n) => n.texto)).toContainEqual(
+      expect.stringContaining('tenía que estar cerrada'),
+    );
+  });
+});

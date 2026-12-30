@@ -17,6 +17,7 @@ export type Ruta =
   | '/procedimientos'
   | '/documentos'
   | '/mejora'
+  | '/no-conformidades'
   | '/sugerencias'
   | '/activos'
   | '/modelos'
@@ -181,6 +182,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'calidad',
       pestanasPropias: true,
       paginas: [
+        { ruta: '/no-conformidades', nombre: 'No conformidades', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         {
           ruta: '/sugerencias',

@@ -1,0 +1,47 @@
+type: object
+properties:
+  id:
+    type: integer
+  titulo:
+    type: string
+  origen:
+    type: string
+    enum: [trabajo, recepcion, proveedor, medicion, auditoria, cliente, otro]
+  detectada:
+    type: string
+  gravedad:
+    type: [string, 'null']
+    enum: [menor, mayor, critica, null]
+  estado:
+    type: string
+    enum: [abierta, cerrada, duplicada]
+  activo_id:
+    type: [integer, 'null']
+  activo_codigo:
+    type: [string, 'null']
+  responsable_id:
+    type: [integer, 'null']
+  responsable:
+    type: [string, 'null']
+  fecha_objetivo:
+    type: [string, 'null']
+  cerrada:
+    type: [string, 'null']
+  acciones_abiertas:
+    type: integer
+required:
+  [
+    id,
+    titulo,
+    origen,
+    detectada,
+    gravedad,
+    estado,
+    activo_id,
+    activo_codigo,
+    responsable_id,
+    responsable,
+    fecha_objetivo,
+    cerrada,
+    acciones_abiertas,
+  ]

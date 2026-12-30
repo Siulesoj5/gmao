@@ -9,6 +9,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Buzón de sugerencias': 'Bústia de suggeriments',
   'Cambios en bloque': 'Canvis en bloc',
   'Cargar desde Excel': "Carregar des d'Excel",
+  'No conformidades': 'No conformitats',
   'Causa raíz y mejora': 'Causa arrel i millora',
   'Codificación de averías': "Codificació d'avaries",
   Configuración: 'Configuració',

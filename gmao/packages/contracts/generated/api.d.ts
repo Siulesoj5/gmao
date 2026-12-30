@@ -2604,6 +2604,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** No conformidades */
+        get: operations["getNoConformidades"];
+        put?: never;
+        /** Apuntar una no conformidad */
+        post: operations["postNoConformidades"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una no conformidad con sus acciones y sus cambios */
+        get: operations["getNoConformidadesById"];
+        /** Cambiar una no conformidad */
+        put: operations["putNoConformidadesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrarla, volver a abrirla o decir que está repetida */
+        post: operations["postNoConformidadesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notificaciones": {
         parameters: {
             query?: never;
@@ -5294,6 +5347,8 @@ export interface components {
             analisis: string | null;
             analisis_id: number | null;
             creado: string;
+            /** @description Cómo se sabrá si ha funcionado */
+            criterio: string;
             descripcion: string;
             /**
              * @description Si ha evitado que se repita la avería
@@ -5303,8 +5358,12 @@ export interface components {
             /** @enum {string} */
             estado: "pendiente" | "en_curso" | "hecha" | "descartada";
             fecha_limite: string | null;
+            fecha_original: string | null;
             hecha: string | null;
             id: number;
+            no_conformidad: string | null;
+            no_conformidad_id: number | null;
+            prorroga_motivo: string;
             responsable: string | null;
             responsable_id: number | null;
             titulo: string;
@@ -5687,6 +5746,24 @@ export interface components {
          * @enum {string}
          */
         Modulo: "preventivo" | "correctivo" | "plan" | "rondas" | "almacen" | "proveedores" | "externos" | "costes" | "produccion" | "mejora" | "indicadores" | "sugerencias";
+        NoConformidad: {
+            acciones_abiertas: number;
+            activo_codigo: string | null;
+            activo_id: number | null;
+            cerrada: string | null;
+            detectada: string;
+            /** @enum {string} */
+            estado: "abierta" | "cerrada" | "duplicada";
+            fecha_objetivo: string | null;
+            /** @enum {string|null} */
+            gravedad: "menor" | "mayor" | "critica" | null;
+            id: number;
+            /** @enum {string} */
+            origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
+            responsable: string | null;
+            responsable_id: number | null;
+            titulo: string;
+        };
         /** @description Respuesta de las rutas que solo confirman que se ha hecho. */
         Ok: {
             /** @constant */
@@ -6254,8 +6331,10 @@ export interface operations {
             content: {
                 "application/json": {
                     analisis_id?: number | null;
+                    criterio?: string;
                     descripcion?: string;
                     fecha_limite?: string | null;
+                    no_conformidad_id?: number | null;
                     responsable_id?: number | null;
                     titulo: string;
                 };
@@ -6292,6 +6371,7 @@ export interface operations {
                     /** @enum {string} */
                     estado?: "pendiente" | "en_curso" | "hecha" | "descartada";
                     fecha_limite?: string | null;
+                    prorroga_motivo?: string;
                     responsable_id?: number | null;
                     titulo?: string;
                 };
@@ -12919,6 +12999,209 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNoConformidades: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+                orden_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoConformidad"][];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    contencion?: string;
+                    descripcion: string;
+                    detectada: string;
+                    evidencia?: string;
+                    orden_id?: number | null;
+                    /** @enum {string} */
+                    origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
+                    proveedor_id?: number | null;
+                    requisito: string;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNoConformidadesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoConformidad"] & {
+                        acciones: {
+                            criterio: string;
+                            descripcion: string;
+                            /** @enum {string} */
+                            eficacia: "" | "eficaz" | "no_eficaz";
+                            /** @enum {string} */
+                            estado: "pendiente" | "en_curso" | "hecha" | "descartada";
+                            fecha_limite: string | null;
+                            fecha_original: string | null;
+                            id: number;
+                            prorroga_motivo: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            titulo: string;
+                        }[];
+                        alcance: string;
+                        analisis: string | null;
+                        analisis_id: number | null;
+                        cambios: {
+                            creado: string;
+                            detalle: string;
+                            /** @enum {string} */
+                            que: "creada" | "cambiada" | "cerrada" | "reabierta" | "duplicada";
+                            usuario: string | null;
+                        }[];
+                        contencion: string;
+                        descripcion: string;
+                        /** @enum {string|null} */
+                        disposicion: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;
+                        disposicion_detalle: string;
+                        duplicada_de: number | null;
+                        evidencia: string;
+                        /** @description Lo que falta para cerrarla */
+                        falta: string[];
+                        /** @enum {integer|null} */
+                        necesita_accion: 0 | 1 | null;
+                        necesita_motivo: string;
+                        orden_id: number | null;
+                        proveedor: string | null;
+                        proveedor_id: number | null;
+                        puede_cambiar: boolean;
+                        requisito: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNoConformidadesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    analisis_id?: number | null;
+                    contencion?: string;
+                    descripcion: string;
+                    /** @enum {string|null} */
+                    disposicion?: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;
+                    disposicion_detalle?: string;
+                    evidencia?: string;
+                    fecha_objetivo?: string | null;
+                    /** @enum {string|null} */
+                    gravedad?: "menor" | "mayor" | "critica" | null;
+                    necesita_accion?: boolean | null;
+                    necesita_motivo?: string;
+                    requisito: string;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    duplicada_de?: number | null;
+                    /** @enum {string} */
+                    estado: "abierta" | "cerrada" | "duplicada";
+                    texto?: string;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {

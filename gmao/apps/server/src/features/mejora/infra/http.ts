@@ -38,8 +38,10 @@ const DESDE_ANALISIS = `FROM analisis n LEFT JOIN activos a ON a.id = n.activo_i
   LEFT JOIN usuarios r ON r.id = n.responsable_id`;
 
 const COLUMNAS_ACCION = `x.id, x.analisis_id, n.titulo AS analisis, x.titulo, x.descripcion, x.responsable_id,
-  u.nombre AS responsable, x.fecha_limite, x.estado, x.eficacia, x.creado, x.hecha`;
-const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_id LEFT JOIN usuarios u ON u.id = x.responsable_id`;
+  u.nombre AS responsable, x.fecha_limite, x.estado, x.eficacia, x.creado, x.hecha, x.no_conformidad_id,
+  nc.titulo AS no_conformidad, x.criterio, x.fecha_original, x.prorroga_motivo`;
+const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_id LEFT JOIN usuarios u ON u.id = x.responsable_id
+  LEFT JOIN no_conformidades nc ON nc.id = x.no_conformidad_id`;
 
 mejora.get('/analisis', async (c) => {
   const estado = c.req.query('estado') || null;
@@ -116,7 +118,7 @@ mejora.get('/analisis/:id', async (c) => {
   });
 });
 
-async function comprobarPersona(db: D1Database, id: number | null, org: number): Promise<void> {
+export async function comprobarPersona(db: D1Database, id: number | null, org: number): Promise<void> {
   if (
     id !== null &&
     !(await db
@@ -265,23 +267,44 @@ mejora.post('/acciones', async (c) => {
   const b = await readOpBody<'postAcciones'>(c);
   const analisis_id = optionalId(b.analisis_id, 'Análisis');
   if (analisis_id !== null) await buscarAnalisis(db, analisis_id, orgDe(c.get('user')));
+  const no_conformidad_id = optionalId(b.no_conformidad_id, 'No conformidad');
+  if (
+    no_conformidad_id !== null &&
+    !(await db
+      .prepare(`SELECT 1 FROM no_conformidades WHERE id = ? AND organizacion_id = ? AND estado = 'abierta'`)
+      .bind(no_conformidad_id, orgDe(c.get('user')))
+      .first())
+  )
+    fail(400, 'Esa no conformidad no existe o ya está cerrada');
+  // En una no conformidad, cómo se sabrá si ha funcionado se escribe antes de hacerla, no después.
+  const criterio =
+    no_conformidad_id === null ? optionalText(b.criterio, 500) : text(b.criterio, 'cómo se sabrá si funciona', 500);
   const responsable_id = optionalId(b.responsable_id, 'Responsable');
   await comprobarPersona(db, responsable_id, orgDe(c.get('user')));
   const titulo = text(b.titulo, 'qué hay que hacer', 200);
   const fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
   const fila = await db
     .prepare(
-      `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite, organizacion_id)
-       VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite, organizacion_id,
+         no_conformidad_id, criterio) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(analisis_id, titulo, optionalText(b.descripcion, 2000), responsable_id, fecha_limite, orgDe(c.get('user')))
+    .bind(
+      analisis_id,
+      titulo,
+      optionalText(b.descripcion, 2000),
+      responsable_id,
+      fecha_limite,
+      orgDe(c.get('user')),
+      no_conformidad_id,
+      criterio,
+    )
     .first<{ id: number }>();
   if (responsable_id !== null && responsable_id !== c.get('user').id) {
     await notificar(db, {
       para: [responsable_id],
       tipo: 'accion',
       texto: `Te han encargado una acción de mejora: «${titulo}»${fecha_limite ? ` antes del ${fecha_limite}` : ''}`,
-      enlace: '/mejora',
+      enlace: no_conformidad_id ? `/no-conformidades/${no_conformidad_id}` : '/mejora',
     });
   }
   return reply<'postAcciones'>(c, { id: fila!.id }, 201);
@@ -299,32 +322,65 @@ mejora.put('/acciones/:id', async (c) => {
       .prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.id = ? AND x.organizacion_id = ?`)
       .bind(param(c), orgDe(user))
       .first<Accion>()) ?? fail(404, 'Esa acción no existe');
+  if (
+    x.no_conformidad_id !== null &&
+    !(await db
+      .prepare(`SELECT 1 FROM no_conformidades WHERE id = ? AND estado = 'abierta'`)
+      .bind(x.no_conformidad_id)
+      .first())
+  )
+    fail(409, 'Su no conformidad ya está cerrada: si hace falta, vuelve a abrirla');
   const planifica = tiene(user, 'ordenes.planificar');
   if (!planifica && x.responsable_id !== user.id) fail(403, 'Solo puede cambiarla quien la tiene encargada');
   const b = await readOpBody<'putAccionesById'>(c);
   const estado = oneOf(b.estado ?? x.estado, ESTADOS_ACCION, 'Estado');
   const eficacia = oneOf(b.eficacia ?? x.eficacia, EFICACIAS, 'Eficacia');
   if (eficacia && estado !== 'hecha') fail(400, 'La eficacia se valora cuando la acción está hecha');
+  if (eficacia !== x.eficacia && x.no_conformidad_id !== null && (!planifica || x.responsable_id === user.id))
+    fail(403, 'Si ha funcionado lo dice otra persona que planifique, no quien la ha hecho');
   const hecha = estado === 'hecha' ? (x.hecha ?? nowStamp()) : null;
   let titulo = x.titulo;
   let descripcion = x.descripcion;
   let responsable_id = x.responsable_id;
   let fecha_limite = x.fecha_limite;
+  let fecha_original = x.fecha_original;
+  let prorroga_motivo = x.prorroga_motivo;
   if (planifica) {
     if (b.titulo !== undefined) titulo = text(b.titulo, 'qué hay que hacer', 200);
     if (b.descripcion !== undefined) descripcion = optionalText(b.descripcion, 2000);
     if (b.responsable_id !== undefined) {
       responsable_id = optionalId(b.responsable_id, 'Responsable');
       await comprobarPersona(db, responsable_id, orgDe(user));
+      // Si no, bastaría con ponerla a nombre de otro para valorar uno mismo lo que ha hecho.
+      if (x.no_conformidad_id !== null && x.estado === 'hecha' && responsable_id !== x.responsable_id)
+        fail(409, 'Ya está hecha: no se le puede cambiar el responsable');
     }
     if (b.fecha_limite !== undefined) fecha_limite = optionalDate(b.fecha_limite, 'Fecha límite');
+    // Alargar el plazo de una no conformidad pide el motivo, y la primera fecha no se pierde.
+    if (x.no_conformidad_id !== null && x.fecha_limite && (!fecha_limite || fecha_limite > x.fecha_limite)) {
+      prorroga_motivo = text(b.prorroga_motivo, 'por qué se alarga el plazo', 300);
+      fecha_original ??= x.fecha_limite;
+    }
   }
+  // Si no era de nadie, queda a nombre de quien la da por hecha, para que la valore otra persona.
+  if (x.no_conformidad_id !== null && hecha) responsable_id ??= user.id;
   await db
     .prepare(
       `UPDATE acciones SET titulo = ?, descripcion = ?, responsable_id = ?, fecha_limite = ?, estado = ?, eficacia = ?,
-         hecha = ? WHERE id = ?`,
+         hecha = ?, fecha_original = ?, prorroga_motivo = ? WHERE id = ?`,
     )
-    .bind(titulo, descripcion, responsable_id, fecha_limite, estado, eficacia, hecha, x.id)
+    .bind(
+      titulo,
+      descripcion,
+      responsable_id,
+      fecha_limite,
+      estado,
+      eficacia,
+      hecha,
+      fecha_original,
+      prorroga_motivo,
+      x.id,
+    )
     .run();
   return reply<'putAccionesById'>(c, { ok: true });
 });
