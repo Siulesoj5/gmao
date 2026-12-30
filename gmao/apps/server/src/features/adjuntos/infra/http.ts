@@ -12,6 +12,8 @@ import { valeHoy } from '../../documentos/domain/documento.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
 import { controlar } from '../domain/control.ts';
+import { mbDe } from '../../derechos/domain/reglas.ts';
+import { comprobarCuotaAlta, organizacionDeAdjunto } from '../../derechos/infra/repo.ts';
 
 /**
  * Fotos y archivos de órdenes, máquinas y revisiones de documentos. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
@@ -114,6 +116,10 @@ adjuntos.post('/', async (c) => {
     .bind(entidad, id)
     .first<{ n: number }>();
   if ((n?.n ?? 0) >= 30) fail(409, 'Como mucho, 30 archivos en cada sitio');
+  // Si el derecho de uso tiene un límite duro de almacenamiento y con este archivo se pasaría, no se guarda (no se
+  // borra nada de lo que ya hay).
+  const org = await organizacionDeAdjunto(db, entidad, id);
+  if (org !== null) await comprobarCuotaAlta(db, org, 'almacenamiento', nowStamp().slice(0, 10), mbDe(datos.length));
   const alta = db
     .prepare(
       `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por, huella, retenido)

@@ -187,10 +187,19 @@ export const METRICAS = {
   personas: { nombre: 'Personas', unidad: 'personas' },
   maquinas: { nombre: 'Máquinas y equipos', unidad: 'máquinas' },
   cuentas_tecnicas: { nombre: 'Cuentas técnicas (integraciones)', unidad: 'cuentas' },
+  almacenamiento: { nombre: 'Almacenamiento de archivos', unidad: 'MB' },
 } as const;
 export type Metrica = keyof typeof METRICAS;
 export const NOMBRES_METRICAS = Object.keys(METRICAS) as Metrica[];
 export const esMetrica = (v: unknown): v is Metrica => typeof v === 'string' && v in METRICAS;
+
+/** Un MB del almacenamiento: 1 MiB (1.048.576 bytes), como lo cuentan los sistemas de archivos. */
+export const BYTES_MB = 1_048_576;
+/** MB que ocupan unos bytes (sin redondear: para comparar con el límite). */
+export const mbDe = (bytes: number): number => bytes / BYTES_MB;
+/** Una cantidad para enseñarla: entera tal cual; con decimales (MB), redondeada hacia arriba a una décima. */
+export const cifra = (n: number): string =>
+  Number.isInteger(n) ? String(n) : (Math.ceil(n * 10) / 10).toFixed(1).replace('.', ',');
 
 export interface Cuota {
   organizacion_id: number;
@@ -235,8 +244,8 @@ export function comprobarAlta(metrica: Metrica, consumo: number, cuotas: readonl
       fail(
         409,
         (consumo >= c.limite
-          ? `Se ha llegado al límite de ${METRICAS[metrica].unidad} del derecho de uso (${consumo} de ${c.limite}). `
-          : `Con ${nuevos} más se pasaría del límite de ${METRICAS[metrica].unidad} del derecho de uso (hay ${consumo} de ${c.limite}). `) +
+          ? `Se ha llegado al límite de ${METRICAS[metrica].unidad} del derecho de uso (${cifra(consumo)} de ${c.limite}). `
+          : `Con ${cifra(nuevos)} más se pasaría del límite de ${METRICAS[metrica].unidad} del derecho de uso (hay ${cifra(consumo)} de ${c.limite}). `) +
           'No se puede dar de alta más hasta que se amplíe; no se ha borrado nada.',
       );
 }

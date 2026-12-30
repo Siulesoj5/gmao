@@ -13,6 +13,7 @@
   import { copiar } from '#lib/ui/portapapeles.ts';
   import { parecidos } from '#lib/ui/texto.ts';
   import GobiernoMaestro from './GobiernoMaestro.svelte';
+  import RenombresPropuestos from './RenombresPropuestos.svelte';
   import { DETALLE_OPCIONAL, detallesDe, EN_MINUSCULAS, olvidarLista } from './listas.ts';
   import { ESTADO_MAESTRO, pasosDe } from './gobierno.ts';
 
@@ -52,6 +53,11 @@
   let nuevoLocal = $state(false);
   /** Un cambio de estado que pide motivo, mientras se escribe. */
   let pidiendo = $state<{ f: Fila; estado: Estado; titulo: string; motivo: string } | null>(null);
+  /** Un nombre nuevo que se propone (lo acepta otra persona), mientras se escribe. */
+  let proponiendo = $state<{ f: Fila; nombre: string; motivo: string } | null>(null);
+  /** Si la tabla pide validar los cambios (lo dice el servidor al leerla). */
+  let validar = $state(false);
+  let puedeProponer = $state(false);
   const form = new EstadoForm();
   // Las filas ya leídas, para avisar de códigos y nombres repetidos mientras se escribe, sin esperar al servidor.
   let leidas = $state.raw<Awaited<typeof datos>['filas']>([]);
@@ -60,6 +66,8 @@
     void datos
       .then(async (d) => {
         leidas = d.filas;
+        validar = d.validar;
+        puedeProponer = d.puede_proponer;
         detalles = await detallesDe(lista, d.filas);
       })
       .catch(() => undefined);
@@ -94,9 +102,17 @@
       },
     });
 
+  /** Un código que ya se usa, si la instalación pide validar, no cambia de nombre directamente: se propone. */
+  const pideProponer = (f: Fila) => validar && f.usos > 0;
+
   async function guardar(f: Fila, activo: boolean, n = nombre, d = detalle, num?: number | null) {
     const l = lista;
     const codigo = f.codigo;
+    if (pideProponer(f) && n.trim() !== f.nombre) {
+      proponiendo = { f, nombre: n.trim(), motivo: '' };
+      editando = null;
+      return;
+    }
     try {
       await api('PUT', '/api/maestros/{lista}/{codigo}', {
         params: { lista, codigo },
@@ -146,6 +162,12 @@
         numero = f.numero;
       },
     },
+    // Quien no puede cambiar un código del catálogo común, o uno en uso si se pide validar, propone otro nombre.
+    ((f.puede_cambiar && pideProponer(f)) || (!f.puede_cambiar && !f.local && puedeProponer)) && {
+      texto: 'Proponer otro nombre',
+      icono: 'message-square',
+      hacer: () => (proponiendo = { f, nombre: f.nombre, motivo: '' }),
+    },
     f.puede_cambiar &&
       (f.estado === 'activo' || f.estado === 'suspendido') && {
         texto: f.activo ? 'Dar de baja' : 'Volver a poner en uso',
@@ -165,6 +187,20 @@
     { texto: 'Copiar el código', icono: 'hash', hacer: () => copiar(f.codigo, 'Código copiado') },
     { texto: 'Copiar el nombre', icono: 'copy', hacer: () => copiar(f.nombre, 'Nombre copiado') },
   ];
+
+  async function proponer(p: { f: Fila; nombre: string; motivo: string }) {
+    try {
+      await api('POST', '/api/maestros/{lista}/{codigo}/renombre', {
+        params: { lista, codigo: p.f.codigo },
+        body: { nombre: p.nombre.trim(), motivo: p.motivo.trim() },
+      });
+      avisos.ok('Propuesto: el nombre cambia cuando otra persona lo acepte');
+      proponiendo = null;
+      cambiado();
+    } catch (e) {
+      avisos.error(e instanceof Error ? e.message : 'No se ha podido proponer');
+    }
+  }
 
   async function borrar(f: Fila) {
     const l = lista;
@@ -275,6 +311,32 @@
         <button class="btn sutil peq" type="button" onclick={() => (pidiendo = null)}>Cancelar</button>
       </form>
     {/if}
+    {#if proponiendo}
+      {@const p = proponiendo}
+      <form
+        class="pidiendo"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void proponer(p);
+        }}
+      >
+        <strong>Otro nombre para «{p.f.nombre}» ({p.f.codigo})</strong>
+        <input bind:value={p.nombre} maxlength="120" required aria-label="Nombre nuevo" placeholder="Nombre nuevo" />
+        <input bind:value={p.motivo} maxlength="300" required placeholder="Por qué (lo ve quien lo acepta)" />
+        <button
+          class="btn primario peq"
+          disabled={!p.motivo.trim() || !p.nombre.trim() || p.nombre.trim() === p.f.nombre}
+        >
+          Proponer
+        </button>
+        <button class="btn sutil peq" type="button" onclick={() => (proponiendo = null)}>Cancelar</button>
+        <span class="muted pequeno ancho">
+          El código no cambia. {p.f.usos ? `Se usa ${p.f.usos} ${p.f.usos === 1 ? 'vez' : 'veces'}: ` : ''}el nombre
+          nuevo vale cuando otra persona que pueda cambiarlo lo acepte.
+        </span>
+      </form>
+    {/if}
+    <RenombresPropuestos {lista} {version} alCambiar={cambiado} />
     <div class="tabla-ancha">
       <table class="fija">
         <colgroup>
@@ -590,6 +652,9 @@
   }
   .pidiendo input {
     flex: 1 1 260px;
+  }
+  .pidiendo .ancho {
+    flex-basis: 100%;
   }
   .propio {
     display: inline-flex;
