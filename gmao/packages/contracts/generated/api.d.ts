@@ -6212,6 +6212,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valoraciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo va cada proveedor ahora mismo */
+        get: operations["getValoraciones"];
+        put?: never;
+        /** Proponer la valoración de un proveedor */
+        post: operations["postValoraciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar una valoración */
+        post: operations["postValoracionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/de/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las valoraciones de un proveedor */
+        get: operations["getValoracionesDeById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar con qué se valora */
+        post: operations["postValoracionesModelos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ver-como": {
         parameters: {
             query?: never;
@@ -23184,6 +23253,244 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getValoraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        modelos: {
+                            bien: number;
+                            criterios: {
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                            }[];
+                            mal: number;
+                            meses: number;
+                            minimo: number;
+                            numero: number;
+                            /** @enum {string} */
+                            para: "material" | "servicio";
+                        }[];
+                        proveedores: {
+                            cobertura: number;
+                            codigo: string;
+                            criterios: {
+                                casos: number;
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                                valor: number | null;
+                            }[];
+                            hechas: {
+                                /** @enum {string} */
+                                estado: "propuesta" | "aprobada" | "descartada";
+                                hasta: string;
+                                id: number;
+                                nota: number;
+                                /** @enum {string} */
+                                recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                            }[];
+                            homologacion_vigente: boolean;
+                            nota: number | null;
+                            /** @enum {string} */
+                            para: "material" | "servicio";
+                            proveedor: string;
+                            proveedor_id: number;
+                            /** @enum {string} */
+                            sugerida: "mantener" | "condicionar" | "suspender" | "revisar";
+                            /** @enum {string} */
+                            tipo: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones?: string;
+                    motivo?: string;
+                    nota?: number | null;
+                    /** @enum {string} */
+                    para: "material" | "servicio";
+                    plazo?: string | null;
+                    proveedor_id: number;
+                    /** @enum {string} */
+                    recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoracionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "descartar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getValoracionesDeById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        calculada: number | null;
+                        calculo: {
+                            cobertura: number;
+                            criterios: {
+                                casos: number;
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                                valor: number | null;
+                            }[];
+                            modelo: {
+                                bien: number;
+                                criterios: {
+                                    /** @enum {string} */
+                                    criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                    peso: number;
+                                }[];
+                                mal: number;
+                                meses: number;
+                                minimo: number;
+                                numero: number;
+                                /** @enum {string} */
+                                para: "material" | "servicio";
+                            };
+                            nota: number | null;
+                        };
+                        condiciones: string;
+                        creado: string;
+                        creado_por: string | null;
+                        decidida: string | null;
+                        decidida_por: string | null;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "propuesta" | "aprobada" | "descartada";
+                        hasta: string;
+                        id: number;
+                        motivo: string;
+                        nota: number;
+                        /** @enum {string} */
+                        para: "material" | "servicio";
+                        plazo: string | null;
+                        proveedor_id: number;
+                        puede_aprobar: boolean;
+                        /** @enum {string} */
+                        recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoracionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bien: number;
+                    criterios: {
+                        /** @enum {string} */
+                        criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                        peso: number;
+                    }[];
+                    mal: number;
+                    meses: number;
+                    minimo: number;
+                    /** @enum {string} */
+                    para: "material" | "servicio";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

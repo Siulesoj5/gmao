@@ -14,6 +14,7 @@
     tonoATiempo,
   } from '#lib/features/proveedores/evaluacion.ts';
   import FormProveedor from '#lib/features/proveedores/FormProveedor.svelte';
+  import Valoraciones from '#lib/features/proveedores/Valoraciones.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { euros, fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
@@ -189,6 +190,7 @@
               {/if}
             {/await}
           {/if}
+          <Valoraciones proveedor={p.id} />
           <CoberturasDe proveedor={p.id} />
           {#if p.notas}<p class="muted">{p.notas}</p>{/if}
           <p class="muted nota">

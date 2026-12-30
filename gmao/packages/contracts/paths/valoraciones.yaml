@@ -1,0 +1,370 @@
+/api/valoraciones:
+  get:
+    tags:
+      - valoraciones
+    operationId: getValoraciones
+    summary: Cómo va cada proveedor ahora mismo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      para:
+                        type: string
+                        enum: [material, servicio]
+                      numero:
+                        type: integer
+                      criterios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            criterio:
+                              type: string
+                              enum: [entregas, material, incidencias, no_conformidades, plazos, repite]
+                            peso:
+                              type: number
+                          required: [criterio, peso]
+                      meses:
+                        type: integer
+                      minimo:
+                        type: integer
+                      bien:
+                        type: number
+                      mal:
+                        type: number
+                    required: [para, numero, criterios, meses, minimo, bien, mal]
+                puede:
+                  type: boolean
+                proveedores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      criterios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            criterio:
+                              type: string
+                              enum: [entregas, material, incidencias, no_conformidades, plazos, repite]
+                            peso:
+                              type: number
+                            casos:
+                              type: integer
+                            valor:
+                              type: [number, 'null']
+                          required: [criterio, peso, casos, valor]
+                      nota:
+                        type: [number, 'null']
+                      cobertura:
+                        type: number
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      codigo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [repuestos, servicio_tecnico, fabricante, subcontrata, otros]
+                      para:
+                        type: string
+                        enum: [material, servicio]
+                      homologacion_vigente:
+                        type: boolean
+                      sugerida:
+                        type: string
+                        enum: [mantener, condicionar, suspender, revisar]
+                      hechas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            nota:
+                              type: number
+                            recomendacion:
+                              type: string
+                              enum: [mantener, condicionar, suspender, revisar]
+                            estado:
+                              type: string
+                              enum: [propuesta, aprobada, descartada]
+                            hasta:
+                              type: string
+                          required: [id, nota, recomendacion, estado, hasta]
+                    required:
+                      [
+                        criterios,
+                        nota,
+                        cobertura,
+                        proveedor_id,
+                        proveedor,
+                        codigo,
+                        tipo,
+                        para,
+                        homologacion_vigente,
+                        sugerida,
+                        hechas,
+                      ]
+              required: [modelos, puede, proveedores]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - valoraciones
+    operationId: postValoraciones
+    summary: Proponer la valoración de un proveedor
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              para:
+                type: string
+                enum: [material, servicio]
+              nota:
+                type: [number, 'null']
+              motivo:
+                type: string
+              recomendacion:
+                type: string
+                enum: [mantener, condicionar, suspender, revisar]
+              condiciones:
+                type: string
+              plazo:
+                type: [string, 'null']
+            required: [proveedor_id, para, recomendacion]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/valoraciones/modelos:
+  post:
+    tags:
+      - valoraciones
+    operationId: postValoracionesModelos
+    summary: Cambiar con qué se valora
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              para:
+                type: string
+                enum: [material, servicio]
+              criterios:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    criterio:
+                      type: string
+                      enum: [entregas, material, incidencias, no_conformidades, plazos, repite]
+                    peso:
+                      type: number
+                  required: [criterio, peso]
+              meses:
+                type: integer
+              minimo:
+                type: integer
+              bien:
+                type: number
+              mal:
+                type: number
+            required: [para, criterios, meses, minimo, bien, mal]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/valoraciones/de/{id}:
+  get:
+    tags:
+      - valoraciones
+    operationId: getValoracionesDeById
+    summary: Las valoraciones de un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  proveedor_id:
+                    type: integer
+                  para:
+                    type: string
+                    enum: [material, servicio]
+                  desde:
+                    type: string
+                  hasta:
+                    type: string
+                  calculo:
+                    type: object
+                    properties:
+                      criterios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            criterio:
+                              type: string
+                              enum: [entregas, material, incidencias, no_conformidades, plazos, repite]
+                            peso:
+                              type: number
+                            casos:
+                              type: integer
+                            valor:
+                              type: [number, 'null']
+                          required: [criterio, peso, casos, valor]
+                      nota:
+                        type: [number, 'null']
+                      cobertura:
+                        type: number
+                      modelo:
+                        type: object
+                        properties:
+                          para:
+                            type: string
+                            enum: [material, servicio]
+                          numero:
+                            type: integer
+                          criterios:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                criterio:
+                                  type: string
+                                  enum: [entregas, material, incidencias, no_conformidades, plazos, repite]
+                                peso:
+                                  type: number
+                              required: [criterio, peso]
+                          meses:
+                            type: integer
+                          minimo:
+                            type: integer
+                          bien:
+                            type: number
+                          mal:
+                            type: number
+                        required: [para, numero, criterios, meses, minimo, bien, mal]
+                    required: [criterios, nota, cobertura, modelo]
+                  calculada:
+                    type: [number, 'null']
+                  nota:
+                    type: number
+                  motivo:
+                    type: string
+                  recomendacion:
+                    type: string
+                    enum: [mantener, condicionar, suspender, revisar]
+                  condiciones:
+                    type: string
+                  plazo:
+                    type: [string, 'null']
+                  estado:
+                    type: string
+                    enum: [propuesta, aprobada, descartada]
+                  decidida_por:
+                    type: [string, 'null']
+                  decidida:
+                    type: [string, 'null']
+                  creado_por:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                  puede_aprobar:
+                    type: boolean
+                required:
+                  [
+                    id,
+                    proveedor_id,
+                    para,
+                    desde,
+                    hasta,
+                    calculo,
+                    calculada,
+                    nota,
+                    motivo,
+                    recomendacion,
+                    condiciones,
+                    plazo,
+                    estado,
+                    decidida_por,
+                    decidida,
+                    creado_por,
+                    creado,
+                    puede_aprobar,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/valoraciones/{id}/estado:
+  post:
+    tags:
+      - valoraciones
+    operationId: postValoracionesByIdEstado
+    summary: Aprobar o descartar una valoración
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, descartar]
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

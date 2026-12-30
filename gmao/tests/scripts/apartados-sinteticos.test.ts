@@ -105,6 +105,8 @@ describe('apartados generados', () => {
         'estudios_proceso',
         'estudio_puntos',
         'estudio_limites',
+        'valoracion_modelos',
+        'valoraciones',
         'calidad_auditorias',
         'calidad_auditoria_equipo',
         'calidad_auditoria_puntos',
