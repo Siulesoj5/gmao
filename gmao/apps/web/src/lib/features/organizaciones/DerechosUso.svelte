@@ -131,6 +131,7 @@
     { metrica: 'personas', nombre: 'Personas' },
     { metrica: 'maquinas', nombre: 'Máquinas y equipos' },
     { metrica: 'cuentas_tecnicas', nombre: 'Cuentas técnicas (integraciones)' },
+    { metrica: 'almacenamiento', nombre: 'Almacenamiento de archivos (MB)' },
   ];
   let cuotaEditada = $state<{ metrica: Metrica; aviso: string; limite: string; duro: boolean } | null>(null);
   const cuotaDe = (m: Metrica) => d?.cuotas.find((c) => c.metrica === m) ?? null;

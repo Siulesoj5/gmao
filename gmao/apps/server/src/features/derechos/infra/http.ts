@@ -62,7 +62,9 @@ async function cuotasDe(db: D1Database, filas: Fila[], derechosTodos: FilaDerech
   const cuotas = (await leerCuotas(db)).filter((c) => arriba.includes(c.organizacion_id));
   const out = [];
   for (const c of cuotas) {
-    const consumo = await medir(db, c.metrica, cuentanEn(filas, derechosTodos, c.organizacion_id, hoy));
+    // El nivel, con lo exacto (el almacenamiento, en MB con decimales); el consumo se enseña entero, hacia arriba.
+    const exacto = await medir(db, c.metrica, cuentanEn(filas, derechosTodos, c.organizacion_id, hoy), true);
+    const consumo = Math.ceil(exacto);
     out.push({
       metrica: c.metrica,
       nombre: METRICAS[c.metrica].nombre,
@@ -72,7 +74,7 @@ async function cuotasDe(db: D1Database, filas: Fila[], derechosTodos: FilaDerech
       limite: c.limite,
       duro: c.duro,
       consumo,
-      nivel: nivel(consumo, c),
+      nivel: nivel(exacto, c),
     });
   }
   return out;
@@ -411,7 +413,8 @@ export async function medirConsumos(db: D1Database, hoy: string): Promise<number
   for (const c of cuotas) {
     const org = filas.find((o) => o.id === c.organizacion_id);
     if (!org || org.estado === 'eliminada') continue;
-    const valor = await medir(db, c.metrica, cuentanEn(filas, todos, org.id, hoy));
+    const exacto = await medir(db, c.metrica, cuentanEn(filas, todos, org.id, hoy), true);
+    const valor = Math.ceil(exacto);
     stmts.push(
       db
         .prepare(
@@ -421,7 +424,7 @@ export async function medirConsumos(db: D1Database, hoy: string): Promise<number
         )
         .bind(org.id, c.metrica, periodo, valor),
     );
-    const n = nivel(valor, c);
+    const n = nivel(exacto, c);
     if (n !== 'normal') {
       const texto =
         n === 'lleno'

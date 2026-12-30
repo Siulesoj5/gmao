@@ -31,11 +31,17 @@ formación o de demostración, que no son uso real.
   organización central. La administración de una planta ve su derecho, pero no se lo amplía. Antes de guardar se
   puede simular el cambio: dice qué módulos se pierden, si están activados y a qué organizaciones de debajo afecta.
   Cada cambio queda en la auditoría con su motivo y se avisa a quien administra la organización.
-- **Cuotas con aviso y límite.** `cuotas` pone, por organización y métrica (personas, máquinas, cuentas técnicas), un
+- **Cuotas con aviso y límite.** `cuotas` pone, por organización y métrica (personas, máquinas, cuentas técnicas,
+  almacenamiento), un
   aviso y un límite. El límite puede ser duro o solo informativo. Cuenta la organización y las de debajo, menos los
   entornos de prueba y las de una modalidad ficticia. Con un límite duro lleno, el alta de una persona, una
   invitación (al crearla y al aceptarla), una cuenta técnica, una máquina o una carga desde hoja de cálculo responde
   409, y no se borra nada. Valen las cuotas de la organización y las de todas las de arriba.
+- **Almacenamiento en MB.** La cuota de almacenamiento cuenta lo que ocupan los archivos adjuntos (de órdenes,
+  máquinas y revisiones de documentos), en MB de 1.048.576 bytes. Cada archivo cuenta en la organización de su máquina
+  (la de la orden, si es de una orden) o de su documento. Para bloquear se compara con los bytes exactos, para que el
+  redondeo no impida subir un archivo que cabe. El consumo se enseña y se guarda en MB enteros, redondeado hacia
+  arriba, y el nivel (aviso, lleno) sale de lo exacto. Con un límite duro, un archivo que lo pasaría no se guarda (409).
 - **Consumo medido y conciliado.** La tarea programada mide cada mes (`consumo_mediciones`) las organizaciones con
   cuota y avisa una vez por mes y nivel al llegar al aviso o al límite. Lo medido no se cambia. Las correcciones se
   añaden aparte (`consumo_ajustes`), con motivo, y no se cambian ni se borran. El total de cada mes es lo medido más

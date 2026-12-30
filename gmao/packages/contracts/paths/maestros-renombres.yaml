@@ -1,0 +1,141 @@
+# Propuestas de cambio de nombre de un código de una tabla maestra (el código no cambia).
+/api/maestros/{lista}/renombres:
+  get:
+    tags:
+      - maestros-renombres
+    operationId: getMaestrosByListaRenombres
+    summary: Los cambios de nombre propuestos que faltan por resolver, de los códigos que se ven
+    parameters:
+      - &lista
+        name: lista
+        in: path
+        required: true
+        schema:
+          $ref: ../components/schemas/ListaMaestra.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre_antes:
+                    type: string
+                  nombre_nuevo:
+                    type: string
+                  motivo:
+                    type: string
+                  propuesto_por:
+                    type: [string, 'null']
+                  propuesto:
+                    type: string
+                  usos:
+                    type: integer
+                    description: Cuántas veces se usa el código.
+                  puede_aceptar:
+                    type: boolean
+                    description: Si quien pregunta puede aceptarla o rechazarla (puede cambiar el código y no la propuso).
+                  puede_retirar:
+                    type: boolean
+                    description: Si quien pregunta la propuso y puede retirarla.
+                required:
+                  [
+                    id,
+                    codigo,
+                    nombre_antes,
+                    nombre_nuevo,
+                    motivo,
+                    propuesto_por,
+                    propuesto,
+                    usos,
+                    puede_aceptar,
+                    puede_retirar,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/renombre:
+  post:
+    tags:
+      - maestros-renombres
+    operationId: postMaestrosByListaByCodigoRenombre
+    summary: Proponer un nombre nuevo para un código (lo acepta otra persona que pueda cambiarlo)
+    description: >-
+      Lo propone quien puede cambiar el código o, para el catálogo común, quien administra una organización. Solo una
+      propuesta pendiente por código.
+    parameters:
+      - *lista
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              motivo:
+                type: string
+            required: [nombre, motivo]
+    responses:
+      '201':
+        description: Propuesto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/renombres/{id}/resolver:
+  post:
+    tags:
+      - maestros-renombres
+    operationId: postMaestrosByListaRenombresByIdResolver
+    summary: Aceptar, rechazar (con motivo) o retirar un cambio de nombre propuesto
+    description: >-
+      Acepta o rechaza otra persona que pueda cambiar el código; la retira quien la propuso. Si el nombre ha cambiado
+      desde que se propuso, no se acepta.
+    parameters:
+      - *lista
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [aceptar, rechazar, retirar]
+              motivo:
+                type: string
+            required: [decision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

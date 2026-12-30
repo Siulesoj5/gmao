@@ -53,6 +53,8 @@ tags:
     description: Tablas maestras sencillas editables por el administrador
   - name: maestros-gobierno
     description: Gobierno de las tablas maestras (estados, validación, duplicados, códigos externos, idiomas, carga y unidades)
+  - name: maestros-renombres
+    description: Propuestas de cambio de nombre de un código de una tabla maestra
   - name: datos
     description: Los datos del programa vistos desde las tablas maestras, según los permisos de cada persona
   - name: ubicaciones
@@ -224,6 +226,12 @@ paths:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1unidades~1conversion
   /api/maestros/unidades/{codigo}/conversion:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1unidades~1{codigo}~1conversion
+  /api/maestros/{lista}/renombres:
+    $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1{lista}~1renombres
+  /api/maestros/{lista}/{codigo}/renombre:
+    $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1{lista}~1{codigo}~1renombre
+  /api/maestros/{lista}/renombres/{id}/resolver:
+    $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1{lista}~1renombres~1{id}~1resolver
   /api/maestros/{lista}/duplicados:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1duplicados
   /api/maestros/{lista}/correspondencia:

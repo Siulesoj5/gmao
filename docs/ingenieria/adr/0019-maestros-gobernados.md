@@ -26,6 +26,13 @@ un ERP, nombrar los códigos en otro idioma, cargar muchos de una vez y converti
 - **Validación por otra persona.** Si la instalación lo pide (ajuste general `validar_maestros`), lo que añade la
   central al catálogo común entra pendiente. Lo que propone quien administra otra organización entra pendiente
   siempre. Valida (pendiente → activo) quien tenga `catalogos.gestionar` desde la central y no sea quien lo propuso.
+- **Cambio de nombre propuesto.** El código no cambia nunca; el nombre sí. Pero si el código ya se usa y la
+  instalación pide validar los maestros, el nombre no se cambia directamente: se propone (`maestro_renombres`, con el
+  nombre de antes, el nuevo y el motivo) y lo acepta o lo rechaza, con motivo, otra persona que pueda cambiar el código.
+  Quien administra una organización puede proponer un nombre para un código del catálogo común, y lo acepta la
+  central. Solo hay una propuesta pendiente por código; quien la hizo puede retirarla. Si el nombre ha cambiado desde
+  que se propuso, no se acepta. Cada paso queda en la auditoría y se avisa a quien tiene que resolverla y a quien la
+  propuso.
 - **Extensiones locales.** Quien administra una organización puede añadir códigos propios de ella (`local`): entran
   activos, los ven ella y las de debajo y nadie más, y solo los cambia quien la administra. Un código común nunca se
   sustituye por uno local, porque las demás no lo verían. El código es único en toda la tabla, también entre locales.
