@@ -537,6 +537,13 @@
                             type:
                               - integer
                               - 'null'
+                          instrumento_id:
+                            type: [integer, 'null']
+                          instrumento:
+                            type: [string, 'null']
+                          en_duda:
+                            description: 1 si el aparato medía mal y la medida no se ha dado por buena
+                            type: [integer, 'null']
                           nivel:
                             type: string
                             enum:
@@ -545,6 +552,9 @@
                               - alerta
                               - alarma
                         required:
+                          - instrumento_id
+                          - instrumento
+                          - en_duda
                           - id
                           - fecha
                           - valor
@@ -632,6 +642,8 @@
                 format: date
               comentario:
                 type: string
+              instrumento_id:
+                type: [integer, 'null']
             required:
               - valor
     responses:

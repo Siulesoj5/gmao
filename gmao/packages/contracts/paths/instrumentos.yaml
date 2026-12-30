@@ -1,0 +1,471 @@
+/api/instrumentos:
+  get:
+    tags:
+      - calidad
+    operationId: getInstrumentos
+    summary: Aparatos de medida y si se puede medir con ellos
+    parameters:
+      - name: magnitud
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/Instrumento.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - calidad
+    operationId: postInstrumentos
+    summary: Dar de alta un aparato
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              repuesto_id:
+                type: [integer, 'null']
+              numero_serie:
+                type: string
+              magnitud:
+                type: string
+              clase:
+                type: string
+              rango_min:
+                type: [number, 'null']
+              rango_max:
+                type: [number, 'null']
+              resolucion:
+                type: [number, 'null']
+              error_maximo:
+                type: number
+              incertidumbre_maxima:
+                type: [number, 'null']
+              regla:
+                type: string
+                enum: [simple, guarda]
+              cada_meses:
+                type: integer
+              cada_motivo:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              custodio_id:
+                type: [integer, 'null']
+              restriccion:
+                type: string
+              es_patron:
+                type: boolean
+            required: [codigo, nombre, magnitud, error_maximo, cada_meses, cada_motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}:
+  get:
+    tags:
+      - calidad
+    operationId: getInstrumentosById
+    summary: Un aparato con sus calibraciones y las medidas en duda
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Instrumento.yaml
+                - type: object
+                  properties:
+                    puede_cambiar:
+                      type: boolean
+                    actuaciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          tipo:
+                            type: string
+                            enum: [calibracion, verificacion, ajuste]
+                          fecha:
+                            type: string
+                          proveedor_id:
+                            type: [integer, 'null']
+                          proveedor:
+                            type: [string, 'null']
+                          metodo:
+                            type: string
+                          condiciones:
+                            type: string
+                          patron_id:
+                            type: [integer, 'null']
+                          patron:
+                            type: [string, 'null']
+                          certificado:
+                            type: string
+                          error_maximo:
+                            type: number
+                          regla:
+                            type: string
+                            enum: [simple, guarda]
+                          resultado_antes:
+                            type: [string, 'null']
+                            enum: [conforme, no_conforme, indeterminado, null]
+                          resultado:
+                            type: [string, 'null']
+                            enum: [conforme, no_conforme, indeterminado, null]
+                          vence:
+                            type: [string, 'null']
+                          nota:
+                            type: string
+                          usuario:
+                            type: [string, 'null']
+                          anulada:
+                            type: [string, 'null']
+                          anulada_motivo:
+                            type: string
+                          resultados:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                momento:
+                                  type: string
+                                  enum: [antes, despues]
+                                referencia:
+                                  type: number
+                                indicacion:
+                                  type: number
+                                incertidumbre:
+                                  type: [number, 'null']
+                                factor_k:
+                                  type: [number, 'null']
+                                error:
+                                  type: number
+                              required: [momento, referencia, indicacion, incertidumbre, factor_k, error]
+                        required:
+                          [
+                            id,
+                            tipo,
+                            fecha,
+                            proveedor_id,
+                            proveedor,
+                            metodo,
+                            condiciones,
+                            patron_id,
+                            patron,
+                            certificado,
+                            error_maximo,
+                            regla,
+                            resultado_antes,
+                            resultado,
+                            vence,
+                            nota,
+                            usuario,
+                            anulada,
+                            anulada_motivo,
+                            resultados,
+                          ]
+                    impactos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          fecha:
+                            type: string
+                          valor:
+                            type: number
+                          punto_id:
+                            type: integer
+                          punto:
+                            type: string
+                          activo:
+                            type: string
+                          evaluacion:
+                            type: [string, 'null']
+                            enum: [vale, repetir, no_vale, null]
+                          nota:
+                            type: string
+                          usuario:
+                            type: [string, 'null']
+                        required: [id, fecha, valor, punto_id, punto, activo, evaluacion, nota, usuario]
+                  required: [puede_cambiar, actuaciones, impactos]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - calidad
+    operationId: putInstrumentosById
+    summary: Cambiar un aparato
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              repuesto_id:
+                type: [integer, 'null']
+              numero_serie:
+                type: string
+              magnitud:
+                type: string
+              clase:
+                type: string
+              rango_min:
+                type: [number, 'null']
+              rango_max:
+                type: [number, 'null']
+              resolucion:
+                type: [number, 'null']
+              error_maximo:
+                type: number
+              incertidumbre_maxima:
+                type: [number, 'null']
+              regla:
+                type: string
+                enum: [simple, guarda]
+              cada_meses:
+                type: integer
+              cada_motivo:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              custodio_id:
+                type: [integer, 'null']
+              restriccion:
+                type: string
+              es_patron:
+                type: boolean
+            required: [codigo, nombre, magnitud, error_maximo, cada_meses, cada_motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/estado:
+  post:
+    tags:
+      - calidad
+    operationId: postInstrumentosByIdEstado
+    summary: Dejarlo fuera de servicio, retirarlo o volver a usarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [en_uso, fuera_servicio, retirado]
+              motivo:
+                type: string
+            required: [estado, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/actuaciones:
+  post:
+    tags:
+      - calidad
+    operationId: postInstrumentosByIdActuaciones
+    summary: Apuntar una calibración, una comprobación o un ajuste
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [calibracion, verificacion, ajuste]
+              fecha:
+                type: string
+              proveedor_id:
+                type: [integer, 'null']
+              metodo:
+                type: string
+              condiciones:
+                type: string
+              patron_id:
+                type: [integer, 'null']
+              certificado:
+                type: string
+              nota:
+                type: string
+              resultado:
+                type: [string, 'null']
+                enum: [conforme, no_conforme, indeterminado, null]
+              resultados:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    momento:
+                      type: string
+                      enum: [antes, despues]
+                    referencia:
+                      type: number
+                    indicacion:
+                      type: number
+                    incertidumbre:
+                      type: [number, 'null']
+                    factor_k:
+                      type: [number, 'null']
+                  required: [referencia, indicacion]
+            required: [tipo, fecha]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                resultado:
+                  type: [string, 'null']
+                  enum: [conforme, no_conforme, indeterminado, null]
+                dudosas:
+                  type: integer
+              required: [id, resultado, dudosas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/actuaciones/{actuacion}/anular:
+  post:
+    tags:
+      - calidad
+    operationId: postInstrumentosByIdActuacionesByActuacionAnular
+    summary: Anular una actuación mal apuntada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: actuacion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/instrumentos/{id}/impactos/{impacto}:
+  put:
+    tags:
+      - calidad
+    operationId: putInstrumentosByIdImpactosByImpacto
+    summary: Decir si vale una medida en duda
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: impacto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              evaluacion:
+                type: string
+                enum: [vale, repetir, no_vale]
+              nota:
+                type: string
+            required: [evaluacion, nota]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

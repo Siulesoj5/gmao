@@ -149,6 +149,7 @@
                         type: string
                         enum:
                           - calibracion
+                          - instrumento
                           - habilitacion
                           - homologacion
                       id:

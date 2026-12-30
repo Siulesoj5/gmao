@@ -3,6 +3,7 @@ import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vig
 import { nowStamp } from '../../../shared/http.ts';
 import { DIAS_SIN_RESPUESTA } from '../../servicios/domain/reglas.ts';
 import { medidas, type Tiempos } from '../../servicios/domain/tiempos.ts';
+import { calibracionesQueVencen } from '../../instrumentos/infra/consultas.ts';
 import { notificar, type Notificacion } from './notificar.ts';
 
 /**
@@ -132,6 +133,13 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       clave: `contrato:${x.id}:${vence}`,
     });
   }
+  for (const x of await calibracionesQueVencen(db, limite))
+    ns.push({
+      ...{ para: x.custodio_id ? [x.custodio_id] : 'preventivo.gestionar', organizacion: x.organizacion_id },
+      tipo: 'inspeccion',
+      texto: `${x.codigo}: la calibración ${x.vence < hoy ? 'caducó' : 'caduca'} el ${x.vence}`,
+      ...{ enlace: `/instrumentos/${x.id}`, clave: `calibracion:${x.id}:${x.vence}` },
+    });
   const { results: calidad } = await db
     .prepare(
       `SELECT id, titulo, organizacion_id, responsable_id, fecha_objetivo FROM no_conformidades

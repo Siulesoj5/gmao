@@ -8,6 +8,7 @@ import { cargosVisibles } from '../../costes/infra/cargos.ts';
 import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 import { faltaAprobarGasto, type Ejecucion } from '../../ordenes/domain/externos.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { calibracionesQueVencen } from '../../instrumentos/infra/consultas.ts';
 import { estadoCaducidad, limiteAviso } from '../domain/caducidades.ts';
 
 type Panel = OpResponse<'getPanel'>;
@@ -148,6 +149,14 @@ panel.get('/', async (c) => {
         nombre: x.nombre,
         fecha: x.fecha,
         estado: estadoCaducidad(x.fecha, hoy, dias)!,
+      });
+  }
+
+  if (u.modulos.mejora && tiene(u, 'preventivo.ver')) {
+    for (const x of await calibracionesQueVencen(db, limite, org))
+      out.caducidades.push({
+        ...{ tipo: 'instrumento', id: x.id, nombre: `${x.codigo} ${x.nombre}`, fecha: x.vence },
+        estado: estadoCaducidad(x.vence, hoy, dias)!,
       });
   }
 

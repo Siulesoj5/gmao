@@ -46,10 +46,11 @@ type Guardada = Omit<Ficha, 'falta' | 'acciones' | 'cambios' | 'puede_cambiar'> 
 async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
   return (
     (await c.env.DB.prepare(
-      `SELECT ${COLUMNAS}, x.descripcion, x.requisito, x.evidencia, x.orden_id, x.proveedor_id, p.nombre AS proveedor,
+      `SELECT ${COLUMNAS}, x.descripcion, x.requisito, x.evidencia, x.orden_id, x.proveedor_id, p.nombre AS proveedor, x.instrumento_id, it.codigo AS instrumento,
          x.contencion, x.alcance, x.disposicion, x.disposicion_detalle, x.necesita_accion, x.necesita_motivo,
          x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
+       LEFT JOIN instrumentos it ON it.id = x.instrumento_id
        WHERE x.id = ? AND ${visibles(c.get('user'))}`,
     )
       .bind(id)
@@ -130,6 +131,15 @@ noConformidades.post('/', async (c) => {
     fail(400, 'Esa máquina no existe');
   const proveedor_id = optionalId(b.proveedor_id, 'Proveedor');
   await comprobarProveedor(db, proveedor_id);
+  const instrumento_id = optionalId(b.instrumento_id, 'Aparato');
+  if (
+    instrumento_id !== null &&
+    !(await db
+      .prepare('SELECT 1 FROM instrumentos WHERE id = ? AND organizacion_id = ?')
+      .bind(instrumento_id, orgDe(u))
+      .first())
+  )
+    fail(400, 'Ese aparato no existe');
   const titulo = text(b.titulo, 'el título', 160);
   const f = {
     titulo,
@@ -139,7 +149,7 @@ noConformidades.post('/', async (c) => {
     requisito: text(b.requisito, 'qué se incumple', 1000),
     evidencia: optionalText(b.evidencia, 2000),
     contencion: optionalText(b.contencion, 2000),
-    ...{ activo_id, orden_id, proveedor_id, creado_por: u.id, organizacion_id: orgDe(u) },
+    ...{ activo_id, orden_id, proveedor_id, instrumento_id, creado_por: u.id, organizacion_id: orgDe(u) },
   };
   const [r] = await db.batch([
     db

@@ -6,7 +6,7 @@
   import { PESTANAS_CALIDAD, type PestanaCalidad } from './vistas.ts';
 
   /**
-   * Cabecera común de Gestión de calidad: sus pestañas (no conformidades, causa raíz, acciones y buzón), que son páginas distintas.
+   * Cabecera común de Gestión de calidad: sus pestañas (no conformidades, aparatos de medida, causa raíz, acciones y buzón), que son páginas distintas.
    * Cada persona ve las que su permiso le deja.
    */
   let { actual, herramientas }: { actual: PestanaCalidad; herramientas?: Snippet } = $props();
@@ -16,11 +16,13 @@
   const enlace = (p: PestanaCalidad) =>
     p === 'sugerencias'
       ? resolve('/sugerencias')
-      : p === 'no_conformidades'
-        ? resolve('/no-conformidades')
-        : p === 'acciones'
-          ? `${resolve('/mejora')}?pestana=acciones`
-          : resolve('/mejora');
+      : p === 'instrumentos'
+        ? resolve('/instrumentos')
+        : p === 'no_conformidades'
+          ? resolve('/no-conformidades')
+          : p === 'acciones'
+            ? `${resolve('/mejora')}?pestana=acciones`
+            : resolve('/mejora');
   const pestanas = PESTANAS_CALIDAD.filter((p) => (p.valor === 'sugerencias' ? veBuzon : veMejora)).map((p) => ({
     ...p,
     href: enlace(p.valor),

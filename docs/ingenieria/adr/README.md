@@ -3,56 +3,57 @@
 Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las alternativas que se descartaron. Se copia
 `plantilla.md` con el número siguiente. Una decisión no se borra: si cambia, se escribe otra que la sustituye.
 
-| N.º                                                         | Decisión                                                                                          |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                                                          |
-| [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                                                              |
-| [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                                                 |
-| [0004](0004-contrato-openapi.md)                            | Un contrato OpenAPI entre pantalla y servidor                                                     |
-| [0005](0005-pruebas-en-carpeta-tests.md)                    | Las pruebas viven en `tests/`, fuera del código                                                   |
-| [0006](0006-licencia-agpl.md)                               | Licencia AGPL-3.0 y enlace «Código fuente»                                                        |
-| [0007](0007-monorepo-y-vertical-slices.md)                  | Monorepo y una carpeta por funcionalidad                                                          |
-| [0008](0008-roles-y-permisos-en-el-servidor.md)             | Cinco roles con permisos, comprobados en el servidor                                              |
-| [0009](0009-cierre-en-dos-pasos.md)                         | El cierre de una orden lo valida una segunda persona                                              |
-| [0010](0010-modulos-de-mantenimiento-segun-une-en-13306.md) | Los módulos de mantenimiento siguen la UNE-EN 13306:2018                                          |
-| [0011](0011-planificacion-y-planta.md)                      | Planificación y planta sin servicios externos                                                     |
-| [0012](0012-varias-organizaciones-en-una-instalacion.md)    | Varias organizaciones en una instalación, con permisos por ámbito                                 |
-| [0013](0013-fundamentos-de-la-administracion.md)            | Fundamentos de la administración: ámbito central, auditoría inalterable y permisos explicables    |
-| [0014](0014-identidad-relaciones-y-cuentas.md)              | Identidad: persona, relación con cada organización y cuenta                                       |
-| [0015](0015-todos-los-datos-desde-maestros.md)              | Todos los datos del programa se ven desde Maestros                                                |
-| [0016](0016-modelos-y-componentes.md)                       | Modelos de máquina y componentes montados                                                         |
-| [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban             |
-| [0018](0018-derechos-de-uso-y-cuotas.md)                    | Derechos de uso y cuotas por organización, independientes de los roles                            |
-| [0019](0019-maestros-gobernados.md)                         | Tablas maestras gobernadas: estados, validación, extensiones locales y unidades con conversión    |
-| [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                              |
-| [0021](0021-peticiones-repetidas.md)                        | Una escritura repetida se hace una sola vez                                                       |
-| [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                               |
-| [0023](0023-registro-de-tareas-automaticas.md)              | Las tareas automáticas quedan registradas, se reintentan y avisan si fallan                       |
-| [0024](0024-archivos-protegidos.md)                         | Los archivos llevan huella y los PDF sospechosos se retienen                                      |
-| [0025](0025-copias-de-seguridad.md)                         | Copias de seguridad cifradas, fuera de Cloudflare y comprobadas                                   |
-| [0026](0026-vida-de-las-maquinas.md)                        | Traslados, códigos y bajas de las máquinas quedan en su historial, con motivo                     |
-| [0027](0027-criticidad-con-criterios.md)                    | La criticidad de una máquina se evalúa con criterios, pesos y vetos                               |
-| [0028](0028-contador-de-horas.md)                           | Las horas se corrigen sin borrar y siguen al cambiar el cuentahoras                               |
-| [0029](0029-documentos-con-revisiones.md)                   | Los documentos tienen revisiones que se aprueban, y solo vale una cada día                        |
-| [0030](0030-roles-propios.md)                               | Roles propios de cada organización a partir de los roles del programa                             |
-| [0031](0031-restricciones-por-campo.md)                     | Restricciones por campo: ver o cambiar un dato concreto pide un permiso                           |
-| [0032](0032-ficha-tecnica-y-piezas.md)                      | Los datos técnicos se piden por clase y las piezas se apuntan por máquina                         |
-| [0033](0033-inventario-de-maquinas.md)                      | El inventario apunta lo que se ve y no cambia nada hasta que alguien lo decide                    |
-| [0034](0034-hablar-con-quien-avisa.md)                      | Se habla con quien avisa, y un aviso repetido se une al que ya estaba                             |
-| [0035](0035-seguimiento-de-ordenes.md)                      | Una orden dice por qué se paró, con qué documentos se hizo y dónde sigue lo pendiente             |
-| [0036](0036-prioridad-y-plazos.md)                          | La prioridad de una avería sale de su gravedad y su urgencia, y cada organización pone sus plazos |
-| [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                             |
-| [0038](0038-solicitudes-y-revision-de-lo-que-llega.md)      | Se pide antes de comprar y se revisa antes de usar                                                |
-| [0039](0039-cuando-toca-un-plan.md)                         | Un plan dice cuándo toca, por qué y si se cumple                                                  |
-| [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                              |
-| [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                               |
-| [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                      |
-| [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                     |
-| [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación                |
-| [0045](0045-idiomas-de-la-interfaz.md)                      | Idiomas de la interfaz: el español de clave, catalán e inglés, maestros por persona               |
-| [0046](0046-integraciones.md)                               | Integraciones: un conector por organización, con su cuenta técnica y eventos que no se repiten    |
-| [0047](0047-api-versionada-y-barrido-de-permisos.md)        | API con versión en la ruta y un barrido que deniega cada escritura a quien solo consulta          |
-| [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |
-| [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
-| [0052](0052-servicios-del-proveedor.md)                     | Ofertas, tiempos y reclamaciones a proveedores se apuntan en la orden                             |
-| [0053](0053-no-conformidades.md)                            | Una no conformidad no se cierra hasta comprobar que lo que se hizo ha funcionado                  |
+| N.º                                                         | Decisión                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                                                           |
+| [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                                                               |
+| [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                                                  |
+| [0004](0004-contrato-openapi.md)                            | Un contrato OpenAPI entre pantalla y servidor                                                      |
+| [0005](0005-pruebas-en-carpeta-tests.md)                    | Las pruebas viven en `tests/`, fuera del código                                                    |
+| [0006](0006-licencia-agpl.md)                               | Licencia AGPL-3.0 y enlace «Código fuente»                                                         |
+| [0007](0007-monorepo-y-vertical-slices.md)                  | Monorepo y una carpeta por funcionalidad                                                           |
+| [0008](0008-roles-y-permisos-en-el-servidor.md)             | Cinco roles con permisos, comprobados en el servidor                                               |
+| [0009](0009-cierre-en-dos-pasos.md)                         | El cierre de una orden lo valida una segunda persona                                               |
+| [0010](0010-modulos-de-mantenimiento-segun-une-en-13306.md) | Los módulos de mantenimiento siguen la UNE-EN 13306:2018                                           |
+| [0011](0011-planificacion-y-planta.md)                      | Planificación y planta sin servicios externos                                                      |
+| [0012](0012-varias-organizaciones-en-una-instalacion.md)    | Varias organizaciones en una instalación, con permisos por ámbito                                  |
+| [0013](0013-fundamentos-de-la-administracion.md)            | Fundamentos de la administración: ámbito central, auditoría inalterable y permisos explicables     |
+| [0014](0014-identidad-relaciones-y-cuentas.md)              | Identidad: persona, relación con cada organización y cuenta                                        |
+| [0015](0015-todos-los-datos-desde-maestros.md)              | Todos los datos del programa se ven desde Maestros                                                 |
+| [0016](0016-modelos-y-componentes.md)                       | Modelos de máquina y componentes montados                                                          |
+| [0017](0017-configuracion-versionada.md)                    | La configuración de cada organización se versiona y los cambios de riesgo se aprueban              |
+| [0018](0018-derechos-de-uso-y-cuotas.md)                    | Derechos de uso y cuotas por organización, independientes de los roles                             |
+| [0019](0019-maestros-gobernados.md)                         | Tablas maestras gobernadas: estados, validación, extensiones locales y unidades con conversión     |
+| [0020](0020-segundo-factor-y-verificacion-reciente.md)      | Segundo factor, confirmación reciente y sesiones que caducan sin uso                               |
+| [0021](0021-peticiones-repetidas.md)                        | Una escritura repetida se hace una sola vez                                                        |
+| [0022](0022-acceso-de-emergencia.md)                        | Acceso de emergencia para personas designadas antes                                                |
+| [0023](0023-registro-de-tareas-automaticas.md)              | Las tareas automáticas quedan registradas, se reintentan y avisan si fallan                        |
+| [0024](0024-archivos-protegidos.md)                         | Los archivos llevan huella y los PDF sospechosos se retienen                                       |
+| [0025](0025-copias-de-seguridad.md)                         | Copias de seguridad cifradas, fuera de Cloudflare y comprobadas                                    |
+| [0026](0026-vida-de-las-maquinas.md)                        | Traslados, códigos y bajas de las máquinas quedan en su historial, con motivo                      |
+| [0027](0027-criticidad-con-criterios.md)                    | La criticidad de una máquina se evalúa con criterios, pesos y vetos                                |
+| [0028](0028-contador-de-horas.md)                           | Las horas se corrigen sin borrar y siguen al cambiar el cuentahoras                                |
+| [0029](0029-documentos-con-revisiones.md)                   | Los documentos tienen revisiones que se aprueban, y solo vale una cada día                         |
+| [0030](0030-roles-propios.md)                               | Roles propios de cada organización a partir de los roles del programa                              |
+| [0031](0031-restricciones-por-campo.md)                     | Restricciones por campo: ver o cambiar un dato concreto pide un permiso                            |
+| [0032](0032-ficha-tecnica-y-piezas.md)                      | Los datos técnicos se piden por clase y las piezas se apuntan por máquina                          |
+| [0033](0033-inventario-de-maquinas.md)                      | El inventario apunta lo que se ve y no cambia nada hasta que alguien lo decide                     |
+| [0034](0034-hablar-con-quien-avisa.md)                      | Se habla con quien avisa, y un aviso repetido se une al que ya estaba                              |
+| [0035](0035-seguimiento-de-ordenes.md)                      | Una orden dice por qué se paró, con qué documentos se hizo y dónde sigue lo pendiente              |
+| [0036](0036-prioridad-y-plazos.md)                          | La prioridad de una avería sale de su gravedad y su urgencia, y cada organización pone sus plazos  |
+| [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                              |
+| [0038](0038-solicitudes-y-revision-de-lo-que-llega.md)      | Se pide antes de comprar y se revisa antes de usar                                                 |
+| [0039](0039-cuando-toca-un-plan.md)                         | Un plan dice cuándo toca, por qué y si se cumple                                                   |
+| [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                               |
+| [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                                |
+| [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                       |
+| [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                      |
+| [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación                 |
+| [0045](0045-idiomas-de-la-interfaz.md)                      | Idiomas de la interfaz: el español de clave, catalán e inglés, maestros por persona                |
+| [0046](0046-integraciones.md)                               | Integraciones: un conector por organización, con su cuenta técnica y eventos que no se repiten     |
+| [0047](0047-api-versionada-y-barrido-de-permisos.md)        | API con versión en la ruta y un barrido que deniega cada escritura a quien solo consulta           |
+| [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                      |
+| [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                 |
+| [0052](0052-servicios-del-proveedor.md)                     | Ofertas, tiempos y reclamaciones a proveedores se apuntan en la orden                              |
+| [0053](0053-no-conformidades.md)                            | Una no conformidad no se cierra hasta comprobar que lo que se hizo ha funcionado                   |
+| [0054](0054-aparatos-de-medida.md)                          | Si se puede medir con un aparato se calcula de lo comprobado, y lo medido cuando fallaba se revisa |

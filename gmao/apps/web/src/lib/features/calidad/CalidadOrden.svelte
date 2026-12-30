@@ -26,5 +26,7 @@
       </ul>
     {/if}
   {/await}
-  <a class="btn" href="{resolve('/no-conformidades')}?orden={orden}">Apuntar algo que no ha salido bien</a>
+  {#if sesion.puede('ordenes.avisar')}
+    <a class="btn" href="{resolve('/no-conformidades')}?orden={orden}">Apuntar algo que no ha salido bien</a>
+  {/if}
 {/if}

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, requirePermiso, filtroActivos } from '../../../shared/acceso.ts';
+import { conPermiso, requirePermiso, filtroActivos, orgDe } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
@@ -16,6 +16,7 @@ import {
   text,
 } from '../../../shared/http.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
+import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
 import { generarCondicionales, lecturasVigentes, lecturasVigentesDe } from './generar.ts';
@@ -80,7 +81,11 @@ puntos.get('/:id', async (c) => {
   const [lecturas, vigentes] = await Promise.all([
     db
       .prepare(
-        `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id FROM lecturas l
+        `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id, l.instrumento_id,
+           i.codigo AS instrumento, (SELECT y.evaluacion IS NULL OR y.evaluacion <> 'vale' FROM instrumento_impactos y
+             JOIN instrumento_actuaciones z ON z.id = y.actuacion_id
+             WHERE y.lectura_id = l.id AND z.anulada IS NULL ORDER BY y.id DESC LIMIT 1) AS en_duda
+         FROM lecturas l LEFT JOIN instrumentos i ON i.id = l.instrumento_id
          LEFT JOIN usuarios u ON u.id = l.usuario_id WHERE l.punto_id = ? ORDER BY l.fecha DESC, l.id DESC LIMIT 500`,
       )
       .bind(p.id)
@@ -191,9 +196,13 @@ puntos.post('/:id/lecturas', async (c) => {
   const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9) ?? fail(400, 'Falta el valor medido');
   const fecha = b.fecha === undefined ? hoy() : (isoDate(b.fecha) ?? fail(400, 'Fecha no válida'));
   if (fecha > hoy()) fail(400, 'La fecha no puede ser futura');
+  const instrumento_id = optionalId(b.instrumento_id, 'Con qué se ha medido');
+  await comprobarParaMedir(db, instrumento_id, orgDe(c.get('user')), p.magnitud, fecha);
   await db
-    .prepare('INSERT INTO lecturas (punto_id, fecha, valor, usuario_id, comentario) VALUES (?, ?, ?, ?, ?)')
-    .bind(p.id, fecha, valor, c.get('user').id, optionalText(b.comentario, 300))
+    .prepare(
+      'INSERT INTO lecturas (punto_id, fecha, valor, usuario_id, comentario, instrumento_id) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .bind(p.id, fecha, valor, c.get('user').id, optionalText(b.comentario, 300), instrumento_id)
     .run();
   const creadas = await generarCondicionales(db, hoy(), p.id);
   const orden = creadas

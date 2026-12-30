@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
+  import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -34,6 +35,7 @@
   let valor = $state<number | null>(null);
   let dia = $state(hoy);
   let comentario = $state('');
+  let instrumento_id = $state(0);
   const form = new EstadoForm();
 
   function medir(e: SubmitEvent) {
@@ -41,7 +43,7 @@
     void form.run(async () => {
       const r = await api('POST', '/api/puntos/{id}/lecturas', {
         params: { id },
-        body: { valor: valor ?? 0, fecha: dia, comentario },
+        body: { valor: valor ?? 0, fecha: dia, comentario, instrumento_id: instrumento_id || null },
       });
       avisos.ok(
         r.orden_id
@@ -182,6 +184,7 @@
                 bind:value={comentario}
               />
             </label>
+            <SelectorInstrumento magnitud={p.magnitud} bind:valor={instrumento_id} />
           </div>
           {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
           <div><button class="btn primario" disabled={form.ocupado}>Guardar la medida</button></div>
@@ -197,11 +200,17 @@
         <tbody>
           {#each [...p.lecturas].sort((x, y) => y.fecha.localeCompare(x.fecha) || y.id - x.id) as l (l.id)}
             <tr>
-              <td>{fecha(l.fecha)}</td>
+              <td>
+                {fecha(l.fecha)}
+                {#if l.en_duda}<span class="chapa alerta">En duda</span>{/if}
+              </td>
               <td class="num">{numero(l.valor)} {p.unidad}</td>
               <td><span class="chapa {NIVELES[l.nivel].tono}">{NIVELES[l.nivel].nombre}</span></td>
               <td><span {...conFicha(l.usuario_id, l.usuario)}>{l.usuario ?? '—'}</span></td>
-              <td>{l.comentario}</td>
+              <td>
+                {l.comentario}
+                {#if l.instrumento}<span class="muted">Con {l.instrumento}</span>{/if}
+              </td>
               <td>
                 {#if gestiona}
                   <button class="btn sutil" type="button" disabled={borrar.ocupado} onclick={() => quitar(l.id)}>
