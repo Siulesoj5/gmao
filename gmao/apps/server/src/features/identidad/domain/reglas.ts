@@ -112,7 +112,8 @@ export const DIAS_MAXIMOS_DELEGACION = 90;
  * (contraseñas, permisos, sesiones). Lo que no está en la lista se rechaza.
  */
 export const PREFERENCIAS = {
-  idioma: ['es'],
+  // Los de la interfaz (apps/web/src/lib/i18n): el español es el del programa.
+  idioma: ['es', 'ca', 'en'],
   tema: ['sistema', 'claro', 'oscuro'],
   densidad: ['normal', 'compacta'],
 } as const;

@@ -5692,7 +5692,7 @@ export interface components {
             /** @enum {string} */
             densidad?: "normal" | "compacta";
             /** @enum {string} */
-            idioma?: "es";
+            idioma?: "es" | "ca" | "en";
             /** @enum {string} */
             tema?: "sistema" | "claro" | "oscuro";
         };
@@ -11446,7 +11446,7 @@ export interface operations {
             query?: {
                 /** @description Con 1, también los archivados. */
                 archivados?: string;
-                /** @description Con un idioma (en, fr…), el nombre en ese idioma si lo tiene. */
+                /** @description Con un idioma (en, fr…), el nombre en ese idioma si lo tiene. Sin él, el idioma que ha elegido la persona en sus preferencias. El código no cambia. */
                 idioma?: string;
             };
             header?: never;

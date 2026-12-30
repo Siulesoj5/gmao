@@ -2,6 +2,7 @@
 
 import { api, ApiError, type Esquema } from '#lib/api/client.ts';
 import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
+import { type Idioma, traducir } from '#lib/i18n/idiomas.ts';
 
 export type Yo = Esquema<'Yo'>;
 export type Permiso = Yo['permisos'][number];
@@ -12,6 +13,16 @@ export class Sesion {
   yo = $state<Yo | null>(null);
 
   constructor(private readonly fetcher: typeof fetch = (...a) => fetch(...a)) {}
+
+  /** El idioma de la interfaz que ha elegido la persona (español si no ha elegido otro). */
+  get idioma(): Idioma {
+    return this.yo?.preferencias.idioma ?? 'es';
+  }
+
+  /** Un texto de la interfaz en el idioma de la persona. */
+  t(texto: string): string {
+    return traducir(texto, this.idioma);
+  }
 
   /** ¿Puede la persona que ha entrado hacer esto? La pantalla solo esconde; quien decide es el servidor. */
   puede(permiso: Permiso): boolean {
