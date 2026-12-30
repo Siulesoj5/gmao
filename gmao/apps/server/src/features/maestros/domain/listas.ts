@@ -145,6 +145,7 @@ export const LISTAS = {
     usos: [
       'SELECT COUNT(*) FROM usuario_habilitaciones WHERE tipo = ?',
       'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',
+      'SELECT COUNT(*) FROM calidad_auditorias WHERE habilitacion = ?',
     ],
   },
   tipologias: {

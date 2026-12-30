@@ -11,6 +11,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Cargar desde Excel': 'Load from Excel',
   'Aparatos de medida': 'Measuring instruments',
   'No conformidades': 'Non-conformities',
+  Auditorías: 'Audits',
   'Causa raíz y mejora': 'Root cause and improvement',
   'Codificación de averías': 'Failure coding',
   Configuración: 'Settings',
