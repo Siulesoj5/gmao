@@ -26,7 +26,10 @@
   const apunta = decide || sesion.puede('ordenes.ejecutar');
   let inv = $state.raw<Inventario | null>(null);
   const leer = async () => {
-    inv = await api('GET', '/api/inventarios/{id}', { params });
+    const i = await api('GET', '/api/inventarios/{id}', { params });
+    // De uno cerrado se consulta el resultado; en uno abierto, lo que falta.
+    if (!inv && i.estado === 'cerrado') ver = 'todas';
+    inv = i;
   };
   const carga = $derived((void id, leer()));
   const form = new EstadoForm();
