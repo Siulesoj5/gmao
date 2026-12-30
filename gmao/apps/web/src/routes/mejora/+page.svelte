@@ -269,6 +269,8 @@
     <a class="analisis" href={resolve('/no-conformidades/[id]', { id: String(x.no_conformidad_id) })}>
       {x.no_conformidad}
     </a>
+  {:else if x.proyecto_id}
+    <a class="analisis" href={resolve('/proyectos/[id]', { id: String(x.proyecto_id) })}>{x.proyecto}</a>
   {:else if x.analisis_id}
     <a class="analisis" href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a>
   {:else}<span class="muted">Suelta</span>{/if}

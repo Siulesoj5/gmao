@@ -50,6 +50,10 @@ properties:
     type: [integer, 'null']
   no_conformidad:
     type: [string, 'null']
+  proyecto_id:
+    type: [integer, 'null']
+  proyecto:
+    type: [string, 'null']
   criterio:
     type: string
     description: Cómo se sabrá si ha funcionado
@@ -58,6 +62,8 @@ properties:
   prorroga_motivo:
     type: string
 required:
+  - proyecto_id
+  - proyecto
   - no_conformidad_id
   - no_conformidad
   - criterio

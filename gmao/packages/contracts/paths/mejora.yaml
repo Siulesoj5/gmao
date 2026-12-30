@@ -556,6 +556,8 @@
                   - 'null'
               no_conformidad_id:
                 type: [integer, 'null']
+              proyecto_id:
+                type: [integer, 'null']
               criterio:
                 type: string
             required:

@@ -6,15 +6,27 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import type { Accion, Ficha } from './vista.ts';
+  import type { Accion } from './vista.ts';
 
   /** Lo que se hace para que no se repita: quién, para cuándo y cómo se sabrá si ha funcionado. */
-  let { ficha, alCambiar }: { ficha: Ficha; alCambiar: () => void } = $props();
-  const x = untrack(() => ficha);
+  let {
+    acciones,
+    de,
+    abierto,
+    puede,
+    alCambiar,
+  }: {
+    acciones: readonly Accion[];
+    /** De qué son: una no conformidad o un proyecto. En un proyecto, si funciona lo dice lo que se mide. */
+    de: { no_conformidad_id: number } | { proyecto_id: number };
+    abierto: boolean;
+    puede: boolean;
+    alCambiar: () => void;
+  } = $props();
+  const proyecto = untrack(() => 'proyecto_id' in de);
   const sesion = leerSesion();
   const yo = sesion.yo!.id;
   const hoy = fechaLocal();
-  const abierta = x.estado === 'abierta';
   let nueva = $state(false);
   let alargando = $state<Accion | null>(null);
   let titulo = $state('');
@@ -22,7 +34,7 @@
   let responsable_id = $state(0);
   let fecha_limite = $state('');
   let motivo = $state('');
-  const personas = x.puede_cambiar ? api('GET', '/api/asignables') : null;
+  const personas = untrack(() => puede) ? api('GET', '/api/asignables') : null;
   const form = new EstadoForm();
 
   const hacer = (que: () => Promise<unknown>, texto: string) =>
@@ -39,7 +51,7 @@
       () =>
         api('POST', '/api/acciones', {
           body: {
-            ...{ no_conformidad_id: x.id, titulo: titulo.trim(), criterio: criterio.trim() },
+            ...{ ...de, titulo: titulo.trim(), criterio: criterio.trim() },
             ...{ responsable_id: responsable_id || null, fecha_limite: fecha_limite || null },
           },
         }),
@@ -59,7 +71,7 @@
   }
 </script>
 
-{#each x.acciones as a (a.id)}
+{#each acciones as a (a.id)}
   {@const viva = a.estado === 'pendiente' || a.estado === 'en_curso'}
   <div class="accion" class:quitada={a.estado === 'descartada'}>
     <p>
@@ -76,15 +88,15 @@
         ? ` · antes del ${fecha(a.fecha_limite)}`
         : ''}{a.fecha_original ? ` (al principio, el ${fecha(a.fecha_original)}: ${a.prorroga_motivo})` : ''}
     </p>
-    <p>Se sabrá si funciona así: {a.criterio}</p>
-    {#if abierta}
+    {#if a.criterio}<p>Se sabrá si funciona así: {a.criterio}</p>{/if}
+    {#if abierto}
       <div class="fila">
-        {#if viva && (x.puede_cambiar || a.responsable_id === yo)}
+        {#if viva && (puede || a.responsable_id === yo)}
           <button class="btn" type="button" disabled={form.ocupado} onclick={() => cambiar(a, { estado: 'hecha' })}>
             Ya está hecha
           </button>
         {/if}
-        {#if viva && x.puede_cambiar}
+        {#if viva && puede}
           <button
             class="btn sutil"
             type="button"
@@ -102,7 +114,7 @@
           </button>
         {/if}
         {#if a.estado === 'hecha' && !a.eficacia}
-          {#if x.puede_cambiar && a.responsable_id !== yo}
+          {#if puede && a.responsable_id !== yo}
             <span>¿Ha funcionado?</span>
             <button
               class="btn"
@@ -142,7 +154,12 @@
     <label>Qué hay que hacer <input required maxlength="200" bind:value={titulo} /></label>
     <label>
       Cómo se sabrá si funciona
-      <input required maxlength="500" placeholder="Tres meses sin que se repita" bind:value={criterio} />
+      <input
+        required={!proyecto}
+        maxlength="500"
+        placeholder={proyecto ? 'Si se queda vacío, por lo que se mide' : 'Tres meses sin que se repita'}
+        bind:value={criterio}
+      />
     </label>
     <label>
       Quién
@@ -154,7 +171,7 @@
     <label>Antes del <CampoFecha bind:value={fecha_limite} /></label>
     {@render botones('Encargar', () => (nueva = false))}
   </form>
-{:else if abierta && x.puede_cambiar}
+{:else if abierto && puede}
   <button class="btn" type="button" onclick={() => ([nueva, fecha_limite] = [true, ''])}>Encargar una acción</button>
 {/if}
 

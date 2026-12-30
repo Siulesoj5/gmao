@@ -90,6 +90,7 @@ describe('menú según los permisos', () => {
       'Auditorías',
       'Aparatos de medida',
       'Causa raíz y mejora',
+      'Proyectos de mejora',
       'Indicadores',
       'Informe mensual',
     ]);

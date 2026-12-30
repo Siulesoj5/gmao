@@ -75,3 +75,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0072](0072-controles.md) | Lo que se mide se compara solo, y lo que no sale bien lo decide una persona |
 | [0073](0073-estudios-de-proceso.md) | Un proceso se compara consigo mismo, y no se dice que cabe si hay motivos para dudar |
 | [0074](0074-valoracion-de-proveedores.md) | La nota de un proveedor sale de lo que ya consta, y la homologación la decide una persona |
+| [0075](0075-proyectos-de-mejora.md) | Un proyecto de mejora se mide: de dónde se parte, a cuánto se quiere llegar y si se llega |

@@ -39,6 +39,7 @@ export const PESTANAS_CALIDAD = [
   { valor: 'auditorias', nombre: 'Auditorías', icono: 'shield-check' },
   { valor: 'instrumentos', nombre: 'Aparatos de medida', icono: 'gauge' },
   { valor: 'causa', nombre: 'Causa raíz y mejora', icono: 'search-check' },
+  { valor: 'proyectos', nombre: 'Proyectos', icono: 'target' },
   { valor: 'acciones', nombre: 'Acciones', icono: 'list-checks' },
   { valor: 'sugerencias', nombre: 'Buzón de sugerencias', icono: 'lightbulb' },
 ] as const satisfies readonly { valor: string; nombre: string; icono: NombreIcono }[];

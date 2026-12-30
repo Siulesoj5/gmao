@@ -13,6 +13,7 @@ export const EN: Readonly<Record<string, string>> = {
   'No conformidades': 'Non-conformities',
   Controles: 'Inspections',
   Auditorías: 'Audits',
+  'Proyectos de mejora': 'Improvement projects',
   'Causa raíz y mejora': 'Root cause and improvement',
   'Codificación de averías': 'Failure coding',
   Configuración: 'Settings',
