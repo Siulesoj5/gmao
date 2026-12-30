@@ -5,6 +5,7 @@ import { busqueda } from './features/busqueda/infra/http.ts';
 import { costes } from './features/costes/infra/http.ts';
 import { gamas } from './features/gamas/infra/http.ts';
 import { importar } from './features/importar/infra/http.ts';
+import { noConformidades } from './features/calidad/infra/http.ts';
 import { mejora } from './features/mejora/infra/http.ts';
 import { notificaciones } from './features/notificaciones/infra/http.ts';
 import { plan } from './features/plan/infra/http.ts';
@@ -118,6 +119,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/documentos', documentos);
   app.route('/api/rondas', rondas);
   app.route('/api', mejora);
+  app.route('/api/no-conformidades', noConformidades);
   app.route('/api', produccion);
   app.route('/api/importar', importar);
   app.route('/api/organizaciones', configuracion);

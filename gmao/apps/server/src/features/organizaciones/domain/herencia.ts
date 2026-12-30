@@ -165,7 +165,11 @@ export const MODULOS = {
   },
   costes: { nombre: 'Costes y presupuesto', rutas: ['/api/costes'], requiere: [] },
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
-  mejora: { nombre: 'Causa raíz y acciones de mejora', rutas: ['/api/analisis', '/api/acciones'], requiere: [] },
+  mejora: {
+    nombre: 'Causa raíz y acciones de mejora',
+    rutas: ['/api/analisis', '/api/acciones', '/api/no-conformidades'],
+    requiere: [],
+  },
   indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores'], requiere: [] },
   sugerencias: { nombre: 'Buzón de sugerencias', rutas: ['/api/sugerencias'], requiere: [] },
 } as const satisfies Record<string, { nombre: string; rutas: readonly string[]; requiere: readonly string[] }>;

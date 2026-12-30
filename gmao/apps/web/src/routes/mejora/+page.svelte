@@ -123,6 +123,9 @@
     });
   }
   const puedeCambiar = (x: Accion) => planifica || x.responsable_id === yo;
+  /** En una no conformidad, si ha funcionado lo dice otra persona. */
+  const puedeValorar = (x: Accion) =>
+    x.no_conformidad_id === null ? puedeCambiar(x) : planifica && x.responsable_id !== yo;
   const marcar = (x: Accion) =>
     cambiarAccion(x, x.estado === 'hecha' ? { estado: 'pendiente', eficacia: '' } : { estado: 'hecha' });
 
@@ -145,7 +148,7 @@
           e === x.estado ? undefined : cambiarAccion(x, e === 'hecha' ? { estado: e } : { estado: e, eficacia: '' }),
       })),
     },
-    puedeCambiar(x) &&
+    puedeValorar(x) &&
       x.estado === 'hecha' && {
         texto: '¿Ha funcionado?',
         icono: 'check',
@@ -162,6 +165,11 @@
           },
         ],
       },
+    x.no_conformidad_id && {
+      texto: 'Abrir su no conformidad',
+      icono: 'circle-alert',
+      hacer: () => goto(resolve('/no-conformidades/[id]', { id: String(x.no_conformidad_id) })),
+    },
     x.analisis_id && {
       texto: 'Abrir su análisis',
       icono: 'search-check',
@@ -241,7 +249,7 @@
 {/snippet}
 
 {#snippet eficacia(x: Accion)}
-  {#if x.estado === 'hecha' && !x.eficacia && puedeCambiar(x)}
+  {#if x.estado === 'hecha' && !x.eficacia && puedeValorar(x)}
     <span class="fila valorar">
       <button class="btn peq" type="button" onclick={() => cambiarAccion(x, { eficacia: 'eficaz' })}>
         <Icono nombre="check" tamano={13} />Sí
@@ -257,7 +265,11 @@
 {/snippet}
 
 {#snippet enlaceAnalisis(x: Accion)}
-  {#if x.analisis_id}
+  {#if x.no_conformidad_id}
+    <a class="analisis" href={resolve('/no-conformidades/[id]', { id: String(x.no_conformidad_id) })}>
+      {x.no_conformidad}
+    </a>
+  {:else if x.analisis_id}
     <a class="analisis" href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a>
   {:else}<span class="muted">Suelta</span>{/if}
 {/snippet}

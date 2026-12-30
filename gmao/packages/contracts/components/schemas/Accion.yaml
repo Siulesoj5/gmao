@@ -46,7 +46,23 @@ properties:
     type:
       - string
       - 'null'
+  no_conformidad_id:
+    type: [integer, 'null']
+  no_conformidad:
+    type: [string, 'null']
+  criterio:
+    type: string
+    description: Cómo se sabrá si ha funcionado
+  fecha_original:
+    type: [string, 'null']
+  prorroga_motivo:
+    type: string
 required:
+  - no_conformidad_id
+  - no_conformidad
+  - criterio
+  - fecha_original
+  - prorroga_motivo
   - id
   - analisis_id
   - analisis
