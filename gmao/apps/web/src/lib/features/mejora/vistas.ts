@@ -34,6 +34,7 @@ export const TONO_ACCION: Record<EstadoAccion, string> = {
 
 /** Las pestañas de la sección, con su página. */
 export const PESTANAS_CALIDAD = [
+  { valor: 'panel', nombre: 'Pendiente', icono: 'list-checks' },
   { valor: 'no_conformidades', nombre: 'No conformidades', icono: 'circle-alert' },
   { valor: 'controles', nombre: 'Controles', icono: 'ruler' },
   { valor: 'auditorias', nombre: 'Auditorías', icono: 'shield-check' },

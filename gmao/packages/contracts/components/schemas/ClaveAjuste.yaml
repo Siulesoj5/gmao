@@ -6,6 +6,7 @@ enum:
   - umbral_aprobacion_compra
   - validar_otra_persona
   - sugerencias_anonimas
+  - dias_escalar_calidad
   - umbral_doble_aprobacion
   - aprobar_planes
   - aprobar_cambios_de_riesgo

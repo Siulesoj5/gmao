@@ -2944,6 +2944,7 @@ const ORGANIZACION: Record<string, TablaDatos> = {
         umbral_aprobacion_gasto: 'Gasto que no hace falta aprobar',
         umbral_aprobacion_compra: 'Compra que decide quien lleva el almacén',
         sugerencias_anonimas: 'Sugerencias anónimas',
+        dias_escalar_calidad: 'Días de retraso en calidad para avisar a quien planifica',
         validar_otra_persona: 'Otra persona valida cada orden',
         aprobar_planes: 'Otra persona aprueba los cambios de los planes',
         umbral_doble_aprobacion: 'Gasto que piden dos aprobaciones',

@@ -76,3 +76,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0073](0073-estudios-de-proceso.md) | Un proceso se compara consigo mismo, y no se dice que cabe si hay motivos para dudar |
 | [0074](0074-valoracion-de-proveedores.md) | La nota de un proveedor sale de lo que ya consta, y la homologación la decide una persona |
 | [0075](0075-proyectos-de-mejora.md) | Un proyecto de mejora se mide: de dónde se parte, a cuánto se quiere llegar y si se llega |
+| [0076](0076-pendiente-de-calidad.md) | Lo pendiente de calidad se ve junto, y lo que se retrasa llega a quien planifica |

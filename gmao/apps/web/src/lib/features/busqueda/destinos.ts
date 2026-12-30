@@ -46,6 +46,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/controles':
     'control calidad inspeccion medidas tolerancia muestra muestreo recepcion plan de control estudio proceso grafica spc capacidad cpk',
   '/auditorias': 'auditoria calidad revision lista comprobacion hallazgo programa iso 9001 19011',
+  '/calidad': 'panel calidad tareas vencido retraso pareto resumen',
   '/no-conformidades': 'calidad defecto rechazo fallo incumplimiento nc iso 9001',
   '/mejora': '5 porqués ishikawa espina análisis rca',
   '/proyectos': 'pdca dmaic kaizen mejora continua objetivo lecciones aprendidas',

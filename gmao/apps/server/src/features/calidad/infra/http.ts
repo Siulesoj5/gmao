@@ -25,7 +25,7 @@ const COLUMNAS = `x.id, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x
     AS acciones_abiertas`;
 const DESDE = `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios r ON r.id = x.responsable_id`;
 /** Las de su organización; quien solo ve algunas máquinas, las de esas y las que no son de ninguna. */
-const visibles = (u: SessionUser) =>
+export const noConformidadesVisibles = (u: SessionUser) =>
   `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${filtroActivos(u)}))` : ''}`;
 
 noConformidades.get('/', async (c) => {
@@ -33,7 +33,7 @@ noConformidades.get('/', async (c) => {
   const orden = optionalId(c.req.query('orden_id') || null, 'Orden');
   const { results } = await c.env.DB.prepare(
     `SELECT ${COLUMNAS} FROM ${DESDE}
-     WHERE ${visibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1) AND (?2 IS NULL OR x.orden_id = ?2)
+     WHERE ${noConformidadesVisibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1) AND (?2 IS NULL OR x.orden_id = ?2)
      ORDER BY x.estado <> 'abierta', x.fecha_objetivo IS NULL, x.fecha_objetivo, x.id DESC LIMIT 500`,
   )
     .bind(activo, orden)
@@ -51,7 +51,7 @@ async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
          x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
        LEFT JOIN instrumentos it ON it.id = x.instrumento_id
-       WHERE x.id = ? AND ${visibles(c.get('user'))}`,
+       WHERE x.id = ? AND ${noConformidadesVisibles(c.get('user'))}`,
     )
       .bind(id)
       .first<Guardada>()) ?? fail(404, 'Esa no conformidad no existe')
@@ -243,6 +243,13 @@ noConformidades.put('/:id', async (c) => {
       ? sentenciasNotificar(db, {
           ...{ para: [f.responsable_id], tipo: 'accion', enlace: `/no-conformidades/${x.id}` },
           texto: `Te han encargado la no conformidad «${f.titulo}»`,
+        })
+      : []),
+    // Con una crítica no se espera a que alguien mire la lista.
+    ...(f.gravedad === 'critica' && x.gravedad !== 'critica'
+      ? sentenciasNotificar(db, {
+          ...{ para: 'ordenes.planificar', organizacion: orgDe(u), salvo: u.id, tipo: 'alarma' },
+          ...{ enlace: `/no-conformidades/${x.id}`, texto: `No conformidad crítica: «${f.titulo}»` },
         })
       : []),
   ]);

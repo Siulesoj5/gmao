@@ -88,6 +88,8 @@ tags:
     description: Valoración de los proveedores
   - name: proyectos
     description: Proyectos de mejora
+  - name: panel-calidad
+    description: Panel de calidad
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -787,6 +789,8 @@ paths:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas~1{medida}
   /api/proyectos/{id}/paso:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
+  /api/calidad:
+    $ref: ./paths/panel-calidad.yaml#/~1api~1calidad
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

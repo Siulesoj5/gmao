@@ -1396,6 +1396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todo lo que falta por hacer en calidad y de dónde vienen las no conformidades */
+        get: operations["getCalidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coberturas": {
         parameters: {
             query?: never;
@@ -6715,7 +6732,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -11500,6 +11517,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCalidad: {
+        parameters: {
+            query?: {
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hoy: string;
+                        meses: number;
+                        no_conformidades: number;
+                        pareto: {
+                            gravedad: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            maquina: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            origen: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            proveedor: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                        };
+                        pendientes: {
+                            de: {
+                                id: number;
+                                /** @enum {string} */
+                                tipo: "no_conformidad" | "proyecto" | "analisis";
+                            } | null;
+                            fecha: string | null;
+                            grave: boolean;
+                            id: number;
+                            prisa: boolean;
+                            que: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            /** @enum {string} */
+                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor";
+                            titulo: string;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];
