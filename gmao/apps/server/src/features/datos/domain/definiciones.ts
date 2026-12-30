@@ -2701,6 +2701,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     organizacion_id: 'Solo salen los de la organización en la que se trabaja',
   },
   adjuntos: { datos: 'El archivo: se abre desde su ficha' },
+  auditoria: { cambios: 'Lo de antes y lo de después: se ve en la auditoría, sin los campos restringidos' },
   documentos: {
     organizacion_id: 'Solo salen los de la organización en la que se trabaja',
     version: 'Control de cambios a la vez',

@@ -109,8 +109,10 @@ describe('menú según los permisos', () => {
       'Cuentas técnicas',
       'Roles propios',
       'Tablas maestras',
+      'Consola',
       'Organizaciones',
       'Restricciones por campo',
+      'Cambios en bloque',
       'Configuración',
     ]);
   });
@@ -135,6 +137,8 @@ describe('menú según los permisos', () => {
       ['Panel de control'],
       ['Órdenes de trabajo'],
       ['Personal y recursos'],
+      // Quien gestiona personas puede suspenderlas o reactivarlas en bloque.
+      ['Administración'],
     ]);
   });
 });

@@ -18,6 +18,8 @@ import { datos } from './features/datos/infra/http.ts';
 import { gobiernoMaestros } from './features/maestros/infra/gobierno.ts';
 import { maestros } from './features/maestros/infra/http.ts';
 import { renombresMaestros } from './features/maestros/infra/renombres.ts';
+import { crearMasivas } from './features/masivas/infra/http.ts';
+import { consola } from './features/consola/infra/http.ts';
 import { componentes } from './features/componentes/infra/http.ts';
 import { modelos } from './features/modelos/infra/http.ts';
 import { puntos } from './features/preventivo/infra/puntos.ts';
@@ -119,6 +121,12 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/sugerencias', sugerencias);
   app.route('/api/panel', panel);
   app.route('/api/busqueda', busqueda);
+  app.route('/api/consola', consola);
+  // Las operaciones en bloque cambian cada ficha con la misma API, como la persona que las pide.
+  app.route(
+    '/api/masivas',
+    crearMasivas((r, env, ctx) => Promise.resolve(app.fetch(r, env, ctx))),
+  );
 
   app.all('/api/*', notFound);
   app.onError((err, c) => {

@@ -5,6 +5,8 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 
 | N.º                                                         | Decisión                                                                                          |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------    |
+| N.º                                                         | Decisión                                                                                          |
 | [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                                                          |
 | [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                                                              |
 | [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                                                 |
@@ -44,4 +46,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                             |
 | [0038](0038-solicitudes-y-revision-de-lo-que-llega.md)      | Se pide antes de comprar y se revisa antes de usar                                                |
 | [0039](0039-cuando-toca-un-plan.md)                         | Un plan dice cuándo toca, por qué y si se cumple                                                  |
+| [0040](0040-historial-de-cambios.md)                        | Historial de cambios con antes y después, y comparación de versiones                              |
+| [0041](0041-operaciones-en-bloque.md)                       | Operaciones en bloque con la misma API, simuladas antes de hacerlas                               |
+| [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                      |
 | [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |

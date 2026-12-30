@@ -1,0 +1,63 @@
+# La consola de administración: lo que puede usar cada persona, según sus permisos y su ámbito.
+/api/consola:
+  get:
+    tags:
+      - consola
+    operationId: getConsola
+    summary: Las partes de la administración que puede usar quien pregunta, con sus acciones y un resumen
+    description: >-
+      Solo salen las partes y las acciones que la persona puede usar. Los resúmenes se cuentan en su ámbito (la
+      organización en la que trabaja y las que administra o audita). La pantalla solo enseña: decide cada ruta.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizacion:
+                  type: [string, 'null']
+                partes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum:
+                          [
+                            organizaciones,
+                            identidades,
+                            roles,
+                            integraciones,
+                            configuracion,
+                            auditoria,
+                            copias,
+                            soporte,
+                            derechos,
+                          ]
+                      nombre:
+                        type: string
+                      descripcion:
+                        type: string
+                      ruta:
+                        type: string
+                      resumen:
+                        type: string
+                      acciones:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            clave:
+                              type: string
+                            nombre:
+                              type: string
+                            ruta:
+                              type: string
+                          required: [clave, nombre, ruta]
+                    required: [clave, nombre, descripcion, ruta, resumen, acciones]
+              required: [organizacion, partes]
+      default:
+        $ref: ../components/responses/Error.yaml

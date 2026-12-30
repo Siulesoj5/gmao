@@ -6,6 +6,7 @@
   import { fechaLocal } from '#lib/ui/formato.ts';
   import { ACCIONES_AUDITORIA, CHAPA_RESULTADO, moduloApunte, porDia, textoApunte, tituloDia } from './vista.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
+  import HistorialCambios from './HistorialCambios.svelte';
 
   /**
    * La auditoría de una organización, de lo más nuevo a lo más viejo, con filtros y por páginas. Los apuntes no se
@@ -18,6 +19,8 @@
   let hayMas = $state(false);
   let error = $state('');
   let filtro = $state({ accion: '', resultado: '', desde: '', hasta: '' });
+  /** La cosa cuyo historial se está mirando («activo:12»…). */
+  let historial = $state<string | null>(null);
 
   async function cargar(mas = false) {
     error = '';
@@ -106,6 +109,7 @@
   <button class="btn">Filtrar</button>
 </form>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if historial}<HistorialCambios {id} objeto={historial} cerrar={() => (historial = null)} />{/if}
 {#each dias as d (d.dia)}
   <h3 class="dia">{tituloDia(d.dia, hoy)}</h3>
   <div class="tabla-ancha">
@@ -132,6 +136,24 @@
               <div>
                 {textoApunte(f)}{#if f.entorno === 'prueba'}<span class="muted"> · prueba</span>{/if}
               </div>
+              {#if f.cambios.length}
+                <ul class="cambios">
+                  {#each f.cambios as x (x.campo)}
+                    <li>
+                      {x.nombre}:
+                      {#if x.oculto}<span class="muted">restringido</span>{:else}<span class="antes">
+                          {x.antes ?? '—'}
+                        </span>
+                        → {x.despues ?? '—'}{/if}
+                    </li>
+                  {/each}
+                </ul>
+                {#if f.objeto}
+                  <button class="enlace pequeno" type="button" onclick={() => (historial = f.objeto)}>
+                    Ver el historial y comparar versiones
+                  </button>
+                {/if}
+              {/if}
               {#if f.motivo || f.actuando_por}
                 <div class="muted pequeno">
                   {#if f.motivo}Motivo: {f.motivo}{/if}{#if f.motivo && f.actuando_por}
@@ -233,5 +255,22 @@
   }
   .mas {
     margin-top: 12px;
+  }
+  .cambios {
+    list-style: none;
+    padding: 0;
+    margin: 4px 0;
+    font-size: 13px;
+  }
+  .antes {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .enlace {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    cursor: pointer;
   }
 </style>

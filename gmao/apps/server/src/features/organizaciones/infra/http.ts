@@ -1,6 +1,9 @@
+import { comparar, diferencias, leerCambios, sinValores } from '../../../shared/cambios.ts';
+import { limites } from '../../restricciones/infra/http.ts';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
+import type { SessionUser } from '../../../shared/user.ts';
 import { tiene } from '../../../shared/acceso.ts';
 import { sentenciaAuditoriaSiCambio } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
@@ -154,30 +157,47 @@ organizaciones.put('/:id', async (c) => {
     await comprobarResponsable(db, filas, org, responsable);
   const nivel = optionalText(b.nivel, 20) || org.nivel;
   await comprobarNivel(db, nivel);
+  const nombre = text(b.nombre, 'el nombre', 120);
+  const notas = optionalText(b.notas, 1000);
+  const nombreOrg = (id: number | null) => (id === null ? null : (filas.find((o) => o.id === id)?.nombre ?? `#${id}`));
+  const personas = [org.responsable_id, responsable].filter((x): x is number => x !== null);
+  const nombrePersonas = personas.length
+    ? (
+        await db
+          .prepare(`SELECT id, nombre FROM usuarios WHERE id IN (${personas.map(() => '?').join(', ')})`)
+          .bind(...personas)
+          .all<{ id: number; nombre: string }>()
+      ).results
+    : [];
+  const persona = (id: number | null) =>
+    id === null ? null : (nombrePersonas.find((x) => x.id === id)?.nombre ?? `#${id}`);
+  const cambios = diferencias(
+    {
+      nombre: org.nombre,
+      nivel: org.nivel,
+      padre: nombreOrg(org.padre_id),
+      notas: org.notas,
+      responsable: persona(org.responsable_id),
+    },
+    { nombre, nivel, padre: nombreOrg(padre), notas, responsable: persona(responsable) },
+    { nombre: 'Nombre', nivel: 'Nivel', padre: 'Cuelga de', notas: 'Notas', responsable: 'Responsable' },
+  );
   const [cambio] = await db.batch([
     db
       .prepare(
         `UPDATE organizaciones SET nombre = ?, nivel = ?, padre_id = ?, notas = ?, responsable_id = ?,
            version = version + 1 WHERE id = ? AND version = ?`,
       )
-      .bind(
-        text(b.nombre, 'el nombre', 120),
-        nivel,
-        padre,
-        optionalText(b.notas, 1000),
-        responsable,
-        org.id,
-        org.version,
-      ),
-    sentenciaAuditoriaSiCambio(
-      db,
-      apunte(
+      .bind(nombre, nivel, padre, notas, responsable, org.id, org.version),
+    sentenciaAuditoriaSiCambio(db, {
+      ...apunte(
         c,
         org,
         'organizacion.cambio',
         `nivel ${nivel}, colgando de ${padre ?? 'nada'}, responsable ${responsable ?? 'ninguno'}`,
       ),
-    ),
+      cambios,
+    }),
   ]);
   if (!cambio?.meta.changes) otraVersion();
   return reply<'putOrganizacionesById'>(c, { ok: true, version: org.version + 1 });
@@ -373,6 +393,11 @@ organizaciones.get('/:id/auditoria', async (c) => {
     where.push("a.creado < date(?, '+1 day')");
     binds.push(hasta);
   }
+  const objeto = optionalText(q.objeto, 60);
+  if (objeto) {
+    where.push('a.objeto = ?');
+    binds.push(objeto);
+  }
   const antes = optionalId(q.antes_de, 'Página');
   if (antes !== null) {
     where.push('a.id < ?');
@@ -381,13 +406,64 @@ organizaciones.get('/:id/auditoria', async (c) => {
   const limite = Math.round(optionalNumber(q.limite, 'Límite', 1, 500) ?? 200);
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.creado, a.accion, a.detalle, u.nombre AS usuario, a.usuario_id, a.modulo, a.objeto, a.resultado,
-       a.motivo, a.iniciador, v.nombre AS actuando_por, a.actuando_por AS actuando_por_id, a.correlacion, a.entorno
+       a.motivo, a.iniciador, v.nombre AS actuando_por, a.actuando_por AS actuando_por_id, a.correlacion, a.entorno,
+       a.cambios
      FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id LEFT JOIN usuarios v ON v.id = a.actuando_por
      WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ${limite}`,
   )
     .bind(...binds)
-    .all<OpResponse<'getOrganizacionesByIdAuditoria'>[number]>();
-  return reply<'getOrganizacionesByIdAuditoria'>(c, results);
+    .all<Omit<OpResponse<'getOrganizacionesByIdAuditoria'>[number], 'cambios'> & { cambios: string }>();
+  const visibles = await cambiosVisibles(c.env.DB, c.get('user'));
+  return reply<'getOrganizacionesByIdAuditoria'>(
+    c,
+    results.map((r) => ({ ...r, cambios: visibles(r.objeto, r.cambios) })),
+  );
+});
+
+/**
+ * Los cambios de un apunte tal como los puede ver quien mira: sin los valores de los campos restringidos que no
+ * puede ver (número de serie, valor de reposición, coste por hora…; ADR 0031).
+ */
+async function cambiosVisibles(db: D1Database, u: SessionUser) {
+  const [activos, personas] = await Promise.all([limites(db, u, 'activos'), limites(db, u, 'personas')]);
+  const ocultos: Record<string, ReadonlySet<string>> = {
+    activo: new Set(activos.ocultos),
+    usuario: new Set(personas.ocultos),
+  };
+  return (objeto: string, guardado: string) =>
+    sinValores(leerCambios(guardado), ocultos[objeto.split(':')[0] ?? ''] ?? new Set());
+}
+
+/**
+ * El historial de una cosa (`objeto`, como «activo:12») en la organización: cada versión con lo que cambió, quién y
+ * cuándo y por qué. Con `a` y `b` (ids de dos versiones), cómo estaba cada campo justo después de cada una. Para
+ * quien la administra o tiene `auditoria.ver` en ella; los campos restringidos salen sin valores.
+ */
+organizaciones.get('/:id/auditoria/historial', async (c) => {
+  const org = await auditable(c);
+  const objeto = text(c.req.query('objeto'), 'de qué es el historial', 60);
+  const { results } = await c.env.DB.prepare(
+    `SELECT a.id, a.creado, a.accion, u.nombre AS usuario, a.motivo, a.cambios
+     FROM auditoria a LEFT JOIN usuarios u ON u.id = a.usuario_id
+     WHERE a.organizacion_id = ? AND a.objeto = ? AND a.cambios <> '' ORDER BY a.id DESC LIMIT 500`,
+  )
+    .bind(org.id, objeto)
+    .all<{ id: number; creado: string; accion: string; usuario: string | null; motivo: string; cambios: string }>();
+  const visibles = await cambiosVisibles(c.env.DB, c.get('user'));
+  const versiones = results.map((r) => ({ ...r, cambios: visibles(objeto, r.cambios) }));
+  const a = optionalId(c.req.query('a'), 'Versión a');
+  const b = optionalId(c.req.query('b'), 'Versión b');
+  let comparacion = null;
+  if (a !== null || b !== null) {
+    if (a === null || b === null) fail(400, 'Para comparar, di las dos versiones');
+    if (!versiones.some((v) => v.id === a) || !versiones.some((v) => v.id === b))
+      fail(404, 'Esa versión no es de este historial');
+    const ocultos = new Set(versiones.flatMap((v) => v.cambios.filter((x) => x.oculto).map((x) => x.campo)));
+    comparacion = comparar(versiones, a, b).map((x) =>
+      ocultos.has(x.campo) ? { ...x, en_a: null, en_b: null, distinto: false, oculto: true } : { ...x, oculto: false },
+    );
+  }
+  return reply<'getOrganizacionesByIdAuditoriaHistorial'>(c, { objeto, versiones, comparacion });
 });
 
 type Simulacion = OpResponse<'getOrganizacionesByIdPermisos'>;
