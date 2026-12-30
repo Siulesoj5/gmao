@@ -1,8 +1,12 @@
+import type { paths } from '@gmao/contracts';
 import { api, ApiError } from '#lib/api/client.ts';
 
 /** Lado mayor de las fotos al subirlas: suficiente para ver una avería y pesa poco (unos 200-400 kB). */
 const LADO_MAXIMO = 1600;
 const TAMANO_MAXIMO = 1_572_864;
+
+/** De qué puede ser un archivo. */
+export type Entidad = paths['/api/adjuntos']['post']['requestBody']['content']['application/json']['entidad'];
 
 type Tipo = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
 
@@ -30,14 +34,10 @@ async function reducir(archivo: File): Promise<Blob> {
 }
 
 /**
- * Sube una foto (reducida antes en el propio móvil) o un PDF a una orden, una máquina o la revisión de un documento. Devuelve por qué se ha retenido,
+ * Sube una foto (reducida antes en el propio móvil) o un PDF a su sitio. Devuelve por qué se ha retenido,
  * o '' si se puede abrir.
  */
-export async function subirArchivo(
-  entidad: 'orden' | 'activo' | 'revision',
-  id: number,
-  archivo: File,
-): Promise<string> {
+export async function subirArchivo(entidad: Entidad, id: number, archivo: File): Promise<string> {
   let blob: Blob = archivo;
   let tipo: Tipo;
   let nombre = archivo.name || 'foto.jpg';

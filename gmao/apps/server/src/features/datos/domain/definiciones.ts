@@ -3660,6 +3660,69 @@ const REGISTROS: Record<string, TablaDatos> = {
     pantalla: '/ordenes',
     enlace: FICHA_ORDEN,
   },
+  adjuntos_calidad: {
+    nombre: 'Archivos de calidad',
+    uso: 'Las fotos y los documentos de los controles, las no conformidades y las auditorías.',
+    cubre: ['adjuntos'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `adjuntos x LEFT JOIN controles k ON x.entidad = 'control' AND k.id = x.entidad_id
+      LEFT JOIN ordenes o ON o.id = k.orden_id
+      LEFT JOIN no_conformidades nc ON x.entidad = 'no_conformidad' AND nc.id = x.entidad_id
+      LEFT JOIN calidad_auditorias au ON x.entidad = 'auditoria' AND au.id = x.entidad_id
+      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id)`,
+    filtro: (u) =>
+      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id) = ${orgDe(u)}
+       AND (a.id IS NULL OR (${filtroActivos(u)}))`,
+    columnas: [
+      texto('Archivo', 'x.nombre'),
+      texto(
+        'De qué es',
+        `CASE x.entidad WHEN 'control' THEN 'Control ' || k.id WHEN 'auditoria' THEN 'Auditoría: ' || au.titulo
+           ELSE 'No conformidad: ' || nc.titulo END`,
+      ),
+      texto('Formato', 'x.tipo'),
+      num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
+      texto('Retenido', "CASE WHEN x.liberado IS NULL THEN COALESCE(x.retenido, '') ELSE '' END"),
+      texto('Huella SHA-256', 'x.huella'),
+      sello('Liberado', 'x.liberado'),
+      persona('Lo liberó', 'x.liberado_por'),
+      texto('Por qué', 'x.liberado_motivo'),
+      persona('Quién', 'x.subido_por'),
+      sello('Subido', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/calidad',
+    enlace: `CASE x.entidad WHEN 'control' THEN '/controles/' WHEN 'auditoria' THEN '/auditorias/'
+      ELSE '/no-conformidades/' END || x.entidad_id`,
+  },
+  adjuntos_calibraciones: {
+    nombre: 'Certificados de calibración',
+    uso: 'Los archivos guardados en cada calibración o comprobación de un aparato.',
+    cubre: ['adjuntos'],
+    permiso: 'preventivo.ver',
+    modulo: 'mejora',
+    desde: `adjuntos x JOIN instrumento_actuaciones ia ON x.entidad = 'calibracion' AND ia.id = x.entidad_id
+      JOIN instrumentos i ON i.id = ia.instrumento_id`,
+    filtro: (u) => filtroOrg(u, 'i'),
+    columnas: [
+      texto('Archivo', 'x.nombre'),
+      texto('Aparato', 'i.codigo'),
+      fecha('Fecha', 'ia.fecha'),
+      texto('Formato', 'x.tipo'),
+      num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
+      texto('Retenido', "CASE WHEN x.liberado IS NULL THEN COALESCE(x.retenido, '') ELSE '' END"),
+      texto('Huella SHA-256', 'x.huella'),
+      sello('Liberado', 'x.liberado'),
+      persona('Lo liberó', 'x.liberado_por'),
+      texto('Por qué', 'x.liberado_motivo'),
+      persona('Quién', 'x.subido_por'),
+      sello('Subido', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/instrumentos',
+    enlace: "'/instrumentos/' || i.id",
+  },
   notificaciones: {
     nombre: 'Mis avisos',
     uso: 'Los avisos que te ha mandado el programa. Los de otras personas no se enseñan.',

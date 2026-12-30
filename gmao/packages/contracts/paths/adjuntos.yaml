@@ -16,6 +16,10 @@
             - orden
             - activo
             - revision
+            - control
+            - no_conformidad
+            - auditoria
+            - calibracion
       - name: id
         in: query
         required: false
@@ -87,6 +91,10 @@
                   - orden
                   - activo
                   - revision
+                  - control
+                  - no_conformidad
+                  - auditoria
+                  - calibracion
               entidad_id:
                 type: integer
               nombre:

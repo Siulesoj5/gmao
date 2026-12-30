@@ -4,7 +4,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { separar } from './elegidos.ts';
-  import { subirArchivo } from './subir.ts';
+  import { type Entidad, subirArchivo } from './subir.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import ZonaSoltar from './ZonaSoltar.svelte';
 
@@ -16,7 +16,7 @@
     puedeSubir,
     puedeBorrarTodo = false,
   }: {
-    entidad: 'orden' | 'activo' | 'revision';
+    entidad: Entidad;
     id: number;
     yo: number;
     puedeSubir: boolean;
@@ -93,7 +93,7 @@
 <section class="adjuntos" class:no-imprimir={lista.length === 0}>
   {#snippet contenido()}
     <div class="fila cabeza">
-      <h3>{entidad === 'revision' ? 'Archivos' : 'Fotos y documentos'}</h3>
+      <h3>{entidad === 'revision' ? 'Archivos' : entidad === 'calibracion' ? 'Certificado' : 'Fotos y documentos'}</h3>
       {#if puedeSubir}
         <label class="btn">
           {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
@@ -112,7 +112,7 @@
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     {#if lista.length === 0}
       <p class="muted">
-        Sin fotos ni documentos.{entidad === 'activo'
+        {entidad === 'calibracion' ? 'Sin guardar todavía.' : 'Sin fotos ni documentos.'}{entidad === 'activo'
           ? ' Aquí van la placa de características y otras fotos. Los manuales y planos, mejor en «Documentos», con su revisión.'
           : ''}
       </p>
@@ -189,6 +189,9 @@
 {/if}
 
 <style>
+  .adjuntos {
+    margin-top: 16px;
+  }
   @media print {
     .adjuntos {
       margin-top: 24px;

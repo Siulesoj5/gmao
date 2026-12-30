@@ -3,7 +3,7 @@
   import CabeceraMaestros from '#lib/features/maestros/CabeceraMaestros.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
-  import { aObjetos, type Celda, leerCsv, leerXlsx } from '#lib/features/importar/hoja.ts';
+  import { aObjetos, type Celda, leerCsv, leerXlsx, textoDeCsv } from '#lib/features/importar/hoja.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { descargarCsv, fechaHora } from '#lib/ui/formato.ts';
@@ -133,7 +133,7 @@
     void form.run(async () => {
       const crudas: Celda[][] = /\.xlsx$/i.test(f.name)
         ? await leerXlsx(await f.arrayBuffer())
-        : leerCsv(await f.text());
+        : leerCsv(textoDeCsv(await f.arrayBuffer()));
       filas = aObjetos(crudas, ALIAS, PLANTILLAS[tipo].fechas);
       archivo = f.name;
       resultado = filas.length ? await enviar(true) : null;

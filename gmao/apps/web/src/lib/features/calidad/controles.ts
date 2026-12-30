@@ -55,7 +55,10 @@ export function loQueSePide(
 }
 
 /** Lo medido, como se lee. */
-export function loMedido(c: Pick<Caracteristica, 'tipo' | 'unidad'>, m: MedidaControl): string {
+export function loMedido(
+  c: Pick<Caracteristica, 'tipo' | 'unidad'>,
+  m: Pick<MedidaControl, 'valor' | 'texto' | 'incertidumbre'>,
+): string {
   if (m.valor === null) return c.tipo === 'lista' || c.tipo === 'texto' ? m.texto : `Sin medir: ${m.texto}`;
   if (c.tipo === 'si_no') return m.valor === 1 ? 'Sí' : 'No';
   const n = (x: number) => x.toLocaleString('es-ES', { maximumFractionDigits: 12 });
