@@ -5,6 +5,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
+  import Versiones from '#lib/features/preventivo/Versiones.svelte';
   import { aTiempo, cuerpoDe, frecuenciaTexto, ORIGENES, relativo } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
@@ -65,8 +66,8 @@
   const enUso = (p: Plan) =>
     form.run(async () => {
       motivo = '';
-      await poner(p, true);
-      avisos.ok('Plan en uso');
+      const r = await poner(p, true);
+      avisos.ok(r.por_aprobar ? 'Falta que lo apruebe otra persona' : 'Plan en uso');
       await leer();
     });
   const ordenAhora = () =>
@@ -100,7 +101,8 @@
       {@const t = aTiempo(p.ordenes)}
       <h1>{p.titulo}</h1>
       <p>
-        {#if !p.activo}<span class="chapa gris">Parado</span>
+        {#if p.version === 0}<span class="chapa aviso">Sin aprobar</span>
+        {:else if !p.activo}<span class="chapa gris">Parado</span>
         {:else if p.vencido}<span class="chapa alerta">Toca ya</span>
         {:else}<span class="chapa bien">Al día</span>{/if}
         {#if p.aplazado_a}<span class="chapa aviso">Aplazado</span>{/if}
@@ -206,7 +208,7 @@
               <button class="btn" type="button" onclick={() => abrir('saltar')}>Saltar esta vez</button>
             {/if}
             <button class="btn sutil" type="button" onclick={() => abrir('parar')}>Parar</button>
-          {:else}
+          {:else if !p.por_aprobar}
             <button class="btn primario" type="button" disabled={form.ocupado} onclick={() => enUso(p)}>
               Poner en uso
             </button>
@@ -219,6 +221,8 @@
         </p>
       {/if}
 
+      <Versiones plan={p} {gestiona} alCambiar={() => void leer()} />
+
       <h2>Veces que se ha hecho</h2>
       {#if p.ordenes.length}
         <div class="tabla-ancha">
@@ -228,7 +232,12 @@
               {#each p.ordenes as o (o.id)}
                 {@const tarde = Boolean(o.limite && (o.hecha ?? hoy) > o.limite)}
                 <tr>
-                  <td><a href={resolve('/ordenes/[id]', { id: String(o.id) })}>Orden {o.id}</a></td>
+                  <td>
+                    <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>Orden {o.id}</a>
+                    {#if o.version && o.version !== p.version}
+                      <span class="muted">con la versión {o.version}</span>
+                    {/if}
+                  </td>
                   <td>{fecha(o.toca)}</td>
                   <td>{o.estado === 'cancelada' ? '' : fecha(o.hecha)}</td>
                   <td>

@@ -126,7 +126,12 @@
     const params = { id: p.id };
     const antes = cuerpoDe(p);
     try {
-      await api('PUT', '/api/planes/{id}', { params, body: { ...antes, activo } });
+      const r = await api('PUT', '/api/planes/{id}', { params, body: { ...antes, activo } });
+      if (r.por_aprobar) {
+        avisos.ok('Falta que lo apruebe otra persona');
+        version++;
+        return;
+      }
       avisos.hecho(
         activo ? 'Plan en uso' : 'Plan parado',
         () => api('PUT', '/api/planes/{id}', { params, body: antes }),
@@ -334,6 +339,7 @@
           {#if p.orden_abierta}
             · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta} abierta</a>
           {/if}
+          {#if p.por_aprobar}<span class="chapa aviso">Por aprobar</span>{/if}
         </span>
       </td>
       <td class="frecuencia">
@@ -410,6 +416,9 @@
           </span>
           <span><b>{usados.filter((p) => grupoDe(p, hoy) === 'semana').length}</b> esta semana</span>
           <span><b>{usados.length}</b> planes en uso</span>
+          {#if todos.some((p) => p.por_aprobar)}
+            <span class="alerta"><b>{todos.filter((p) => p.por_aprobar).length}</b> por aprobar</span>
+          {/if}
         </p>
         <FiltrosColumnas lista={columnas} filas={coinciden} />
         {#if lista.length === 0}

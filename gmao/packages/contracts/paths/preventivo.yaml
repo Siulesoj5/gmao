@@ -233,7 +233,12 @@
                             type:
                               - string
                               - 'null'
-                        required: [id, estado, hecha, toca, limite]
+                          version:
+                            type:
+                              - integer
+                              - 'null'
+                            description: La versión del plan con la que se creó
+                        required: [id, estado, hecha, toca, limite, version]
                     cambios:
                       type: array
                       items:
@@ -253,7 +258,53 @@
                           creado:
                             type: string
                         required: [que, detalle, motivo, usuario, creado]
-                  required: [ordenes, cambios]
+                    versiones:
+                      type: array
+                      description: La más nueva primero
+                      items:
+                        type: object
+                        properties:
+                          id: { type: integer }
+                          version: { type: [integer, 'null'] }
+                          estado:
+                            { type: string, enum: [pendiente, aprobada, vigente, sustituida, rechazada, retirada] }
+                          cambios: { type: string }
+                          motivo: { type: string }
+                          desde: { type: [string, 'null'] }
+                          creado: { type: string }
+                          vigente: { type: [string, 'null'] }
+                          comentario: { type: string }
+                          decidida: { type: [string, 'null'] }
+                          pedida_por: { type: [integer, 'null'] }
+                          pedida: { type: [string, 'null'] }
+                          decide: { type: [string, 'null'] }
+                          titulo: { type: string }
+                          instrucciones: { type: string }
+                          frecuencia_tipo: { type: string, enum: [dias, meses, horas] }
+                          frecuencia_valor: { type: number }
+                          cada_horas: { type: [number, 'null'] }
+                        required:
+                          [
+                            id,
+                            version,
+                            estado,
+                            cambios,
+                            motivo,
+                            desde,
+                            creado,
+                            vigente,
+                            comentario,
+                            decidida,
+                            pedida_por,
+                            pedida,
+                            decide,
+                            titulo,
+                            instrucciones,
+                            frecuencia_tipo,
+                            frecuencia_valor,
+                            cada_horas,
+                          ]
+                  required: [ordenes, cambios, versiones]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -280,7 +331,14 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Ok.yaml
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                por_aprobar:
+                  type: boolean
+                  description: Lo que dice el plan no cambia hasta que lo apruebe otra persona
+              required: [ok, por_aprobar]
       default:
         $ref: ../components/responses/Error.yaml
 /api/planes/generar:
@@ -308,6 +366,45 @@
                 - creadas
                 - sistematicas
                 - condicionales
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/{id}/version:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdVersion
+    summary: Aprobar, rechazar o retirar el cambio que espera un plan
+    description: Si la organización pide aprobación, no lo decide quien lo pidió.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id:
+                type: integer
+                description: El cambio que se decide
+              accion:
+                type: string
+                enum: [aprobar, rechazar, retirar]
+              comentario:
+                type: string
+                description: Obligatorio para rechazar
+            required: [id, accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
 /api/planes/{id}/plantilla:

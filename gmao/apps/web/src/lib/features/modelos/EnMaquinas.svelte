@@ -39,7 +39,8 @@
       });
       const r = await api('POST', '/api/modelos/{id}/maquinas', { params: { id }, body: { aplicar } });
       const n = r.creados + r.cambiados;
-      avisos.ok(n === 1 ? '1 plan puesto como el modelo' : `${n} planes puestos como el modelo`);
+      if (r.por_aprobar) avisos.ok(`Enviados para que los apruebe otra persona: ${n}`);
+      else avisos.ok(n === 1 ? '1 plan puesto como el modelo' : `${n} planes puestos como el modelo`);
       marcados.clear();
       version++;
     });
@@ -63,7 +64,7 @@
         <ul>
           {#each filas as { m, p, clave: k } (k)}
             <li>
-              {#if gestiona}
+              {#if gestiona && !p.esperando}
                 <input
                   type="checkbox"
                   aria-label="Pasar «{p.titulo}» a {m.codigo}"
@@ -77,6 +78,7 @@
                   <a href={resolve('/preventivo/planes/[id]', { id: String(p.plan_id) })}>{p.titulo}</a>
                 {:else}{p.titulo}{/if}
                 <span class="chapa {ESTADOS[p.estado].tono}">{ESTADOS[p.estado].nombre}</span>
+                {#if p.esperando}<span class="chapa aviso">Por aprobar</span>{/if}
                 {#if p.cambios}<div class="muted">Cambiaría: {p.cambios}</div>{/if}
               </div>
             </li>
@@ -91,7 +93,8 @@
             <button
               class="btn sutil"
               type="button"
-              onclick={() => filas.filter((x) => x.p.estado !== 'propia').forEach((x) => marcados.add(x.clave))}
+              onclick={() =>
+                filas.filter((x) => x.p.estado !== 'propia' && !x.p.esperando).forEach((x) => marcados.add(x.clave))}
             >
               Marcar los que faltan o llevan lo de antes
             </button>

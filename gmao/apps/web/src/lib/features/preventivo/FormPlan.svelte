@@ -32,6 +32,7 @@
   let margen_dias = $state<number | null>(p?.margen_dias ?? 0);
   let ultima_fecha = $state(p?.ultima_fecha ?? '');
   let motivo = $state('');
+  let desde = $state('');
   const porHoras = $derived(frecuencia_tipo === 'horas');
   const form = new EstadoForm();
   const activos = p ? Promise.resolve([]) : api('GET', '/api/activos');
@@ -49,10 +50,14 @@
         ...(porHoras ? {} : { cada_horas, fija, antelacion_dias: antelacion_dias ?? 0 }),
         ...(ultima_fecha && !porHoras ? { ultima_fecha } : {}),
       };
-      const id = p
-        ? (await api('PUT', '/api/planes/{id}', { params: { id: p.id }, body: { ...body, motivo } }), p.id)
-        : (await api('POST', '/api/planes', { body: { ...body, activo_id } })).id;
-      avisos.ok(p ? 'Plan guardado' : 'Plan creado');
+      if (p) {
+        const params = { id: p.id };
+        const r = await api('PUT', '/api/planes/{id}', { params, body: { ...body, motivo, desde: desde || null } });
+        avisos.ok(r.por_aprobar ? 'Enviado para que lo apruebe otra persona' : 'Plan guardado');
+        return alGuardar(p.id);
+      }
+      const { id } = await api('POST', '/api/planes', { body: { ...body, activo_id } });
+      avisos.ok('Plan creado');
       alGuardar(id);
     });
   }
@@ -124,6 +129,11 @@
     <label class="campo">
       <span><Icono nombre="pencil" tamano={16} />Por qué se cambia</span>
       <input maxlength="300" placeholder="Queda apuntado en el plan" bind:value={motivo} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Vale desde</span>
+      <CampoFecha bind:value={desde} />
+      <small class="muted">Vacía, cuanto antes. La última vez que se hizo cambia ya.</small>
     </label>
   {/if}
   {#snippet lado()}

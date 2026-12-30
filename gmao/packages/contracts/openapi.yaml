@@ -489,6 +489,8 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1prevision
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/version:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1version
   /api/planes/{id}/plantilla:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1plantilla
   /api/planes/{id}/orden:

@@ -7,6 +7,7 @@ enum:
   - validar_otra_persona
   - sugerencias_anonimas
   - umbral_doble_aprobacion
+  - aprobar_planes
   - aprobar_cambios_de_riesgo
   - segundo_factor_para_todos
   - minutos_inactividad

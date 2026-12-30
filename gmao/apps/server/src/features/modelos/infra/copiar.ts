@@ -1,6 +1,7 @@
-import { tiene } from '../../../shared/acceso.ts';
+import { orgDe, tiene } from '../../../shared/acceso.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { conAprobacion } from '../../preventivo/infra/versiones.ts';
 import { sentenciasNuevos } from './plantillas.ts';
 
 /** El modelo que se elige para una máquina: existe y está en uso, o es el que ya tenía (`actual`). */
@@ -44,7 +45,7 @@ export async function copiarModelo(
          WHERE a.id = ? AND ? = 1`,
       )
       .bind(activoId, conRepuestos ? 1 : 0),
-    ...sentenciasNuevos(db, plantillas, u.id),
+    ...sentenciasNuevos(db, plantillas, u.id, plantillas.length > 0 && (await conAprobacion(db, orgDe(u)))),
   ]);
   return { repuestos: repuestos?.meta.changes ?? 0, planes: planes?.meta.changes ?? 0 };
 }

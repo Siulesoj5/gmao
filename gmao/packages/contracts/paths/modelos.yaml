@@ -398,7 +398,10 @@
                         cambios:
                           type: string
                           description: Qué cambiaría si se pone la plantilla
-                      required: [plantilla_id, titulo, plan_id, estado, cambios]
+                        esperando:
+                          type: boolean
+                          description: Ya tiene un cambio por aprobar, o aprobado para otro día
+                      required: [plantilla_id, titulo, plan_id, estado, cambios, esperando]
                 required: [id, codigo, nombre, planes]
       default:
         $ref: ../components/responses/Error.yaml
@@ -444,6 +447,9 @@
                   type: integer
                 cambiados:
                   type: integer
-              required: [creados, cambiados]
+                por_aprobar:
+                  type: boolean
+                  description: No valen hasta que los apruebe otra persona
+              required: [creados, cambiados, por_aprobar]
       default:
         $ref: ../components/responses/Error.yaml
