@@ -40,7 +40,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/almacen/revisiones': 'recepción inspección cuarentena calidad material llegado',
   '/almacen/recuentos': 'contar inventario físico almacén recuento',
   '/almacen': 'stock existencias piezas recambios repuestos inventario',
-  '/proveedores': 'servicios externos subcontratas empresas homologación',
+  '/proveedores': 'servicios externos subcontratas empresas homologación valoración evaluación nota',
   '/costes': 'gastos dinero euros presupuesto',
   '/instrumentos': 'calibracion calibre micrometro instrumento metrologia patron certificado verificacion',
   '/controles':

@@ -386,6 +386,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'instrumentos.crear': 'Dio de alta un aparato de medida',
   'instrumentos.cambiar': 'Cambió un aparato de medida',
   'instrumentos.actuacion': 'Apuntó o anuló una calibración',
+  'valoraciones.modelo': 'Cambió con qué se valora a los proveedores',
+  'valoraciones.decidir': 'Aprobó o descartó la valoración de un proveedor',
   'controles.plan': 'Aprobó, descartó o retiró un plan de control',
   'controles.decidir': 'Decidió qué se hace con lo controlado',
   'estudios.cambiar': 'Cambió un estudio de proceso',

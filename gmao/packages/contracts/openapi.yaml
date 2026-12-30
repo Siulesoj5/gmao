@@ -84,6 +84,8 @@ tags:
     description: Planes de control y controles de calidad
   - name: estudios
     description: Gráficos de control y capacidad de un proceso
+  - name: valoraciones
+    description: Valoración de los proveedores
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -765,6 +767,14 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/valoraciones:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones
+  /api/valoraciones/modelos:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1modelos
+  /api/valoraciones/de/{id}:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1de~1{id}
+  /api/valoraciones/{id}/estado:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1{id}~1estado
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:
