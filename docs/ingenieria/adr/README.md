@@ -42,3 +42,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0035](0035-seguimiento-de-ordenes.md)                      | Una orden dice por qué se paró, con qué documentos se hizo y dónde sigue lo pendiente             |
 | [0036](0036-prioridad-y-plazos.md)                          | La prioridad de una avería sale de su gravedad y su urgencia, y cada organización pone sus plazos |
 | [0037](0037-traslados-y-recuentos.md)                       | El almacén se cuenta entero, se traslada y se corrige con movimientos                             |
+| [0038](0038-solicitudes-y-revision-de-lo-que-llega.md)      | Se pide antes de comprar y se revisa antes de usar                                                |

@@ -3,7 +3,7 @@ import { precioMedio } from '../domain/valoracion.ts';
 
 /** Movimientos de existencias que comparten el almacén y las órdenes de trabajo. */
 
-export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion' | 'ajuste' | 'traslado';
+export type TipoMovimiento = 'entrada' | 'salida' | 'devolucion' | 'devolucion_proveedor' | 'ajuste' | 'traslado';
 
 export interface Movimiento {
   repuesto_id: number;

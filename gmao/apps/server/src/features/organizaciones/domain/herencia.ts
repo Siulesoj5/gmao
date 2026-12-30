@@ -71,6 +71,14 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  umbral_aprobacion_compra: {
+    nombre: 'Solicitud de compra que puede decidir quien lleva el almacén',
+    ayuda: 'Desde este importe la decide quien aprueba las compras. 0: las decide todas quien aprueba las compras.',
+    tipo: 'importe',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '500',
+  },
   validar_otra_persona: {
     nombre: 'El trabajo de una orden lo valida alguien que no ha trabajado en ella',
     tipo: 'si_no',

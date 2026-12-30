@@ -244,6 +244,10 @@
                   <Icono nombre="pencil" tamano={15} />
                 </button>
               </span>
+            {:else if sesion.puede('almacen.consumir')}
+              <a class="btn" href="{resolve('/almacen/solicitudes')}?repuesto={r.id}">
+                <Icono nombre="shopping-cart" tamano={15} />Pedir que se compre
+              </a>
             {/if}
           </div>
           <p class="fila chapas">
@@ -254,7 +258,13 @@
                 {numero(r.en_camino)}
                 {r.unidad} en camino{r.llega ? `, llega ${diaMes(r.llega)}` : ''}
               </a>
-            {:else if r.a_pedir}<span class="chapa alerta">Hay que pedir</span>{/if}
+            {:else if r.a_pedir && !r.en_revision}<span class="chapa alerta">Hay que pedir</span>{/if}
+            {#if r.en_revision}
+              <a class="chapa aviso" href={resolve('/almacen/revisiones')}>
+                {numero(r.en_revision)}
+                {r.unidad} por revisar
+              </a>
+            {/if}
           </p>
 
           {#if tipo}

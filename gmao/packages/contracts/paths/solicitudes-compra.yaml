@@ -1,0 +1,443 @@
+# solicitudes de compra: pedir, decidir y pasar a pedidos
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/almacen/solicitudes:
+  get:
+    tags: [solicitudes-compra]
+    operationId: getAlmacenSolicitudes
+    summary: Las solicitudes de compra
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  estado:
+                    type: string
+                    enum: [pendiente, aprobada, rechazada, cancelada]
+                  situacion:
+                    type: string
+                    enum: [pendiente, aprobada, rechazada, cancelada, pedida, recibida]
+                    description: Cómo va, contando lo que ya se ha pedido y lo que ha llegado
+                  motivo:
+                    type: string
+                  para_cuando:
+                    type: [string, 'null']
+                  orden_id:
+                    type: [integer, 'null']
+                  creado:
+                    type: string
+                  creado_por:
+                    type: [string, 'null']
+                  creado_por_id:
+                    type: [integer, 'null']
+                  importe:
+                    type: number
+                    description: Aproximado. El aprobado, si ya está decidida
+                  lineas_total:
+                    type: integer
+                  resumen:
+                    type: string
+                required:
+                  [
+                    id,
+                    estado,
+                    situacion,
+                    motivo,
+                    para_cuando,
+                    orden_id,
+                    creado,
+                    creado_por,
+                    creado_por_id,
+                    importe,
+                    lineas_total,
+                    resumen,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags: [solicitudes-compra]
+    operationId: postAlmacenSolicitudes
+    summary: Pedir que se compre algo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              para_cuando:
+                type: [string, 'null']
+              orden_id:
+                type: [integer, 'null']
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: [integer, 'null']
+                    descripcion:
+                      type: string
+                      description: Si no está en el catálogo
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                    precio:
+                      type: [number, 'null']
+                      description: Aproximado. Vacío, el del catálogo
+                  required: [cantidad]
+            required: [motivo, lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}:
+  get:
+    tags: [solicitudes-compra]
+    operationId: getAlmacenSolicitudesById
+    summary: Una solicitud con sus líneas y sus decisiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                estado:
+                  type: string
+                  enum: [pendiente, aprobada, rechazada, cancelada]
+                situacion:
+                  type: string
+                  enum: [pendiente, aprobada, rechazada, cancelada, pedida, recibida]
+                  description: Cómo va, contando lo que ya se ha pedido y lo que ha llegado
+                motivo:
+                  type: string
+                para_cuando:
+                  type: [string, 'null']
+                orden_id:
+                  type: [integer, 'null']
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                creado_por_id:
+                  type: [integer, 'null']
+                importe:
+                  type: number
+                  description: Aproximado. El aprobado, si ya está decidida
+                lineas_total:
+                  type: integer
+                resumen:
+                  type: string
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      codigo:
+                        type: [string, 'null']
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      precio:
+                        type: number
+                      aprobada:
+                        type: [number, 'null']
+                      pedida:
+                        type: number
+                      recibida:
+                        type: number
+                      por_pedir:
+                        type: number
+                      proveedor_id:
+                        type: [integer, 'null']
+                    required:
+                      [
+                        id,
+                        repuesto_id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        cantidad,
+                        precio,
+                        aprobada,
+                        pedida,
+                        recibida,
+                        por_pedir,
+                        proveedor_id,
+                      ]
+                pasos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      paso:
+                        type: string
+                        enum: [enviada, corregida, aprobada, rechazada, cancelada]
+                      importe:
+                        type: number
+                      comentario:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [paso, importe, comentario, usuario, creado]
+                pedidos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [borrador, pedido, parcial, recibido, cancelado]
+                    required: [id, proveedor, estado]
+                puede_decidir:
+                  type: boolean
+                puede_corregir:
+                  type: boolean
+                puede_cancelar:
+                  type: boolean
+              required:
+                [
+                  id,
+                  estado,
+                  situacion,
+                  motivo,
+                  para_cuando,
+                  orden_id,
+                  creado,
+                  creado_por,
+                  creado_por_id,
+                  importe,
+                  lineas_total,
+                  resumen,
+                  lineas,
+                  pasos,
+                  pedidos,
+                  puede_decidir,
+                  puede_corregir,
+                  puede_cancelar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags: [solicitudes-compra]
+    operationId: putAlmacenSolicitudesById
+    summary: Corregir una solicitud sin decidir o rechazada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              para_cuando:
+                type: [string, 'null']
+              orden_id:
+                type: [integer, 'null']
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: [integer, 'null']
+                    descripcion:
+                      type: string
+                      description: Si no está en el catálogo
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                    precio:
+                      type: [number, 'null']
+                      description: Aproximado. Vacío, el del catálogo
+                  required: [cantidad]
+            required: [motivo, lineas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}/decision:
+  post:
+    tags: [solicitudes-compra]
+    operationId: postAlmacenSolicitudesByIdDecision
+    summary: Aprobar todo, una parte o nada
+    description: Por debajo del importe que ponga la organización decide quien lleva el almacén. Desde ahí, quien aprueba las compras.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [aprobar, rechazar]
+              comentario:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    linea_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      minimum: 0
+                  required: [linea_id, cantidad]
+            required: [decision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}/cancelar:
+  post:
+    tags: [solicitudes-compra]
+    operationId: postAlmacenSolicitudesByIdCancelar
+    summary: Cancelar una solicitud de la que no se ha pedido nada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}/pedir:
+  post:
+    tags: [solicitudes-compra]
+    operationId: postAlmacenSolicitudesByIdPedir
+    summary: Pasar lo aprobado a pedidos en borrador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    linea_id:
+                      type: integer
+                    proveedor_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                      exclusiveMinimum: 0
+                    repuesto_id:
+                      type: [integer, 'null']
+                      description: Qué artículo es, si se pidió algo que no estaba en el catálogo
+                  required: [linea_id, proveedor_id, cantidad]
+            required: [lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pedidos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor:
+                        type: string
+                    required: [id, proveedor]
+              required: [pedidos]
+      default:
+        $ref: ../components/responses/Error.yaml

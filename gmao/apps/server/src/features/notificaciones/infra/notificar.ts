@@ -34,6 +34,7 @@ export const TIPOS_NOTIFICACION = [
   'documento',
   'conversacion',
   'plazo',
+  'compra',
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 

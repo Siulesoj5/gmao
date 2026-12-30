@@ -287,6 +287,13 @@
         puedeMover={sesion.puede('almacen.consumir') && CON_MATERIALES.includes(o.estado) && trabaja(o)}
         alCambiar={() => version++}
       />
+      {#if sesion.puede('almacen.consumir') && CON_MATERIALES.includes(o.estado)}
+        <p>
+          <a class="btn" href="{resolve('/almacen/solicitudes')}?orden={o.id}">
+            <Icono nombre="shopping-cart" tamano={15} />Pedir que se compre algo
+          </a>
+        </p>
+      {/if}
     {/if}
 
     {#if o.acciones.length}

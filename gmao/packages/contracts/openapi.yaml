@@ -77,6 +77,10 @@ tags:
     description: Datos técnicos que se piden a cada clase de máquina
   - name: recuentos
     description: Recuentos, traslados y correcciones del almacén
+  - name: solicitudes-compra
+    description: Pedir que se compre algo, decidirlo y pasarlo a pedidos
+  - name: revisiones
+    description: Lo que llega y hay que mirar antes de usarlo
   - name: atencion
     description: Prioridad de las averías y plazos para atenderlas
   - name: inventarios
@@ -144,6 +148,22 @@ paths:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}
   /api/plantillas-tecnicas/{clase}/impacto:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
+  /api/almacen/solicitudes:
+    $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes
+  /api/almacen/solicitudes/{id}:
+    $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}
+  /api/almacen/solicitudes/{id}/decision:
+    $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}~1decision
+  /api/almacen/solicitudes/{id}/cancelar:
+    $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}~1cancelar
+  /api/almacen/solicitudes/{id}/pedir:
+    $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}~1pedir
+  /api/almacen/revisiones:
+    $ref: ./paths/revisiones.yaml#/~1api~1almacen~1revisiones
+  /api/almacen/revisiones/{id}/decision:
+    $ref: ./paths/revisiones.yaml#/~1api~1almacen~1revisiones~1{id}~1decision
+  /api/almacen/pedidos/{id}/devolucion:
+    $ref: ./paths/revisiones.yaml#/~1api~1almacen~1pedidos~1{id}~1devolucion
   /api/almacen/recuentos:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos
   /api/almacen/recuentos/{id}:

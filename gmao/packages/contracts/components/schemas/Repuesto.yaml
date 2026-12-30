@@ -82,6 +82,12 @@ properties:
     type:
       - string
       - 'null'
+  revisar_al_recibir:
+    type: integer
+    enum: [0, 1]
+  en_revision:
+    type: number
+    description: Lo que ha llegado y falta por revisar. No cuenta en las existencias
   existencias_propias:
     type: number
     description: Sin contar las de consigna ni las de terceros
@@ -137,5 +143,7 @@ required:
   - clase
   - stock_critico
   - proxima_calibracion
+  - revisar_al_recibir
+  - en_revision
   - existencias_propias
   - nivel

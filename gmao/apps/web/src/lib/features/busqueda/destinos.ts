@@ -33,6 +33,8 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/documentos': 'manuales planos esquemas certificados documentación instrucciones',
   '/taxonomia': 'iso 14224 taxonomía modos causas mecanismos códigos fallos',
   '/usuarios': 'usuarios técnicos operarios trabajadores cuentas roles permisos habilitaciones',
+  '/almacen/solicitudes': 'pedir comprar compras necesidad aprobar solicitud',
+  '/almacen/revisiones': 'recepción inspección cuarentena calidad material llegado',
   '/almacen/recuentos': 'contar inventario físico almacén recuento',
   '/almacen': 'stock existencias piezas recambios repuestos inventario',
   '/proveedores': 'servicios externos subcontratas empresas homologación',

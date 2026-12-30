@@ -20,6 +20,8 @@ export type Ruta =
   | '/modelos'
   | '/inventarios'
   | '/almacen'
+  | '/almacen/solicitudes'
+  | '/almacen/revisiones'
   | '/almacen/recuentos'
   | '/proveedores'
   | '/produccion'
@@ -147,6 +149,8 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'repuestos',
       paginas: [
         { ruta: '/almacen', nombre: 'Almacén', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/solicitudes', nombre: 'Solicitudes de compra', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/revisiones', nombre: 'Material por revisar', permiso: 'almacen.ver', modulo: 'almacen' },
         { ruta: '/almacen/recuentos', nombre: 'Recuentos', permiso: 'almacen.ver', modulo: 'almacen' },
       ],
     },

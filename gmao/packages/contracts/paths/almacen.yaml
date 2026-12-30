@@ -248,6 +248,9 @@
                 type:
                   - string
                   - 'null'
+              revisar_al_recibir:
+                type: boolean
+                description: Al llegar de un proveedor, no se puede usar hasta que alguien lo acepta
             required:
               - codigo
               - descripcion
@@ -323,6 +326,7 @@
                               - entrada
                               - salida
                               - devolucion
+                              - devolucion_proveedor
                               - ajuste
                               - traslado
                           cantidad:
@@ -754,6 +758,20 @@
                             type: number
                           recibida:
                             type: number
+                          devuelta:
+                            type: number
+                            description: De lo recibido, lo devuelto o desechado que no se espera que repongan
+                          en_revision:
+                            type: number
+                            description: De lo recibido, lo que falta por revisar
+                          revisar:
+                            type: integer
+                            enum: [0, 1]
+                            description: Este artículo se revisa siempre al llegar
+                          solicitud_id:
+                            type:
+                              - integer
+                              - 'null'
                         required:
                           - id
                           - repuesto_id
@@ -763,6 +781,10 @@
                           - cantidad
                           - precio
                           - recibida
+                          - devuelta
+                          - en_revision
+                          - revisar
+                          - solicitud_id
                   required:
                     - lineas
       default: *a1
@@ -839,6 +861,9 @@
                     cantidad:
                       type: number
                       minimum: 0
+                    revisar:
+                      type: boolean
+                      description: Hay que mirarlo antes de usarlo. No cuenta en el almacén hasta aceptarlo
                   required:
                     - linea_id
                     - cantidad
@@ -860,9 +885,13 @@
                   enum:
                     - parcial
                     - recibido
+                por_revisar:
+                  type: integer
+                  description: Cuántas líneas se han quedado por revisar
               required:
                 - ok
                 - estado
+                - por_revisar
       default: *a1
 /api/almacen/repuestos/{id}/datos-tecnicos:
   get:
