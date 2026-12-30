@@ -338,6 +338,25 @@ const MAQUINAS: Record<string, TablaDatos> = {
     pantalla: '/correctivo/plazos',
     enlace: "'/correctivo/plazos'",
   },
+  ausencias: {
+    nombre: 'Ausencias',
+    uso: 'Quién no está unos días y quién le sustituye.',
+    cubre: ['ausencias'],
+    permiso: 'ordenes.planificar',
+    desde: 'ausencias x',
+    filtro: (u) => `x.organizacion_id = ${orgDe(u)}`,
+    columnas: [
+      persona('Quién', 'x.usuario_id'),
+      fecha('Desde', 'x.desde'),
+      fecha('Hasta', 'x.hasta'),
+      persona('Le sustituye', 'x.suplente_id'),
+      persona('Lo apuntó', 'x.creado_por_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.desde DESC',
+    pantalla: '/ausencias',
+    enlace: "'/ausencias'",
+  },
   calendarios: {
     nombre: 'Horario del taller',
     uso: 'Cada versión del horario y de los días especiales.',
@@ -3364,6 +3383,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     politica_id: 'De qué versión de los plazos sale',
     calendario_id: 'Con qué versión del horario se calculó',
   },
+  ausencias: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   calendarios: {
     organizacion_id: 'Solo salen las de la organización en la que se trabaja',
     semana: 'El horario de cada día: se ve en su pantalla',

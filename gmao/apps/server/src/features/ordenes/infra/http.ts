@@ -191,6 +191,7 @@ ordenes.post('/', async (c) => {
     ...(asignado
       ? sentenciasNotificar(db, {
           para: [asignado],
+          organizacion: orgDe(u),
           tipo: 'asignada',
           texto: `Te han asignado la orden ${id} (${activo.codigo})`,
           enlace: enlace(id),
@@ -244,6 +245,7 @@ ordenes.post('/:id/acciones', async (c) => {
     stmts.push(
       ...sentenciasNotificar(db, {
         para: [quien],
+        organizacion: orgDe(u),
         tipo: 'asignada',
         texto: `Te han asignado la orden ${o.id} (${o.activo_codigo}): ${o.titulo}`,
         enlace: enlace(o.id),
@@ -537,6 +539,7 @@ ordenes.put('/:id/planificacion', async (c) => {
       stmts.push(
         ...sentenciasNotificar(db, {
           para: [quien],
+          organizacion: orgDe(u),
           tipo: 'asignada',
           texto: `Te han asignado la orden ${o.id} (${o.activo_codigo}): ${o.titulo}`,
           enlace: enlace(o.id),

@@ -51,6 +51,7 @@ import { cierre } from './features/organizaciones/infra/cierre.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { documentos } from './features/documentos/infra/http.ts';
 import { atencion } from './features/atencion/infra/http.ts';
+import { ausencias } from './features/ausencias/infra/http.ts';
 import { calendario } from './features/calendario/infra/http.ts';
 import { inventarios } from './features/inventarios/infra/http.ts';
 import { plantillasTecnicas } from './features/activos/infra/tecnica.ts';
@@ -92,6 +93,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/usuarios', usuarios);
   app.route('/api', identidad);
   app.route('/api/asignables', asignables);
+  app.route('/api/ausencias', ausencias);
   app.route('/api/personas', personas);
   app.route('/api/ajustes', ajustes);
   app.route('/api/tareas-automaticas', tareas);

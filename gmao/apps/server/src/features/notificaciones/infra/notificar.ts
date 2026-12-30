@@ -18,7 +18,10 @@ export interface Notificacion {
   clave?: string;
   /** Quien la provoca no se la manda a sí mismo. */
   salvo?: number;
-  /** Con `para` como permiso: solo a las personas de esta organización. */
+  /**
+   * Con `para` como permiso: solo a las personas de esta organización. Con ids: si alguna no está estos días, el aviso
+   * llega también a quien la sustituye en esta organización. Sin ella, no.
+   */
   organizacion?: number;
 }
 
@@ -55,14 +58,31 @@ export function sentenciasNotificar(db: D1Database, n: Notificacion): D1Prepared
   if (Array.isArray(n.para)) {
     return n.para
       .filter((id) => id !== salvo)
-      .map((id) =>
+      .flatMap((id) => [
         db
           .prepare(
             `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
              SELECT id, ?, ?, ?, ? FROM usuarios WHERE id = ? AND activo = 1`,
           )
           .bind(n.tipo, n.texto, enlace, clave, id),
-      );
+        ...(n.organizacion === undefined
+          ? []
+          : [
+              db
+                .prepare(
+                  `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
+                   SELECT s.id, ?, substr('En lugar de ' || u.nombre || ': ' || ?, 1, 300), ?, ?
+                   FROM ausencias x JOIN usuarios u ON u.id = x.usuario_id
+                     JOIN usuarios s ON s.id = x.suplente_id AND s.activo = 1
+                   WHERE x.usuario_id = ? AND x.organizacion_id = ? AND date('now') BETWEEN x.desde AND x.hasta
+                     AND s.id <> ? AND EXISTS (SELECT 1 FROM relaciones r WHERE r.usuario_id = s.id
+                       AND r.organizacion_id = x.organizacion_id AND r.estado = 'activa'
+                       AND (r.hasta IS NULL OR r.hasta > datetime('now')))
+                     AND NOT EXISTS (SELECT 1 FROM usuario_activos l WHERE l.usuario_id = s.id)`,
+                )
+                .bind(n.tipo, n.texto, enlace, clave, id, n.organizacion, salvo),
+            ]),
+      ]);
   }
   const roles = rolesCon(n.para);
   return [

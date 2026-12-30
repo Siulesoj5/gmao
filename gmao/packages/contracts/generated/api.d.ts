@@ -1087,6 +1087,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ausencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las ausencias de ahora y las que vienen */
+        get: operations["getAusencias"];
+        put?: never;
+        /**
+         * Apuntar que alguien no va a estar
+         * @description No se pide el motivo.
+         */
+        post: operations["postAusencias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ausencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una ausencia, porque ha vuelto antes o era un error */
+        delete: operations["deleteAusenciasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/averias": {
         parameters: {
             query?: never;
@@ -9785,10 +9823,102 @@ export interface operations {
                         id: number;
                         /** @description Con activo_id: las habilitaciones que le faltan para esa máquina */
                         le_falta: string[];
+                        /** @description La ausencia de ahora o la siguiente */
+                        no_esta: {
+                            desde: string;
+                            hasta: string;
+                        } | null;
                         nombre: string;
                         ordenes_abiertas: number;
                         rol: components["schemas"]["Rol"];
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAusencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        desde: string;
+                        /** Format: date */
+                        hasta: string;
+                        id: number;
+                        ordenes_abiertas: number;
+                        persona: string;
+                        suplente: string | null;
+                        suplente_id: number | null;
+                        usuario_id: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAusencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    desde: string;
+                    /** Format: date */
+                    hasta: string;
+                    suplente_id?: number | null;
+                    usuario_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAusenciasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

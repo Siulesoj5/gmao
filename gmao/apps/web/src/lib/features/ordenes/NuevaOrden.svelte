@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { noEsta } from '#lib/features/usuarios/personas.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
@@ -177,7 +178,7 @@
               {p.nombre}{p.especialidad ? ` (${p.especialidad.replaceAll('_', ' ')})` : ''} · {p.ordenes_abiertas}
               {p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}{p.horas_pendientes
                 ? `, ${numero(p.horas_pendientes)} h`
-                : ''}
+                : ''}{noEsta(p.no_esta)}
             </option>
           {/each}
         </select>

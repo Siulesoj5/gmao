@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { noEsta } from '#lib/features/usuarios/personas.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
@@ -88,7 +89,7 @@
         {#each personas.filter((p) => p.id !== orden.asignado_id) as p (p.id)}
           <label>
             <input type="checkbox" value={p.id} bind:group={ayudantes} />
-            {p.nombre} <span class="muted">· {carga(p)}</span>
+            {p.nombre} <span class="muted">· {carga(p)}{noEsta(p.no_esta)}</span>
           </label>
         {/each}
       </div>
