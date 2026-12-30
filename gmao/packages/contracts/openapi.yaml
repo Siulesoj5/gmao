@@ -305,6 +305,8 @@ paths:
     $ref: ./paths/importar.yaml#/~1api~1importar~1activos
   /api/importar/repuestos:
     $ref: ./paths/importar.yaml#/~1api~1importar~1repuestos
+  /api/importar/historial:
+    $ref: ./paths/importar.yaml#/~1api~1importar~1historial
   /api/indicadores/pareto:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1pareto
   /api/indicadores/resumen:

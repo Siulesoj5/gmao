@@ -52,6 +52,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0045](0045-idiomas-de-la-interfaz.md)                      | Idiomas de la interfaz: el español de clave, catalán e inglés, maestros por persona               |
 | [0046](0046-integraciones.md)                               | Integraciones: un conector por organización, con su cuenta técnica y eventos que no se repiten    |
 | [0047](0047-api-versionada-y-barrido-de-permisos.md)        | API con versión en la ruta y un barrido que deniega cada escritura a quien solo consulta          |
+| [0048](0048-importaciones-con-informe-y-conciliacion.md)    | Importaciones: simulación con informe por clase de problema, historial y conciliación posterior   |
 | [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |
 | [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
 | [0052](0052-servicios-del-proveedor.md)                     | Ofertas, tiempos y reclamaciones a proveedores se apuntan en la orden                             |

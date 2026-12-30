@@ -119,6 +119,7 @@ describe('apartados generados', () => {
       'cierres',
       // Salen de activar conectores y de lo que mandan.
       ...['integraciones', 'integracion_eventos'],
+      ...['importaciones', 'importacion_altas'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });
