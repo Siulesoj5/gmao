@@ -1,0 +1,301 @@
+# Integraciones: catálogo de conectores, activarlos por organización, su estado y los eventos que reciben.
+/api/integraciones/catalogo:
+  get:
+    tags:
+      - integraciones
+    operationId: getIntegracionesCatalogo
+    summary: Los conectores que se pueden activar, con su canal, versión, configuración, eventos y permisos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clave:
+                    type: string
+                    enum: [sensores]
+                  nombre:
+                    type: string
+                  descripcion:
+                    type: string
+                  canal:
+                    type: string
+                    enum: [api, eventos, ficheros]
+                  version:
+                    type: integer
+                  permisos:
+                    type: array
+                    items:
+                      type: string
+                  configuracion:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/CampoConector.yaml
+                  eventos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tipo:
+                          type: string
+                        nombre:
+                          type: string
+                        datos:
+                          type: array
+                          items:
+                            $ref: ../components/schemas/CampoConector.yaml
+                      required: [tipo, nombre, datos]
+                required: [clave, nombre, descripcion, canal, version, permisos, configuracion, eventos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/integraciones:
+  get:
+    tags:
+      - integraciones
+    operationId: getIntegraciones
+    summary: Las integraciones de la organización en la que se trabaja
+    description: Con lo que han recibido en los últimos 7 días y los errores.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  conector:
+                    type: string
+                  nombre_conector:
+                    type: string
+                  version:
+                    type: integer
+                  nombre:
+                    type: string
+                  cuenta_id:
+                    type: integer
+                  cuenta:
+                    type: string
+                  configuracion:
+                    type: object
+                    additionalProperties: true
+                  estado:
+                    $ref: ../components/schemas/EstadoIntegracion.yaml
+                  estado_desde:
+                    type: string
+                  creada:
+                    type: string
+                  creada_por:
+                    type: [string, 'null']
+                  eventos:
+                    type: integer
+                  errores:
+                    type: integer
+                  ultimo_evento:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    conector,
+                    nombre_conector,
+                    version,
+                    nombre,
+                    cuenta_id,
+                    cuenta,
+                    configuracion,
+                    estado,
+                    estado_desde,
+                    creada,
+                    creada_por,
+                    eventos,
+                    errores,
+                    ultimo_evento,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - integraciones
+    operationId: postIntegraciones
+    summary: Activar un conector con una cuenta técnica de la organización
+    description: >-
+      La cuenta técnica tiene que ser activa, de esta organización, no servir ya a otra integración y tener los permisos
+      del conector. Si tiene más, se devuelven en `permisos_de_mas`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              conector:
+                type: string
+              nombre:
+                type: string
+              cuenta_id:
+                type: integer
+              configuracion:
+                type: object
+                additionalProperties: true
+            required: [conector, nombre, cuenta_id]
+    responses:
+      '201':
+        description: Activada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                permisos_de_mas:
+                  type: array
+                  items:
+                    type: string
+              required: [id, permisos_de_mas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/integraciones/{id}/estado:
+  post:
+    tags:
+      - integraciones
+    operationId: postIntegracionesByIdEstado
+    summary: Pausar, reanudar o revocar una integración
+    description: >-
+      Pausar y revocar piden un motivo. Revocada, su credencial deja de valer y su cuenta técnica se suspende. Solo
+      afecta a esta integración.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                $ref: ../components/schemas/EstadoIntegracion.yaml
+              motivo:
+                type: string
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+                estado:
+                  $ref: ../components/schemas/EstadoIntegracion.yaml
+              required: [ok, estado]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/integraciones/{id}/eventos:
+  get:
+    tags:
+      - integraciones
+    operationId: getIntegracionesByIdEventos
+    summary: Los eventos recibidos por una integración, los últimos primero (200 como mucho)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [pendiente, hecho, sin_efecto, error]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  clave:
+                    type: string
+                  tipo:
+                    type: string
+                  datos:
+                    type: object
+                    additionalProperties: true
+                  estado:
+                    $ref: ../components/schemas/EstadoEventoIntegracion.yaml
+                  intentos:
+                    type: integer
+                  resultado:
+                    type: string
+                  error:
+                    type: string
+                  correlacion:
+                    type: string
+                  recibido:
+                    type: string
+                  ultimo_intento:
+                    type: string
+                required:
+                  [id, clave, tipo, datos, estado, intentos, resultado, error, correlacion, recibido, ultimo_intento]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/integraciones/eventos:
+  post:
+    tags:
+      - integraciones
+    operationId: postIntegracionesEventos
+    summary: Recibir un evento de una integración (lo manda su cuenta técnica)
+    description: >-
+      La clave identifica el evento: si ya se hizo, se devuelve lo que pasó (`repetido`) sin repetirlo; si quedó en
+      error, se vuelve a intentar. Si no se ha podido hacer, responde 422 con el error y el número de intentos, y se
+      puede volver a enviar con la misma clave. La misma clave con otros datos es un 409, y pausada también.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              clave:
+                type: string
+              tipo:
+                type: string
+              datos:
+                type: object
+                additionalProperties: true
+            required: [clave, tipo]
+    responses:
+      '201':
+        description: Hecho o apuntado sin efecto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/RespuestaEvento.yaml
+      '200':
+        description: Ya se había recibido
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/RespuestaEvento.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

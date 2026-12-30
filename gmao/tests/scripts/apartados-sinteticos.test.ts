@@ -115,6 +115,8 @@ describe('apartados generados', () => {
       ...['roles_propios', 'rol_propio_permisos', 'restricciones_campo', 'maestro_renombres'],
       // Solo existe mientras se cierra una organización.
       'cierres',
+      // Salen de activar conectores y de lo que mandan.
+      ...['integraciones', 'integracion_eventos'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

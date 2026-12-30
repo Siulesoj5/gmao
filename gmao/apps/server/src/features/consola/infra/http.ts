@@ -99,13 +99,20 @@ consola.get('/', async (c) => {
        WHERE r.organizacion_id = ? AND r.estado = 'activa' AND x.tecnica = 1 AND x.activo = 1`,
       org,
     );
+    const conectores = await contar(
+      "SELECT COUNT(*) AS n FROM integraciones WHERE organizacion_id = ? AND estado = 'activa'",
+      org,
+    );
     partes.push({
       clave: 'integraciones',
       nombre: 'Integraciones',
-      descripcion: 'Cuentas técnicas con las que otros programas entran, con su llave y su caducidad.',
-      ruta: '/cuentas-tecnicas',
-      resumen: plural(cuentas, 'cuenta técnica activa', 'cuentas técnicas activas'),
-      acciones: [{ clave: 'cuentas', nombre: 'Ver las cuentas técnicas', ruta: '/cuentas-tecnicas' }],
+      descripcion: 'Conectores con otros programas y las cuentas técnicas con las que entran, con su llave.',
+      ruta: '/integraciones',
+      resumen: `${plural(conectores, 'integración activa', 'integraciones activas')}, ${plural(cuentas, 'cuenta técnica activa', 'cuentas técnicas activas')}`,
+      acciones: [
+        { clave: 'conectores', nombre: 'Ver las integraciones', ruta: '/integraciones' },
+        { clave: 'cuentas', nombre: 'Ver las cuentas técnicas', ruta: '/cuentas-tecnicas' },
+      ],
     });
   }
   if (administra.length || puede(u, 'ajustes.gestionar')) {
