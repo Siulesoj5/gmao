@@ -4722,6 +4722,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/{id}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar, rechazar o retirar el cambio que espera un plan
+         * @description Si la organización pide aprobación, no lo decide quien lo pidió.
+         */
+        post: operations["postPlanesByIdVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planes/generar": {
         parameters: {
             query?: never;
@@ -6068,7 +6088,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -6660,6 +6680,8 @@ export interface components {
             origen: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
             /** @description La plantilla de la que sale */
             plantilla_id: number | null;
+            /** @enum {integer} */
+            por_aprobar: 0 | 1;
             proveedor: string | null;
             proveedor_id: number | null;
             proxima_fecha: string | null;
@@ -6672,11 +6694,15 @@ export interface components {
             ultimas_horas: number;
             ultimo_resultado: string | null;
             vencido: boolean;
+            /** @description 0, si es nuevo y no lo ha aprobado nadie */
+            version: number;
         };
         PlanEntrada: {
             activo?: boolean;
             antelacion_dias?: number;
             cada_horas?: number | null;
+            /** @description El día desde el que vale el cambio. Sin él, en cuanto se aprueba */
+            desde?: string | null;
             especialidad?: string;
             evita?: string;
             fija?: boolean;
@@ -14922,6 +14948,8 @@ export interface operations {
                         planes: {
                             /** @description Qué cambiaría si se pone la plantilla */
                             cambios: string;
+                            /** @description Ya tiene un cambio por aprobar, o aprobado para otro día */
+                            esperando: boolean;
                             /**
                              * @description cambiada: la plantilla ha cambiado desde que se puso. propia: se cambió en la máquina
                              * @enum {string}
@@ -14966,6 +14994,8 @@ export interface operations {
                     "application/json": {
                         cambiados: number;
                         creados: number;
+                        /** @description No valen hasta que los apruebe otra persona */
+                        por_aprobar: boolean;
                     };
                 };
             };
@@ -18635,6 +18665,31 @@ export interface operations {
                             limite: string | null;
                             /** @description El día que tocaba, si se sabe */
                             toca: string | null;
+                            /** @description La versión del plan con la que se creó */
+                            version: number | null;
+                        }[];
+                        /** @description La más nueva primero */
+                        versiones: {
+                            cada_horas: number | null;
+                            cambios: string;
+                            comentario: string;
+                            creado: string;
+                            decide: string | null;
+                            decidida: string | null;
+                            desde: string | null;
+                            /** @enum {string} */
+                            estado: "pendiente" | "aprobada" | "vigente" | "sustituida" | "rechazada" | "retirada";
+                            /** @enum {string} */
+                            frecuencia_tipo: "dias" | "meses" | "horas";
+                            frecuencia_valor: number;
+                            id: number;
+                            instrucciones: string;
+                            motivo: string;
+                            pedida: string | null;
+                            pedida_por: number | null;
+                            titulo: string;
+                            version: number | null;
+                            vigente: string | null;
                         }[];
                     };
                 };
@@ -18663,7 +18718,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ok"];
+                    "application/json": {
+                        ok: boolean;
+                        /** @description Lo que dice el plan no cambia hasta que lo apruebe otra persona */
+                        por_aprobar: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -18773,6 +18832,40 @@ export interface operations {
                         proxima_fecha: string | null;
                         proximas_horas: number | null;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "rechazar" | "retirar";
+                    /** @description Obligatorio para rechazar */
+                    comentario?: string;
+                    /** @description El cambio que se decide */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

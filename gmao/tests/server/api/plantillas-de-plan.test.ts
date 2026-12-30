@@ -71,7 +71,7 @@ describe('plantillas de plan', () => {
       { activo_id: b, plantilla_id: p!.id },
       { activo_id: a, plantilla_id: nueva },
     ]);
-    expect(r.data).toEqual({ creados: 1, cambiados: 1 });
+    expect(r.data).toEqual({ creados: 1, cambiados: 1, por_aprobar: false });
     expect((await t.estado()).map((m) => m.planes.map((x) => x.estado))).toEqual([
       ['cambiada', 'igual'],
       ['igual', 'falta'],
@@ -87,7 +87,11 @@ describe('plantillas de plan', () => {
     const creado = (await s.api('GET', '/api/planes/{id}', { as: jefe, params: { id: medir!.id } })).data;
     expect(creado.cambios).toMatchObject([{ que: 'creado' }]);
     // Repetirlo no hace nada.
-    expect((await t.pasar([{ activo_id: a, plantilla_id: nueva }])).data).toEqual({ creados: 0, cambiados: 0 });
+    expect((await t.pasar([{ activo_id: a, plantilla_id: nueva }])).data).toEqual({
+      creados: 0,
+      cambiados: 0,
+      por_aprobar: false,
+    });
   });
 
   it('un plan suelto con el mismo nombre se une, y no se duplica', async () => {

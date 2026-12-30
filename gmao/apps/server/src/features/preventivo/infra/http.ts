@@ -24,6 +24,14 @@ import { prevision } from './prevision.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
 import { CAMPOS_PLANTILLA } from '../../modelos/domain/plantillas.ts';
+import {
+  avisarPropuesta,
+  CAMPOS_VERSION,
+  conAprobacion,
+  decidirVersion,
+  sentenciaProponerNuevos,
+  sentenciasCambiar,
+} from './versiones.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { optionalId } from '../../../shared/http.ts';
 
@@ -49,6 +57,7 @@ planes.use('*', conPermiso('preventivo.ver'));
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
   p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.activo, a.horas_uso,
+  p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id AND v.estado = 'pendiente') AS por_aprobar,
   p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
   ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
@@ -105,10 +114,11 @@ planes.get('/:id', async (c) => {
       .bind(param(c))
       .first<Fila>()) ?? fail(404, 'Ese plan no existe');
   type Ficha = OpResponse<'getPlanesById'>;
-  const [ordenes, cambios] = await Promise.all([
+  const [ordenes, cambios, versiones] = await Promise.all([
     db
       .prepare(
-        `SELECT o.id, o.estado, substr(o.fin, 1, 10) AS hecha, o.plan_toca AS toca, o.plan_limite AS limite
+        `SELECT o.id, o.estado, substr(o.fin, 1, 10) AS hecha, o.plan_toca AS toca, o.plan_limite AS limite,
+           o.plan_version AS version
          FROM ordenes o WHERE o.plan_id = ? ORDER BY o.id DESC LIMIT 50`,
       )
       .bind(p.id)
@@ -120,11 +130,23 @@ planes.get('/:id', async (c) => {
       )
       .bind(p.id)
       .all<Ficha['cambios'][number]>(),
+    db
+      .prepare(
+        `SELECT v.id, v.version, v.estado, v.cambios, v.motivo, v.desde, v.creado, v.vigente, v.comentario, v.decidida,
+           v.pedida_por, a.nombre AS pedida, d.nombre AS decide, v.datos ->> 'titulo' AS titulo,
+           v.datos ->> 'instrucciones' AS instrucciones, v.datos ->> 'frecuencia_tipo' AS frecuencia_tipo,
+           v.datos ->> 'frecuencia_valor' AS frecuencia_valor, v.datos ->> 'cada_horas' AS cada_horas
+         FROM plan_versiones v LEFT JOIN usuarios a ON a.id = v.pedida_por LEFT JOIN usuarios d ON d.id = v.decidida_por
+         WHERE v.plan_id = ? ORDER BY v.cambios = '', v.id DESC LIMIT 100`,
+      )
+      .bind(p.id)
+      .all<Ficha['versiones'][number]>(),
   ]);
   return reply<'getPlanesById'>(c, {
     ...conFechas(p, hoy()),
     ordenes: ordenes.results,
     cambios: cambios.results,
+    versiones: versiones.results,
   });
 });
 
@@ -147,11 +169,13 @@ planes.post('/', async (c) => {
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const x = await extrasPlan(c.env.DB, b);
   const ultima = f.ultima_fecha ?? hoy();
+  const org = orgDe(c.get('user'));
+  const aprobar = await conAprobacion(c.env.DB, org);
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
        ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes,
-       antelacion_dias, margen_dias, origen, evita)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       antelacion_dias, margen_dias, origen, evita, version)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -162,7 +186,7 @@ planes.post('/', async (c) => {
       f.frecuencia_valor,
       ultima,
       f.ultimas_horas ?? activo.horas_uso,
-      f.activo ? 1 : 0,
+      f.activo && !aprobar ? 1 : 0,
       x.gama_id,
       x.tipo_inspeccion,
       x.proveedor_id,
@@ -173,9 +197,26 @@ planes.post('/', async (c) => {
       f.margen_dias ?? 0,
       f.origen ?? '',
       f.evita ?? '',
+      aprobar ? 0 : 1,
     )
     .first<{ id: number }>();
-  await apuntar(c, fila!.id, 'creado', '').run();
+  const db = c.env.DB;
+  const id = fila!.id;
+  await db.batch([
+    apuntar(c, id, 'creado', ''),
+    ...(aprobar
+      ? [
+          sentenciaProponerNuevos(db, '?', c.get('user').id, String(id)),
+          ...avisarPropuesta(
+            db,
+            org,
+            c.get('user').id,
+            `Plan nuevo por aprobar en ${activo.codigo}: ${f.titulo}`,
+            `/preventivo/planes/${id}`,
+          ),
+        ]
+      : []),
+  ]);
   return reply<'postPlanes'>(c, { id: fila!.id }, 201);
 });
 
@@ -197,28 +238,54 @@ planes.put('/:id', async (c) => {
     origen: f.origen ?? p.origen,
     evita: f.evita ?? p.evita,
   };
-  const cambios = cambiosDe(p, n);
   const motivo = optionalText(b.motivo, 300);
+  // Lo que dice el plan es una versión, que quizá tenga que aprobar otra persona. Lo demás cambia ya.
+  const dice = (x: Record<string, unknown>) => Object.fromEntries(CAMPOS_VERSION.map((k) => [k, x[k]]));
+  const u = c.get('user');
+  const org = orgDe(u);
+  const nuevo = p.version === 0;
+  const cambiosVersion = cambiosDe(p, { ...p, ...dice(n) });
+  const cambios = cambiosDe(p, { ...n, ...dice(p) });
+  const pide = cambiosVersion !== '' || (nuevo && n.activo === 1);
+  if (pide && p.cambio_abierto) fail(409, 'Ya hay un cambio de este plan esperando: apruébalo o retíralo antes');
+  const aprobar = pide && (await conAprobacion(c.env.DB, org));
+  const desde = optionalDate(b.desde, 'Desde cuándo vale');
+  if (desde && desde < hoy()) fail(400, 'Elige hoy o un día posterior');
+  if (desde && desde > sumarDias(hoy(), 366)) fail(400, 'Como mucho, dentro de un año');
+  const activoYa = nuevo ? 0 : n.activo;
   const seMueve = n.ultima_fecha !== p.ultima_fecha;
   const db = c.env.DB;
   await db.batch([
     db
       .prepare(
-        `UPDATE planes SET ${Object.keys(n)
-          .map((k) => `${k} = ?`)
-          .join(', ')}, dia_mes = ? WHERE id = ?`,
+        `UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, proveedor_id = ?, activo = ?, dia_mes = ? WHERE id = ?`,
       )
-      .bind(...Object.values(n), seMueve || p.dia_mes === null ? Number(n.ultima_fecha.slice(8)) : p.dia_mes, p.id),
+      .bind(
+        ...[n.ultima_fecha, n.ultimas_horas, n.proveedor_id, activoYa],
+        ...[seMueve || p.dia_mes === null ? Number(n.ultima_fecha.slice(8)) : p.dia_mes, p.id],
+      ),
     ...(cambios ? [apuntar(c, p.id, 'cambiado', cambios, motivo)] : []),
-    ...(n.activo !== p.activo ? [apuntar(c, p.id, n.activo ? 'en_uso' : 'parado', '', motivo)] : []),
+    ...(activoYa !== p.activo ? [apuntar(c, p.id, activoYa ? 'en_uso' : 'parado', '', motivo)] : []),
+    ...(pide
+      ? sentenciasCambiar(
+          db,
+          [{ plan_id: p.id, datos: n, cambios: cambiosVersion || 'Plan nuevo', motivo, desde, poner_en_uso: nuevo }],
+          u.id,
+          aprobar,
+        )
+      : []),
+    ...(aprobar
+      ? avisarPropuesta(db, org, u.id, `Cambio por aprobar en el plan «${p.titulo}»`, `/preventivo/planes/${p.id}`)
+      : []),
   ]);
-  return reply<'putPlanesById'>(c, { ok: true });
+  return reply<'putPlanesById'>(c, { ok: true, por_aprobar: aprobar });
 });
 
 /** Un plan de los que ve la persona, con lo que hace falta para generar o saltar, o 404. */
 async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
-    `SELECT p.id, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
+    `SELECT p.id, p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
+         AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
        p.origen, p.evita, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
      FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
@@ -227,6 +294,8 @@ async function planVisible(c: Context<AppEnv>) {
     .first<
       Required<PlanVencimiento> & {
         id: number;
+        version: number;
+        cambio_abierto: 0 | 1;
         titulo: string;
         instrucciones: string;
         activo: number;
@@ -317,6 +386,9 @@ planes.post('/:id/aplazar', async (c) => {
   ]);
   return reply<'postPlanesByIdAplazar'>(c, { ok: true });
 });
+
+/** Decidir el cambio que espera. */
+planes.post('/:id/version', async (c) => decidirVersion(c, await planVisible(c)));
 
 /** Guardar el plan como plantilla del modelo de su máquina: las máquinas nuevas de ese modelo empezarán con él. */
 planes.post('/:id/plantilla', async (c) => {

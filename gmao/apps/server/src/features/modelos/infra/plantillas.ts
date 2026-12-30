@@ -1,11 +1,17 @@
 import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { filtroActivos, requirePermiso } from '../../../shared/acceso.ts';
+import { filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { param } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
+import {
+  avisarPropuesta,
+  conAprobacion,
+  sentenciaProponerNuevos,
+  sentenciasCambiar,
+} from '../../preventivo/infra/versiones.ts';
 import {
   CAMPOS_PLANTILLA,
   comparar,
@@ -32,7 +38,10 @@ async function maquinasConPlantillas(c: Context<AppEnv>, modelo: number) {
       .all<{ id: number; codigo: string; nombre: string }>(),
     db
       .prepare(
-        `SELECT p.id, p.activo_id, p.plantilla_id, p.plantilla_revision, ${CAMPOS_PLANTILLA.map((k) => `p.${k}`).join(', ')}
+        `SELECT p.id, p.activo_id, p.plantilla_id, p.plantilla_revision, p.tipo_inspeccion,
+           EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
+             AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto,
+           ${CAMPOS_PLANTILLA.map((k) => `p.${k}`).join(', ')}
          FROM planes p JOIN activos a ON a.id = p.activo_id WHERE ${suyas} ORDER BY p.id`,
       )
       .bind(modelo)
@@ -65,6 +74,7 @@ export function rutasPlantillas(modelos: Hono<AppEnv>) {
           plan_id: x.plan?.id ?? null,
           estado: x.estado,
           cambios: x.cambios,
+          esperando: x.plan?.cambio_abierto === 1,
         })),
       })),
     );
@@ -84,14 +94,11 @@ export function rutasPlantillas(modelos: Hono<AppEnv>) {
     if (pedidos.size) fail(409, 'Alguna máquina o algún plan ya no está en este modelo: ábrelo otra vez');
     const nuevos = elegidos.filter((x) => !x.plan);
     const distintos = elegidos.flatMap((x) => (x.plan ? [{ ...x, plan: x.plan }] : []));
-    const usuario = c.get('user').id;
-    const de = 'De la plantilla de su modelo';
-    const filas = distintos.map((x) => ({
-      ...contenido(x.plantilla),
-      ...{ id: x.plan.id, plantilla_id: x.plantilla.id, plantilla_revision: x.plantilla.revision },
-      detalle: x.cambios && `${de}. ${x.cambios}`.slice(0, 1000),
-    }));
-    const PONER = [...CAMPOS_PLANTILLA, 'plantilla_id', 'plantilla_revision'];
+    const u = c.get('user');
+    const aprobar = await conAprobacion(db, orgDe(u));
+    const cambian = distintos.filter((x) => x.cambios);
+    if (cambian.some((x) => x.plan.cambio_abierto))
+      fail(409, 'Alguno de esos planes ya tiene un cambio esperando: apruébalo o retíralo antes');
     await db.batch([
       // Si alguien cambia una plantilla mientras tanto, no se pone la de antes.
       exigir(
@@ -103,32 +110,53 @@ export function rutasPlantillas(modelos: Hono<AppEnv>) {
       ...sentenciasNuevos(
         db,
         nuevos.map((x) => ({ activo_id: x.activo_id, plantilla_id: x.plantilla.id })),
-        usuario,
+        u.id,
+        aprobar,
       ),
+      ...sentenciasCambiar(
+        db,
+        cambian.map((x) => ({
+          plan_id: x.plan.id,
+          datos: { ...contenido(x.plantilla), tipo_inspeccion: x.plan.tipo_inspeccion },
+          cambios: `De la plantilla de su modelo. ${x.cambios}`.slice(0, 1000),
+          ...{ plantilla_id: x.plantilla.id, plantilla_revision: x.plantilla.revision },
+        })),
+        u.id,
+        aprobar,
+      ),
+      // Los que ya decían lo mismo solo se unen a su plantilla.
       db
         .prepare(
-          `UPDATE planes SET ${PONER.map((k) => `${k} = j.value ->> '${k}'`).join(', ')},
-             dia_mes = COALESCE(planes.dia_mes, CAST(strftime('%d', planes.ultima_fecha) AS INTEGER))
+          `UPDATE planes SET plantilla_id = j.value ->> 'plantilla_id', plantilla_revision = j.value ->> 'revision'
            FROM json_each(?) j WHERE planes.id = j.value ->> 'id'`,
         )
-        .bind(JSON.stringify(filas)),
-      db
-        .prepare(
-          `INSERT INTO plan_cambios (plan_id, que, detalle, usuario_id)
-           SELECT j.value ->> 'id', 'cambiado', j.value ->> 'detalle', ? FROM json_each(?) j
-           WHERE j.value ->> 'detalle' != ''`,
-        )
-        .bind(usuario, JSON.stringify(filas)),
+        .bind(
+          JSON.stringify(
+            distintos
+              .filter((x) => !x.cambios)
+              .map((x) => ({ id: x.plan.id, plantilla_id: x.plantilla.id, revision: x.plantilla.revision })),
+          ),
+        ),
+      ...(aprobar && nuevos.length + cambian.length
+        ? avisarPropuesta(
+            db,
+            orgDe(u),
+            u.id,
+            `Planes por aprobar, de la plantilla de un modelo: ${nuevos.length + cambian.length}`,
+            `/modelos/${id}`,
+          )
+        : []),
       auditar(c, {
         accion: 'planes.plantilla',
         modulo: 'preventivo',
         objeto: `modelo:${id}`,
-        detalle: `${nuevos.length} planes nuevos y ${distintos.filter((x) => x.cambios).length} cambiados`,
+        detalle: `${nuevos.length} planes nuevos y ${cambian.length} cambiados`,
       }),
     ]);
     return reply<'postModelosByIdMaquinas'>(c, {
       creados: nuevos.length,
-      cambiados: distintos.filter((x) => x.cambios).length,
+      cambiados: cambian.length,
+      por_aprobar: aprobar,
     });
   });
 }
@@ -138,6 +166,7 @@ export function sentenciasNuevos(
   db: D1Database,
   pares: readonly { activo_id: number; plantilla_id: number }[],
   usuario: number,
+  aprobar: boolean,
 ): D1PreparedStatement[] {
   if (!pares.length) return [];
   const json = JSON.stringify(pares);
@@ -145,9 +174,10 @@ export function sentenciasNuevos(
     db
       .prepare(
         `INSERT INTO planes (activo_id, ${COLUMNAS}, ultima_fecha, ultimas_horas, dia_mes, plantilla_id,
-           plantilla_revision)
+           plantilla_revision, activo, version)
          SELECT a.id, ${CAMPOS_PLANTILLA.map((k) => `t.${k}`).join(', ')}, date('now'), a.horas_uso,
-           CAST(strftime('%d', 'now') AS INTEGER), t.id, t.revision
+           CAST(strftime('%d', 'now') AS INTEGER), t.id, t.revision,
+           ${aprobar ? '0, 0' : '1, 1'}
          FROM json_each(?) j JOIN activos a ON a.id = j.value ->> 'activo_id'
          JOIN modelo_planes t ON t.id = j.value ->> 'plantilla_id' AND t.modelo_id = a.modelo_id
          WHERE NOT EXISTS (SELECT 1 FROM planes p WHERE p.activo_id = a.id
@@ -163,5 +193,16 @@ export function sentenciasNuevos(
          WHERE NOT EXISTS (SELECT 1 FROM plan_cambios x WHERE x.plan_id = p.id)`,
       )
       .bind(usuario, json),
+    ...(aprobar
+      ? [
+          sentenciaProponerNuevos(
+            db,
+            `SELECT x.id FROM json_each(?) j JOIN planes x ON x.activo_id = j.value ->> 'activo_id'
+             AND x.plantilla_id = j.value ->> 'plantilla_id'`,
+            usuario,
+            json,
+          ),
+        ]
+      : []),
   ];
 }

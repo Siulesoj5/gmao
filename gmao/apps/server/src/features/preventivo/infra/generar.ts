@@ -2,6 +2,7 @@ import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '
 import { COLUMNAS_VENCIMIENTO, hayQueEmitir, type PlanVencimiento, plazoDe } from '../domain/vencimiento.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
+import { ponerVigentes } from './versiones.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
 
 /** Solo se generan órdenes en las organizaciones en uso (en prueba o activas), no en las suspendidas o de baja. */
@@ -31,6 +32,7 @@ export async function generarPreventivas(
   /** Solo este plan y, si `aunqueNoToque`, aunque no le toque todavía («Generar la orden ahora»). */
   solo?: { plan: number; aunqueNoToque: boolean },
 ): Promise<number> {
+  await ponerVigentes(db);
   const { results } = await db
     .prepare(
       `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, ${COLUMNAS_VENCIMIENTO},

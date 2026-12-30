@@ -86,6 +86,14 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  aprobar_planes: {
+    nombre: 'Los planes nuevos y sus cambios los aprueba otra persona',
+    ayuda: 'Mientras tanto vale lo de antes, y los planes nuevos esperan parados.',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '0',
+  },
   sugerencias_anonimas: {
     nombre: 'Se pueden enviar sugerencias anónimas',
     tipo: 'si_no',

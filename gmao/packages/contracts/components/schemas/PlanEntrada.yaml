@@ -21,6 +21,11 @@ properties:
     type: number
   activo:
     type: boolean
+  desde:
+    type:
+      - string
+      - 'null'
+    description: El día desde el que vale el cambio. Sin él, en cuanto se aprueba
   gama_id:
     type:
       - integer

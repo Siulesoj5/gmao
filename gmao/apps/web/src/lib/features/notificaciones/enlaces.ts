@@ -1,5 +1,24 @@
 import { resolve } from '$app/paths';
 
+/** Páginas con ficha a las que puede llevar un aviso. */
+const FICHAS = [
+  '/ordenes/[id]',
+  '/almacen/pedidos/[id]',
+  '/almacen/solicitudes/[id]',
+  '/almacen/[id]',
+  '/activos/[id]',
+  '/contratos/[id]',
+  '/documentos/[id]',
+  '/instrumentos/[id]',
+  '/modelos/[id]',
+  '/no-conformidades/[id]',
+  '/preventivo/planes/[id]',
+] as const;
+const PAGINAS = [
+  ...['/administracion', '/almacen', '/almacen/revisiones', '/configuracion', '/cuenta', '/indicadores/cierres'],
+  ...['/maestros', '/mejora', '/ordenes', '/plan', '/preventivo', '/roles', '/sugerencias', '/usuarios'],
+];
+
 /**
  * Convierte el enlace de un aviso («/ordenes/12», «/almacen/pedidos/3»…) en una dirección de la pantalla. Solo se
  * aceptan las rutas conocidas: un enlace raro lleva al inicio.
@@ -7,12 +26,8 @@ import { resolve } from '$app/paths';
 export function rutaDeAviso(enlace: string): string {
   const [ruta = '', consulta = ''] = enlace.split('?');
   const q = consulta ? `?${new URLSearchParams(consulta).toString()}` : '';
-  let m: RegExpMatchArray | null;
-  if ((m = ruta.match(/^\/ordenes\/(\d+)$/))) return resolve('/ordenes/[id]', { id: m[1]! });
-  if ((m = ruta.match(/^\/almacen\/pedidos\/(\d+)$/))) return resolve('/almacen/pedidos/[id]', { id: m[1]! });
-  if ((m = ruta.match(/^\/almacen\/(\d+)$/))) return resolve('/almacen/[id]', { id: m[1]! });
-  if ((m = ruta.match(/^\/activos\/(\d+)$/))) return resolve('/activos/[id]', { id: m[1]! });
-  const fijas = ['/preventivo', '/mejora', '/almacen', '/plan', '/ordenes'] as const;
-  const fija = fijas.find((f) => f === ruta);
-  return fija ? resolve(fija) + q : resolve('/');
+  const [, base, id] = ruta.match(/^(.+)\/(\d+)$/) ?? [];
+  const ficha = FICHAS.find((f) => f === `${base}/[id]`);
+  if (ficha) return resolve(ficha, { id: id! }) + q;
+  return PAGINAS.includes(ruta) ? resolve(ruta as '/') + q : resolve('/');
 }
