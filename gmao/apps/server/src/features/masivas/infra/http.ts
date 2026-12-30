@@ -5,11 +5,9 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { oneOf, optionalId, optionalText } from '../../../shared/http.ts';
+import { type Despachar, pedirComo } from '../../../shared/subpeticion.ts';
 import { COLUMNAS_ACTIVO, CRITICIDADES } from '../../activos/domain/reglas.ts';
 import { esOperacion, type Fila, leerIds, OPERACIONES, type Operacion, resumir } from '../domain/operaciones.ts';
-
-/** Hace una petición a la API como la persona que pide la operación (con sus cookies y en su organización). */
-export type Despachar = (r: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) => Promise<Response>;
 
 /**
  * Operaciones en bloque (ADR 0041). Cada ficha se cambia con la misma ruta que se usa para cambiarla sola, como la
@@ -153,30 +151,7 @@ async function hacer(
   v: Valores,
   motivo: string,
 ): Promise<Fila> {
-  const pedir = async (method: string, ruta: string, body?: unknown) => {
-    const headers = new Headers({ 'content-type': 'application/json', 'cf-ray': c.get('correlacion') ?? '' });
-    for (const h of ['cookie', 'origin', 'authorization']) {
-      const x = c.req.header(h);
-      if (x) headers.set(h, x);
-    }
-    let ctx: ExecutionContext;
-    try {
-      ctx = c.executionCtx as unknown as ExecutionContext;
-    } catch {
-      ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
-    }
-    const r = await despachar(
-      new Request(new URL(ruta, c.req.url), {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-      c.env,
-      ctx,
-    );
-    const datos = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-    return { ok: r.ok, datos };
-  };
+  const pedir = (method: string, ruta: string, body?: unknown) => pedirComo(c, despachar, method, ruta, body);
   const id = p.fila.id;
   let r: { ok: boolean; datos: Record<string, unknown> };
   if (OPERACIONES[op].recurso === 'personas') {

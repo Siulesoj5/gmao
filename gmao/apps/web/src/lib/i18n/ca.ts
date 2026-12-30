@@ -16,6 +16,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Costes y presupuesto': 'Costos i pressupost',
   'Costes y presupuestos': 'Costos i pressupostos',
   'Cuentas técnicas': 'Comptes tècnics',
+  Integraciones: 'Integracions',
   Documentos: 'Documents',
   'Gamas de trabajo': 'Gammes de treball',
   'Gestión de calidad': 'Gestió de qualitat',

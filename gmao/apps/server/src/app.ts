@@ -19,6 +19,7 @@ import { gobiernoMaestros } from './features/maestros/infra/gobierno.ts';
 import { maestros } from './features/maestros/infra/http.ts';
 import { renombresMaestros } from './features/maestros/infra/renombres.ts';
 import { crearMasivas } from './features/masivas/infra/http.ts';
+import { crearIntegraciones } from './features/integraciones/infra/http.ts';
 import { consola } from './features/consola/infra/http.ts';
 import { componentes } from './features/componentes/infra/http.ts';
 import { modelos } from './features/modelos/infra/http.ts';
@@ -128,6 +129,11 @@ export function createApp(): Hono<AppEnv> {
   app.route(
     '/api/masivas',
     crearMasivas((r, env, ctx) => Promise.resolve(app.fetch(r, env, ctx))),
+  );
+  // Cada evento de una integración se hace con la ruta de siempre, como su cuenta técnica.
+  app.route(
+    '/api/integraciones',
+    crearIntegraciones((r, env, ctx) => Promise.resolve(app.fetch(r, env, ctx))),
   );
 
   app.all('/api/*', notFound);

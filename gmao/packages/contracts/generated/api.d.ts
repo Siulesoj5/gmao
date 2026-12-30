@@ -1936,6 +1936,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integraciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las integraciones de la organización en la que se trabaja
+         * @description Con lo que han recibido en los últimos 7 días y los errores.
+         */
+        get: operations["getIntegraciones"];
+        put?: never;
+        /**
+         * Activar un conector con una cuenta técnica de la organización
+         * @description La cuenta técnica tiene que ser activa, de esta organización, no servir ya a otra integración y tener los permisos del conector. Si tiene más, se devuelven en `permisos_de_mas`.
+         */
+        post: operations["postIntegraciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integraciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pausar, reanudar o revocar una integración
+         * @description Pausar y revocar piden un motivo. Revocada, su credencial deja de valer y su cuenta técnica se suspende. Solo afecta a esta integración.
+         */
+        post: operations["postIntegracionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integraciones/{id}/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los eventos recibidos por una integración, los últimos primero (200 como mucho) */
+        get: operations["getIntegracionesByIdEventos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integraciones/catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los conectores que se pueden activar, con su canal, versión, configuración, eventos y permisos */
+        get: operations["getIntegracionesCatalogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integraciones/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recibir un evento de una integración (lo manda su cuenta técnica)
+         * @description La clave identifica el evento: si ya se hizo, se devuelve lo que pasó (`repetido`) sin repetirlo; si quedó en error, se vuelve a intentar. Si no se ha podido hacer, responde 422 con el error y el número de intentos, y se puede volver a enviar con la misma clave. La misma clave con otros datos es un 409, y pausada también.
+         */
+        post: operations["postIntegracionesEventos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventarios": {
         parameters: {
             query?: never;
@@ -5161,6 +5259,15 @@ export interface components {
             nombre: string;
             oculto: boolean;
         };
+        CampoConector: {
+            campo: string;
+            max?: number;
+            min?: number;
+            nombre: string;
+            obligatorio?: boolean;
+            /** @enum {string} */
+            tipo: "entero" | "numero" | "texto" | "fecha" | "si_no";
+        };
         /**
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
@@ -5348,6 +5455,10 @@ export interface components {
          * @enum {string}
          */
         EstadoCuenta: "activa" | "suspendida" | "bloqueada" | "baja";
+        /** @enum {string} */
+        EstadoEventoIntegracion: "pendiente" | "hecho" | "sin_efecto" | "error";
+        /** @enum {string} */
+        EstadoIntegracion: "activa" | "pausada" | "revocada";
         /** @enum {string} */
         EstadoMaestro: "borrador" | "pendiente" | "activo" | "suspendido" | "obsoleto" | "archivado";
         /**
@@ -5817,6 +5928,13 @@ export interface components {
             stock_minimo: number;
             unidad: string;
             valor: number;
+        };
+        RespuestaEvento: {
+            estado: components["schemas"]["EstadoEventoIntegracion"];
+            id: number;
+            intentos: number;
+            repetido: boolean;
+            resultado: string;
         };
         ResultadoBusqueda: {
             /** @description Su código o su número; vacío si no tiene. */
@@ -11008,6 +11126,228 @@ export interface operations {
                         mttr: number | null;
                         porcentaje_preventivo: number | null;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIntegraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        conector: string;
+                        configuracion: {
+                            [key: string]: unknown;
+                        };
+                        creada: string;
+                        creada_por: string | null;
+                        cuenta: string;
+                        cuenta_id: number;
+                        errores: number;
+                        estado: components["schemas"]["EstadoIntegracion"];
+                        estado_desde: string;
+                        eventos: number;
+                        id: number;
+                        nombre: string;
+                        nombre_conector: string;
+                        ultimo_evento: string | null;
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIntegraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    conector: string;
+                    configuracion?: {
+                        [key: string]: unknown;
+                    };
+                    cuenta_id: number;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Activada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        permisos_de_mas: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIntegracionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    estado: components["schemas"]["EstadoIntegracion"];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        estado: components["schemas"]["EstadoIntegracion"];
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIntegracionesByIdEventos: {
+        parameters: {
+            query?: {
+                estado?: "pendiente" | "hecho" | "sin_efecto" | "error";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clave: string;
+                        correlacion: string;
+                        datos: {
+                            [key: string]: unknown;
+                        };
+                        error: string;
+                        estado: components["schemas"]["EstadoEventoIntegracion"];
+                        id: number;
+                        intentos: number;
+                        recibido: string;
+                        resultado: string;
+                        tipo: string;
+                        ultimo_intento: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIntegracionesCatalogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        canal: "api" | "eventos" | "ficheros";
+                        /** @enum {string} */
+                        clave: "sensores";
+                        configuracion: components["schemas"]["CampoConector"][];
+                        descripcion: string;
+                        eventos: {
+                            datos: components["schemas"]["CampoConector"][];
+                            nombre: string;
+                            tipo: string;
+                        }[];
+                        nombre: string;
+                        permisos: string[];
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIntegracionesEventos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clave: string;
+                    datos?: {
+                        [key: string]: unknown;
+                    };
+                    tipo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ya se había recibido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaEvento"];
+                };
+            };
+            /** @description Hecho o apuntado sin efecto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaEvento"];
                 };
             };
             default: components["responses"]["Error"];

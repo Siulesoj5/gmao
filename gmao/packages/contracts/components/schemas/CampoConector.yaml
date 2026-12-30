@@ -1,0 +1,16 @@
+type: object
+properties:
+  campo:
+    type: string
+  tipo:
+    type: string
+    enum: [entero, numero, texto, fecha, si_no]
+  nombre:
+    type: string
+  obligatorio:
+    type: boolean
+  min:
+    type: number
+  max:
+    type: number
+required: [campo, tipo, nombre]

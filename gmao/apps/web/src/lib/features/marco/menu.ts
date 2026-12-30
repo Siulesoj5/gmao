@@ -41,7 +41,8 @@ export type Ruta =
   | '/consola'
   | '/invitaciones'
   | '/roles'
-  | '/cuentas-tecnicas';
+  | '/cuentas-tecnicas'
+  | '/integraciones';
 
 /**
  * Una pantalla del programa, el permiso que hace falta para verla y el módulo al que pertenece. Quien no tiene el
@@ -146,6 +147,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/usuarios', nombre: 'Personas', permiso: 'usuarios.gestionar' },
         { ruta: '/invitaciones', nombre: 'Invitaciones', permiso: 'usuarios.gestionar' },
         { ruta: '/cuentas-tecnicas', nombre: 'Cuentas técnicas', permiso: 'usuarios.gestionar' },
+        { ruta: '/integraciones', nombre: 'Integraciones', permiso: 'usuarios.gestionar' },
         { ruta: '/roles', nombre: 'Roles propios', permiso: 'usuarios.gestionar' },
       ],
     },

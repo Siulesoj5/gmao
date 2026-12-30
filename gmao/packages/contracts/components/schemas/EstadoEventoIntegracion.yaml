@@ -1,0 +1,2 @@
+type: string
+enum: [pendiente, hecho, sin_efecto, error]

@@ -107,6 +107,7 @@ describe('menú según los permisos', () => {
       'Personas',
       'Invitaciones',
       'Cuentas técnicas',
+      'Integraciones',
       'Roles propios',
       'Tablas maestras',
       'Consola',
