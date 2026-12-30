@@ -15,12 +15,15 @@
     yo,
     puedeSubir,
     puedeBorrarTodo = false,
+    puedeFirmar = false,
   }: {
     entidad: Entidad;
     id: number;
     yo: number;
     puedeSubir: boolean;
     puedeBorrarTodo?: boolean;
+    /** Revisar y firmar lo de calidad. Se puede aunque la ficha ya esté cerrada. */
+    puedeFirmar?: boolean;
   } = $props();
 
   let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
@@ -84,6 +87,19 @@
         body: { motivo: (motivos[a.id] ?? '').trim() },
       });
       avisos.ok('Ya se puede abrir');
+      await recargar();
+    });
+  }
+  let firmando = $state<number | null>(null);
+  let notaFirma = $state('');
+  function firmar(a: (typeof lista)[number], resultado: 'vale' | 'no_vale') {
+    void form.run(async () => {
+      await api('POST', '/api/adjuntos/{id}/firmas', {
+        params: { id: a.id },
+        body: { resultado, nota: notaFirma.trim(), huella: a.huella! },
+      });
+      avisos.ok('Firmado');
+      [firmando, notaFirma] = [null, ''];
       await recargar();
     });
   }
@@ -159,7 +175,48 @@
               <span class="muted">
                 <span {...conFicha(a.subido_por_id, a.subido_por)}>{a.subido_por ?? '—'}</span> · {fechaHora(a.creado)}
               </span>
-              {#if puedeBorrarTodo || a.subido_por_id === yo}
+              {#if a.firma}
+                <span>
+                  <span class="chapa {a.firma === 'vale' ? 'bien' : 'alerta'}">
+                    {a.firma === 'vale' ? 'Revisado: vale' : 'Revisado: no vale'}
+                  </span>
+                  {a.firma_nota}
+                  <span class="muted">{a.firmado_por ?? '—'} · {fechaHora(a.firmado!)}</span>
+                </span>
+              {/if}
+              {#if puedeFirmar && !a.retenido && a.huella && a.subido_por_id !== yo}
+                {#if firmando === a.id}
+                  <input
+                    placeholder="Nota. Si no vale, por qué"
+                    aria-label="Nota sobre {a.nombre}"
+                    maxlength="300"
+                    bind:value={notaFirma}
+                  />
+                  <span class="fila">
+                    <button class="btn" type="button" disabled={form.ocupado} onclick={() => firmar(a, 'vale')}>
+                      Vale
+                    </button>
+                    <button
+                      class="btn"
+                      type="button"
+                      disabled={form.ocupado || !notaFirma.trim()}
+                      onclick={() => firmar(a, 'no_vale')}
+                    >
+                      No vale
+                    </button>
+                    <button class="btn sutil" type="button" onclick={() => (firmando = null)}>Cancelar</button>
+                  </span>
+                {:else}
+                  <button
+                    class="btn sutil"
+                    type="button"
+                    onclick={() => ([firmando, notaFirma, form.error] = [a.id, '', ''])}
+                  >
+                    {a.firma ? 'Revisarlo otra vez' : 'Revisarlo y firmar'}
+                  </button>
+                {/if}
+              {/if}
+              {#if a.firma !== 'vale' && (puedeBorrarTodo || a.subido_por_id === yo)}
                 <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
               {/if}
             </span>

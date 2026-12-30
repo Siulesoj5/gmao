@@ -229,6 +229,7 @@
       yo={sesion.yo!.id}
       puedeSubir={abiertos(x) &&
         (sesion.puede('ordenes.ejecutar') || sesion.puede('ordenes.planificar') || sesion.puede('almacen.gestionar'))}
+      puedeFirmar={sesion.puede('ordenes.planificar')}
       puedeBorrarTodo={abiertos(x) && sesion.puede('ordenes.planificar')}
     />
 

@@ -229,6 +229,7 @@
             id={a.id}
             yo={sesion.yo!.id}
             puedeSubir={x.puede_cambiar && !a.anulada}
+            puedeFirmar={x.puede_cambiar && !a.anulada}
             puedeBorrarTodo={x.puede_cambiar && !a.anulada}
           />
           {#if x.puede_cambiar && !a.anulada}

@@ -136,4 +136,41 @@ describe('archivos de calidad', () => {
     const tabla = await t.s.api('GET', '/api/datos/{tabla}', { as: t.jefe, params: { tabla: 'adjuntos_calidad' } });
     expect(tabla.data.total).toBe(1);
   });
+
+  it('lo revisa y lo firma otra persona, y lo firmado ya no se borra', async () => {
+    const t = await taller();
+    const id = await t.no();
+    const uno = (await t.subir('no_conformidad', id, t.tec)).data.id;
+    const mio = (await t.subir('no_conformidad', id, t.jefe, btoa('%PDF-1.4 mío'))).data.id;
+    const de = async (n: number) => (await t.lista('no_conformidad', id)).data.find((a) => a.id === n)!;
+    const huella = (await de(uno)).huella!;
+    const firmar = (n: number, b: object = {}, as = t.jefe) =>
+      t.s.api('POST', '/api/adjuntos/{id}/firmas', {
+        ...{ as, params: { id: n }, body: { resultado: 'vale' as const, huella, ...b } },
+      });
+    expect((await firmar(uno, {}, t.tec)).status).toBe(403);
+    expect((await firmar(mio, { huella: (await de(mio)).huella! })).status).toBe(403);
+    expect((await firmar(uno, { huella: 'otra' })).status).toBe(409);
+    expect((await firmar(uno, { resultado: 'no_vale' })).status).toBe(400);
+    await firmar(uno, { resultado: 'no_vale', nota: 'Está borrosa' });
+    expect(await de(uno)).toMatchObject({ firma: 'no_vale', firma_nota: 'Está borrosa' });
+    expect((await firmar(uno)).status).toBe(201);
+    expect(await de(uno)).toMatchObject({ firma: 'vale', firmado_por: t.jefe.nombre });
+    expect((await t.quitar(uno)).status).toBe(409);
+    expect((await t.quitar(mio)).status).toBe(200);
+    const ajeno = await t.s.persona({ rol: 'responsable', organizacion_id: await t.s.organizacion() });
+    expect((await firmar(uno, {}, ajeno)).status).toBe(404);
+  });
+
+  it('las fotos de una máquina no se firman', async () => {
+    const t = await taller();
+    const sub = await t.s.api('POST', '/api/adjuntos', {
+      as: t.admin,
+      body: { entidad: 'activo', entidad_id: t.torno, nombre: 'a.pdf', tipo: 'application/pdf', datos: pdf },
+    });
+    const r = await t.s.api('POST', '/api/adjuntos/{id}/firmas', {
+      ...{ as: t.jefe, params: { id: sub.data.id }, body: { resultado: 'vale', huella: 'x' } },
+    });
+    expect(r.status).toBe(400);
+  });
 });

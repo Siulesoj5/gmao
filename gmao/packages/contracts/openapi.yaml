@@ -389,6 +389,8 @@ paths:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1liberar
   /api/adjuntos/{id}:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}
+  /api/adjuntos/{id}/firmas:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1firmas
   /api/ajustes:
     $ref: ./paths/ajustes.yaml#/~1api~1ajustes
   /api/almacen/almacenes:
@@ -829,6 +831,10 @@ paths:
     $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1{id}~1estado
   /api/proyectos:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos
+  /api/proyectos/requisitos:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1requisitos
+  /api/proyectos/requisitos/{id}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1requisitos~1{id}
   /api/proyectos/{id}:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}
   /api/proyectos/{id}/medidas:
@@ -837,6 +843,10 @@ paths:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas~1{medida}
   /api/proyectos/{id}/paso:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
+  /api/proyectos/{id}/entregas:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1entregas
+  /api/proyectos/{id}/entregas/{entrega}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1entregas~1{entrega}
   /api/calidad:
     $ref: ./paths/panel-calidad.yaml#/~1api~1calidad
   /api/autoevaluaciones:

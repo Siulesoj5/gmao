@@ -121,4 +121,48 @@ describe('proyectos de mejora', () => {
     expect((await t.s.api('GET', '/api/proyectos', { as: t.jefe })).data).toEqual([]);
     expect((await t.s.api('GET', '/api/proyectos/{id}', { as: t.jefe, params: { id } })).status).toBe(404);
   });
+
+  it('no pasa de fase sin entregar lo que pide la organización', async () => {
+    const t = await taller();
+    const pedir = (texto: string, fase = 'planificar', as = t.jefe) =>
+      t.s.api('POST', '/api/proyectos/requisitos', { as, body: { fase: fase as 'planificar', texto } });
+    expect((await pedir('Foto', 'planificar', t.tec)).status).toBe(403);
+    const foto = (await pedir('Foto de antes')).data.id;
+    expect((await pedir('foto de ANTES')).status).toBe(409);
+    await pedir('Medida del jefe', 'comprobar');
+    const id = await t.crear();
+    await t.accion(id);
+    expect((await t.de(id)).falta).toEqual(['entregar «Foto de antes»']);
+    expect(await t.paso(id, 'pasar')).toBe(409);
+    const entregar = (requisito_id: number, as = t.tec) =>
+      t.s.api('POST', '/api/proyectos/{id}/entregas', { as, params: { id }, body: { requisito_id, nota: 'Abajo' } });
+    expect((await entregar(foto, t.otro)).status).toBe(403);
+    expect((await entregar(foto + 1)).status).toBe(400);
+    const e = (await entregar(foto)).data.id;
+    expect((await entregar(foto)).status).toBe(409);
+    const quitar = () =>
+      t.s.api('DELETE', '/api/proyectos/{id}/entregas/{entrega}', { as: t.tec, params: { id, entrega: e } });
+    expect((await quitar()).status).toBe(200);
+    await entregar(foto);
+    expect(await t.paso(id, 'pasar')).toBe(200);
+    // Se deja de pedir: lo entregado se sigue viendo.
+    await t.s.api('DELETE', '/api/proyectos/requisitos/{id}', { as: t.jefe, params: { id: foto } });
+    expect((await t.de(id)).entregas).toMatchObject([{ texto: 'Foto de antes', nota: 'Abajo' }]);
+    const ajeno = await t.s.persona({ rol: 'responsable', organizacion_id: await t.s.organizacion() });
+    expect((await t.s.api('GET', '/api/proyectos/requisitos', { as: ajeno })).data).toEqual([]);
+  });
+
+  it('sus archivos los sube quien lo lleva, y al terminar no cambian', async () => {
+    const t = await taller();
+    const id = await t.crear();
+    const subir = (as = t.tec, datos = btoa('%PDF-1.4 a')) =>
+      t.s.api('POST', '/api/adjuntos', {
+        as,
+        body: { entidad: 'proyecto', entidad_id: id, nombre: 'a.pdf', tipo: 'application/pdf', datos },
+      });
+    expect((await subir(t.otro)).status).toBe(403);
+    expect((await subir()).status).toBe(201);
+    await t.paso(id, 'cancelar', t.jefe);
+    expect((await subir(t.tec, btoa('%PDF-1.4 b'))).status).toBe(409);
+  });
 });

@@ -2814,6 +2814,56 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/proyectos',
     enlace: "'/proyectos/' || pm.id",
   },
+  proyecto_requisitos: {
+    nombre: 'Lo que se pide en los proyectos de mejora',
+    uso: 'Lo que pide la organización en cada fase, además de lo que pide el programa.',
+    cubre: ['proyecto_requisitos'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: 'proyecto_requisitos x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      opcion('Fase', 'x.fase', {
+        planificar: 'Planificar',
+        hacer: 'Hacer',
+        comprobar: 'Comprobar',
+        actuar: 'Actuar',
+        definir: 'Definir',
+        medir: 'Medir',
+        analizar: 'Analizar',
+        mejorar: 'Mejorar',
+        controlar: 'Controlar',
+      }),
+      texto('Qué se pide', 'x.texto'),
+      sello('Se dejó de pedir', 'x.quitado'),
+      persona('Quién lo pidió', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.id',
+    pantalla: '/proyectos',
+    enlace: "'/proyectos'",
+  },
+  proyecto_entregas: {
+    nombre: 'Entregas de los proyectos de mejora',
+    uso: 'Lo que se ha entregado de lo que se pide en cada fase.',
+    cubre: ['proyecto_entregas'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `proyecto_entregas x JOIN proyectos_mejora pm ON pm.id = x.proyecto_id
+      JOIN proyecto_requisitos pq ON pq.id = x.requisito_id`,
+    filtro: (u) => filtroOrg(u, 'pm'),
+    columnas: [
+      texto('Proyecto', 'pm.titulo'),
+      texto('Qué se pedía', 'pq.texto'),
+      num('Vuelta', 'x.vuelta'),
+      texto('Qué se entregó', 'x.nota'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/proyectos',
+    enlace: "'/proyectos/' || pm.id",
+  },
   proyecto_pasos: {
     nombre: 'Fases de los proyectos de mejora',
     uso: 'Qué se hizo en cada fase y por qué se volvió atrás.',
@@ -3937,7 +3987,7 @@ const REGISTROS: Record<string, TablaDatos> = {
   },
   adjuntos_calidad: {
     nombre: 'Archivos de calidad',
-    uso: 'Las fotos y los documentos de los controles, las no conformidades y las auditorías.',
+    uso: 'Las fotos y los documentos de los controles, las no conformidades, las auditorías y los proyectos.',
     cubre: ['adjuntos'],
     permiso: 'ordenes.ver_todas',
     modulo: 'mejora',
@@ -3945,16 +3995,17 @@ const REGISTROS: Record<string, TablaDatos> = {
       LEFT JOIN ordenes o ON o.id = k.orden_id
       LEFT JOIN no_conformidades nc ON x.entidad = 'no_conformidad' AND nc.id = x.entidad_id
       LEFT JOIN calidad_auditorias au ON x.entidad = 'auditoria' AND au.id = x.entidad_id
+      LEFT JOIN proyectos_mejora pm ON x.entidad = 'proyecto' AND pm.id = x.entidad_id
       LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id)`,
     filtro: (u) =>
-      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id) = ${orgDe(u)}
+      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, pm.organizacion_id) = ${orgDe(u)}
        AND (a.id IS NULL OR (${filtroActivos(u)}))`,
     columnas: [
       texto('Archivo', 'x.nombre'),
       texto(
         'De qué es',
         `CASE x.entidad WHEN 'control' THEN 'Control ' || k.id WHEN 'auditoria' THEN 'Auditoría: ' || au.titulo
-           ELSE 'No conformidad: ' || nc.titulo END`,
+           WHEN 'proyecto' THEN 'Proyecto: ' || pm.titulo ELSE 'No conformidad: ' || nc.titulo END`,
       ),
       texto('Formato', 'x.tipo'),
       num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
@@ -3969,7 +4020,39 @@ const REGISTROS: Record<string, TablaDatos> = {
     orden: 'x.id DESC',
     pantalla: '/calidad',
     enlace: `CASE x.entidad WHEN 'control' THEN '/controles/' WHEN 'auditoria' THEN '/auditorias/'
-      ELSE '/no-conformidades/' END || x.entidad_id`,
+      WHEN 'proyecto' THEN '/proyectos/' ELSE '/no-conformidades/' END || x.entidad_id`,
+  },
+  adjunto_firmas: {
+    nombre: 'Archivos de calidad revisados',
+    uso: 'Quién ha revisado cada foto o certificado y si vale.',
+    cubre: ['adjunto_firmas'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `adjunto_firmas x JOIN adjuntos y ON y.id = x.adjunto_id
+      LEFT JOIN controles k ON y.entidad = 'control' AND k.id = y.entidad_id
+      LEFT JOIN ordenes o ON o.id = k.orden_id
+      LEFT JOIN no_conformidades nc ON y.entidad = 'no_conformidad' AND nc.id = y.entidad_id
+      LEFT JOIN calidad_auditorias au ON y.entidad = 'auditoria' AND au.id = y.entidad_id
+      LEFT JOIN instrumento_actuaciones ia ON y.entidad = 'calibracion' AND ia.id = y.entidad_id
+      LEFT JOIN instrumentos i ON i.id = ia.instrumento_id
+      LEFT JOIN proyectos_mejora pm ON y.entidad = 'proyecto' AND pm.id = y.entidad_id
+      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id)`,
+    filtro: (u) =>
+      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, i.organizacion_id, pm.organizacion_id)
+       = ${orgDe(u)} AND (a.id IS NULL OR (${filtroActivos(u)}))`,
+    columnas: [
+      texto('Archivo', 'y.nombre'),
+      opcion('Resultado', 'x.resultado', { vale: 'Vale', no_vale: 'No vale' }),
+      texto('Nota', 'x.nota'),
+      texto('Huella SHA-256', 'x.huella'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/calidad',
+    enlace: `CASE y.entidad WHEN 'control' THEN '/controles/' || k.id WHEN 'auditoria' THEN '/auditorias/' || au.id
+      WHEN 'proyecto' THEN '/proyectos/' || pm.id WHEN 'calibracion' THEN '/instrumentos/' || i.id
+      ELSE '/no-conformidades/' || nc.id END`,
   },
   adjuntos_calibraciones: {
     nombre: 'Certificados de calibración',

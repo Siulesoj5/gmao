@@ -3,8 +3,10 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { diaMes } from '#lib/features/almacen/vistas.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import LineaMes from '#lib/features/indicadores/LineaMes.svelte';
+  import Entregas from '#lib/features/mejora/Entregas.svelte';
   import FormProyecto from '#lib/features/mejora/FormProyecto.svelte';
   import {
     avance,
@@ -15,6 +17,7 @@
     type Paso,
     QUE_PASO,
   } from '#lib/features/mejora/proyectos.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -22,6 +25,7 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Un proyecto de mejora: por qué fase va, qué falta para pasar a la siguiente y si el número se mueve. */
+  const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<FichaProyecto | null>(null);
   let editando = $state(false);
@@ -210,6 +214,16 @@
     {:else if abierto && x.puede_llevar}
       <button class="btn" type="button" onclick={() => (midiendo = true)}>Apuntar una medida</button>
     {/if}
+
+    <Entregas proyecto={x} alCambiar={() => void leer()} />
+    <Adjuntos
+      entidad="proyecto"
+      id={x.id}
+      yo={sesion.yo!.id}
+      puedeSubir={abierto && x.puede_llevar}
+      puedeBorrarTodo={abierto && x.puede_cambiar}
+      puedeFirmar={x.puede_cambiar}
+    />
 
     <h2>Acciones</h2>
     {#key x}

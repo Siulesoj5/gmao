@@ -30,6 +30,7 @@ import {
   primera,
   prioridad,
   siguiente,
+  TODAS_LAS_FASES,
 } from '../domain/proyecto.ts';
 import { COLUMNAS_ACCION, comprobarPersona, DESDE_ACCION } from './http.ts';
 
@@ -66,6 +67,55 @@ proyectos.get('/', async (c) => {
   return reply<'getProyectos'>(c, results.map(conCuentas));
 });
 
+/** Lo que pide la organización en cada fase, además de lo que pide el programa. */
+proyectos.get('/requisitos', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, fase, texto FROM proyecto_requisitos WHERE organizacion_id = ? AND quitado IS NULL ORDER BY id',
+  )
+    .bind(orgDe(c.get('user')))
+    .all<OpResponse<'getProyectosRequisitos'>[number]>();
+  return reply<'getProyectosRequisitos'>(c, results);
+});
+
+proyectos.post('/requisitos', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const b = await readOpBody<'postProyectosRequisitos'>(c);
+  const fase = oneOf(b.fase, TODAS_LAS_FASES, 'Fase');
+  const texto = text(b.texto, 'qué se pide', 160);
+  const ya = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS n, COALESCE(MAX(lower(texto) = lower(?3)), 0) AS igual FROM proyecto_requisitos
+     WHERE organizacion_id = ?1 AND fase = ?2 AND quitado IS NULL`,
+  )
+    .bind(orgDe(u), fase, texto)
+    .first<{ n: number; igual: number }>();
+  if (ya!.igual) fail(409, 'Eso ya se pide en esa fase');
+  if (ya!.n >= 10) fail(409, 'Como mucho, 10 cosas en cada fase');
+  const { meta } = await c.env.DB.prepare(
+    'INSERT INTO proyecto_requisitos (organizacion_id, fase, texto, creado_por) VALUES (?, ?, ?, ?)',
+  )
+    .bind(orgDe(u), fase, texto, u.id)
+    .run();
+  const id = meta.last_row_id;
+  await anotarPedido(c, id, `Se pide en ${fase}: ${texto}`).run();
+  return reply<'postProyectosRequisitos'>(c, { id }, 201);
+});
+
+const anotarPedido = (c: Context<AppEnv>, id: number, detalle: string) =>
+  auditar(c, { accion: 'proyectos.requisitos', modulo: 'mejora', objeto: `proyecto_requisito:${id}`, detalle });
+
+proyectos.delete('/requisitos/:id', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const { meta } = await c.env.DB.prepare(
+    'UPDATE proyecto_requisitos SET quitado = ? WHERE id = ? AND organizacion_id = ? AND quitado IS NULL',
+  )
+    .bind(nowStamp(), param(c), orgDe(c.get('user')))
+    .run();
+  if (!meta.changes) fail(404, 'Eso no se pide');
+  await anotarPedido(c, param(c), 'Se deja de pedir').run();
+  return reply<'deleteProyectosRequisitosById'>(c, { ok: true });
+});
+
 const buscar = async (c: Context<AppEnv>): Promise<Guardado> =>
   (await c.env.DB.prepare(
     `SELECT ${COLUMNAS}, x.problema, x.medida, x.partida_fuente, x.analisis_id, n.titulo AS analisis, x.sugerencia_id,
@@ -76,7 +126,7 @@ const buscar = async (c: Context<AppEnv>): Promise<Guardado> =>
     .first<Guardado>()) ?? fail(404, 'Ese proyecto no existe');
 
 async function detalle(db: D1Database, x: Guardado) {
-  const [acciones, medidas] = await Promise.all([
+  const [acciones, medidas, entregas] = await Promise.all([
     db
       .prepare(`SELECT ${COLUMNAS_ACCION} ${DESDE_ACCION} WHERE x.proyecto_id = ? ORDER BY x.id`)
       .bind(x.id)
@@ -88,14 +138,28 @@ async function detalle(db: D1Database, x: Guardado) {
       )
       .bind(x.id)
       .all<Ficha['medidas'][number]>(),
+    // Lo que se pide ahora y, aunque ya no se pida, lo que se entregó en esta vuelta.
+    db
+      .prepare(
+        `SELECT q.id AS requisito_id, q.fase, q.texto, e.id, COALESCE(e.nota, '') AS nota, u.nombre AS usuario, e.creado
+         FROM proyecto_requisitos q LEFT JOIN proyecto_entregas e
+           ON e.requisito_id = q.id AND e.proyecto_id = ?1 AND e.vuelta = ?2
+         LEFT JOIN usuarios u ON u.id = e.usuario_id
+         WHERE q.organizacion_id = (SELECT organizacion_id FROM proyectos_mejora WHERE id = ?1)
+           AND (e.id IS NOT NULL OR (q.quitado IS NULL AND q.fase = ?3)) ORDER BY q.id LIMIT 200`,
+      )
+      .bind(x.id, x.vuelta, x.estado === 'abierto' ? x.fase : '')
+      .all<Ficha['entregas'][number]>(),
   ]);
+  const pedido = entregas.results.filter((e) => e.id === null).map((e) => e.texto);
   const vivas = acciones.results.filter((a) => a.id > x.acciones_desde && a.estado !== 'descartada');
   return {
     acciones: acciones.results,
     medidas: medidas.results,
+    entregas: entregas.results,
     falta:
       x.estado === 'abierto'
-        ? falta(x.fase, { ...x, causa: x.causa === 1, acciones: vivas, medidas: medidas.results })
+        ? falta(x.fase, { ...x, causa: x.causa === 1, acciones: vivas, medidas: medidas.results, pedido })
         : [],
   };
 }
@@ -121,6 +185,7 @@ proyectos.get('/:id', async (c) => {
     lista_acciones: d.acciones,
     medidas: d.medidas,
     pasos: pasos.results,
+    entregas: d.entregas,
     falta: d.falta,
     fijado: fijado(x.metodo, x.fase),
     puede_cambiar: tiene(c.get('user'), 'ordenes.planificar'),
@@ -258,6 +323,45 @@ proyectos.delete('/:id/medidas/:medida', async (c) => {
     .run();
   if (!meta.changes) fail(404, 'Esa medida no existe');
   return reply<'deleteProyectosByIdMedidasByMedida'>(c, { ok: true });
+});
+
+/** Dar por hecho algo de lo que se pide en la fase, diciendo dónde está o qué salió. */
+proyectos.post('/:id/entregas', async (c) => {
+  const db = c.env.DB;
+  const x = await buscar(c);
+  if (!lleva(c, x)) fail(403, 'Lo apunta quien lleva el proyecto');
+  abierto(x);
+  const b = await readOpBody<'postProyectosByIdEntregas'>(c);
+  const nota = text(b.nota, 'qué se entrega o dónde está', 500);
+  const pedida = (await detalle(db, x)).entregas.find((e) => e.requisito_id === b.requisito_id);
+  if (!pedida) fail(400, 'Eso no se pide en esta fase');
+  if (pedida.id !== null) fail(409, 'Ya está entregado');
+  const r = await db.batch([
+    exigir(db, SIGUE, x.fase, x.vuelta, x.id),
+    db
+      .prepare(
+        'INSERT INTO proyecto_entregas (proyecto_id, requisito_id, vuelta, nota, usuario_id) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(x.id, pedida.requisito_id, x.vuelta, nota, c.get('user').id),
+  ]);
+  return reply<'postProyectosByIdEntregas'>(c, { id: r[1]!.meta.last_row_id }, 201);
+});
+
+proyectos.delete('/:id/entregas/:entrega', async (c) => {
+  const db = c.env.DB;
+  const x = await buscar(c);
+  if (!lleva(c, x)) fail(403, 'Lo cambia quien lleva el proyecto');
+  abierto(x);
+  // Solo las de la fase en curso: las otras ya sirvieron para pasar.
+  const { meta } = await db
+    .prepare(
+      `DELETE FROM proyecto_entregas WHERE id = ? AND proyecto_id = ? AND vuelta = ?
+         AND requisito_id IN (SELECT id FROM proyecto_requisitos WHERE fase = ?)`,
+    )
+    .bind(param(c, 'entrega'), x.id, x.vuelta, x.fase)
+    .run();
+  if (!meta.changes) fail(404, 'Eso no se puede quitar');
+  return reply<'deleteProyectosByIdEntregasByEntrega'>(c, { ok: true });
 });
 
 /** Pasar de fase, volver atrás, dar otra vuelta, cerrar o cancelar. Siempre queda escrito qué se hizo o por qué. */

@@ -6,6 +6,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import CabeceraCalidad from '#lib/features/mejora/CabeceraCalidad.svelte';
   import FormProyecto from '#lib/features/mejora/FormProyecto.svelte';
+  import Requisitos from '#lib/features/mejora/Requisitos.svelte';
   import { avance, ESTADOS_PROYECTO, FASES, ordenar } from '#lib/features/mejora/proyectos.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -103,9 +104,21 @@
       {/if}
     {/snippet}
   </Cargando>
+  {#if puede}
+    <details>
+      <summary>Qué se pide en cada fase</summary>
+      <Requisitos />
+    </details>
+  {/if}
 {/if}
 
 <style>
+  details {
+    margin-top: 24px;
+  }
+  summary {
+    cursor: pointer;
+  }
   .sub {
     display: block;
     color: var(--muted);

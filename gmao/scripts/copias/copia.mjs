@@ -200,6 +200,7 @@ export const ADJUNTOS = {
   no_conformidad: 'no_conformidades',
   auditoria: 'calidad_auditorias',
   calibracion: 'instrumento_actuaciones',
+  proyecto: 'proyectos_mejora',
 };
 
 /**
