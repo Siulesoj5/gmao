@@ -188,9 +188,10 @@ export async function materiales(db: D1Database, ordenId: number) {
   const { results } = await db
     .prepare(
       `SELECT m.repuesto_id, r.codigo, r.descripcion, r.unidad, m.almacen_id, a.codigo AS almacen,
-         round(SUM(-m.cantidad), 4) AS cantidad, round(SUM(-m.cantidad * m.precio), 2) AS coste
+         m.lote_id, l.codigo AS lote, round(SUM(-m.cantidad), 4) AS cantidad, round(SUM(-m.cantidad * m.precio), 2) AS coste
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
-       WHERE m.orden_id = ? GROUP BY m.repuesto_id, m.almacen_id HAVING round(SUM(-m.cantidad), 4) != 0
+         LEFT JOIN lotes l ON l.id = m.lote_id
+       WHERE m.orden_id = ? GROUP BY m.repuesto_id, m.almacen_id, m.lote_id HAVING round(SUM(-m.cantidad), 4) != 0
        ORDER BY r.codigo`,
     )
     .bind(ordenId)

@@ -1,0 +1,3 @@
+type: string
+description: Si hay que saber el lote o el número de serie de cada pieza
+enum: ['no', lote, serie]

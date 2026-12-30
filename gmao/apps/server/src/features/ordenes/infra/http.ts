@@ -31,6 +31,7 @@ import {
   EJECUCIONES,
   faltaAprobarGasto,
 } from '../domain/externos.ts';
+import { loteQueSale } from '../../almacen/infra/lotes.ts';
 import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
@@ -681,12 +682,17 @@ ordenes.post('/:id/materiales', async (c) => {
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 100_000) ?? fail(400, 'Falta la cantidad');
   // Lo devuelto vuelve al precio al que salió, para que el coste de la orden quede bien.
   let precio = r.precio;
+  let lote_id = optionalId(b.lote_id, 'Lote');
   if (b.devolver) {
-    const usada = (await materiales(db, o.id)).find((m) => m.repuesto_id === r.id && m.almacen_id === almacenId);
+    const usada = (await materiales(db, o.id)).find(
+      (m) => m.repuesto_id === r.id && m.almacen_id === almacenId && m.lote_id === lote_id,
+    );
     if (!usada || usada.cantidad < cantidad) fail(400, 'No se puede devolver más de lo que se sacó para esta orden');
     precio = Math.round((usada.coste / usada.cantidad) * 10_000) / 10_000;
   } else if (r.enAlmacen < cantidad) {
     fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
+  } else {
+    lote_id = await loteQueSale(db, orgDe(u), r, almacenId, b.lote_id, cantidad, true);
   }
   await db.batch([
     // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
@@ -694,10 +700,11 @@ ordenes.post('/:id/materiales', async (c) => {
       ? exigir(
           db,
           `(SELECT round(SUM(-cantidad), 4) FROM movimientos
-            WHERE orden_id = ? AND repuesto_id = ? AND almacen_id = ?) >= ?`,
+            WHERE orden_id = ? AND repuesto_id = ? AND almacen_id = ? AND lote_id IS ?) >= ?`,
           o.id,
           r.id,
           almacenId,
+          lote_id,
           cantidad,
         )
       : exigir(
@@ -713,6 +720,7 @@ ordenes.post('/:id/materiales', async (c) => {
       tipo: b.devolver ? 'devolucion' : 'salida',
       cantidad: b.devolver ? cantidad : -cantidad,
       precio,
+      lote_id,
       orden_id: o.id,
       usuario_id: u.id,
       comentario: optionalText(b.comentario, 300),

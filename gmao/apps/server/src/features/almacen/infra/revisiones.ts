@@ -7,7 +7,9 @@ import { nowStamp, oneOf, optionalId, optionalNumber, optionalText, param, text 
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { precioSinEntrada } from '../domain/valoracion.ts';
+import { leerLotes } from '../domain/lotes.ts';
 import { avisoStockBajo } from './avisos.ts';
+import { comprobarLotes, loteQueSale } from './lotes.ts';
 import { estadoRepuesto, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
 /**
@@ -20,7 +22,7 @@ const DESTINOS = ['reponer', 'devolver', 'desechar'] as const;
 type Revision = OpResponse<'getAlmacenRevisiones'>[number];
 
 const CONSULTA = `SELECT x.id, l.pedido_id, pv.nombre AS proveedor, l.repuesto_id, r.codigo, r.descripcion, r.unidad,
-    x.almacen_id, al.nombre AS almacen, x.cantidad, p.nombre AS recibido_por, x.creado, x.aceptada, x.rechazada,
+    r.control, x.almacen_id, al.nombre AS almacen, x.cantidad, p.nombre AS recibido_por, x.creado, x.aceptada, x.rechazada,
     x.destino, x.comentario, q.nombre AS decidido_por, x.decidido
   FROM revisiones_entrada x JOIN pedido_lineas l ON l.id = x.pedido_linea_id JOIN pedidos pd ON pd.id = l.pedido_id
     JOIN proveedores pv ON pv.id = pd.proveedor_id JOIN repuestos r ON r.id = l.repuesto_id
@@ -105,6 +107,8 @@ revisiones.post('/revisiones/:id/decision', async (c) => {
   const comentario = rechazada ? text(b.comentario, 'qué le pasa', 300) : optionalText(b.comentario, 300);
   const destino = rechazada ? oneOf(b.destino, DESTINOS, 'Qué se hace con lo que no vale') : null;
   const e = await estadoRepuesto(db, r.repuesto_id, r.almacen_id, orgDe(u));
+  const entran = aceptada ? leerLotes(b.lotes, e.control, aceptada, r.codigo) : [];
+  await comprobarLotes(db, orgDe(u), [{ repuesto_id: e.id, control: e.control, lotes: entran }]);
   await db.batch([
     exigir(db, '(SELECT decidido FROM revisiones_entrada WHERE id = ?) IS NULL', r.id),
     db
@@ -120,7 +124,7 @@ revisiones.post('/revisiones/:id/decision', async (c) => {
             e,
             {
               ...{ almacen_id: r.almacen_id, cantidad: aceptada, precio: r.precio, pedido_id: r.pedido_id },
-              ...{ usuario_id: u.id, comentario: `Pedido ${r.referencia || r.pedido_id}, revisado` },
+              ...{ usuario_id: u.id, comentario: `Pedido ${r.referencia || r.pedido_id}, revisado`, lotes: entran },
             },
             enPrueba(u),
           ),
@@ -172,6 +176,7 @@ revisiones.post('/pedidos/:id/devolucion', async (c) => {
   const almacen = optionalId(b.almacen_id, 'Almacén') ?? fail(400, 'Elige de qué almacén sale');
   const r = await estadoRepuesto(db, l.repuesto_id, almacen, orgDe(u));
   if (cantidad > r.enAlmacen) fail(409, `En ese almacén solo hay ${r.enAlmacen}`);
+  const lote_id = await loteQueSale(db, orgDe(u), r, almacen, b.lote_id, cantidad, false);
   await db.batch([
     exigir(
       db,
@@ -182,7 +187,7 @@ revisiones.post('/pedidos/:id/devolucion', async (c) => {
     ),
     ...sentenciasMovimiento(db, {
       ...{ repuesto_id: r.id, almacen_id: almacen, tipo: 'devolucion_proveedor', cantidad: -cantidad },
-      ...{ precio: l.precio, pedido_id: l.pedido_id, usuario_id: u.id, comentario: motivo },
+      ...{ precio: l.precio, pedido_id: l.pedido_id, usuario_id: u.id, comentario: motivo, lote_id },
     }),
     exigir(db, '(SELECT cantidad FROM existencias WHERE repuesto_id = ? AND almacen_id = ?) >= 0', r.id, almacen),
     ...(b.reponer === true ? esperarReposicion(db, l.id, l.pedido_id, cantidad) : [noSeQueda(db, l.id, cantidad)]),

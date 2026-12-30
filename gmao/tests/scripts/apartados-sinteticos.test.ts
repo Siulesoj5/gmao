@@ -103,6 +103,7 @@ describe('apartados generados', () => {
         'cobertura_activos',
         'cobertura_cambios',
         'revisiones_entrada',
+        'lotes',
         'solicitudes_compra',
         'solicitud_compra_lineas',
         'solicitud_compra_pasos',

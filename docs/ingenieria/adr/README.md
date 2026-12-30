@@ -61,7 +61,8 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0054](0054-aparatos-de-medida.md)                          | Si se puede medir con un aparato se calcula de lo comprobado, y lo medido cuando fallaba se revisa |
 | [0055](0055-indicadores.md)                                 | Un catálogo de indicadores, objetivos de cada organización y meses que se cierran                  |
 | [0056](0056-calendario-laboral.md)                          | El horario del taller lo pone cada organización, y los plazos pueden contar solo ese horario       |
+| [0057](0057-ausencias-y-suplentes.md)                       | Mientras alguien no está, sus avisos llegan también a quien le sustituye                           |
+| [0058](0058-lotes-y-series.md)                              | Lo que se lleva por lotes o con número de serie dice de cuál es cada movimiento                    |
 | [0060](0060-retencion-y-bloqueos.md)                        | Retención por categoría que el cierre respeta, y bloqueos por investigación que impiden eliminar   |
 | [0061](0061-aviso-de-copias-y-entorno.md)                   | Aviso cuando una copia falla o falta, y copias de pruebas que no se restauran sobre producción     |
-| [0057](0057-ausencias-y-suplentes.md)                       | Mientras alguien no está, sus avisos llegan también a quien le sustituye                           |
 | [0062](0062-plan-de-continuidad.md)                         | Plan de continuidad con objetivos de recuperación por servicio y simulaciones que lo comparan      |

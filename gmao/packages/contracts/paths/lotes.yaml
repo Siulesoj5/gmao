@@ -1,0 +1,157 @@
+# lotes: lotes, números de serie y caducidades de los repuestos
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/almacen/repuestos/{id}/lotes:
+  get:
+    tags: [lotes]
+    operationId: getAlmacenRepuestosByIdLotes
+    summary: Los lotes de un repuesto, dónde están y en qué órdenes se han usado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                control:
+                  $ref: ../components/schemas/ControlRepuesto.yaml
+                lotes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      caduca:
+                        type:
+                          - string
+                          - 'null'
+                      certificado:
+                        type: string
+                      retirado:
+                        type: string
+                      no_usar:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por qué no se puede usar
+                      hay:
+                        type: number
+                      por_almacen:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            almacen_id:
+                              type: integer
+                            almacen:
+                              type: string
+                            cantidad:
+                              type: number
+                          required: [almacen_id, almacen, cantidad]
+                      ordenes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            orden_id:
+                              type: integer
+                            activo_id:
+                              type: integer
+                            maquina:
+                              type: string
+                            cantidad:
+                              type: number
+                          required: [orden_id, activo_id, maquina, cantidad]
+                    required: [id, codigo, caduca, certificado, retirado, no_usar, hay, por_almacen, ordenes]
+                sueltas:
+                  type: array
+                  description: Lo que hay sin lote en cada almacén
+                  items:
+                    type: object
+                    properties:
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      cantidad:
+                        type: number
+                    required: [almacen_id, almacen, cantidad]
+              required: [control, lotes, sueltas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/control:
+  put:
+    tags: [lotes]
+    operationId: putAlmacenRepuestosByIdControl
+    summary: Decir si hay que saber el lote o el número de serie
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              control:
+                $ref: ../components/schemas/ControlRepuesto.yaml
+            required: [control]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/lotes/{id}:
+  put:
+    tags: [lotes]
+    operationId: putAlmacenLotesById
+    summary: Corregir un lote, retirarlo o volver a permitirlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              caduca:
+                type:
+                  - string
+                  - 'null'
+              certificado:
+                type: string
+              retirado:
+                type: string
+                description: Por qué no se puede usar. Vacío, se puede
+            required: [caduca, certificado, retirado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

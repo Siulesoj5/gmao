@@ -133,12 +133,18 @@ recuentos.post('/recuentos/:id/cerrar', async (c) => {
   const { results: cambian } = await db
     .prepare(
       `SELECT l.repuesto_id, COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = l.repuesto_id
-         AND almacen_id = ?2), 0) + l.contada - l.habia AS queda ${lineas}`,
+         AND almacen_id = ?2), 0) + l.contada - l.habia AS queda,
+         (SELECT codigo FROM repuestos WHERE id = l.repuesto_id) AS codigo,
+         (SELECT COALESCE(SUM(cantidad), 0) FROM movimientos WHERE repuesto_id = l.repuesto_id AND almacen_id = ?2
+           AND lote_id IS NOT NULL) AS en_lotes ${lineas}`,
     )
     .bind(r.id, r.almacen_id)
-    .all<{ repuesto_id: number; queda: number }>();
+    .all<{ repuesto_id: number; queda: number; codigo: string; en_lotes: number }>();
   if (cambian.some((x) => x.queda < -0.0001))
     fail(409, 'Después de contar ha salido más de lo que se contó de algún repuesto: vuelve a contarlo');
+  // Lo que falta es de algún lote, y aquí no se sabe de cuál.
+  const lote = cambian.find((x) => x.queda < x.en_lotes - 0.0001);
+  if (lote) fail(409, `Falta algún lote de ${lote.codigo}: ajústalo en su ficha y vuelve a contarlo`);
   await db.batch([
     sigueAbierto(db, r.id),
     // Si alguien vuelve a contar algo mientras se cierra, se empieza de nuevo.

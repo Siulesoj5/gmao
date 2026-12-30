@@ -98,6 +98,8 @@ tags:
     description: Recuentos, traslados y correcciones del almacén
   - name: solicitudes-compra
     description: Pedir que se compre algo, decidirlo y pasarlo a pedidos
+  - name: lotes
+    description: Lotes, números de serie y caducidades de los repuestos
   - name: revisiones
     description: Lo que llega y hay que mirar antes de usarlo
   - name: atencion
@@ -207,6 +209,12 @@ paths:
     $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}~1cancelar
   /api/almacen/solicitudes/{id}/pedir:
     $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}~1pedir
+  /api/almacen/repuestos/{id}/lotes:
+    $ref: ./paths/lotes.yaml#/~1api~1almacen~1repuestos~1{id}~1lotes
+  /api/almacen/repuestos/{id}/control:
+    $ref: ./paths/lotes.yaml#/~1api~1almacen~1repuestos~1{id}~1control
+  /api/almacen/lotes/{id}:
+    $ref: ./paths/lotes.yaml#/~1api~1almacen~1lotes~1{id}
   /api/almacen/revisiones:
     $ref: ./paths/revisiones.yaml#/~1api~1almacen~1revisiones
   /api/almacen/revisiones/{id}/decision:

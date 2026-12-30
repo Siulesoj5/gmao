@@ -1,0 +1,16 @@
+type: object
+description: Un lote que entra, o una pieza con su número de serie
+properties:
+  codigo:
+    type: string
+  cantidad:
+    type: number
+    description: Con número de serie es siempre 1
+  caduca:
+    type:
+      - string
+      - 'null'
+    description: Último día en que se puede usar
+  certificado:
+    type: string
+required: [codigo]

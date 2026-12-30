@@ -47,6 +47,8 @@ import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
 import { solicitudes } from './solicitudes.ts';
 import { traslados } from './traslados.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
+import { leerLotes } from '../domain/lotes.ts';
+import { comprobarLotes, lotes, loteQueSale, quedaDeLote } from './lotes.ts';
 import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
 type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
@@ -64,6 +66,7 @@ almacen.route('/', recuentos);
 almacen.route('/', traslados);
 almacen.route('/', solicitudes);
 almacen.route('/', revisiones);
+almacen.route('/', lotes);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -149,7 +152,7 @@ almacen.put('/almacenes/:id', async (c) => {
 const columnasRepuesto = (org: number) => `r.id, r.codigo, r.descripcion, r.familia, f.nombre AS familia_nombre,
   r.unidad, r.fabricante, r.referencia_fabricante, r.proveedor_id, p.nombre AS proveedor, r.referencia_proveedor,
   r.precio, r.stock_minimo, r.stock_maximo, r.punto_pedido, r.critico, r.notas, r.activo, r.clase, r.stock_critico,
-  r.proxima_calibracion, r.revisar_al_recibir,
+  r.proxima_calibracion, r.revisar_al_recibir, r.control,
   COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v JOIN pedido_lineas l ON l.id = v.pedido_linea_id
     JOIN pedidos x ON x.id = l.pedido_id
     WHERE l.repuesto_id = r.id AND x.organizacion_id = ${org} AND v.decidido IS NULL), 0) AS en_revision,
@@ -488,10 +491,10 @@ async function listarMovimientos(
     .prepare(
       `SELECT m.id, m.creado, m.tipo, m.cantidad, m.precio, m.repuesto_id, r.codigo AS repuesto_codigo,
          r.descripcion AS repuesto, r.unidad, m.almacen_id, a.codigo AS almacen, m.orden_id, m.pedido_id,
-         u.nombre AS usuario, m.usuario_id, m.comentario, m.recuento_id, m.corrige_id,
+         u.nombre AS usuario, m.usuario_id, m.comentario, m.recuento_id, m.corrige_id, l.codigo AS lote,
          EXISTS (SELECT 1 FROM movimientos y WHERE y.corrige_id = m.id) AS corregido
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
-       LEFT JOIN usuarios u ON u.id = m.usuario_id
+       LEFT JOIN usuarios u ON u.id = m.usuario_id LEFT JOIN lotes l ON l.id = m.lote_id
        WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 300`,
     )
     .bind(...args)
@@ -524,13 +527,27 @@ almacen.post('/movimientos', async (c) => {
   if (tipo === 'entrada') {
     const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
     const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? r.precio;
-    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio }, enPrueba(c.get('user'))));
+    const entran = leerLotes(b.lotes, r.control, cantidad, 'lo que entra');
+    await comprobarLotes(db, orgDe(c.get('user')), [{ repuesto_id: r.id, control: r.control, lotes: entran }]);
+    await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio, lotes: entran }, enPrueba(c.get('user'))));
   } else {
     const contado = optionalNumber(b.cantidad, 'Cantidad contada', 0, 1_000_000) ?? fail(400, 'Falta la cantidad');
-    const diferencia = Math.round((contado - r.enAlmacen) * 10_000) / 10_000;
+    // Si se lleva por lotes, se cuenta un lote, o lo que no tiene ninguno.
+    const lote_id =
+      r.control === 'no' ? null : await loteQueSale(db, orgDe(c.get('user')), r, base.almacen_id, b.lote_id, 0, false);
+    const habia = lote_id === null ? r.enAlmacen - r.enLotes : await quedaDeLote(db, lote_id, base.almacen_id);
+    if (r.control === 'serie' && lote_id !== null && contado > 1) fail(400, 'Con número de serie solo hay una');
+    const diferencia = Math.round((contado - habia) * 10_000) / 10_000;
     if (diferencia === 0) fail(400, 'Lo contado coincide con lo que había: no hay nada que ajustar');
     await db.batch(
-      sentenciasMovimiento(db, { ...base, repuesto_id: r.id, tipo: 'ajuste', cantidad: diferencia, precio: r.precio }),
+      sentenciasMovimiento(db, {
+        ...base,
+        repuesto_id: r.id,
+        tipo: 'ajuste',
+        cantidad: diferencia,
+        precio: r.precio,
+        lote_id,
+      }),
     );
   }
   const hueco = optionalText(b.hueco, 40);
@@ -577,7 +594,7 @@ async function buscarPedido(db: D1Database, id: number, org: number): Promise<Pe
   const { results } = await db
     .prepare(
       `SELECT l.id, l.repuesto_id, r.codigo AS repuesto_codigo, r.descripcion AS repuesto, r.unidad, l.cantidad,
-         l.precio, l.recibida, l.devuelta, r.revisar_al_recibir AS revisar,
+         l.precio, l.recibida, l.devuelta, r.revisar_al_recibir AS revisar, r.control,
          COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v WHERE v.pedido_linea_id = l.id
            AND v.decidido IS NULL), 0) AS en_revision,
          (SELECT s.solicitud_id FROM solicitud_compra_lineas s WHERE s.id = l.solicitud_linea_id) AS solicitud_id
@@ -697,6 +714,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
   const recibidas = new Map(p.lineas.map((l) => [l.id, l.recibida]));
   const incidencia = optionalText(b.incidencia, 500);
   let porRevisar = 0;
+  const conLotes: Parameters<typeof comprobarLotes>[2] = [];
   for (const r of b.lineas) {
     const linea = p.lineas.find((l) => l.id === Number(r?.linea_id)) ?? fail(400, 'Esa línea no es de este pedido');
     const cantidad = optionalNumber(r?.cantidad, 'Cantidad recibida', 0, 1_000_000) ?? 0;
@@ -723,6 +741,8 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     }
     // Con varias líneas del mismo repuesto, el precio medio se va encadenando.
     const e = estados.get(linea.repuesto_id) ?? fail(400, 'Ese repuesto no existe');
+    const entran = leerLotes(r.lotes, e.control, cantidad, linea.repuesto_codigo);
+    conLotes.push({ repuesto_id: e.id, control: e.control, lotes: entran });
     stmts.push(
       ...sentenciasEntrada(
         db,
@@ -730,6 +750,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
         {
           almacen_id: almacenId,
           cantidad,
+          lotes: entran,
           precio: linea.precio,
           pedido_id: p.id,
           usuario_id: c.get('user').id,
@@ -746,6 +767,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     });
   }
   if (stmts.length === 1) fail(400, 'No has indicado nada recibido');
+  await comprobarLotes(db, orgDe(c.get('user')), conLotes);
   const completo = p.lineas.every((l) => (recibidas.get(l.id) ?? 0) >= l.cantidad);
   if (porRevisar) stmts.push(...avisarRevision(db, orgDe(c.get('user')), p.id, c.get('user').id));
   stmts.push(
