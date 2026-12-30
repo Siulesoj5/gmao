@@ -197,6 +197,8 @@ paths:
     $ref: ./paths/controles.yaml#/~1api~1controles~1{id}
   /api/controles/{id}/medidas:
     $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1medidas
+  /api/controles/{id}/otra-tanda:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1otra-tanda
   /api/controles/{id}/terminar:
     $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1terminar
   /api/controles/{id}/decidir:

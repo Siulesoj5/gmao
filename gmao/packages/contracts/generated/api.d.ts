@@ -1957,6 +1957,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/controles/{id}/otra-tanda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sacar más piezas cuando con las primeras no basta */
+        post: operations["postControlesByIdOtraTanda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/controles/{id}/terminar": {
         parameters: {
             query?: never;
@@ -13414,12 +13431,21 @@ export interface operations {
                             valor: number | null;
                         }[];
                         creado: string;
+                        /** @enum {string} */
+                        cuenta: "piezas" | "fallos";
                         decidido: string | null;
                         decidido_por: string | null;
                         /** @enum {string|null} */
                         decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
                         /** @enum {string} */
                         estado: "abierto" | "por_decidir" | "decidido" | "anulado";
+                        /** @description En cuál va, desde 0 */
+                        etapa: number;
+                        etapas: {
+                            ac: number;
+                            n: number;
+                            re: number;
+                        }[];
                         id: number;
                         inspector: string | null;
                         instrucciones: string;
@@ -13461,6 +13487,7 @@ export interface operations {
                             malas: number;
                             /** @enum {string|null} */
                             resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                            sigue: boolean;
                         };
                         revision_id: number | null;
                         terminado: string | null;
@@ -13558,6 +13585,29 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdOtraTanda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {
@@ -13689,13 +13739,28 @@ export interface operations {
                             id: number;
                             instrucciones: string;
                             muestreo: {
+                                /** @enum {string} */
+                                cuenta: "piezas" | "fallos";
                                 filas: {
                                     ac: number;
                                     hasta: number | null;
+                                    mas: {
+                                        ac: number;
+                                        n: number;
+                                        re: number;
+                                    }[];
                                     n: number;
+                                    re: number;
                                 }[];
                                 /** @enum {string} */
                                 modo: "todo" | "fija" | "tabla";
+                                norma: {
+                                    aql: number | null;
+                                    nivel: string;
+                                    nombre: string;
+                                    /** @enum {string} */
+                                    severidad: "" | "normal" | "estricta" | "reducida";
+                                } | null;
                             };
                             numero: number;
                             obligatorio: boolean;
@@ -13742,13 +13807,28 @@ export interface operations {
                     clase_id?: number | null;
                     instrucciones?: string;
                     muestreo?: {
+                        /** @enum {string} */
+                        cuenta?: "piezas" | "fallos";
                         filas: {
                             ac: number;
                             hasta: number | null;
+                            mas?: {
+                                ac: number;
+                                n: number;
+                                re: number;
+                            }[];
                             n: number;
+                            re?: number;
                         }[];
                         /** @enum {string} */
                         modo: "todo" | "fija" | "tabla";
+                        norma?: {
+                            aql: number | null;
+                            nivel: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            severidad: "" | "normal" | "estricta" | "reducida";
+                        } | null;
                     };
                     nombre: string;
                     obligatorio?: boolean;
@@ -13807,13 +13887,28 @@ export interface operations {
                     }[];
                     instrucciones?: string;
                     muestreo?: {
+                        /** @enum {string} */
+                        cuenta?: "piezas" | "fallos";
                         filas: {
                             ac: number;
                             hasta: number | null;
+                            mas?: {
+                                ac: number;
+                                n: number;
+                                re: number;
+                            }[];
                             n: number;
+                            re?: number;
                         }[];
                         /** @enum {string} */
                         modo: "todo" | "fija" | "tabla";
+                        norma?: {
+                            aql: number | null;
+                            nivel: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            severidad: "" | "normal" | "estricta" | "reducida";
+                        } | null;
                     };
                     obligatorio?: boolean;
                     visto_bueno?: boolean;

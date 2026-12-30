@@ -90,7 +90,13 @@ describe('controles de calidad', () => {
     expect((await t.medir(id, [{ pieza: 1, clave: 'c1' }])).status).toBe(400);
     expect((await t.medir(id, [{ pieza: 2, clave: 'c1', valor: 40 }])).status).toBe(400);
     await t.medir(id, t.pieza(1, 40.01));
-    expect((await t.ver(id)).resumen).toEqual({ resultado: 'no_conforme', faltan: 0, malas: 1, dudosas: 0 });
+    expect((await t.ver(id)).resumen).toEqual({
+      resultado: 'no_conforme',
+      faltan: 0,
+      malas: 1,
+      dudosas: 0,
+      sigue: false,
+    });
 
     // Corregir pide el motivo y no borra lo de antes.
     const bien = [{ pieza: 1, clave: 'c1', valor: 39.99 }];
@@ -225,6 +231,55 @@ describe('controles de calidad', () => {
     expect((await t.decidir(id, { decision: 'parcial', aceptada: 80, motivo: 'Miradas todas' })).status).toBe(200);
     expect((await aceptar(90)).status).toBe(409);
     expect((await aceptar(80)).status).toBe(200);
+  });
+
+  it('si la primera tanda sale dudosa se miran más, contando todas juntas', async () => {
+    const t = await taller();
+    const plan = (mas: object[], b: object = {}) => ({
+      ...{ caracteristicas: [t.eje], obligatorio: false },
+      muestreo: { modo: 'fija', filas: [{ hasta: null, n: 5, ac: 0, re: 2, mas }], ...b },
+    });
+    const norma = { nombre: 'ISO 2859-1:1999', nivel: 'II', severidad: 'normal', aql: 4 };
+    expect(await t.crear(plan([{ n: 5, ac: 0, re: 2 }]))).toBeUndefined();
+    const plan_id = await t.vigente(plan([{ n: 6, ac: 1, re: 2 }], { norma }));
+    const planes = (await t.s.api('GET', '/api/controles/planes', { as: t.jefe })).data;
+    expect(planes.find((p) => p.id === plan_id)!.versiones[0]!.muestreo).toMatchObject({ norma, cuenta: 'piezas' });
+    const otra = (id: number) =>
+      t.s.api('POST', '/api/controles/{id}/otra-tanda', { as: t.tec, params: { id } }).then((r) => r.status);
+    const probar = async (malas: number, malasDespues: number) => {
+      const id = (await t.empezar({ plan_id, orden_id: await t.orden(), cantidad: 60 })).data.id;
+      const x = await t.ver(id);
+      expect(x).toMatchObject({
+        etapa: 0,
+        admite: 0,
+        etapas: [
+          { n: 5, re: 2 },
+          { n: 6, ac: 1 },
+        ],
+      });
+      expect(await otra(id)).toBe(409);
+      const mide = (ps: number[], n: number) =>
+        t.medir(
+          id,
+          ps.map((pieza, i) => ({ pieza, clave: 'c1', valor: i < n ? 41 : 39.99 })),
+        );
+      await mide(x.piezas, malas);
+      if (malas !== 1) return t.ver(id);
+      expect((await t.terminar(id)).status).toBe(409);
+      expect(await otra(id)).toBe(200);
+      expect(await otra(id)).toBe(409);
+      const y = await t.ver(id);
+      expect(y).toMatchObject({ etapa: 1, admite: 1, resumen: { faltan: 6, sigue: false } });
+      expect(new Set(y.piezas).size).toBe(11);
+      expect(y.piezas.slice(0, 5)).toEqual(x.piezas);
+      await mide(y.piezas.slice(5), malasDespues);
+      expect((await t.terminar(id)).status).toBe(200);
+      return t.ver(id);
+    };
+    expect((await probar(0, 0)).resumen).toMatchObject({ resultado: 'conforme', sigue: false });
+    expect((await probar(2, 0)).resumen).toMatchObject({ resultado: 'no_conforme', sigue: false });
+    expect(await probar(1, 0)).toMatchObject({ resultado: 'conforme', estado: 'decidido' });
+    expect(await probar(1, 1)).toMatchObject({ resultado: 'no_conforme', estado: 'por_decidir' });
   });
 
   it('con un aparato sin calibrar no vale la medida', async () => {

@@ -12,15 +12,19 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { conAprobacion } from '../../preventivo/infra/versiones.ts';
 import {
   type Caracteristica,
+  completarMuestreo,
   DECISIONES,
-  elegirPiezas,
+  type Etapa,
+  etapasDe,
   evaluar,
+  fallaEnEtapas,
   type Medida,
   type Muestreo,
+  type Norma,
   REGLAS,
+  repartir,
   resumir,
   type Resultado,
-  tamanoMuestra,
   TIPOS_CARACTERISTICA,
 } from '../domain/control.ts';
 
@@ -99,7 +103,7 @@ controles.get('/planes', async (c) => {
         .map(({ plan_id: suyo, preparada_por, ...v }) => ({
           ...v,
           caracteristicas: JSON.parse(v.caracteristicas) as Caracteristica[],
-          muestreo: JSON.parse(v.muestreo) as Muestreo,
+          muestreo: completarMuestreo(JSON.parse(v.muestreo) as Muestreo),
           obligatorio: v.obligatorio === 1,
           visto_bueno: v.visto_bueno === 1,
           puede_aprobar: suyo === x.id && planifica && !(aprobar && preparada_por === u.id),
@@ -139,15 +143,40 @@ function leerCaracteristicas(xs: unknown): Caracteristica[] {
   });
 }
 
-function leerMuestreo(m: { modo?: unknown; filas?: unknown } | undefined): Muestreo {
-  const modo = oneOf(m?.modo ?? 'todo', ['todo', 'fija', 'tabla'] as const, 'Cuántas se miran');
-  if (modo === 'todo') return { modo, filas: [] };
-  const filas = (Array.isArray(m?.filas) ? (m.filas as Record<string, unknown>[]) : []).slice(0, 20).map((f) => {
+function leerNorma(x: unknown): Norma | null {
+  const n = (x ?? {}) as Record<string, unknown>;
+  const nombre = optionalText(n.nombre, 120);
+  if (!nombre) return null;
+  return {
+    ...{ nombre, nivel: optionalText(n.nivel, 20) },
+    severidad: oneOf(n.severidad ?? '', ['', 'normal', 'estricta', 'reducida'] as const, 'Severidad'),
+    aql: optionalNumber(n.aql, 'AQL', 0, 1000),
+  };
+}
+
+function leerMuestreo(m: Record<string, unknown> = {}): Muestreo {
+  const modo = oneOf(m.modo ?? 'todo', ['todo', 'fija', 'tabla'] as const, 'Cuántas se miran');
+  const cuenta = oneOf(m.cuenta ?? 'piezas', ['piezas', 'fallos'] as const, 'Qué se cuenta');
+  if (modo === 'todo') return { modo, cuenta, norma: null, filas: [] };
+  const etapa = (f: Record<string, unknown>): Etapa => {
     const n = optionalNumber(f.n, 'Cuántas se miran', 1, MAX_PIEZAS) ?? fail(400, 'Falta cuántas se miran');
-    const ac = optionalNumber(f.ac, 'Cuántas malas se admiten', 0, MAX_PIEZAS) ?? 0;
-    if (!Number.isInteger(n) || !Number.isInteger(ac)) fail(400, 'Las piezas se cuentan enteras');
-    if (ac >= n) fail(400, 'Hay que admitir menos piezas malas de las que se miran');
-    return { hasta: modo === 'fija' ? null : optionalNumber(f.hasta, 'Hasta cuántas', 1, 1e9), n, ac };
+    const ac = optionalNumber(f.ac, 'Cuántas malas se admiten', 0, 10_000) ?? 0;
+    const re = optionalNumber(f.re, 'Con cuántas malas se rechaza', 1, 10_001) ?? ac + 1;
+    if (![n, ac, re].every(Number.isInteger)) fail(400, 'Las piezas se cuentan enteras');
+    return { n, ac, re };
+  };
+  const filas = (Array.isArray(m.filas) ? (m.filas as Record<string, unknown>[]) : []).slice(0, 20).map((f) => {
+    const primera = etapa(f);
+    const mas = (Array.isArray(f.mas) ? (f.mas as Record<string, unknown>[]) : []).map(etapa);
+    if (mas.length > 6) fail(400, 'Como mucho, 7 tandas');
+    const todas = [primera, ...mas];
+    const total = todas.reduce((s, e) => s + e.n, 0);
+    if (total > MAX_PIEZAS) fail(400, `Entre todas las tandas, como mucho ${MAX_PIEZAS} piezas`);
+    if (cuenta === 'piezas' && todas.at(-1)!.ac >= total)
+      fail(400, 'Hay que admitir menos piezas malas de las que se miran');
+    const falla = fallaEnEtapas(todas);
+    if (falla) fail(400, falla);
+    return { hasta: modo === 'fija' ? null : optionalNumber(f.hasta, 'Hasta cuántas', 1, 1e9), ...primera, mas };
   });
   if (modo === 'fija' ? filas.length !== 1 : !filas.length) fail(400, 'Falta cuántas se miran');
   filas.forEach((f, i) => {
@@ -155,7 +184,7 @@ function leerMuestreo(m: { modo?: unknown; filas?: unknown } | undefined): Muest
     if (antes && (antes.hasta === null || (f.hasta !== null && f.hasta <= antes.hasta)))
       fail(400, 'Las cantidades de la tabla tienen que ir de menos a más');
   });
-  return { modo, filas };
+  return { modo, cuenta, norma: leerNorma(m.norma), filas };
 }
 
 async function camposVersion(c: Context<AppEnv>, b: Partial<Record<string, unknown>>) {
@@ -174,7 +203,7 @@ async function camposVersion(c: Context<AppEnv>, b: Partial<Record<string, unkno
   return {
     instrucciones: optionalText(b.instrucciones, 2000),
     caracteristicas: JSON.stringify(caracteristicas),
-    muestreo: JSON.stringify(leerMuestreo(b.muestreo as { modo?: unknown; filas?: unknown })),
+    muestreo: JSON.stringify(leerMuestreo(b.muestreo as Record<string, unknown> | undefined)),
     obligatorio: b.obligatorio === true ? 1 : 0,
     visto_bueno: b.visto_bueno === true ? 1 : 0,
   };
@@ -442,10 +471,10 @@ controles.post('/', async (c) => {
     .first<{ id: number; muestreo: string }>())!;
   const cantidad =
     x.tipo === 'revision_id' ? x.cantidad : (optionalNumber(b.cantidad, 'Cuántas hay', 1, 1_000_000) ?? x.cantidad);
-  const m =
-    tamanoMuestra(JSON.parse(v.muestreo) as Muestreo, cantidad) ??
+  const etapas =
+    etapasDe(completarMuestreo(JSON.parse(v.muestreo) as Muestreo), cantidad) ??
     fail(409, 'La tabla del plan de control no llega a esa cantidad');
-  if (m.n > MAX_PIEZAS) fail(409, `Son demasiadas piezas para mirarlas todas aquí: como mucho, ${MAX_PIEZAS}`);
+  if (etapas[0]!.n > MAX_PIEZAS) fail(409, `Son demasiadas piezas para mirarlas todas aquí: como mucho, ${MAX_PIEZAS}`);
   const semilla = crypto.getRandomValues(new Uint32Array(1))[0]!;
   const [, r] = await db.batch([
     exigir(
@@ -460,7 +489,8 @@ controles.post('/', async (c) => {
       )
       .bind(
         ...[orgDe(u), plan_id, v.id, x.id, cantidad],
-        ...[JSON.stringify(elegirPiezas(Math.ceil(cantidad), m.n, semilla)), m.ac, semilla, optionalText(b.lote, 120)],
+        ...[JSON.stringify(repartir(Math.ceil(cantidad), etapas, semilla)[0]), etapas[0]!.ac, semilla],
+        optionalText(b.lote, 120),
         ...[a.control_id, repite_motivo, u.id],
       ),
   ]);
@@ -483,6 +513,8 @@ type Guardado = Fila &
   > & {
     piezas: string;
     caracteristicas: string;
+    muestreo: string;
+    semilla: number;
     visto_bueno: number;
     inspector_id: number | null;
     activo_id: number | null;
@@ -491,7 +523,7 @@ type Guardado = Fila &
 async function buscar(c: Context<AppEnv>) {
   const x =
     (await c.env.DB.prepare(
-      `SELECT ${COLUMNAS}, v.instrucciones, v.numero AS version, v.caracteristicas, v.visto_bueno, k.piezas, k.admite, k.lote,
+      `SELECT ${COLUMNAS}, v.instrucciones, v.numero AS version, v.caracteristicas, v.muestreo, v.visto_bueno, k.piezas, k.semilla, k.admite, k.lote,
          k.repite_id, k.repite_motivo, k.terminado, k.motivo, d.nombre AS decidido_por, k.decidido, k.inspector_id,
          o.activo_id, pd.proveedor_id
        FROM ${DESDE} JOIN control_plan_versiones v ON v.id = k.version_id LEFT JOIN usuarios d ON d.id = k.decidido_por
@@ -500,9 +532,15 @@ async function buscar(c: Context<AppEnv>) {
     )
       .bind(orgDe(c.get('user')), param(c))
       .first<Guardado>()) ?? fail(404, 'Ese control no existe');
+  const piezas = JSON.parse(x.piezas) as number[];
+  const muestreo = completarMuestreo(JSON.parse(x.muestreo) as Muestreo);
+  const etapas = etapasDe(muestreo, x.cantidad)!;
+  // En qué tanda va, por las piezas que ya se han sacado.
+  let sacadas = 0;
+  const etapa = etapas.findIndex((e) => (sacadas += e.n) >= piezas.length);
   return {
     x,
-    piezas: JSON.parse(x.piezas) as number[],
+    ...{ piezas, etapas, etapa, regla: { ...etapas[etapa]!, cuenta: muestreo.cuenta } },
     caracteristicas: JSON.parse(x.caracteristicas) as Caracteristica[],
   };
 }
@@ -527,15 +565,16 @@ const vivas = (xs: readonly FilaMedida[]) => {
 
 controles.get('/:id', async (c) => {
   const u = c.get('user');
-  const { x, piezas, caracteristicas } = await buscar(c);
+  const { x, piezas, caracteristicas, etapas, etapa, regla } = await buscar(c);
   const todas = await medidasDe(c.env.DB, x.id);
   const { visto_bueno, inspector_id, ...resto } = x;
   const planifica = tiene(u, 'ordenes.planificar');
   return reply<'getControlesById'>(c, {
-    ...{ ...resto, activo_id: undefined, proveedor_id: undefined },
+    ...{ ...resto, activo_id: undefined, proveedor_id: undefined, semilla: undefined, muestreo: undefined },
+    ...{ cuenta: regla.cuenta, etapas, etapa },
     ...{ piezas, caracteristicas, medidas: vivas(todas) },
     corregidas: todas.filter((m) => todas.some((n) => n.sustituye_a === m.id)),
-    resumen: resumir(caracteristicas, piezas, x.admite, vivas(todas)),
+    resumen: resumir(caracteristicas, piezas, regla, vivas(todas)),
     visto_bueno: visto_bueno === 1,
     puede_medir: puedeMedir(u) && x.estado === 'abierto',
     puede_decidir: planifica && x.estado === 'por_decidir' && !(visto_bueno === 1 && inspector_id === u.id),
@@ -613,15 +652,39 @@ const QUE: Record<Resultado, string> = {
   indeterminado: 'no deja claro si vale: hay que decidir qué se hace',
 };
 
+/** Con lo mirado no se puede ni aceptar ni rechazar: se saca la tanda siguiente. Cuáles son ya estaba echado a suertes. */
+controles.post('/:id/otra-tanda', async (c) => {
+  requireMedir(c);
+  const db = c.env.DB;
+  const { x, piezas, caracteristicas, etapas, etapa, regla } = await buscar(c);
+  if (x.estado !== 'abierto') fail(409, 'Este control ya está terminado');
+  const todas = await medidasDe(db, x.id);
+  if (!resumir(caracteristicas, piezas, regla, vivas(todas)).sigue) fail(409, 'No hace falta mirar más');
+  const otra = repartir(Math.ceil(x.cantidad), etapas, x.semilla)[etapa + 1]!;
+  await db.batch([
+    exigir(
+      db,
+      `(SELECT estado FROM controles WHERE id = ?1) = 'abierto' AND (SELECT piezas FROM controles WHERE id = ?1) = ?2
+         AND (SELECT COUNT(*) FROM control_medidas WHERE control_id = ?1) = ?3`,
+      ...[x.id, x.piezas, todas.length],
+    ),
+    db
+      .prepare('UPDATE controles SET piezas = ?, admite = ? WHERE id = ?')
+      .bind(JSON.stringify([...piezas, ...otra]), etapas[etapa + 1]!.ac, x.id),
+  ]);
+  return reply<'postControlesByIdOtraTanda'>(c, { ok: true });
+});
+
 /** Dar por medido. Si sale bien y no hace falta visto bueno, queda aceptado; si no, lo decide quien planifica. */
 controles.post('/:id/terminar', async (c) => {
   requireMedir(c);
   const db = c.env.DB;
   const u = c.get('user');
-  const { x, piezas, caracteristicas } = await buscar(c);
+  const { x, piezas, caracteristicas, regla } = await buscar(c);
   if (x.estado !== 'abierto') fail(409, 'Este control ya está terminado');
   const todas = await medidasDe(db, x.id);
-  const { resultado, faltan } = resumir(caracteristicas, piezas, x.admite, vivas(todas));
+  const { resultado, faltan, sigue } = resumir(caracteristicas, piezas, regla, vivas(todas));
+  if (sigue) fail(409, 'Con estas piezas no basta: hay que mirar más');
   if (!resultado) fail(409, faltan === 1 ? 'Falta 1 medida' : `Faltan ${faltan} medidas`);
   const directo = resultado === 'conforme' && !x.visto_bueno;
   const ahora = nowStamp();
