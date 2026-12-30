@@ -5,10 +5,11 @@ import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
+import { jornadas } from '../../turnos/infra/consultas.ts';
 import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
 
 /**
- * Plan semanal de quien planifica: las personas con su capacidad, las órdenes abiertas (programadas en el periodo o
+ * Plan semanal de quien planifica: las personas con las horas que se puede contar con ellas, las órdenes abiertas (programadas en el periodo o
  * sin programar) y las ventanas de parada de producción. Se monta en /api/plan.
  */
 export const plan = new Hono<AppEnv>();
@@ -83,11 +84,15 @@ plan.get('/', async (c) => {
        WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}`,
     )
     .first<{ horas: number; sin_estimar: number | null; n: number }>();
+  const dias = await jornadas(db, org, personas, desde, hasta);
   const capacidad = personas.reduce((s, p) => s + p.horas_semana, 0);
   return reply<'getPlan'>(c, {
     desde,
     hasta,
-    personas: personas.map((p) => ({ ...p, horas_dia: capacidadDiaria(p.horas_semana) })),
+    personas: personas.map((p) => ({
+      ...{ ...p, horas_dia: capacidadDiaria(p.horas_semana) },
+      dias: dias.get(p.id)!.map(({ dia, horas, libres, motivo }) => ({ dia, horas, libres, motivo })),
+    })),
     ordenes,
     ventanas,
     cartera: {

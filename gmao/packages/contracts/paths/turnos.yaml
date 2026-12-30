@@ -1,0 +1,428 @@
+/api/turnos:
+  get:
+    tags:
+      - turnos
+    operationId: getTurnos
+    summary: Los turnos, quién tiene cuál, los cambios y las guardias
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                turnos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      semanas:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                de:
+                                  type: string
+                                a:
+                                  type: string
+                              required: [de, a]
+                      pausa_min:
+                        type: integer
+                      festivos:
+                        type: boolean
+                    required: [id, nombre, semanas, pausa_min, festivos]
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      horas_semana:
+                        type: number
+                      turno_id:
+                        type: [integer, 'null']
+                      desde:
+                        type: [string, 'null']
+                      semana:
+                        type: [integer, 'null']
+                      semana_ahora:
+                        type: [integer, 'null']
+                    required: [id, nombre, horas_semana, turno_id, desde, semana, semana_ahora]
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      usuario_id:
+                        type: integer
+                      persona:
+                        type: string
+                      dia:
+                        type: string
+                      tramos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            de:
+                              type: string
+                            a:
+                              type: string
+                          required: [de, a]
+                      nota:
+                        type: string
+                    required: [id, usuario_id, persona, dia, tramos, nota]
+                guardias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      usuario_id:
+                        type: integer
+                      persona:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [presencia, localizable]
+                    required: [id, usuario_id, persona, desde, hasta, tipo]
+              required: [turnos, personas, cambios, guardias]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - turnos
+    operationId: postTurnos
+    summary: Añadir un turno
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              semanas:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        de:
+                          type: string
+                        a:
+                          type: string
+                      required: [de, a]
+              pausa_min:
+                type: integer
+              festivos:
+                type: boolean
+            required: [nombre, semanas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/mio:
+  get:
+    tags:
+      - turnos
+    operationId: getTurnosMio
+    summary: Mis próximas dos semanas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      dia:
+                        type: string
+                      tramos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            de:
+                              type: string
+                            a:
+                              type: string
+                          required: [de, a]
+                      horas:
+                        type: number
+                      libres:
+                        type: number
+                      motivo:
+                        type: [string, 'null']
+                        enum: [no_esta, cerrado, libra, null]
+                    required: [dia, tramos, horas, libres, motivo]
+                guardias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [presencia, localizable]
+                    required: [desde, hasta, tipo]
+              required: [dias, guardias]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/personas/{id}:
+  put:
+    tags:
+      - turnos
+    operationId: putTurnosPersonasById
+    summary: Poner o quitar el turno de una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              turno_id:
+                type: [integer, 'null']
+              desde:
+                type: string
+              semana:
+                type: integer
+            required: [turno_id, desde]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/cambios:
+  post:
+    tags:
+      - turnos
+    operationId: postTurnosCambios
+    summary: Cambiar las horas de una persona un día
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+              dia:
+                type: string
+              tramos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    de:
+                      type: string
+                    a:
+                      type: string
+                  required: [de, a]
+              nota:
+                type: string
+            required: [usuario_id, dia, tramos]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/cambios/{id}:
+  delete:
+    tags:
+      - turnos
+    operationId: deleteTurnosCambiosById
+    summary: Quitar el cambio de un día
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/guardias:
+  post:
+    tags:
+      - turnos
+    operationId: postTurnosGuardias
+    summary: Poner una guardia
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+              desde:
+                type: string
+              hasta:
+                type: string
+              tipo:
+                type: string
+                enum: [presencia, localizable]
+            required: [usuario_id, desde, hasta, tipo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/guardias/{id}:
+  delete:
+    tags:
+      - turnos
+    operationId: deleteTurnosGuardiasById
+    summary: Quitar una guardia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/{id}:
+  put:
+    tags:
+      - turnos
+    operationId: putTurnosById
+    summary: Cambiar un turno
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              semanas:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        de:
+                          type: string
+                        a:
+                          type: string
+                      required: [de, a]
+              pausa_min:
+                type: integer
+              festivos:
+                type: boolean
+            required: [nombre, semanas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - turnos
+    operationId: deleteTurnosById
+    summary: Quitar un turno
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
