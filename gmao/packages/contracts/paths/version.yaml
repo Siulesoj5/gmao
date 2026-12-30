@@ -1,0 +1,150 @@
+# version: Versión instalada, compatibilidad y notas de publicación
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/version:
+  get:
+    tags:
+      - version
+    operationId: getVersion
+    summary: Versión instalada, compatibilidad, conectores, notas de publicación y lo que está en retirada
+    description: El estado del esquema de la base de datos solo lo ve quien gestiona los ajustes (si no, es null).
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plataforma:
+                  type: string
+                  description: Versión semántica de la plataforma
+                api:
+                  type: object
+                  properties:
+                    actual:
+                      type: integer
+                    admitidas:
+                      type: array
+                      items:
+                        type: integer
+                  required:
+                    - actual
+                    - admitidas
+                esquema:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    esperadas:
+                      type: integer
+                    estado:
+                      type: string
+                      enum:
+                        - al_dia
+                        - faltan
+                        - desconocidas
+                        - sin_registro
+                    faltan:
+                      type: array
+                      items:
+                        type: string
+                    desconocidas:
+                      type: array
+                      items:
+                        type: string
+                  required:
+                    - esperadas
+                    - estado
+                    - faltan
+                    - desconocidas
+                conectores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      version:
+                        type: integer
+                    required:
+                      - clave
+                      - nombre
+                      - version
+                publicaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      fecha:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - correctiva
+                          - seguridad
+                          - evolutiva
+                          - adaptativa
+                          - perfectiva
+                          - emergencia
+                      resumen:
+                        type: string
+                      cambios:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      - version
+                      - fecha
+                      - tipo
+                      - resumen
+                      - cambios
+                obsolescencias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      que:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - api
+                          - formato
+                          - configuracion
+                          - plantilla
+                          - conector
+                      metodo:
+                        type:
+                          - string
+                          - 'null'
+                      ruta:
+                        type:
+                          - string
+                          - 'null'
+                      desde:
+                        type: string
+                      retirada:
+                        type: string
+                      sustituto:
+                        type: string
+                    required:
+                      - que
+                      - tipo
+                      - metodo
+                      - ruta
+                      - desde
+                      - retirada
+                      - sustituto
+              required:
+                - plataforma
+                - api
+                - esquema
+                - conectores
+                - publicaciones
+                - obsolescencias
+      default:
+        $ref: ../components/responses/Error.yaml
