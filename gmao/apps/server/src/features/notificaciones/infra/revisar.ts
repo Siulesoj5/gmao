@@ -1,10 +1,11 @@
-import { type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
+import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
+import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vigencia.ts';
 import { notificar, type Notificacion } from './notificar.ts';
 
 /**
  * Lo que se comprueba en la tarea programada para avisar sin que nadie tenga que mirar: pedidos que no han llegado en
  * la fecha prevista, inspecciones obligatorias y documentos que caducan o hay que revisar en 30 días o menos, y acciones
- * de mejora vencidas. Cada aviso lleva una clave, así que no se repite.
+ * de mejora vencidas, y contratos y garantías que se acaban. Cada aviso lleva una clave, así que no se repite.
  */
 export async function revisarAvisos(db: D1Database, hoy: string): Promise<number> {
   const ns: Notificacion[] = [];
@@ -28,8 +29,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   }
   const { results: planes } = await db
     .prepare(
-      `SELECT p.id, p.titulo, a.codigo, a.organizacion_id, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha,
-         p.ultimas_horas
+      `SELECT p.id, p.titulo, a.codigo, a.organizacion_id, ${COLUMNAS_VENCIMIENTO}
        FROM planes p JOIN activos a ON a.id = p.activo_id
        WHERE p.activo = 1 AND p.tipo_inspeccion IS NOT NULL AND p.frecuencia_tipo != 'horas'`,
     )
@@ -99,6 +99,36 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
         clave: `documento:${d.id}:${que}:${dia}`,
       });
     }
+  const { results: contratos } = await db
+    .prepare(
+      `SELECT x.*, p.nombre AS proveedor FROM coberturas x JOIN proveedores p ON p.id = x.proveedor_id
+       WHERE x.estado = 'vigente' AND x.hasta IS NOT NULL`,
+    )
+    .all<
+      Vigencia & {
+        id: number;
+        clase: string;
+        titulo: string;
+        proveedor: string;
+        organizacion_id: number;
+        responsable_id: number | null;
+      }
+    >();
+  for (const x of contratos) {
+    const { vence } = periodo(x, hoy);
+    if (!vence || vence < hoy || hoy < avisarDesde(x, hoy)!) continue;
+    const que = x.clase === 'garantia' ? 'La garantía' : 'El contrato';
+    ns.push({
+      para: x.responsable_id ? [x.responsable_id] : 'costes.gestionar',
+      organizacion: x.organizacion_id,
+      tipo: 'contrato',
+      texto: x.renueva_meses
+        ? `${que} «${x.titulo}» de ${x.proveedor} se renueva solo el ${vence}. Para no renovarlo, avisa antes del ${sumarDias(vence, -x.preaviso_dias)}`
+        : `${que} «${x.titulo}» de ${x.proveedor} acaba el ${vence}`,
+      enlace: `/contratos/${x.id}`,
+      clave: `contrato:${x.id}:${vence}`,
+    });
+  }
   await notificar(db, ...ns);
   return ns.length;
 }

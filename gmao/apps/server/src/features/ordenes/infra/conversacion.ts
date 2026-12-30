@@ -5,6 +5,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalId, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
+import { sentenciasPlazos } from '../../atencion/infra/plazos.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { ABIERTAS, type Estado } from '../domain/estados.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
@@ -131,9 +132,20 @@ conversacion.post('/:id/unir', async (c) => {
       .prepare("UPDATE ordenes SET estado = 'cancelada', duplicada_de = ?, espera_respuesta = NULL WHERE id = ?")
       .bind(otra.id, o.id),
     // Lo más grave que se sabe se queda en la que sigue.
+    ...(o.prioridad < otra.prioridad
+      ? [
+          db
+            .prepare('INSERT INTO orden_prioridades (orden_id, de, a, motivo, usuario_id) VALUES (?, ?, ?, ?, ?)')
+            .bind(otra.id, otra.prioridad, o.prioridad, `La del aviso ${o.id}, que es de lo mismo`, u.id),
+        ]
+      : []),
     db
-      .prepare('UPDATE ordenes SET prioridad = MIN(prioridad, ?), maquina_parada = MAX(maquina_parada, ?) WHERE id = ?')
-      .bind(o.prioridad, o.maquina_parada, otra.id),
+      .prepare(
+        `UPDATE ordenes SET prioridad = MIN(prioridad, ?), maquina_parada = MAX(maquina_parada, ?),
+           riesgo = MAX(riesgo, ?) WHERE id = ?`,
+      )
+      .bind(o.prioridad, o.maquina_parada, o.riesgo, otra.id),
+    ...sentenciasPlazos(db, otra.id),
     sentenciaVolverAServicio(db, o.id, o.activo_id),
     apunteHistorial(db, o.id, u.id, 'aviso', 'cancelada', `Repetido: sigue en la orden ${otra.id}`),
     ...(o.solicitante_id === null

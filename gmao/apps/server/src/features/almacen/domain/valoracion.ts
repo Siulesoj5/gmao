@@ -20,6 +20,16 @@ export function precioMedio(existencias: number, precioActual: number, cantidad:
 }
 
 /**
+ * El precio medio al quitar una entrada mal apuntada: la misma fórmula despejada, P₀ = (Q · P − q · p) / (Q − q). Si no
+ * queda nada, o ya se gastó tanto que no sale un precio con sentido, se deja el que hay.
+ */
+export function precioSinEntrada(existencias: number, precioActual: number, cantidad: number, precio: number): number {
+  const quedan = existencias - cantidad;
+  const p = quedan > 0 ? (existencias * precioActual - cantidad * precio) / quedan : precioActual;
+  return p >= 0 ? redondear(p, 4) : precioActual;
+}
+
+/**
  * Punto de pedido clásico de la gestión de inventarios con revisión continua (Silver, Pyke y Thomas, «Inventory and
  * Production Management in Supply Chains», 4.ª ed., CRC Press, 2017, cap. 6):
  *

@@ -3,13 +3,14 @@ import type { OpResponse } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
+import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { Cierre } from '../domain/cierre.ts';
 import type { Estado } from '../domain/estados.ts';
 
 export type FilaOrden = OpResponse<'getOrdenes'>[number];
 
 const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, o.plan_id, o.tipo,
-  o.prioridad, o.estado, o.titulo, o.descripcion, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
+  o.prioridad, o.riesgo, ${VENCE} AS vence, o.estado, o.titulo, o.descripcion, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
   o.asignado_id, p.nombre AS asignado, o.creada, o.inicio, o.fin, o.trabajo_realizado, o.horas_trabajo,
   o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion,
   o.tipo_reparacion, tr.nombre AS tipo_reparacion_nombre, o.horas_uso_fallo,

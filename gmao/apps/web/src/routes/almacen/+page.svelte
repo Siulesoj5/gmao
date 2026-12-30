@@ -150,11 +150,13 @@
       ? 'Orden de trabajo'
       : m.pedido_id
         ? 'Pedido'
-        : m.tipo === 'ajuste'
-          ? 'Recuento de inventario'
-          : m.tipo === 'entrada'
-            ? 'Entrada sin pedido'
-            : TIPOS_MOV[m.tipo].nombre;
+        : m.corrige_id
+          ? 'Corrección'
+          : m.tipo === 'ajuste'
+            ? 'Recuento de inventario'
+            : m.tipo === 'entrada'
+              ? 'Entrada sin pedido'
+              : TIPOS_MOV[m.tipo].nombre;
   const columnasMov = new ListaColumnas<Mov>('almacen.movimientos', {
     hora: { nombre: 'Hora', tipo: 'fecha', valor: (m) => m.creado, sinFiltro: true },
     repuesto: { nombre: 'Repuesto', valor: (m) => m.repuesto },
@@ -659,6 +661,7 @@
                           >
                             Pedido {m.pedido_id}
                           </a>
+                        {:else if m.corrige_id}Corrección
                         {:else if m.tipo === 'ajuste'}Recuento de inventario
                         {:else if m.tipo === 'entrada'}Entrada sin pedido
                         {:else}{t.nombre}{/if}

@@ -1,0 +1,104 @@
+# atencion: prioridad de las averías y plazos para atenderlas
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/plazos-atencion:
+  get:
+    tags:
+      - atencion
+    operationId: getPlazosAtencion
+    summary: La tabla de prioridades y los plazos que valen en la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  description: 0 si nadie ha puesto nada
+                matriz:
+                  type: array
+                  description: Una fila por gravedad y una columna por urgencia, de más a menos
+                  items:
+                    type: array
+                    items:
+                      type: integer
+                plazos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      prioridad:
+                        type: integer
+                      hito:
+                        type: string
+                        enum: [revisar, empezar, resolver]
+                      horas:
+                        type: number
+                    required: [prioridad, hito, horas]
+                heredada_de:
+                  type:
+                    - string
+                    - 'null'
+                cambiada:
+                  type:
+                    - string
+                    - 'null'
+                cambiada_por:
+                  type:
+                    - string
+                    - 'null'
+                motivo:
+                  type: string
+                puede_cambiar:
+                  type: boolean
+              required: [version, matriz, plazos, heredada_de, cambiada, cambiada_por, motivo, puede_cambiar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - atencion
+    operationId: putPlazosAtencion
+    summary: Cambiar la tabla de prioridades y los plazos
+    description: Guarda una versión nueva. Las averías que ya tienen plazos conservan los suyos.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              matriz:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: integer
+              plazos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    prioridad:
+                      type: integer
+                    hito:
+                      type: string
+                      enum: [revisar, empezar, resolver]
+                    horas:
+                      type: number
+                  required: [prioridad, hito, horas]
+              motivo:
+                type: string
+            required: [version, matriz, plazos, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

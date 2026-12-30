@@ -1,0 +1,168 @@
+# revisiones: mirar lo que llega antes de usarlo y devolver al proveedor
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/almacen/revisiones:
+  get:
+    tags: [revisiones]
+    operationId: getAlmacenRevisiones
+    summary: Lo que ha llegado y hay que revisar, y lo último revisado
+    parameters:
+      - name: pedido_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  pedido_id:
+                    type: integer
+                  proveedor:
+                    type: string
+                  repuesto_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  descripcion:
+                    type: string
+                  unidad:
+                    type: string
+                  almacen_id:
+                    type: integer
+                  almacen:
+                    type: string
+                  cantidad:
+                    type: number
+                  recibido_por:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                  aceptada:
+                    type: [number, 'null']
+                  rechazada:
+                    type: [number, 'null']
+                  destino:
+                    type: [string, 'null']
+                    enum: [reponer, devolver, desechar, null]
+                  comentario:
+                    type: string
+                  decidido_por:
+                    type: [string, 'null']
+                  decidido:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    pedido_id,
+                    proveedor,
+                    repuesto_id,
+                    codigo,
+                    descripcion,
+                    unidad,
+                    almacen_id,
+                    almacen,
+                    cantidad,
+                    recibido_por,
+                    creado,
+                    aceptada,
+                    rechazada,
+                    destino,
+                    comentario,
+                    decidido_por,
+                    decidido,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/revisiones/{id}/decision:
+  post:
+    tags: [revisiones]
+    operationId: postAlmacenRevisionesByIdDecision
+    summary: Aceptar todo, una parte o nada de lo que ha llegado
+    description: Lo aceptado entra en el almacén. Lo rechazado no llega a contar.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              aceptada:
+                type: number
+                minimum: 0
+              destino:
+                type: string
+                enum: [reponer, devolver, desechar]
+                description: Qué se hace con lo que no vale. Al reponer, el pedido vuelve a esperarlo
+              comentario:
+                type: string
+            required: [aceptada]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/pedidos/{id}/devolucion:
+  post:
+    tags: [revisiones]
+    operationId: postAlmacenPedidosByIdDevolucion
+    summary: Devolver al proveedor algo que ya había entrado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              linea_id:
+                type: integer
+              almacen_id:
+                type: integer
+              cantidad:
+                type: number
+                exclusiveMinimum: 0
+              motivo:
+                type: string
+              reponer:
+                type: boolean
+                description: El pedido vuelve a esperarlo
+            required: [linea_id, almacen_id, cantidad, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  const: true
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

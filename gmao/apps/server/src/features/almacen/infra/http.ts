@@ -42,6 +42,10 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { recuentos } from './recuentos.ts';
+import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
+import { solicitudes } from './solicitudes.ts';
+import { traslados } from './traslados.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
 import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
 
@@ -56,6 +60,10 @@ type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 export const almacen = new Hono<AppEnv>();
 almacen.use('*', conPermiso('almacen.ver'));
 almacen.route('/', datosTecnicos);
+almacen.route('/', recuentos);
+almacen.route('/', traslados);
+almacen.route('/', solicitudes);
+almacen.route('/', revisiones);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -141,7 +149,10 @@ almacen.put('/almacenes/:id', async (c) => {
 const columnasRepuesto = (org: number) => `r.id, r.codigo, r.descripcion, r.familia, f.nombre AS familia_nombre,
   r.unidad, r.fabricante, r.referencia_fabricante, r.proveedor_id, p.nombre AS proveedor, r.referencia_proveedor,
   r.precio, r.stock_minimo, r.stock_maximo, r.punto_pedido, r.critico, r.notas, r.activo, r.clase, r.stock_critico,
-  r.proxima_calibracion,
+  r.proxima_calibracion, r.revisar_al_recibir,
+  COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v JOIN pedido_lineas l ON l.id = v.pedido_linea_id
+    JOIN pedidos x ON x.id = l.pedido_id
+    WHERE l.repuesto_id = r.id AND x.organizacion_id = ${org} AND v.decidido IS NULL), 0) AS en_revision,
   COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
     WHERE e.repuesto_id = r.id AND al.organizacion_id = ${org}), 0) AS existencias,
   COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
@@ -300,6 +311,7 @@ export function leerCamposRepuesto(b: Record<string, unknown>) {
     clase: oneOf(b.clase ?? 'repuesto', CLASES_ARTICULO, 'Clase'),
     stock_critico: optionalNumber(b.stock_critico, 'Stock crítico', 0, 1_000_000) ?? 0,
     proxima_calibracion: optionalDate(b.proxima_calibracion, 'Próxima calibración'),
+    revisar_al_recibir: flag(b.revisar_al_recibir, false),
   };
 }
 
@@ -367,6 +379,7 @@ export const CAMPOS_REPUESTO = [
   'clase',
   'stock_critico',
   'proxima_calibracion',
+  'revisar_al_recibir',
 ] as const;
 
 almacen.post('/repuestos', async (c) => {
@@ -475,7 +488,8 @@ async function listarMovimientos(
     .prepare(
       `SELECT m.id, m.creado, m.tipo, m.cantidad, m.precio, m.repuesto_id, r.codigo AS repuesto_codigo,
          r.descripcion AS repuesto, r.unidad, m.almacen_id, a.codigo AS almacen, m.orden_id, m.pedido_id,
-         u.nombre AS usuario, m.usuario_id, m.comentario
+         u.nombre AS usuario, m.usuario_id, m.comentario, m.recuento_id, m.corrige_id,
+         EXISTS (SELECT 1 FROM movimientos y WHERE y.corrige_id = m.id) AS corregido
        FROM movimientos m JOIN repuestos r ON r.id = m.repuesto_id JOIN almacenes a ON a.id = m.almacen_id
        LEFT JOIN usuarios u ON u.id = m.usuario_id
        WHERE ${where.join(' AND ')} ORDER BY m.id DESC LIMIT 300`,
@@ -563,7 +577,10 @@ async function buscarPedido(db: D1Database, id: number, org: number): Promise<Pe
   const { results } = await db
     .prepare(
       `SELECT l.id, l.repuesto_id, r.codigo AS repuesto_codigo, r.descripcion AS repuesto, r.unidad, l.cantidad,
-         l.precio, l.recibida
+         l.precio, l.recibida, l.devuelta, r.revisar_al_recibir AS revisar,
+         COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v WHERE v.pedido_linea_id = l.id
+           AND v.decidido IS NULL), 0) AS en_revision,
+         (SELECT s.solicitud_id FROM solicitud_compra_lineas s WHERE s.id = l.solicitud_linea_id) AS solicitud_id
        FROM pedido_lineas l JOIN repuestos r ON r.id = l.repuesto_id WHERE l.pedido_id = ? ORDER BY l.id`,
     )
     .bind(id)
@@ -647,7 +664,10 @@ almacen.post('/pedidos/:id/acciones', async (c) => {
   return reply<'postAlmacenPedidosByIdAcciones'>(c, { ok: true });
 });
 
-/** Lo que ha llegado: entra en el almacén elegido (con su precio en el precio medio) y se apunta en cada línea. */
+/**
+ * Lo que ha llegado: entra en el almacén elegido (con su precio en el precio medio) y se apunta en cada línea. Lo que
+ * hay que revisar antes de usarlo se queda aparte y no cuenta en las existencias (ver revisiones.ts).
+ */
 almacen.post('/pedidos/:id/recepcion', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
   const db = c.env.DB;
@@ -675,10 +695,32 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     orgDe(c.get('user')),
   );
   const recibidas = new Map(p.lineas.map((l) => [l.id, l.recibida]));
+  const incidencia = optionalText(b.incidencia, 500);
+  let porRevisar = 0;
   for (const r of b.lineas) {
     const linea = p.lineas.find((l) => l.id === Number(r?.linea_id)) ?? fail(400, 'Esa línea no es de este pedido');
     const cantidad = optionalNumber(r?.cantidad, 'Cantidad recibida', 0, 1_000_000) ?? 0;
     if (!cantidad) continue;
+    recibidas.set(linea.id, (recibidas.get(linea.id) ?? 0) + cantidad);
+    if (recibidas.get(linea.id)! > linea.cantidad && !incidencia)
+      fail(
+        400,
+        `De ${linea.repuesto_codigo} ha llegado más de lo pedido: explica en la incidencia qué se hace con ello`,
+      );
+    stmts.push(
+      db.prepare('UPDATE pedido_lineas SET recibida = round(recibida + ?, 4) WHERE id = ?').bind(cantidad, linea.id),
+    );
+    if (r.revisar === true || linea.revisar) {
+      porRevisar++;
+      stmts.push(
+        db
+          .prepare(
+            'INSERT INTO revisiones_entrada (pedido_linea_id, almacen_id, cantidad, recibido_por) VALUES (?, ?, ?, ?)',
+          )
+          .bind(linea.id, almacenId, cantidad, c.get('user').id),
+      );
+      continue;
+    }
     // Con varias líneas del mismo repuesto, el precio medio se va encadenando.
     const e = estados.get(linea.repuesto_id) ?? fail(400, 'Ese repuesto no existe');
     stmts.push(
@@ -695,18 +737,17 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
         },
         enPrueba(c.get('user')),
       ),
-      db.prepare('UPDATE pedido_lineas SET recibida = round(recibida + ?, 4) WHERE id = ?').bind(cantidad, linea.id),
+      avisarLlegada(db, linea.id, cantidad, linea.repuesto, c.get('user').id),
     );
     estados.set(linea.repuesto_id, {
       ...e,
       precio: precioMedio(e.total, e.precio, cantidad, linea.precio),
       total: e.total + cantidad,
     });
-    recibidas.set(linea.id, (recibidas.get(linea.id) ?? 0) + cantidad);
   }
   if (stmts.length === 1) fail(400, 'No has indicado nada recibido');
   const completo = p.lineas.every((l) => (recibidas.get(l.id) ?? 0) >= l.cantidad);
-  const incidencia = optionalText(b.incidencia, 500);
+  if (porRevisar) stmts.push(...avisarRevision(db, orgDe(c.get('user')), p.id, c.get('user').id));
   stmts.push(
     db
       .prepare(
@@ -716,7 +757,11 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
       .bind(completo ? 'recibido' : 'parcial', fecha, incidencia, incidencia, p.id),
   );
   await db.batch(stmts);
-  return reply<'postAlmacenPedidosByIdRecepcion'>(c, { ok: true, estado: completo ? 'recibido' : 'parcial' });
+  return reply<'postAlmacenPedidosByIdRecepcion'>(c, {
+    ok: true,
+    estado: completo ? 'recibido' : 'parcial',
+    por_revisar: porRevisar,
+  });
 });
 
 // ─── Proveedores del repuesto, equivalentes y lista de compra ───
@@ -923,7 +968,7 @@ almacen.get('/compra', async (c) => {
   const { results } = await db
     .prepare(`SELECT ${columnasRepuesto(org)} ${DESDE_REPUESTO} WHERE r.activo = 1 ORDER BY r.codigo`)
     .all<FilaBase>();
-  const aPedir = results.map(completar).filter((r) => r.a_pedir && !r.en_camino);
+  const aPedir = results.map(completar).filter((r) => r.a_pedir && !r.en_camino && !r.en_revision);
   const ids = aPedir.map((r) => r.id);
   const [opciones, equivalentes, salidas] = await Promise.all([
     opcionesDe(db, org, ids),
@@ -1044,7 +1089,9 @@ almacen.post('/compra', async (c) => {
       const cantidad = redondearALote(l.cantidad, r.lote ?? 1);
       const precio = l.precio ?? r.pactado ?? r.precio;
       const yaEsta = await db
-        .prepare('SELECT id FROM pedido_lineas WHERE pedido_id = ? AND repuesto_id = ? LIMIT 1')
+        .prepare(
+          'SELECT id FROM pedido_lineas WHERE pedido_id = ? AND repuesto_id = ? AND solicitud_linea_id IS NULL LIMIT 1',
+        )
         .bind(pedidoId, l.repuesto_id)
         .first<{ id: number }>();
       stmts.push(

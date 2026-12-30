@@ -33,6 +33,36 @@ properties:
       - 1
   horas_uso:
     type: number
+  cada_horas:
+    type:
+      - number
+      - 'null'
+    description: En uno por calendario, también cada estas horas de uso. Toca con lo que llegue antes
+  fija:
+    type: integer
+    enum: [0, 1]
+    description: Cuenta desde la fecha que tocaba, no desde el día en que se hizo
+  antelacion_dias:
+    type: integer
+    description: Días antes de que toque en que se crea la orden
+  margen_dias:
+    type: integer
+    description: Días después de que toque en que todavía vale hacerlo
+  aplazado_a:
+    type:
+      - string
+      - 'null'
+  origen:
+    type: string
+    enum: ['', fabricante, norma, experiencia, analisis, contrato]
+  evita:
+    type: string
+    description: Qué avería o qué daño se quiere evitar
+  estimada:
+    type:
+      - string
+      - 'null'
+    description: Qué día llegará a las horas que toca, al ritmo de uso de los últimos tres meses
   proxima_fecha:
     type:
       - string
@@ -116,3 +146,11 @@ required:
   - proveedor
   - ultimo_resultado
   - orden_abierta
+  - cada_horas
+  - fija
+  - antelacion_dias
+  - margen_dias
+  - aplazado_a
+  - origen
+  - evita
+  - estimada

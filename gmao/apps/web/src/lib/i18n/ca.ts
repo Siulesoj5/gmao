@@ -48,6 +48,11 @@ export const CA: Readonly<Record<string, string>> = {
   'Tablas maestras': 'Taules mestres',
   Taller: 'Taller',
   'Órdenes de trabajo': 'Ordres de treball',
+  Previsión: 'Previsió',
+  'Solicitudes de compra': 'Sol·licituds de compra',
+  'Material por revisar': 'Material per revisar',
+  Recuentos: 'Recomptes',
+  'Contratos y garantías': 'Contractes i garanties',
   // Marco
   Organización: 'Organització',
   Salir: 'Surt',

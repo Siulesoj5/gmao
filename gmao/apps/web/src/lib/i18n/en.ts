@@ -48,6 +48,11 @@ export const EN: Readonly<Record<string, string>> = {
   'Tablas maestras': 'Master tables',
   Taller: 'Workshop',
   'Órdenes de trabajo': 'Work orders',
+  Previsión: 'Forecast',
+  'Solicitudes de compra': 'Purchase requests',
+  'Material por revisar': 'Goods to inspect',
+  Recuentos: 'Stock counts',
+  'Contratos y garantías': 'Contracts and warranties',
   // Marco
   Organización: 'Organisation',
   Salir: 'Sign out',

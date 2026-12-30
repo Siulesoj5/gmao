@@ -19,7 +19,9 @@ import {
 } from '../../../shared/http.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
+import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { coberturaDeOrden } from '../../coberturas/infra/orden.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
   aprobacionesNecesarias,
@@ -49,6 +51,7 @@ import {
   RESULTADOS_INSPECCION,
   resultadoTarea,
 } from '../domain/trabajo.ts';
+import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
@@ -71,6 +74,7 @@ import {
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', seguimiento);
+ordenes.route('/', rutasPrioridad);
 
 const enlace = (id: number) => `/ordenes/${id}`;
 
@@ -139,7 +143,9 @@ ordenes.post('/', async (c) => {
   if (asignado) await comprobarAsignable(db, asignado, { org: orgDe(u), activoId: activo.id });
   const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
-  const prioridad = parada && !planifica ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
+  const riesgo = tipo === 'correctiva' && Boolean(b.riesgo);
+  const prioridad =
+    riesgo || (parada && !planifica) ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
   const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
   const gama = await comprobarGama(db, gamaId);
   const observado = tipo === 'correctiva' ? oneOf(b.estado_observado ?? '', ESTADOS_OBSERVADOS, 'Cómo está') : '';
@@ -161,6 +167,7 @@ ordenes.post('/', async (c) => {
     modalidad: modalidadPara(tipo, planifica ? b.modalidad : undefined, prioridad),
     gama_id: gamaId,
     maquina_parada: parada,
+    riesgo,
     estado_observado: observado,
     detectada,
     fecha_programada: planifica ? optionalDate(b.fecha_programada, 'Fecha programada') : null,
@@ -175,7 +182,7 @@ ordenes.post('/', async (c) => {
           para: 'ordenes.planificar',
           organizacion: orgDe(u),
           tipo: 'averia_urgente',
-          texto: `${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
+          texto: `${riesgo ? 'Peligro. ' : ''}${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
           enlace: enlace(id),
           salvo: u.id,
         })
@@ -205,6 +212,7 @@ ordenes.get('/:id', async (c) => {
     materiales: await materiales(db, o.id),
     ...(await detalleOrden(db, o)),
     pide_seguridad: await pideSeguridad(db, o.activo_id),
+    cobertura: await coberturaDeOrden(db, o),
     acciones: accionesPosibles({ estado: o.estado as Estado, asignado_id: o.asignado_id }, u),
   });
 });
@@ -396,14 +404,21 @@ ordenes.post('/:id/acciones', async (c) => {
     );
   }
   if (a === 'terminada' || a === 'cancelada') stmts.push(sentenciaVolverAServicio(db, o.id, o.activo_id));
-  // Al cerrar una preventiva, el plan cuenta desde ahora (fecha y horas de uso de la máquina).
+  // Al cerrar una preventiva, el plan cuenta desde que se hizo (o desde que tocaba, si es de fecha fija) y con las horas de
+  // uso de la máquina.
   if (accion === 'cerrar' && o.plan_id) {
+    const plan = await db
+      .prepare(`SELECT ${COLUMNAS_VENCIMIENTO} FROM planes p WHERE p.id = ?`)
+      .bind(o.plan_id)
+      .first<PlanVencimiento>();
+    const hecha = (o.fin ?? ahora).slice(0, 10);
     stmts.push(
       db
         .prepare(
-          `UPDATE planes SET ultima_fecha = ?, ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) WHERE id = ?`,
+          `UPDATE planes SET ultima_fecha = ?, aplazado_a = NULL,
+             ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) WHERE id = ?`,
         )
-        .bind((o.fin ?? ahora).slice(0, 10), o.activo_id, o.plan_id),
+        .bind(plan ? cuentaDesde(plan, hecha) : hecha, o.activo_id, o.plan_id),
     );
   }
   stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));
@@ -490,7 +505,11 @@ ordenes.put('/:id/planificacion', async (c) => {
     );
   if (b.horas_estimadas !== undefined)
     poner('horas_estimadas', optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000));
-  if (b.prioridad !== undefined) poner('prioridad', optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3);
+  if (b.prioridad !== undefined) {
+    const nueva = optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3;
+    if (nueva !== o.prioridad)
+      stmts.push(...(await sentenciasPrioridad(db, o, { id: u.id, org: orgDe(u) }, { prioridad: nueva, motivo: '' })));
+  }
   if (b.permiso !== undefined) {
     const permiso = b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '';
     if (permiso !== o.permiso) {
@@ -524,8 +543,8 @@ ordenes.put('/:id/planificacion', async (c) => {
       );
     }
   }
-  if (!set.length) return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
-  await db.batch([db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id), ...stmts]);
+  if (set.length) stmts.unshift(db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id));
+  if (stmts.length) await db.batch(stmts);
   return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
 });
 
@@ -763,6 +782,44 @@ ordenes.put('/:id/externalizacion', async (c) => {
     ),
   ]);
   return reply<'putOrdenesByIdExternalizacion'>(c, { ok: true });
+});
+
+/**
+ * Con qué contrato o garantía se hace la orden: entera, en parte o ninguno. Si cubre solo una parte, o si hay uno que la
+ * cubría y no se usa, queda escrito por qué.
+ */
+ordenes.put('/:id/cobertura', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  requireModulo(c, 'externos');
+  const db = c.env.DB;
+  const u = c.get('user');
+  const o = await buscarOrden(db, param(c), u);
+  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
+  const b = await readOpBody<'putOrdenesByIdCobertura'>(c);
+  const alcance = oneOf(b.alcance, ['total', 'parcial', 'no'] as const, 'Qué cubre');
+  const { posibles, garantia_ficha } = await coberturaDeOrden(db, o);
+  const cual =
+    alcance === 'no' ? null : posibles.find((x) => x.id === optionalId(b.cobertura_id, 'Contrato o garantía'));
+  if (alcance === 'no' && !posibles.length && !garantia_ficha) fail(409, 'Esta máquina no tenía contrato ni garantía');
+  if (cual === undefined) fail(409, 'Ese contrato o garantía no cubría la máquina el día del aviso');
+  const motivo =
+    alcance === 'total' ? '' : text(b.motivo, alcance === 'no' ? 'por qué no se usa' : 'qué no entra', 300);
+  await db.batch([
+    db
+      .prepare('UPDATE ordenes SET cobertura_id = ?, cobertura_alcance = ?, cobertura_motivo = ? WHERE id = ?')
+      .bind(cual?.id ?? null, alcance, motivo, o.id),
+    apunteHistorial(
+      db,
+      o.id,
+      u.id,
+      o.estado as Estado,
+      o.estado as Estado,
+      cual
+        ? `${cual.clase === 'garantia' ? 'En garantía' : 'Con contrato'}: ${cual.titulo}${motivo ? `. No entra: ${motivo}` : ''}`
+        : `Sin usar el contrato o la garantía: ${motivo}`,
+    ),
+  ]);
+  return reply<'putOrdenesByIdCobertura'>(c, { ok: true });
 });
 
 /**

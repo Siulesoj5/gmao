@@ -158,7 +158,9 @@ describe('módulos de un derecho', () => {
     const e = error(() => comprobarModulos(['rondas', 'externos']));
     expect(e.status).toBe(409);
     expect(e.message).toContain('«Rondas de medida» necesita «Preventivo y basado en la condición»');
-    expect(e.message).toContain('«Servicios externos (órdenes externas y mixtas)» necesita «Proveedores»');
+    expect(e.message).toContain(
+      '«Servicios externos (órdenes externas, contratos y garantías)» necesita «Proveedores»',
+    );
   });
 
   it('lo que se pierde al pasar de un derecho a otro', () => {

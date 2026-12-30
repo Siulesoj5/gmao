@@ -1,0 +1,360 @@
+# recuentos: contar el almacén, trasladar y corregir movimientos
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/almacen/recuentos:
+  get:
+    tags:
+      - recuentos
+    operationId: getAlmacenRecuentos
+    summary: Los recuentos del almacén
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  almacen_id:
+                    type: integer
+                  almacen:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [abierto, cerrado]
+                  justificacion:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type:
+                      - string
+                      - 'null'
+                  cerrado:
+                    type:
+                      - string
+                      - 'null'
+                  cerrado_por:
+                    type:
+                      - string
+                      - 'null'
+                  total:
+                    type: integer
+                  contadas:
+                    type: integer
+                  diferencias:
+                    type: integer
+                required:
+                  [
+                    id,
+                    nombre,
+                    almacen_id,
+                    almacen,
+                    estado,
+                    justificacion,
+                    creado,
+                    creado_por,
+                    cerrado,
+                    cerrado_por,
+                    total,
+                    contadas,
+                    diferencias,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenRecuentos
+    summary: Empezar a contar un almacén
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              nombre:
+                type: string
+            required: [almacen_id, nombre]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/{id}:
+  get:
+    tags:
+      - recuentos
+    operationId: getAlmacenRecuentosById
+    summary: Un recuento con lo contado
+    description: Lo que dice el programa solo sale en lo que ya se ha contado.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                almacen_id:
+                  type: integer
+                almacen:
+                  type: string
+                estado:
+                  type: string
+                  enum: [abierto, cerrado]
+                justificacion:
+                  type: string
+                creado:
+                  type: string
+                creado_por:
+                  type:
+                    - string
+                    - 'null'
+                cerrado:
+                  type:
+                    - string
+                    - 'null'
+                cerrado_por:
+                  type:
+                    - string
+                    - 'null'
+                total:
+                  type: integer
+                contadas:
+                  type: integer
+                diferencias:
+                  type: integer
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      hueco:
+                        type: string
+                      habia:
+                        type:
+                          - number
+                          - 'null'
+                      contada:
+                        type:
+                          - number
+                          - 'null'
+                      anterior:
+                        type:
+                          - number
+                          - 'null'
+                      diferencia:
+                        type:
+                          - number
+                          - 'null'
+                      contada_por:
+                        type:
+                          - string
+                          - 'null'
+                      contada_en:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      [
+                        repuesto_id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        hueco,
+                        habia,
+                        contada,
+                        anterior,
+                        diferencia,
+                        contada_por,
+                        contada_en,
+                      ]
+              required:
+                [
+                  id,
+                  nombre,
+                  almacen_id,
+                  almacen,
+                  estado,
+                  justificacion,
+                  creado,
+                  creado_por,
+                  cerrado,
+                  cerrado_por,
+                  total,
+                  contadas,
+                  diferencias,
+                  lineas,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/{id}/repuestos/{repuesto}:
+  put:
+    tags:
+      - recuentos
+    operationId: putAlmacenRecuentosByIdRepuestosByRepuesto
+    summary: Apuntar lo contado de un repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: repuesto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              contada:
+                type: number
+            required: [contada]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/{id}/cerrar:
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenRecuentosByIdCerrar
+    summary: Cerrar el recuento y ajustar las existencias
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              justificacion:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ajustes:
+                  type: integer
+              required: [ajustes]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/traslados:
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenTraslados
+    summary: Pasar un repuesto de un almacén a otro
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              de_id:
+                type: integer
+              a_id:
+                type: integer
+              cantidad:
+                type: number
+              comentario:
+                type: string
+            required: [repuesto_id, de_id, a_id, cantidad]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/movimientos/{id}/corregir:
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenMovimientosByIdCorregir
+    summary: Dejar sin efecto una entrada sin pedido o un ajuste
+    description: Apunta el movimiento contrario. El original no se toca.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

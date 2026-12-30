@@ -1,0 +1,61 @@
+type: object
+properties:
+  titulo:
+    type: string
+  proveedor_id:
+    type: integer
+  referencia:
+    type: string
+  desde:
+    type: string
+  hasta:
+    type:
+      - string
+      - 'null'
+  renueva_meses:
+    type:
+      - integer
+      - 'null'
+  preaviso_dias:
+    type: integer
+  mano_obra:
+    type: boolean
+  repuestos:
+    type: boolean
+  desplazamiento:
+    type: boolean
+  incluye:
+    type: string
+  excluye:
+    type: string
+  max_intervenciones:
+    type:
+      - integer
+      - 'null'
+  max_horas_uso:
+    type:
+      - number
+      - 'null'
+  cuota:
+    type:
+      - number
+      - 'null'
+  cuota_cada:
+    type:
+      - string
+      - 'null'
+    enum: [mes, trimestre, anio, unica, null]
+  responsable_id:
+    type:
+      - integer
+      - 'null'
+  activos:
+    type: array
+    description: Las máquinas que cubre
+    items:
+      type: integer
+required:
+  - titulo
+  - proveedor_id
+  - desde
+  - activos

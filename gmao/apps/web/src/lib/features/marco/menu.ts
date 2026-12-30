@@ -10,6 +10,8 @@ export type Ruta =
   | '/plan'
   | '/correctivo'
   | '/preventivo'
+  | '/contratos'
+  | '/preventivo/prevision'
   | '/averias'
   | '/rondas'
   | '/procedimientos'
@@ -20,6 +22,9 @@ export type Ruta =
   | '/modelos'
   | '/inventarios'
   | '/almacen'
+  | '/almacen/solicitudes'
+  | '/almacen/revisiones'
+  | '/almacen/recuentos'
   | '/proveedores'
   | '/produccion'
   | '/indicadores'
@@ -114,6 +119,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'planes',
       paginas: [
         { ruta: '/preventivo', nombre: 'Planes', permiso: 'preventivo.ver', modulo: 'preventivo' },
+        { ruta: '/preventivo/prevision', nombre: 'Previsión', permiso: 'preventivo.ver', modulo: 'preventivo' },
         { ruta: '/rondas', nombre: 'Rondas de medida', permiso: 'preventivo.medir', modulo: 'rondas' },
       ],
     },
@@ -146,12 +152,20 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Repuestos',
       icono: 'repuestos',
-      paginas: [{ ruta: '/almacen', nombre: 'Almacén', permiso: 'almacen.ver', modulo: 'almacen' }],
+      paginas: [
+        { ruta: '/almacen', nombre: 'Almacén', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/solicitudes', nombre: 'Solicitudes de compra', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/revisiones', nombre: 'Material por revisar', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/recuentos', nombre: 'Recuentos', permiso: 'almacen.ver', modulo: 'almacen' },
+      ],
     },
     {
       nombre: 'Servicios externos',
       icono: 'externos',
-      paginas: [{ ruta: '/proveedores', nombre: 'Proveedores', permiso: 'proveedores.ver', modulo: 'proveedores' }],
+      paginas: [
+        { ruta: '/proveedores', nombre: 'Proveedores', permiso: 'proveedores.ver', modulo: 'proveedores' },
+        { ruta: '/contratos', nombre: 'Contratos y garantías', permiso: 'proveedores.ver', modulo: 'externos' },
+      ],
     },
   ],
   [

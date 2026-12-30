@@ -1,5 +1,5 @@
 import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '../domain/condicion.ts';
-import { type PlanVencimiento, vencido } from '../domain/vencimiento.ts';
+import { COLUMNAS_VENCIMIENTO, hayQueEmitir, type PlanVencimiento, plazoDe } from '../domain/vencimiento.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
 import { notificar } from '../../notificaciones/infra/notificar.ts';
@@ -33,8 +33,8 @@ export async function generarPreventivas(
 ): Promise<number> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, p.frecuencia_tipo, p.frecuencia_valor,
-         p.ultima_fecha, p.ultimas_horas, a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
+      `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, ${COLUMNAS_VENCIMIENTO},
+         a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
        FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR a.organizacion_id = ?)
          AND (? IS NULL OR p.id = ?)
@@ -43,12 +43,13 @@ export async function generarPreventivas(
     )
     .bind(org ?? null, org ?? null, solo?.plan ?? null, solo?.plan ?? null)
     .all<PlanParaGenerar>();
-  const toca = results.filter((p) => solo?.aunqueNoToque || vencido(p, p.horas_uso, hoy));
+  const toca = results.filter((p) => solo?.aunqueNoToque || hayQueEmitir(p, p.horas_uso, hoy));
   // Todas en un lote: cada orden copia las tareas y los repuestos de su gama, y o se crean todas o ninguna.
   const stmts = toca.flatMap((p) =>
     sentenciasCrearOrden(db, {
       activo_id: p.activo_id,
       plan_id: p.id,
+      plan_plazo: plazoDe(p, p.horas_uso, hoy),
       tipo: 'preventiva',
       prioridad: p.tipo_inspeccion ? 2 : 3,
       estado: 'pendiente',

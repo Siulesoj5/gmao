@@ -1,0 +1,118 @@
+type: object
+properties:
+  id:
+    type: integer
+  clase:
+    type: string
+    enum: [contrato, garantia]
+  titulo:
+    type: string
+  proveedor_id:
+    type: integer
+  proveedor:
+    type: string
+  referencia:
+    type: string
+  estado:
+    type: string
+    enum: [borrador, vigente, suspendida, terminada]
+  situacion:
+    type: string
+    enum: [borrador, sin_empezar, vigente, por_vencer, agotada, suspendida, vencida, terminada]
+  desde:
+    type: string
+  hasta:
+    type:
+      - string
+      - 'null'
+  vence:
+    type:
+      - string
+      - 'null'
+    description: Cuándo acaba el periodo en curso
+  renueva_meses:
+    type:
+      - integer
+      - 'null'
+  preaviso_dias:
+    type: integer
+  mano_obra:
+    type: integer
+    enum: [0, 1]
+  repuestos:
+    type: integer
+    enum: [0, 1]
+  desplazamiento:
+    type: integer
+    enum: [0, 1]
+  incluye:
+    type: string
+  excluye:
+    type: string
+  max_intervenciones:
+    type:
+      - integer
+      - 'null'
+  usadas:
+    type: integer
+    description: Intervenciones usadas en el periodo en curso
+  max_horas_uso:
+    type:
+      - number
+      - 'null'
+  cuota:
+    type:
+      - number
+      - 'null'
+    description: Null si no se pueden ver los costes
+  cuota_cada:
+    type:
+      - string
+      - 'null'
+    enum: [mes, trimestre, anio, unica, null]
+  cuota_anual:
+    type:
+      - number
+      - 'null'
+  responsable_id:
+    type:
+      - integer
+      - 'null'
+  responsable:
+    type:
+      - string
+      - 'null'
+  maquinas:
+    type: string
+    description: Los códigos de las tres primeras
+  maquinas_total:
+    type: integer
+required:
+  - id
+  - clase
+  - titulo
+  - proveedor_id
+  - proveedor
+  - referencia
+  - estado
+  - situacion
+  - desde
+  - hasta
+  - vence
+  - renueva_meses
+  - preaviso_dias
+  - mano_obra
+  - repuestos
+  - desplazamiento
+  - incluye
+  - excluye
+  - max_intervenciones
+  - usadas
+  - max_horas_uso
+  - cuota
+  - cuota_cada
+  - cuota_anual
+  - responsable_id
+  - responsable
+  - maquinas
+  - maquinas_total

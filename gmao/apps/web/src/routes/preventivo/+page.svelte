@@ -1,5 +1,4 @@
 <script lang="ts">
-  import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
@@ -8,12 +7,14 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
   import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
   import Reglamentario from '#lib/features/preventivo/Reglamentario.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import { NIVELES } from '#lib/features/preventivo/etiquetas.ts';
   import {
+    cuerpoDe,
     grupoDe,
     mesesDelAnio,
     porMaquina,
@@ -23,7 +24,6 @@
     frecuenciaTexto,
   } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
-  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
   import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
@@ -90,11 +90,6 @@
     void version;
     return api('GET', '/api/planes').then((l) => l.filter((p) => !p.tipo_inspeccion));
   });
-  const gamas = gestiona
-    ? api('GET', '/api/gamas')
-        .then((l) => l.filter((g) => g.activo))
-        .catch(() => [])
-    : Promise.resolve([]);
   const puntos = $derived.by(() => {
     void version;
     return pestana === 'condicion' ? api('GET', '/api/puntos') : Promise.resolve([]);
@@ -123,20 +118,11 @@
     uso: { nombre: 'En uso', valor: (p) => (p.activo ? 'En uso' : 'Parado') },
   });
 
-  /** El plan tal como está, como lo pide el servidor. */
-  const cuerpoDe = (p: Plan) => ({
-    titulo: p.titulo,
-    instrucciones: p.instrucciones,
-    especialidad: p.especialidad,
-    frecuencia_tipo: p.frecuencia_tipo,
-    frecuencia_valor: p.frecuencia_valor,
-    activo: Boolean(p.activo),
-    ...(p.gama_id ? { gama_id: p.gama_id } : {}),
-    ...(p.proveedor_id ? { proveedor_id: p.proveedor_id } : {}),
-  });
-
-  /** Poner un plan en uso o dejarlo parado, sin tocar lo demás. */
+  const ficha = (p: Plan, que = '') =>
+    irA(`${resolve('/preventivo/planes/[id]', { id: String(p.id) })}${que && `?hacer=${que}`}`);
+  /** Poner un plan en uso, sin tocar lo demás. Para pararlo se pide el motivo en su ficha. */
   async function enUso(p: Plan, activo: boolean) {
+    if (!activo) return ficha(p, 'parar');
     const params = { id: p.id };
     const antes = cuerpoDe(p);
     try {
@@ -152,7 +138,6 @@
     }
   }
 
-  let especialidad = $state('');
   const nuevoPunto = new PaginaAlta('punto');
 
   // Medida rápida desde la lista.
@@ -175,47 +160,14 @@
   }
 
   const nuevo = new PaginaAlta('plan', page.url.searchParams.get('nueva') === '1' && gestiona);
-  let activo_id = $state(0);
-  let titulo = $state('');
-  let instrucciones = $state('');
-  let frecuencia_tipo = $state<'dias' | 'meses' | 'horas'>('dias');
-  let frecuencia_valor = $state<number | null>(null);
-  let gama_id = $state(0);
-  const form = new EstadoForm();
-
-  function crear(e: SubmitEvent) {
-    e.preventDefault();
-    void form.run(async () => {
-      await api('POST', '/api/planes', {
-        body: {
-          activo_id,
-          titulo: titulo.trim(),
-          instrucciones,
-          frecuencia_tipo,
-          frecuencia_valor: frecuencia_valor ?? 0,
-          especialidad,
-          ...(gama_id ? { gama_id } : {}),
-        },
-      });
-      avisos.ok('Plan creado');
-      nuevo.cerrar();
-      titulo = '';
-      instrucciones = '';
-      version++;
-    });
-  }
 
   async function duplicar(p: Plan) {
     try {
       await api('POST', '/api/planes', {
         body: {
-          activo_id: p.activo_id,
-          titulo: `${p.titulo} (copia)`,
-          instrucciones: p.instrucciones,
-          frecuencia_tipo: p.frecuencia_tipo,
-          frecuencia_valor: p.frecuencia_valor,
-          especialidad: p.especialidad,
-          ...(p.gama_id ? { gama_id: p.gama_id } : {}),
+          ...cuerpoDe(p),
+          ...{ activo_id: p.activo_id, titulo: `${p.titulo} (copia)`, cada_horas: p.cada_horas, fija: p.fija === 1 },
+          ...{ antelacion_dias: p.antelacion_dias, margen_dias: p.margen_dias, origen: p.origen, evita: p.evita },
         },
       });
       avisos.ok('Plan duplicado');
@@ -234,36 +186,13 @@
       avisos.error(e instanceof Error ? e.message : 'No se ha podido');
     }
   }
-  async function saltar(p: Plan) {
-    try {
-      const r = await api('POST', '/api/planes/{id}/saltar', { params: { id: p.id } });
-      const texto = r.proxima_fecha
-        ? `La próxima pasa al ${diaCorto(r.proxima_fecha)}`
-        : `La próxima pasa a las ${numero(r.proximas_horas)} h`;
-      // El servidor no deja un plan sin última vez: si aún no tenía ninguna, no se puede volver a ese punto.
-      const { ultima_fecha, ultimas_horas } = p;
-      const vuelta =
-        p.frecuencia_tipo === 'horas'
-          ? ultimas_horas !== null && { ultimas_horas }
-          : ultima_fecha !== null && { ultima_fecha };
-      if (vuelta)
-        avisos.hecho(
-          texto,
-          () => api('PUT', '/api/planes/{id}', { params: { id: p.id }, body: { ...cuerpoDe(p), ...vuelta } }),
-          () => version++,
-        );
-      else avisos.ok(texto);
-      version++;
-    } catch (e) {
-      avisos.error(e instanceof Error ? e.message : 'No se ha podido');
-    }
-  }
   const irA = (ruta: string) =>
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- las rutas salen de resolve()
     void goto(ruta);
   /** El clic derecho de un plan: su máquina y su orden abierta, ponerlo en uso o pararlo, duplicarlo y generar. */
   const menuPlan = (p: Plan): EntradaMenu[] => [
     { titulo: p.titulo },
+    { texto: 'Abrir', icono: 'arrow-right', hacer: () => ficha(p) },
     {
       texto: 'Ver la máquina',
       icono: 'activos',
@@ -283,7 +212,10 @@
     gestiona &&
       p.activo &&
       !p.orden_abierta && { texto: 'Generar la orden ahora', icono: 'plus', hacer: () => ordenAhora(p) },
-    gestiona && !p.orden_abierta && { texto: 'Saltar esta vez', icono: 'arrow-right', hacer: () => saltar(p) },
+    gestiona && !p.orden_abierta && { texto: 'Saltar esta vez', icono: 'arrow-right', hacer: () => ficha(p, 'saltar') },
+    gestiona &&
+      p.activo &&
+      !p.orden_abierta && { texto: 'Aplazar', icono: 'calendar', hacer: () => ficha(p, 'aplazar') },
     gestiona && { texto: 'Duplicar', icono: 'copy', hacer: () => duplicar(p) },
     gestiona && { texto: 'Generar las órdenes que tocan', icono: 'refresh-cw', hacer: generar },
     'raya',
@@ -345,80 +277,10 @@
 </script>
 
 {#if nuevo.abierta}
-  <PaginaFormulario
-    icono="planes"
-    seccion="Planes de mantenimiento"
-    titulo="Nuevo plan"
-    accion="Crear plan"
-    ocupado={form.ocupado}
-    error={form.error}
-    onsubmit={crear}
+  <FormPlan
+    alGuardar={(id) => goto(resolve('/preventivo/planes/[id]', { id: String(id) }), { replace: true })}
     alCancelar={() => nuevo.cerrar()}
-  >
-    {#snippet cabeza()}
-      <input
-        class="nombre-ficha"
-        required
-        maxlength="160"
-        placeholder="Qué hay que hacer"
-        aria-label="Qué hay que hacer"
-        bind:value={titulo}
-      />
-    {/snippet}
-    <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Trabajo</h2>
-    <label class="campo">
-      <span><Icono nombre="activos" tamano={16} />Máquina</span>
-      <select required bind:value={activo_id}>
-        <option value={0} disabled>Elige…</option>
-        {#await activos then lista}
-          {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
-        {/await}
-      </select>
-    </label>
-    {#await gamas then lista}
-      {#if lista.length}
-        <label class="campo">
-          <span><Icono nombre="list-checks" tamano={16} />Gama</span>
-          <select bind:value={gama_id}>
-            <option value={0}>Sin gama</option>
-            {#each lista as g (g.id)}<option value={g.id}>{g.codigo} · {g.nombre}</option>{/each}
-          </select><small class="muted">Pone los pasos, las horas y los repuestos de cada orden.</small>
-        </label>
-      {/if}
-    {/await}
-    <label class="campo">
-      <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
-      <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
-    </label>
-    <label class="campo">
-      <span><Icono nombre="list-checks" tamano={16} />Instrucciones</span><textarea
-        placeholder="Añadir"
-        bind:value={instrucciones}></textarea>
-    </label>
-    {#snippet lado()}
-      <h2 class="doc-seccion"><Icono nombre="calendar" tamano={17} />Cuándo</h2>
-      <div class="hoja-campos">
-        <div class="campo">
-          <span><Icono nombre="timer" tamano={16} />Cada</span>
-          <span class="fila">
-            <input
-              aria-label="Cada cuánto"
-              placeholder="Cuánto"
-              type="number"
-              min="1"
-              required
-              bind:value={frecuencia_valor}
-            />
-            <select aria-label="Unidad de tiempo" bind:value={frecuencia_tipo}>
-              <option value="dias">días</option>
-              <option value="meses">meses</option>
-              <option value="horas">horas de uso</option>
-            </select>
-          </span>
-        </div>
-      </div>
-    {/snippet}
-  </PaginaFormulario>
+  />
 {:else if nuevoPunto.abierta}
   <FormPunto
     alGuardar={(id) => goto(resolve('/preventivo/puntos/[id]', { id: String(id) }), { replace: true })}
@@ -466,7 +328,7 @@
   {#snippet filaPlan(p: Plan)}
     <tr class:parado={!p.activo} use:menuContextual={() => menuPlan(p)}>
       <td class="titulo">
-        {p.titulo}
+        <a class="nombre" href={resolve('/preventivo/planes/[id]', { id: String(p.id) })}>{p.titulo}</a>
         <span class="sub">
           <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
           {#if p.orden_abierta}
@@ -475,14 +337,19 @@
         </span>
       </td>
       <td class="frecuencia">
-        <Icono nombre="repeat" tamano={14} />{frecuenciaTexto(p)}
+        <Icono nombre="repeat" tamano={14} />{frecuenciaTexto({ ...p, cada_horas: null })}
+        {#if p.cada_horas}<span class="sub">o {numero(p.cada_horas)} h</span>{/if}
       </td>
       <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
       <td class:tarde={p.activo && p.vencido}>
         {#if p.proxima_fecha}
-          {diaCorto(p.proxima_fecha)}<span class="sub">{relativo(p.proxima_fecha, hoy)}</span>
+          {diaCorto(p.proxima_fecha)}<span class="sub">
+            {relativo(p.proxima_fecha, hoy)}{p.aplazado_a ? ', aplazado' : ''}
+          </span>
         {:else}
-          a las {numero(p.proximas_horas)} h<span class="sub">ahora {numero(p.horas_uso)} h</span>
+          a las {numero(p.proximas_horas)} h<span class="sub">
+            {p.estimada && !p.vencido ? `hacia el ${diaCorto(p.estimada)}` : `ahora ${numero(p.horas_uso)} h`}
+          </span>
         {/if}
       </td>
       <td>
