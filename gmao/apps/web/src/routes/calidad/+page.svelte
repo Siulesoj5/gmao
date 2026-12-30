@@ -42,6 +42,10 @@
         return resolve('/instrumentos/[id]', { id });
       case 'riesgo':
         return resolve('/sistema-calidad/riesgos/[id]', { id });
+      case 'revision':
+        return resolve('/sistema-calidad/revisiones/[id]', { id });
+      case 'objetivo':
+        return `${resolve('/sistema-calidad')}?ver=objetivos`;
       case 'requisito':
         return `${resolve('/sistema-calidad')}?ver=requisitos`;
       case 'certificado':

@@ -23,7 +23,8 @@
       | { proyecto_id: number }
       | { amfe_fila_id: number }
       | { autoevaluacion_id: number }
-      | { sgc_riesgo_id: number };
+      | { sgc_riesgo_id: number }
+      | { sgc_revision_id: number };
     abierto: boolean;
     puede: boolean;
     alCambiar: () => void;

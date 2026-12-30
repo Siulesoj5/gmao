@@ -161,7 +161,8 @@ indicadores.get('/disponibilidad', async (c) => {
   return reply<'getIndicadoresDisponibilidad'>(c, { desde, hasta, maquinas });
 });
 
-const visibles = (u: SessionUser): Definicion[] =>
+/** Los que puede ver una persona, por su permiso y por lo que tiene contratado su organización. */
+export const visibles = (u: SessionUser): Definicion[] =>
   CATALOGO.filter((d) => tiene(u, d.permiso) && (d.modulo === null || u.modulos[d.modulo as Modulo]));
 
 /** Todos los indicadores del periodo, con de qué cifras salen, lo que valían en el anterior y su objetivo. */

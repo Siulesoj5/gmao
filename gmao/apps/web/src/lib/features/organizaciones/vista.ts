@@ -394,6 +394,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'sistema_calidad.alcance': 'Cambió qué abarca el sistema de calidad',
   'sistema_calidad.proceso': 'Cambió un proceso',
   'sistema_calidad.requisito': 'Cambió un requisito',
+  'sistema_calidad.objetivo': 'Cambió, terminó o retiró un objetivo de calidad',
+  'sistema_calidad.revision': 'Cerró, reabrió o quitó una revisión por la dirección',
   'sistema_calidad.riesgo': 'Cerró o reabrió un riesgo o una oportunidad',
   'reconocimiento.borrar': 'Borró una evaluación de fuera o un premio',
   'amfe.escala': 'Cambió con qué se puntúan los fallos posibles',

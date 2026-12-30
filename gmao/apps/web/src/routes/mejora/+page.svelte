@@ -271,6 +271,10 @@
     </a>
   {:else if x.proyecto_id}
     <a class="analisis" href={resolve('/proyectos/[id]', { id: String(x.proyecto_id) })}>{x.proyecto}</a>
+  {:else if x.sgc_revision_id}
+    <a class="analisis" href={resolve('/sistema-calidad/revisiones/[id]', { id: String(x.sgc_revision_id) })}>
+      {x.sgc_revision}
+    </a>
   {:else if x.sgc_riesgo_id}
     <a class="analisis" href={resolve('/sistema-calidad/riesgos/[id]', { id: String(x.sgc_riesgo_id) })}>
       {x.sgc_riesgo}

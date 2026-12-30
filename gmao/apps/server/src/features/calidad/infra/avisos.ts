@@ -3,7 +3,17 @@ import type { Notificacion } from '../../notificaciones/infra/notificar.ts';
 import { lectorDeAjustes } from '../../organizaciones/infra/ajustes.ts';
 
 interface Tarde {
-  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe' | 'autoevaluacion' | 'riesgo' | 'requisito';
+  tipo:
+    | 'no_conformidad'
+    | 'accion'
+    | 'auditoria'
+    | 'proyecto'
+    | 'amfe'
+    | 'autoevaluacion'
+    | 'riesgo'
+    | 'requisito'
+    | 'objetivo'
+    | 'revision';
   id: number;
   titulo: string;
   organizacion_id: number;
@@ -20,6 +30,8 @@ const QUE = {
   autoevaluacion: 'La autoevaluación',
   riesgo: 'El repaso del riesgo',
   requisito: 'El repaso del requisito',
+  objetivo: 'El objetivo',
+  revision: 'La revisión por la dirección',
 } as const;
 
 /**
@@ -37,7 +49,8 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
              WHEN proyecto_id IS NOT NULL THEN '/proyectos/' || proyecto_id
              WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id)
              WHEN autoevaluacion_id IS NOT NULL THEN '/autoevaluacion/' || autoevaluacion_id
-             WHEN sgc_riesgo_id IS NOT NULL THEN '/sistema-calidad/riesgos/' || sgc_riesgo_id ELSE '/mejora?pestana=acciones' END
+             WHEN sgc_riesgo_id IS NOT NULL THEN '/sistema-calidad/riesgos/' || sgc_riesgo_id
+             WHEN sgc_revision_id IS NOT NULL THEN '/sistema-calidad/revisiones/' || sgc_revision_id ELSE '/mejora?pestana=acciones' END
          FROM acciones WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite < ?1
          UNION ALL SELECT 'auditoria', id, titulo, organizacion_id, auditor_id, fecha, '/auditorias/' || id
          FROM calidad_auditorias WHERE estado = 'planificada' AND fecha < ?1
@@ -50,7 +63,11 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
          UNION ALL SELECT 'riesgo', id, titulo, organizacion_id, responsable_id, revisar, '/sistema-calidad/riesgos/' || id
          FROM sgc_riesgos WHERE cerrado IS NULL AND revisar < ?1
          UNION ALL SELECT 'requisito', id, fuente, organizacion_id, responsable_id, revisar, '/sistema-calidad?ver=requisitos'
-         FROM sgc_requisitos WHERE aplica = 1 AND revisar < ?1 AND (hasta IS NULL OR hasta >= ?1)`,
+         FROM sgc_requisitos WHERE aplica = 1 AND revisar < ?1 AND (hasta IS NULL OR hasta >= ?1)
+         UNION ALL SELECT 'objetivo', id, titulo, organizacion_id, responsable_id, plazo, '/sistema-calidad?ver=objetivos'
+         FROM sgc_objetivos WHERE estado = 'abierto' AND plazo < ?1
+         UNION ALL SELECT 'revision', id, titulo, organizacion_id, responsable_id, fecha,
+           '/sistema-calidad/revisiones/' || id FROM sgc_revisiones WHERE estado = 'preparando' AND fecha < ?1`,
       )
       .bind(hoy)
       .all<Tarde>(),

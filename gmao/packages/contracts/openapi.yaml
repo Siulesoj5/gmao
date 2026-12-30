@@ -243,6 +243,18 @@ paths:
     $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1valorar
   /api/sistema-calidad/riesgos/{id}/estado:
     $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1estado
+  /api/sistema-calidad/objetivos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos
+  /api/sistema-calidad/objetivos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos~1{id}
+  /api/sistema-calidad/objetivos/{id}/cerrar:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos~1{id}~1cerrar
+  /api/sistema-calidad/revisiones:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones
+  /api/sistema-calidad/revisiones/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones~1{id}
+  /api/sistema-calidad/revisiones/{id}/estado:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones~1{id}~1estado
   /api/instrumentos:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
   /api/instrumentos/{id}:

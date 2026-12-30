@@ -111,6 +111,8 @@ describe('apartados generados', () => {
         'autoevaluaciones',
         'autoevaluacion_notas',
         'reconocimientos',
+        'sgc_objetivos',
+        'sgc_revisiones',
         'sgc_alcances',
         'sgc_procesos',
         'sgc_proceso_enlaces',

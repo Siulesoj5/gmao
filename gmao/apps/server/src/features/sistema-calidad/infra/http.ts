@@ -18,10 +18,15 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { COLUMNAS_ACCION, comprobarPersona, DESDE_ACCION } from '../../mejora/infra/http.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { nivelDe } from '../domain/riesgo.ts';
+import { objetivosCalidad } from './objetivos.ts';
+import { revisionesDireccion } from './revisiones.ts';
 
 /** Qué abarca el sistema de calidad, sus procesos, lo que hay que cumplir y los riesgos. En /api/sistema-calidad. */
 export const sistemaCalidad = new Hono<AppEnv>();
 sistemaCalidad.use('*', conPermiso('ordenes.ver_todas'));
+
+sistemaCalidad.route('/objetivos', objetivosCalidad);
+sistemaCalidad.route('/revisiones', revisionesDireccion);
 
 const TIPOS = ['direccion', 'principal', 'apoyo'] as const;
 const ORIGENES = ['cliente', 'fabricante', 'organizacion', 'norma'] as const;
