@@ -18,6 +18,9 @@ export const datos = new Hono<AppEnv>();
 const POR_PAGINA = 50;
 const MAXIMO_POR_PAGINA = 500;
 
+/** D1 no admite más de 100 columnas en un resultado, y hay más tablas que contar. */
+const CUENTAS_POR_CONSULTA = 50;
+
 type Celda = string | number | null;
 
 datos.get('/', async (c) => {
@@ -27,13 +30,19 @@ datos.get('/', async (c) => {
     tablas: Object.entries(g.tablas).filter(([, t]) => visible(t, u)),
   })).filter((g) => g.tablas.length > 0);
   const todas = grupos.flatMap((g) => g.tablas);
-  // Todas las cuentas en una sola consulta: cada una es una columna del resultado.
-  const cuentas = todas.length
-    ? await c.env.DB.prepare(
+  // Muchas cuentas en cada consulta (cada una es una columna del resultado) y todas en un solo viaje a la base de datos.
+  const consultas: D1PreparedStatement[] = [];
+  for (let i = 0; i < todas.length; i += CUENTAS_POR_CONSULTA)
+    consultas.push(
+      c.env.DB.prepare(
         `SELECT ${todas
+          .slice(i, i + CUENTAS_POR_CONSULTA)
           .map(([clave, t]) => `(SELECT COUNT(*) FROM ${t.desde} WHERE ${t.filtro(u)}) AS ${clave}`)
           .join(', ')}`,
-      ).first<Record<string, number>>()
+      ),
+    );
+  const cuentas: Record<string, number> = consultas.length
+    ? Object.assign({}, ...(await c.env.DB.batch<Record<string, number>>(consultas)).map((r) => r.results[0]))
     : {};
   return reply<'getDatos'>(
     c,
@@ -43,7 +52,7 @@ datos.get('/', async (c) => {
         clave,
         nombre: t.nombre,
         uso: t.uso,
-        total: cuentas?.[clave] ?? 0,
+        total: cuentas[clave] ?? 0,
       })),
     })),
   );
