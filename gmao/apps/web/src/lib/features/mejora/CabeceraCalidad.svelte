@@ -20,17 +20,19 @@
         ? resolve('/instrumentos')
         : p === 'controles'
           ? resolve('/controles')
-          : p === 'panel'
-            ? resolve('/calidad')
-            : p === 'proyectos'
-              ? resolve('/proyectos')
-              : p === 'auditorias'
-                ? resolve('/auditorias')
-                : p === 'no_conformidades'
-                  ? resolve('/no-conformidades')
-                  : p === 'acciones'
-                    ? `${resolve('/mejora')}?pestana=acciones`
-                    : resolve('/mejora');
+          : p === 'amfe'
+            ? resolve('/amfe')
+            : p === 'panel'
+              ? resolve('/calidad')
+              : p === 'proyectos'
+                ? resolve('/proyectos')
+                : p === 'auditorias'
+                  ? resolve('/auditorias')
+                  : p === 'no_conformidades'
+                    ? resolve('/no-conformidades')
+                    : p === 'acciones'
+                      ? `${resolve('/mejora')}?pestana=acciones`
+                      : resolve('/mejora');
   const pestanas = PESTANAS_CALIDAD.filter((p) => (p.valor === 'sugerencias' ? veBuzon : veMejora)).map((p) => ({
     ...p,
     href: enlace(p.valor),

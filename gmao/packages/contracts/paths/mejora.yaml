@@ -558,6 +558,8 @@
                 type: [integer, 'null']
               proyecto_id:
                 type: [integer, 'null']
+              amfe_fila_id:
+                type: [integer, 'null']
               criterio:
                 type: string
             required:

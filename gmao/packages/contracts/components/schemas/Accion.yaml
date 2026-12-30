@@ -54,6 +54,12 @@ properties:
     type: [integer, 'null']
   proyecto:
     type: [string, 'null']
+  amfe_fila_id:
+    type: [integer, 'null']
+  amfe_id:
+    type: [integer, 'null']
+  amfe:
+    type: [string, 'null']
   criterio:
     type: string
     description: Cómo se sabrá si ha funcionado
@@ -62,6 +68,9 @@ properties:
   prorroga_motivo:
     type: string
 required:
+  - amfe_fila_id
+  - amfe_id
+  - amfe
   - proyecto_id
   - proyecto
   - no_conformidad_id
