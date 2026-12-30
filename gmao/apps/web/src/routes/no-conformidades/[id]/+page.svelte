@@ -129,6 +129,10 @@
             {/if}
           </dd>
         {/if}
+        {#if x.instrumento_id}
+          <dt>Aparato de medida</dt>
+          <dd><a href={resolve('/instrumentos/[id]', { id: String(x.instrumento_id) })}>{x.instrumento}</a></dd>
+        {/if}
         {@render dato('Proveedor', x.proveedor)}
       </dl>
 

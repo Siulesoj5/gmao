@@ -78,6 +78,8 @@ tags:
     description: Ofertas, tiempos y reclamaciones de los proveedores
   - name: calidad
     description: No conformidades
+  - name: instrumentos
+    description: Aparatos de medida y sus calibraciones
   - name: almacen
     description: Almacén de repuestos
   - name: plan
@@ -133,6 +135,18 @@ paths:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}
   /api/no-conformidades/{id}/estado:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1estado
+  /api/instrumentos:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
+  /api/instrumentos/{id}:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}
+  /api/instrumentos/{id}/estado:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estado
+  /api/instrumentos/{id}/actuaciones:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1actuaciones
+  /api/instrumentos/{id}/actuaciones/{actuacion}/anular:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1actuaciones~1{actuacion}~1anular
+  /api/instrumentos/{id}/impactos/{impacto}:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1impactos~1{impacto}
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
   /api/acciones/{id}:

@@ -7,14 +7,17 @@
   import { ESTADOS, GRAVEDADES, ORIGENES, tarde } from '#lib/features/calidad/vista.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CabeceraCalidad from '#lib/features/mejora/CabeceraCalidad.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { fecha, fechaLocal } from '#lib/ui/formato.ts';
   import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
 
   /** Lo que no ha salido como debía: qué se hace con ello y cómo se evita que se repita. */
+  const sesion = leerSesion();
   const orden = Number(page.url.searchParams.get('orden')) || 0;
   const maquina = Number(page.url.searchParams.get('maquina')) || 0;
-  const nueva = new PaginaAlta('no-conformidad', orden > 0 || maquina > 0);
+  const instrumento = Number(page.url.searchParams.get('instrumento')) || 0;
+  const nueva = new PaginaAlta('no-conformidad', orden > 0 || maquina > 0 || instrumento > 0);
   const lista = api('GET', '/api/no-conformidades');
   const hoy = fechaLocal();
   let ver = $state<'abierta' | 'cerrada' | 'todas'>('abierta');
@@ -24,6 +27,7 @@
   <NuevaNoConformidad
     {orden}
     {maquina}
+    {instrumento}
     alGuardar={(id) => goto(resolve('/no-conformidades/[id]', { id: String(id) }), { replace: true })}
     alCancelar={() => nueva.cerrar()}
   />
@@ -35,9 +39,11 @@
         <option value="cerrada">Cerradas</option>
         <option value="todas">Todas</option>
       </select>
-      <button class="btn primario" type="button" onclick={() => nueva.abrir()}>
-        <Icono nombre="plus" tamano={15} />Apuntar
-      </button>
+      {#if sesion.puede('ordenes.avisar')}
+        <button class="btn primario" type="button" onclick={() => nueva.abrir()}>
+          <Icono nombre="plus" tamano={15} />Apuntar
+        </button>
+      {/if}
     {/snippet}
   </CabeceraCalidad>
   <Cargando promesa={lista}>

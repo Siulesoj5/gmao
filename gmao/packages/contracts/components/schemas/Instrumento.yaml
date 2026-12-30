@@ -1,0 +1,95 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  nombre:
+    type: string
+  repuesto_id:
+    type: [integer, 'null']
+  repuesto:
+    type: [string, 'null']
+  numero_serie:
+    type: string
+  magnitud:
+    type: string
+  magnitud_nombre:
+    type: string
+  es_patron:
+    type: integer
+  clase:
+    type: string
+  unidad:
+    type: string
+  rango_min:
+    type: [number, 'null']
+  rango_max:
+    type: [number, 'null']
+  resolucion:
+    type: [number, 'null']
+  error_maximo:
+    type: number
+  incertidumbre_maxima:
+    type: [number, 'null']
+  regla:
+    type: string
+    enum: [simple, guarda]
+  cada_meses:
+    type: integer
+  cada_motivo:
+    type: string
+  ubicacion_id:
+    type: [integer, 'null']
+  ubicacion:
+    type: [string, 'null']
+  custodio_id:
+    type: [integer, 'null']
+  custodio:
+    type: [string, 'null']
+  estado:
+    type: string
+    enum: [en_uso, fuera_servicio, retirado]
+  estado_motivo:
+    type: string
+  restriccion:
+    type: string
+  aptitud:
+    type: string
+    enum: [apto, restringido, pendiente, vencido, no_apto, fuera_servicio, retirado]
+  motivo:
+    type: string
+  vence:
+    type: [string, 'null']
+required:
+  [
+    id,
+    codigo,
+    nombre,
+    repuesto_id,
+    repuesto,
+    numero_serie,
+    magnitud,
+    magnitud_nombre,
+    es_patron,
+    clase,
+    unidad,
+    rango_min,
+    rango_max,
+    resolucion,
+    error_maximo,
+    incertidumbre_maxima,
+    regla,
+    cada_meses,
+    cada_motivo,
+    ubicacion_id,
+    ubicacion,
+    custodio_id,
+    custodio,
+    estado,
+    estado_motivo,
+    restriccion,
+    aptitud,
+    motivo,
+    vence,
+  ]

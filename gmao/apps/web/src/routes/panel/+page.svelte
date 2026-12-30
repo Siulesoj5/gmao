@@ -32,7 +32,12 @@
     : Promise.resolve([]);
   const datos = $derived(Promise.all([panel, ordenes]));
   const hoy = fechaLocal();
-  const TIPO_CADUCIDAD = { habilitacion: 'habilitación', homologacion: 'homologación', calibracion: 'calibración' };
+  const TIPO_CADUCIDAD = {
+    habilitacion: 'habilitación',
+    homologacion: 'homologación',
+    calibracion: 'calibración',
+    instrumento: 'calibración',
+  };
   const TONO_ESTADO: Record<string, string> = {
     aviso: 'aviso',
     pendiente: 'gris',

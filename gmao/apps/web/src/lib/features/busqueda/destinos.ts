@@ -41,6 +41,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/almacen': 'stock existencias piezas recambios repuestos inventario',
   '/proveedores': 'servicios externos subcontratas empresas homologación',
   '/costes': 'gastos dinero euros presupuesto',
+  '/instrumentos': 'calibracion calibre micrometro instrumento metrologia patron certificado verificacion',
   '/no-conformidades': 'calidad defecto rechazo fallo incumplimiento nc iso 9001',
   '/mejora': '5 porqués ishikawa espina análisis rca',
   '/sugerencias': 'ideas propuestas mejora',
