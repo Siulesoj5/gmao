@@ -15,6 +15,7 @@ export const CA: Readonly<Record<string, string>> = {
   Controles: 'Controls',
   Auditorías: 'Auditories',
   'Proyectos de mejora': 'Projectes de millora',
+  'Procesos y riesgos': 'Processos i riscos',
   Autoevaluación: 'Autoavaluació',
   'Qué puede fallar': 'Què pot fallar',
   'Causa raíz y mejora': 'Causa arrel i millora',

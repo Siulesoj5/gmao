@@ -81,3 +81,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0078](0078-autoevaluacion.md) | La organización se evalúa a sí misma: primero cada uno por su lado, luego una nota entre todos |
 | [0079](0079-muestreo-en-tandas.md) | Si la primera muestra sale dudosa se miran más, y se ve lo que deja pasar cada plan |
 | [0080](0080-pruebas-de-calidad.md) | Lo de calidad lleva sus fotos y certificados, y muchas medidas se apuntan con una hoja |
+| [0081](0081-sistema-de-calidad.md) | Los procesos, lo que hay que cumplir y los riesgos se apuntan y se repasan |

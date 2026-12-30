@@ -94,6 +94,8 @@ tags:
     description: Análisis de modos de fallo y sus efectos
   - name: autoevaluacion
     description: Autoevaluación de la organización y reconocimientos
+  - name: sistema-calidad
+    description: Qué abarca el sistema de calidad, sus procesos, requisitos y riesgos
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -221,6 +223,26 @@ paths:
     $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1conclusion
   /api/estudios/{id}/estado:
     $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1estado
+  /api/sistema-calidad:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad
+  /api/sistema-calidad/alcance:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1alcance
+  /api/sistema-calidad/procesos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1procesos
+  /api/sistema-calidad/procesos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1procesos~1{id}
+  /api/sistema-calidad/requisitos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1requisitos
+  /api/sistema-calidad/requisitos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1requisitos~1{id}
+  /api/sistema-calidad/riesgos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos
+  /api/sistema-calidad/riesgos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}
+  /api/sistema-calidad/riesgos/{id}/valorar:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1valorar
+  /api/sistema-calidad/riesgos/{id}/estado:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1estado
   /api/instrumentos:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
   /api/instrumentos/{id}:

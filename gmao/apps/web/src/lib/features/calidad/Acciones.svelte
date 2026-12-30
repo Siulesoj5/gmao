@@ -22,7 +22,8 @@
       | { no_conformidad_id: number }
       | { proyecto_id: number }
       | { amfe_fila_id: number }
-      | { autoevaluacion_id: number };
+      | { autoevaluacion_id: number }
+      | { sgc_riesgo_id: number };
     abierto: boolean;
     puede: boolean;
     alCambiar: () => void;
@@ -45,6 +46,7 @@
     form.run(async () => {
       await que();
       avisos.ok(texto);
+      [nueva, alargando, titulo, criterio] = [false, null, '', ''];
       alCambiar();
     });
   const cambiar = (a: Accion, body: Partial<Pick<Accion, 'estado' | 'eficacia'>>) =>

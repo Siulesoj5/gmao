@@ -12,7 +12,7 @@
     $props();
   const VACIO = {
     ...{ tipo: 'evaluacion' as Reconocimiento['tipo'], titulo: '', entidad: '', fecha: '', valido_hasta: '' },
-    ...{ resultado: '', documento_id: 0 },
+    ...{ alcance: '', resultado: '', documento_id: 0 },
   };
   let abierto = $state<number | 'nuevo' | null>(null);
   let borrando = $state<number | null>(null);
@@ -24,7 +24,7 @@
     e = x
       ? {
           ...{ tipo: x.tipo, titulo: x.titulo, entidad: x.entidad, fecha: x.fecha, resultado: x.resultado },
-          ...{ valido_hasta: x.valido_hasta ?? '', documento_id: x.documento_id ?? 0 },
+          ...{ alcance: x.alcance, valido_hasta: x.valido_hasta ?? '', documento_id: x.documento_id ?? 0 },
         }
       : { ...VACIO };
     [abierto, form.error] = [x?.id ?? 'nuevo', ''];
@@ -66,6 +66,10 @@
     <label>Quién lo da <input required maxlength="160" bind:value={e.entidad} /></label>
     <label>Cuándo fue <CampoFecha required bind:value={e.fecha} /></label>
     <label>Hasta cuándo vale <CampoFecha bind:value={e.valido_hasta} /></label>
+    <label>
+      Qué cubre
+      <input maxlength="1000" placeholder="El taller de Madrid, sin las oficinas" bind:value={e.alcance} />
+    </label>
     <label>Qué dijeron <textarea maxlength="1000" bind:value={e.resultado}></textarea></label>
     <label>
       El papel que lo demuestra
@@ -95,6 +99,7 @@
           : ''}
         {#if x.valido_hasta && x.valido_hasta < hoy}<span class="chapa alerta">Caducado</span>{/if}
       </p>
+      {#if x.alcance}<p>Cubre: {x.alcance}</p>{/if}
       {#if x.resultado}<p>{x.resultado}</p>{/if}
       {#if x.documento_id}
         <p><a href={resolve('/documentos/[id]', { id: String(x.documento_id) })}>{x.documento}</a></p>

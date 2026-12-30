@@ -40,6 +40,12 @@
         return resolve('/controles/[id]', { id });
       case 'aparato':
         return resolve('/instrumentos/[id]', { id });
+      case 'riesgo':
+        return resolve('/sistema-calidad/riesgos/[id]', { id });
+      case 'requisito':
+        return `${resolve('/sistema-calidad')}?ver=requisitos`;
+      case 'certificado':
+        return `${resolve('/autoevaluacion')}?ver=fuera`;
       case 'autoevaluacion':
         return resolve('/autoevaluacion/[id]', { id });
       case 'amfe':

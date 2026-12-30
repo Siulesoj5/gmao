@@ -21,6 +21,7 @@ export type Ruta =
   | '/calidad'
   | '/amfe'
   | '/autoevaluacion'
+  | '/sistema-calidad'
   | '/no-conformidades'
   | '/auditorias'
   | '/proyectos'
@@ -199,6 +200,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/amfe', nombre: 'Qué puede fallar', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/proyectos', nombre: 'Proyectos de mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        { ruta: '/sistema-calidad', nombre: 'Procesos y riesgos', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/autoevaluacion', nombre: 'Autoevaluación', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         {
           ruta: '/sugerencias',

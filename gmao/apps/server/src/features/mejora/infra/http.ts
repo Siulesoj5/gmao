@@ -39,12 +39,12 @@ const DESDE_ANALISIS = `FROM analisis n LEFT JOIN activos a ON a.id = n.activo_i
 
 export const COLUMNAS_ACCION = `x.id, x.analisis_id, n.titulo AS analisis, x.titulo, x.descripcion, x.responsable_id,
   u.nombre AS responsable, x.fecha_limite, x.estado, x.eficacia, x.creado, x.hecha, x.no_conformidad_id,
-  nc.titulo AS no_conformidad, x.proyecto_id, pm.titulo AS proyecto, x.amfe_fila_id, af.amfe_id, am.titulo AS amfe, x.autoevaluacion_id,
+  nc.titulo AS no_conformidad, x.proyecto_id, pm.titulo AS proyecto, x.amfe_fila_id, af.amfe_id, am.titulo AS amfe, x.sgc_riesgo_id, sr.titulo AS sgc_riesgo, x.autoevaluacion_id,
   ev.titulo AS autoevaluacion, x.criterio, x.fecha_original, x.prorroga_motivo`;
 export const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_id LEFT JOIN usuarios u ON u.id = x.responsable_id
   LEFT JOIN no_conformidades nc ON nc.id = x.no_conformidad_id LEFT JOIN proyectos_mejora pm ON pm.id = x.proyecto_id
   LEFT JOIN amfe_filas af ON af.id = x.amfe_fila_id LEFT JOIN amfes am ON am.id = af.amfe_id
-  LEFT JOIN autoevaluaciones ev ON ev.id = x.autoevaluacion_id`;
+  LEFT JOIN sgc_riesgos sr ON sr.id = x.sgc_riesgo_id LEFT JOIN autoevaluaciones ev ON ev.id = x.autoevaluacion_id`;
 
 mejora.get('/analisis', async (c) => {
   const estado = c.req.query('estado') || null;
@@ -308,6 +308,15 @@ mejora.post('/acciones', async (c) => {
           )
           .bind(amfe_fila_id, orgDe(c.get('user')))
           .first<number>('id')) ?? fail(400, 'Ese fallo no existe'));
+  const sgc_riesgo_id = optionalId(b.sgc_riesgo_id, 'Riesgo');
+  if (
+    sgc_riesgo_id !== null &&
+    !(await db
+      .prepare('SELECT 1 FROM sgc_riesgos WHERE id = ? AND organizacion_id = ? AND cerrado IS NULL')
+      .bind(sgc_riesgo_id, orgDe(c.get('user')))
+      .first())
+  )
+    fail(400, 'Ese riesgo no existe o ya está cerrado');
   // En una no conformidad, cómo se sabrá si ha funcionado se escribe antes de hacerla, no después.
   const criterio =
     no_conformidad_id === null ? optionalText(b.criterio, 500) : text(b.criterio, 'cómo se sabrá si funciona', 500);
@@ -318,7 +327,8 @@ mejora.post('/acciones', async (c) => {
   const fila = await db
     .prepare(
       `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite, organizacion_id,
-         no_conformidad_id, criterio, proyecto_id, amfe_fila_id, autoevaluacion_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         no_conformidad_id, criterio, proyecto_id, amfe_fila_id, autoevaluacion_id, sgc_riesgo_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       analisis_id,
@@ -332,6 +342,7 @@ mejora.post('/acciones', async (c) => {
       proyecto_id,
       amfe_fila_id,
       autoevaluacion_id,
+      sgc_riesgo_id,
     )
     .first<{ id: number }>();
   if (responsable_id !== null && responsable_id !== c.get('user').id) {
@@ -347,7 +358,9 @@ mejora.post('/acciones', async (c) => {
             ? `/amfe/${amfe_id}`
             : autoevaluacion_id
               ? `/autoevaluacion/${autoevaluacion_id}`
-              : '/mejora',
+              : sgc_riesgo_id
+                ? `/sistema-calidad/riesgos/${sgc_riesgo_id}`
+                : '/mejora',
     });
   }
   return reply<'postAcciones'>(c, { id: fila!.id }, 201);
@@ -383,7 +396,11 @@ mejora.put('/acciones/:id', async (c) => {
     fail(409, 'Su proyecto ya está terminado');
   // En lo que cuelga de otra cosa (una no conformidad, un proyecto…), el plazo y quién dice si ha funcionado no son cosa de quien la hace.
   const seguida =
-    x.no_conformidad_id !== null || x.proyecto_id !== null || x.amfe_fila_id !== null || x.autoevaluacion_id !== null;
+    x.no_conformidad_id !== null ||
+    x.proyecto_id !== null ||
+    x.amfe_fila_id !== null ||
+    x.autoevaluacion_id !== null ||
+    x.sgc_riesgo_id !== null;
   const planifica = tiene(user, 'ordenes.planificar');
   if (!planifica && x.responsable_id !== user.id) fail(403, 'Solo puede cambiarla quien la tiene encargada');
   const b = await readOpBody<'putAccionesById'>(c);
