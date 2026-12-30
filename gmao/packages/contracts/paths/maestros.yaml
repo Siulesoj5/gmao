@@ -16,7 +16,9 @@
       - name: idioma
         in: query
         required: false
-        description: Con un idioma (en, fr…), el nombre en ese idioma si lo tiene.
+        description: >-
+          Con un idioma (en, fr…), el nombre en ese idioma si lo tiene. Sin él, el idioma que ha elegido la persona en
+          sus preferencias. El código no cambia.
         schema:
           type: string
       - name: archivados

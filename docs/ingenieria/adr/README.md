@@ -5,8 +5,6 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 
 | N.º                                                         | Decisión                                                                                          |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------    |
-| N.º                                                         | Decisión                                                                                          |
 | [0001](0001-registrar-decisiones.md)                        | Registrar las decisiones de arquitectura                                                          |
 | [0002](0002-sveltekit-en-modo-spa.md)                       | La pantalla es una SPA con SvelteKit                                                              |
 | [0003](0003-hono-en-cloudflare-workers.md)                  | El servidor es Hono en Cloudflare Workers, con D1                                                 |
@@ -51,6 +49,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0042](0042-consola-por-ambito.md)                          | Consola de administración por ámbito: solo lo autorizado, contado en lo suyo                      |
 | [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                     |
 | [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación                |
+| [0045](0045-idiomas-de-la-interfaz.md)                      | Idiomas de la interfaz: el español de clave, catalán e inglés, maestros por persona               |
 | [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |
 | [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
 | N.º                                                         | Decisión                                                                                          |

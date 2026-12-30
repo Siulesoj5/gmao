@@ -7,6 +7,7 @@
   import SeguridadCuenta from '#lib/features/sesion/SeguridadCuenta.svelte';
   import { nombrePermiso } from '#lib/features/organizaciones/vista.ts';
   import { aplicarTema } from '#lib/features/tema/tema.ts';
+  import { IDIOMAS, type Idioma } from '#lib/i18n/idiomas.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
@@ -22,12 +23,17 @@
   type Permiso = Awaited<typeof delegables>[number];
   let tema = $state(sesion.yo?.preferencias.tema ?? 'sistema');
   let densidad = $state(sesion.yo?.preferencias.densidad ?? 'normal');
+  let idioma = $state<Idioma>(sesion.idioma);
+  const t = (texto: string) => sesion.t(texto);
 
   async function guardarPreferencias() {
     try {
-      await api('PUT', '/api/yo/preferencias', { body: { tema, densidad } });
+      const cambiaIdioma = idioma !== sesion.idioma;
+      await api('PUT', '/api/yo/preferencias', { body: { tema, densidad, idioma } });
       if (tema !== 'sistema') aplicarTema(tema);
-      avisos.ok('Preferencias guardadas');
+      // Con otro idioma cambian también los nombres que da el servidor (las tablas maestras): se vuelve a cargar.
+      if (cambiaIdioma) return window.location.reload();
+      avisos.ok(t('Preferencias guardadas'));
     } catch (e) {
       avisos.error(mensajeDeError(e));
     }
@@ -74,28 +80,35 @@
   }
 </script>
 
-<h1>Mi cuenta</h1>
+<h1>{t('Mi cuenta')}</h1>
 
 <section class="panel">
-  <h2>Preferencias</h2>
+  <h2>{t('Preferencias')}</h2>
   <div class="formulario">
     <label class="campo">
-      <span><Icono nombre="eye" tamano={16} />Tema</span>
-      <select bind:value={tema}>
-        <option value="sistema">Como el dispositivo</option>
-        <option value="claro">Claro</option>
-        <option value="oscuro">Oscuro</option>
+      <span><Icono nombre="globe" tamano={16} />{t('Idioma')}</span>
+      <select bind:value={idioma}>
+        {#each Object.entries(IDIOMAS) as [codigo, nombre] (codigo)}<option value={codigo}>{nombre}</option>{/each}
       </select>
     </label>
     <label class="campo">
-      <span><Icono nombre="list" tamano={16} />Densidad</span>
+      <span><Icono nombre="eye" tamano={16} />{t('Tema')}</span>
+      <select bind:value={tema}>
+        <option value="sistema">{t('Como el dispositivo')}</option>
+        <option value="claro">{t('Claro')}</option>
+        <option value="oscuro">{t('Oscuro')}</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span><Icono nombre="list" tamano={16} />{t('Densidad')}</span>
       <select bind:value={densidad}>
-        <option value="normal">Normal</option>
-        <option value="compacta">Compacta</option>
+        <option value="normal">{t('Normal')}</option>
+        <option value="compacta">{t('Compacta')}</option>
       </select>
     </label>
   </div>
-  <div><button class="btn" type="button" onclick={guardarPreferencias}>Guardar</button></div>
+  <p class="muted">{t('Los códigos no cambian con el idioma: solo cambia lo que se lee.')}</p>
+  <div><button class="btn" type="button" onclick={guardarPreferencias}>{t('Guardar')}</button></div>
 </section>
 
 <section class="panel">
