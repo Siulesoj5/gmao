@@ -13,6 +13,7 @@ export const TIPOS: Record<Pendiente['tipo'], { uno: string; varios: string }> =
   aparato: { uno: 'Aparato de medida', varios: 'Aparatos de medida' },
   proveedor: { uno: 'Proveedor', varios: 'Proveedores' },
   amfe: { uno: 'AMFE', varios: 'AMFE' },
+  autoevaluacion: { uno: 'Autoevaluación', varios: 'Autoevaluaciones' },
 };
 export const DIMENSIONES: Record<Dimension, string> = {
   origen: 'De dónde salen',

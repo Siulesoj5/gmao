@@ -78,3 +78,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0075](0075-proyectos-de-mejora.md) | Un proyecto de mejora se mide: de dónde se parte, a cuánto se quiere llegar y si se llega |
 | [0076](0076-pendiente-de-calidad.md) | Lo pendiente de calidad se ve junto, y lo que se retrasa llega a quien planifica |
 | [0077](0077-amfe.md) | Lo que puede fallar se piensa antes, se puntúa y se decide |
+| [0078](0078-autoevaluacion.md) | La organización se evalúa a sí misma: primero cada uno por su lado, luego una nota entre todos |

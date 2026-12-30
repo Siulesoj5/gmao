@@ -19,7 +19,7 @@ panelCalidad.use('*', conPermiso('ordenes.ver_todas'));
 type Fila = Pick<Pendiente, 'tipo' | 'id' | 'titulo' | 'fecha' | 'responsable_id' | 'responsable'> & {
   estado: string;
   grave: number;
-  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | null;
+  de_tipo: 'no_conformidad' | 'proyecto' | 'analisis' | 'amfe' | 'autoevaluacion' | null;
   de_id: number | null;
 };
 const QUE: Record<string, string> = {
@@ -37,6 +37,8 @@ const QUE: Record<string, string> = {
   'control:por_decidir': 'Medido, falta decidir',
   'amfe:borrador': 'Sin aprobar',
   'amfe:revisar': 'Toca revisarlo',
+  'autoevaluacion:abierta': 'Cada uno está puntuando',
+  'autoevaluacion:consenso': 'Falta acordar las notas',
   'proveedor:propuesta': 'Valoración por aprobar',
   'proveedor:condiciones': 'Tiene condiciones que cumplir',
 };
@@ -70,8 +72,9 @@ panelCalidad.get('/', async (c) => {
           `SELECT 'accion' AS tipo, x.id, x.titulo, CASE WHEN x.estado = 'hecha' THEN NULL ELSE x.fecha_limite END AS fecha,
              x.responsable_id, r.nombre AS responsable, x.estado, 0 AS grave,
              CASE WHEN x.no_conformidad_id IS NOT NULL THEN 'no_conformidad' WHEN x.proyecto_id IS NOT NULL THEN 'proyecto'
-               WHEN x.amfe_fila_id IS NOT NULL THEN 'amfe' WHEN x.analisis_id IS NOT NULL THEN 'analisis' END AS de_tipo,
-             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.analisis_id) AS de_id
+               WHEN x.amfe_fila_id IS NOT NULL THEN 'amfe' WHEN x.autoevaluacion_id IS NOT NULL THEN 'autoevaluacion'
+               WHEN x.analisis_id IS NOT NULL THEN 'analisis' END AS de_tipo,
+             COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.analisis_id) AS de_id
            FROM acciones x LEFT JOIN usuarios r ON r.id = x.responsable_id
            LEFT JOIN proyectos_mejora p ON p.id = x.proyecto_id LEFT JOIN amfe_filas f ON f.id = x.amfe_fila_id
            WHERE x.organizacion_id = ? AND (x.estado IN ('pendiente', 'en_curso')
@@ -130,6 +133,14 @@ panelCalidad.get('/', async (c) => {
            LIMIT ${TOPE}`,
         )
         .bind(org, sumarDias(hoy, 30)),
+      db
+        .prepare(
+          `SELECT 'autoevaluacion' AS tipo, x.id, x.titulo, x.fecha_limite AS fecha, x.responsable_id,
+             r.nombre AS responsable, x.estado, 0 AS grave, NULL AS de_tipo, NULL AS de_id
+           FROM autoevaluaciones x LEFT JOIN usuarios r ON r.id = x.responsable_id
+           WHERE x.organizacion_id = ? AND x.estado IN ('abierta', 'consenso') LIMIT ${TOPE}`,
+        )
+        .bind(org),
     ]),
     db
       .prepare(

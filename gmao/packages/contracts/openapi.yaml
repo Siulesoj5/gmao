@@ -92,6 +92,8 @@ tags:
     description: Panel de calidad
   - name: amfe
     description: Análisis de modos de fallo y sus efectos
+  - name: autoevaluacion
+    description: Autoevaluación de la organización y reconocimientos
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -793,6 +795,20 @@ paths:
     $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
   /api/calidad:
     $ref: ./paths/panel-calidad.yaml#/~1api~1calidad
+  /api/autoevaluaciones:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones
+  /api/autoevaluaciones/modelos:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1modelos
+  /api/autoevaluaciones/reconocimientos:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1reconocimientos
+  /api/autoevaluaciones/reconocimientos/{id}:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1reconocimientos~1{id}
+  /api/autoevaluaciones/{id}:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}
+  /api/autoevaluaciones/{id}/notas:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}~1notas
+  /api/autoevaluaciones/{id}/estado:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}~1estado
   /api/amfes:
     $ref: ./paths/amfe.yaml#/~1api~1amfes
   /api/amfes/escala:

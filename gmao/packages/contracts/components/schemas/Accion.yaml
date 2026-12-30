@@ -60,6 +60,10 @@ properties:
     type: [integer, 'null']
   amfe:
     type: [string, 'null']
+  autoevaluacion_id:
+    type: [integer, 'null']
+  autoevaluacion:
+    type: [string, 'null']
   criterio:
     type: string
     description: Cómo se sabrá si ha funcionado
@@ -68,6 +72,8 @@ properties:
   prorroga_motivo:
     type: string
 required:
+  - autoevaluacion_id
+  - autoevaluacion
   - amfe_fila_id
   - amfe_id
   - amfe
