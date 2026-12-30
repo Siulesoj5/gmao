@@ -268,6 +268,10 @@ paths:
     $ref: ./paths/correctivo.yaml#/~1api~1correctivo
   /api/costes:
     $ref: ./paths/costes.yaml#/~1api~1costes
+  /api/costes/cargos:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1cargos
+  /api/costes/cargos/{id}/anular:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1cargos~1{id}~1anular
   /api/costes/presupuestos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos
   /api/costes/presupuestos/{id}:

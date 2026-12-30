@@ -16,10 +16,11 @@ export function fraccionAnio(anio: number, hoy: string): number {
 
 /**
  * Lo que se habrá gastado al acabar el año si se sigue al mismo ritmo (lo gastado entre la parte del año que ha
- * pasado). Es una extrapolación lineal: no sabe de paradas grandes previstas. Sin año empezado, null.
+ * pasado). Es una extrapolación lineal: no sabe de paradas grandes previstas. Las cuotas de los contratos no siguen
+ * ese ritmo, porque ya se sabe cuántas quedan: se suman las pagadas y las que faltan. Sin año empezado, null.
  */
-export const previsionCierre = (real: number, fraccion: number): number | null =>
-  fraccion > 0 ? real / fraccion : null;
+export const previsionCierre = (real: number, fraccion: number, cuotas = { pagadas: 0, faltan: 0 }): number | null =>
+  fraccion > 0 ? (real - cuotas.pagadas) / fraccion + cuotas.pagadas + cuotas.faltan : null;
 
 export const GRUPOS_PRESUPUESTO = [
   { clave: 'pasa', nombre: 'Se pasan del presupuesto', tono: 'alerta' },

@@ -4,15 +4,18 @@ import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../share
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { optionalId, optionalNumber, optionalText, param } from '../../../shared/http.ts';
+import { cargos, cargosVisibles, comprometido, faltanDatos } from './cargos.ts';
 import { desviacion, presupuestoMensual, SQL_MANO_OBRA, SQL_REPUESTOS } from '../domain/coste.ts';
 
 /**
  * Costes de mantenimiento frente al presupuesto: por mes y por máquina, con las partidas de mano de obra, repuestos,
- * otros materiales y servicios externos. Cuentan las órdenes terminadas o cerradas, en el mes en que se terminaron.
+ * otros materiales y servicios externos. Cuentan las órdenes terminadas o cerradas, en el mes en que se terminaron, y los
+ * gastos sin orden (cuotas de contratos y otros), en el de su fecha. Lo que vuelve se da aparte, sin restarlo de lo gastado.
  * Se monta en /api/costes.
  */
 export const costes = new Hono<AppEnv>();
 costes.use('*', conPermiso('costes.ver'));
+costes.route('/', cargos);
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -78,6 +81,45 @@ costes.get('/', async (c) => {
     sumar(activos.get(f.activo_id)!);
     sumar(tipos[f.tipo]);
   }
+  const { results: sueltos } = await db
+    .prepare(
+      `SELECT substr(x.fecha, 1, 7) AS mes, x.clase, x.partida, x.importe, x.activo_id, a.codigo, a.nombre FROM cargos x
+       LEFT JOIN activos a ON a.id = x.activo_id
+       WHERE x.anulado IS NULL AND substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(c.get('user'))}`,
+    )
+    .bind(String(anio))
+    .all<{
+      mes: string;
+      clase: 'gasto' | 'cuota' | 'recuperacion';
+      partida: 'materiales' | 'externo';
+      importe: number;
+      activo_id: number | null;
+      codigo: string | null;
+      nombre: string | null;
+    }>();
+  const general = vacio();
+  let recuperado = 0;
+  let sinMaquina = 0;
+  let cuotas = 0;
+  for (const f of sueltos) {
+    if (f.clase === 'recuperacion') {
+      recuperado += f.importe;
+      continue;
+    }
+    const sumar = (o: ReturnType<typeof vacio>) => {
+      o[f.partida === 'externo' ? 'externo' : 'otros_materiales'] += f.importe;
+      o.total += f.importe;
+    };
+    sumar(meses[Number(f.mes.slice(5, 7)) - 1]!);
+    sumar(general);
+    if (f.clase === 'cuota') cuotas += f.importe;
+    if (f.activo_id === null) sinMaquina += f.importe;
+    else {
+      if (!activos.has(f.activo_id))
+        activos.set(f.activo_id, { activo_id: f.activo_id, codigo: f.codigo!, nombre: f.nombre!, ...vacio() });
+      sumar(activos.get(f.activo_id)!);
+    }
+  }
   const redondear = <T extends ReturnType<typeof vacio>>(o: T): T => ({
     ...o,
     mano_obra: r2(o.mano_obra),
@@ -87,10 +129,17 @@ costes.get('/', async (c) => {
     total: r2(o.total),
   });
   const real = r2(meses.reduce((s, m) => s + m.total, 0));
+  const pendiente = await comprometido(c, anio, new Date().toISOString().slice(0, 10));
   return reply<'getCostes'>(c, {
     anio,
     presupuesto: r2(total),
     real,
+    cuotas: r2(cuotas),
+    recuperado: r2(recuperado),
+    sin_maquina: r2(sinMaquina),
+    comprometido: pendiente,
+    disponible: total > 0 ? r2(total - real + recuperado - pendiente.cuotas - pendiente.trabajos) : null,
+    faltan_datos: await faltanDatos(c, anio),
     desviacion_pct: desviacion(real, total),
     por_mes: meses.map((m) => ({ ...redondear(m), presupuesto: presupuestoMensual(total) })),
     por_maquina: [...activos.values()]
@@ -100,6 +149,7 @@ costes.get('/', async (c) => {
       correctiva: redondear(tipos.correctiva),
       preventiva: redondear(tipos.preventiva),
       mejora: redondear(tipos.mejora),
+      general: redondear(general),
     },
   });
 });

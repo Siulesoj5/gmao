@@ -3,6 +3,7 @@
   import { api } from '#lib/api/client.ts';
   import CostesAcumulado from '#lib/features/costes/CostesAcumulado.svelte';
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
+  import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
     GRUPOS_PRESUPUESTO,
@@ -23,7 +24,7 @@
    * Costes de mantenimiento frente al presupuesto. Cuentan las órdenes terminadas, en el mes en que se terminaron:
    * mano de obra (partes de horas por el coste por hora de cada persona), repuestos del almacén, otros materiales y
    * servicios externos. El coste de mantenimiento es uno de los indicadores económicos de la UNE-EN 15341:2019 (E3).
-   * Tres apartados: el resumen del año, cada máquina frente a su presupuesto y el reparto del presupuesto.
+   * Se suman los gastos sin orden: cuotas de contratos, facturas sueltas y abonos (lib/features/costes/GastosSueltos).
    */
   const sesion = leerSesion();
   const gestiona = sesion.puede('costes.gestionar');
@@ -35,6 +36,7 @@
   const PESTANAS = [
     { valor: 'resumen', nombre: 'Resumen', icono: 'indicadores' },
     { valor: 'maquinas', nombre: 'Por máquina', icono: 'activos' },
+    { valor: 'gastos', nombre: 'Gastos sin orden', icono: 'euro' },
     { valor: 'presupuesto', nombre: 'Presupuesto', icono: 'wallet' },
   ] as const;
   type Pestana = (typeof PESTANAS)[number]['valor'];
@@ -203,11 +205,15 @@
 {#if pestana.valor === 'resumen'}
   <Cargando promesa={costes}>
     {#snippet children(c)}
-      {@const prevision = anio === Number(hoy.slice(0, 4)) ? previsionCierre(c.real, fraccion) : null}
+      {@const prevision =
+        anio === Number(hoy.slice(0, 4))
+          ? previsionCierre(c.real, fraccion, { pagadas: c.cuotas, faltan: c.comprometido.cuotas })
+          : null}
       {@const tipos = [
         ['Correctivo', c.por_tipo.correctiva],
         ['Preventivo', c.por_tipo.preventiva],
         ['Mejora', c.por_tipo.mejora],
+        ['Sin orden', c.por_tipo.general],
       ] as const}
       {@const maximo = Math.max(1, ...tipos.map(([, t]) => t.total))}
       <div class="cifras">
@@ -248,6 +254,65 @@
           {/snippet}
         </Cargando>
       </div>
+
+      {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos}
+      {#if decidido || c.recuperado || (c.disponible !== null && c.sin_maquina)}
+        <section class="hoja">
+          <h2 class="doc-seccion"><Icono nombre="wallet" tamano={17} />Lo que queda por gastar</h2>
+          <table class="lineas">
+            <tbody>
+              {#if c.presupuesto}
+                <tr><td>Presupuesto de {anio}</td><td class="num">{euros(c.presupuesto)}</td></tr>
+              {/if}
+              <tr><td>Gastado</td><td class="num">−{euros(c.real)}</td></tr>
+              {#if c.recuperado}
+                <tr><td>Ha vuelto en abonos y garantías</td><td class="num">+{euros(c.recuperado)}</td></tr>
+              {/if}
+              {#if c.comprometido.cuotas}
+                <tr>
+                  <td>Cuotas de contratos que faltan este año</td><td class="num">−{euros(c.comprometido.cuotas)}</td>
+                </tr>
+              {/if}
+              {#if c.comprometido.trabajos}
+                <tr>
+                  <td>Trabajos encargados a proveedores sin terminar</td>
+                  <td class="num">−{euros(c.comprometido.trabajos)}</td>
+                </tr>
+              {/if}
+              {#if c.disponible !== null}
+                <tr>
+                  <td><b>{c.disponible < 0 ? 'Falta' : 'Queda libre'}</b></td>
+                  <td class="num" class:alerta={c.disponible < 0}><b>{euros(Math.abs(c.disponible))}</b></td>
+                </tr>
+              {/if}
+            </tbody>
+          </table>
+        </section>
+      {/if}
+      {#if c.faltan_datos.length}
+        <details class="hoja faltan">
+          <summary>
+            {c.faltan_datos.length === 1
+              ? 'A una orden terminada le falta un dato'
+              : `A ${c.faltan_datos.length} órdenes terminadas les faltan datos`}, así que el gasto real es mayor
+          </summary>
+          <ul>
+            {#each c.faltan_datos as o (o.id)}
+              <li>
+                <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>{o.titulo}</a>
+                <span class="muted">
+                  {o.activo_codigo} · {[
+                    o.sin_tarifa ? 'no se sabe lo que cuesta la hora de quien la hizo' : '',
+                    o.sin_factura ? 'falta lo que cobró el proveedor' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' y ')}
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
 
       <section class="hoja graficas">
         {#await anterior}
@@ -317,18 +382,21 @@
                   </td>
                 </tr>
               {:else}
-                <tr><td class="muted">Ninguna orden terminada este año.</td></tr>
+                <tr><td class="muted">Ningún gasto este año.</td></tr>
               {/each}
             </tbody>
           </table>
         </section>
       </div>
       <p class="muted nota">
-        Cuentan las órdenes terminadas, en el mes en que se terminaron. El presupuesto mensual es el anual entre 12. La
-        previsión al cierre sigue el ritmo de gasto de lo que va de año.
+        Cuentan las órdenes terminadas, en el mes en que se terminaron, y los gastos sin orden, en el de su fecha. El
+        presupuesto mensual es el anual entre 12. La previsión al cierre sigue el ritmo de gasto de lo que va de año,
+        más las cuotas que faltan.
       </p>
     {/snippet}
   </Cargando>
+{:else if pestana.valor === 'gastos'}
+  <GastosSueltos {anio} {gestiona} alCambiar={() => version++} />
 {:else if pestana.valor === 'maquinas'}
   <Cargando promesa={costes}>
     {#snippet children(c)}
@@ -392,9 +460,9 @@
           </Grupo>
         {/if}
       {:else}
-        <p class="muted vacio">Ninguna orden terminada este año.</p>
+        <p class="muted vacio">Ningún gasto este año.</p>
       {/each}
-      {#if !c.por_maquina.length}<p class="muted vacio">Ninguna orden terminada en {anio}.</p>{/if}
+      {#if !c.por_maquina.length}<p class="muted vacio">Ningún gasto en {anio}.</p>{/if}
     {/snippet}
   </Cargando>
 {:else if reparto}
@@ -594,6 +662,14 @@
 {/if}
 
 <style>
+  .faltan summary {
+    cursor: pointer;
+    color: var(--warn);
+  }
+  .faltan ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+  }
   .anio {
     display: inline-flex;
     align-items: center;

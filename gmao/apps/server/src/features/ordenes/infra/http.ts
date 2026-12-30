@@ -364,7 +364,8 @@ ordenes.post('/:id/acciones', async (c) => {
     stmts.push(
       db
         .prepare(
-          `UPDATE ordenes SET fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
+          `UPDATE ordenes SET coste_hora = (SELECT u.coste_hora FROM usuarios u WHERE u.id = ordenes.asignado_id),
+             fin = ?, trabajo_realizado = ?, horas_trabajo = ?, horas_parada = ?,
              coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
                WHERE m.orden_id = ordenes.id), 0), 2),
              elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, tipo_reparacion = ?,
@@ -601,7 +602,8 @@ ordenes.post('/:id/partes', async (c) => {
   const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? fail(400, 'Faltan las horas');
   const fila = await db
     .prepare(
-      'INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario) VALUES (?, ?, ?, ?, ?) RETURNING id',
+      `INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario, coste_hora)
+       VALUES (?1, ?2, ?3, ?4, ?5, (SELECT coste_hora FROM usuarios WHERE id = ?2)) RETURNING id`,
     )
     .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300))
     .first<{ id: number }>();
