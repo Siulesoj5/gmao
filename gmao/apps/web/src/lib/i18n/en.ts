@@ -17,6 +17,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Costes y presupuesto': 'Costs and budget',
   'Costes y presupuestos': 'Costs and budgets',
   'Cuentas técnicas': 'Service accounts',
+  Integraciones: 'Integrations',
   Documentos: 'Documents',
   'Gamas de trabajo': 'Task lists',
   'Gestión de calidad': 'Quality management',

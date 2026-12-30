@@ -1,0 +1,13 @@
+type: object
+properties:
+  id:
+    type: integer
+  estado:
+    $ref: ./EstadoEventoIntegracion.yaml
+  resultado:
+    type: string
+  intentos:
+    type: integer
+  repetido:
+    type: boolean
+required: [id, estado, resultado, intentos, repetido]

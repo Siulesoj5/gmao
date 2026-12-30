@@ -50,6 +50,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0043](0043-puesta-en-marcha.md)                            | Puesta en marcha: pasos obligatorios y recomendados con estado de preparación                     |
 | [0044](0044-cierre-de-organizaciones.md)                    | Cierre: accesos, integraciones, exportación autorizada, conservación y eliminación                |
 | [0045](0045-idiomas-de-la-interfaz.md)                      | Idiomas de la interfaz: el español de clave, catalán e inglés, maestros por persona               |
+| [0046](0046-integraciones.md)                               | Integraciones: un conector por organización, con su cuenta técnica y eventos que no se repiten    |
 | [0050](0050-contratos-y-garantias.md)                       | Un contrato o una garantía dice qué máquinas cubre, y la orden dice si se usa                     |
 | [0051](0051-gastos-y-tarifas.md)                            | Los gastos sin orden se apuntan aparte, y cada orden guarda lo que costaba la hora                |
 | [0052](0052-servicios-del-proveedor.md)                     | Ofertas, tiempos y reclamaciones a proveedores se apuntan en la orden                             |

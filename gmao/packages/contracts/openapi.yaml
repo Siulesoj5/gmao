@@ -55,6 +55,8 @@ tags:
     description: Gobierno de las tablas maestras (estados, validación, duplicados, códigos externos, idiomas, carga y unidades)
   - name: consola
     description: La consola de administración de cada persona, según sus permisos y su ámbito
+  - name: integraciones
+    description: Conectores activados por organización y los eventos que reciben, sin duplicar su efecto
   - name: masivas
     description: Operaciones en bloque, simuladas antes de hacerlas, con el resultado de cada ficha
   - name: maestros-renombres
@@ -310,6 +312,16 @@ paths:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1unidades~1{codigo}~1conversion
   /api/consola:
     $ref: ./paths/consola.yaml#/~1api~1consola
+  /api/integraciones/catalogo:
+    $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1catalogo
+  /api/integraciones:
+    $ref: ./paths/integraciones.yaml#/~1api~1integraciones
+  /api/integraciones/{id}/estado:
+    $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1{id}~1estado
+  /api/integraciones/{id}/eventos:
+    $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1{id}~1eventos
+  /api/integraciones/eventos:
+    $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1eventos
   /api/masivas:
     $ref: ./paths/masivas.yaml#/~1api~1masivas
   /api/maestros/{lista}/renombres:
