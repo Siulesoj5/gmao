@@ -93,6 +93,7 @@ describe('menú según los permisos', () => {
       'Qué puede fallar',
       'Causa raíz y mejora',
       'Proyectos de mejora',
+      'Autoevaluación',
       'Indicadores',
       'Informe mensual',
     ]);

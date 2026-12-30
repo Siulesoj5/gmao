@@ -3,7 +3,7 @@ import type { Notificacion } from '../../notificaciones/infra/notificar.ts';
 import { lectorDeAjustes } from '../../organizaciones/infra/ajustes.ts';
 
 interface Tarde {
-  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe';
+  tipo: 'no_conformidad' | 'accion' | 'auditoria' | 'proyecto' | 'amfe' | 'autoevaluacion';
   id: number;
   titulo: string;
   organizacion_id: number;
@@ -17,6 +17,7 @@ const QUE = {
   auditoria: 'La auditoría',
   proyecto: 'El proyecto de mejora',
   amfe: 'La revisión del AMFE',
+  autoevaluacion: 'La autoevaluación',
 } as const;
 
 /**
@@ -32,14 +33,17 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
          UNION ALL SELECT 'accion', id, titulo, organizacion_id, responsable_id, fecha_limite,
            CASE WHEN no_conformidad_id IS NOT NULL THEN '/no-conformidades/' || no_conformidad_id
              WHEN proyecto_id IS NOT NULL THEN '/proyectos/' || proyecto_id
-             WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id) ELSE '/mejora?pestana=acciones' END
+             WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id)
+             WHEN autoevaluacion_id IS NOT NULL THEN '/autoevaluacion/' || autoevaluacion_id ELSE '/mejora?pestana=acciones' END
          FROM acciones WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite < ?1
          UNION ALL SELECT 'auditoria', id, titulo, organizacion_id, auditor_id, fecha, '/auditorias/' || id
          FROM calidad_auditorias WHERE estado = 'planificada' AND fecha < ?1
          UNION ALL SELECT 'proyecto', id, titulo, organizacion_id, responsable_id, fecha_limite, '/proyectos/' || id
          FROM proyectos_mejora WHERE estado = 'abierto' AND fecha_limite < ?1
          UNION ALL SELECT 'amfe', id, titulo, organizacion_id, responsable_id, revisar, '/amfe/' || id
-         FROM amfes WHERE retirado = 0 AND revisar < ?1`,
+         FROM amfes WHERE retirado = 0 AND revisar < ?1
+         UNION ALL SELECT 'autoevaluacion', id, titulo, organizacion_id, responsable_id, fecha_limite, '/autoevaluacion/' || id
+         FROM autoevaluaciones WHERE estado IN ('abierta', 'consenso') AND fecha_limite < ?1`,
       )
       .bind(hoy)
       .all<Tarde>(),
@@ -63,7 +67,7 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
   const ajustes = await lectorDeAjustes(db);
   const dias = new Map<number, number>();
   for (const x of tarde.results) {
-    if (x.tipo === 'proyecto' || x.tipo === 'amfe')
+    if (x.tipo === 'proyecto' || x.tipo === 'amfe' || x.tipo === 'autoevaluacion')
       ns.push({
         ...{ para: x.responsable_id ? [x.responsable_id] : 'ordenes.planificar', organizacion: x.organizacion_id },
         ...{ tipo: 'accion', texto: `${QUE[x.tipo]} «${x.titulo}» tenía que estar el ${x.fecha}` },

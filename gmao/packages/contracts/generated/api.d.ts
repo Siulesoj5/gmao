@@ -1437,6 +1437,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoevaluaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las autoevaluaciones de la organización */
+        get: operations["getAutoevaluaciones"];
+        put?: never;
+        /** Empezar una autoevaluación */
+        post: operations["postAutoevaluaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una autoevaluación, con sus criterios */
+        get: operations["getAutoevaluacionesById"];
+        /** Cambiar sus datos */
+        put: operations["putAutoevaluacionesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Juntar las notas, terminarla, volver atrás o quitarla */
+        post: operations["postAutoevaluacionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}/notas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puntuar un criterio */
+        put: operations["putAutoevaluacionesByIdNotas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Con qué se evalúa, la última versión de cada modelo */
+        get: operations["getAutoevaluacionesModelos"];
+        put?: never;
+        /** Guardar un modelo, u otra versión del que ya hay */
+        post: operations["postAutoevaluacionesModelos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/reconocimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluaciones de fuera, sellos y premios */
+        get: operations["getAutoevaluacionesReconocimientos"];
+        put?: never;
+        /** Apuntar una evaluación de fuera o un premio */
+        post: operations["postAutoevaluacionesReconocimientos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/reconocimientos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una evaluación de fuera o un premio */
+        put: operations["putAutoevaluacionesReconocimientosById"];
+        post?: never;
+        /** Borrar una evaluación de fuera o un premio */
+        delete: operations["deleteAutoevaluacionesReconocimientosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/averias": {
         parameters: {
             query?: never;
@@ -6716,6 +6840,8 @@ export interface components {
             amfe_id: number | null;
             analisis: string | null;
             analisis_id: number | null;
+            autoevaluacion: string | null;
+            autoevaluacion_id: number | null;
             creado: string;
             /** @description Cómo se sabrá si ha funcionado */
             criterio: string;
@@ -7832,6 +7958,7 @@ export interface operations {
                 "application/json": {
                     amfe_fila_id?: number | null;
                     analisis_id?: number | null;
+                    autoevaluacion_id?: number | null;
                     criterio?: string;
                     descripcion?: string;
                     fecha_limite?: string | null;
@@ -11832,6 +11959,450 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAutoevaluaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrada: string | null;
+                        criterios: number;
+                        /** @enum {string} */
+                        estado: "abierta" | "consenso" | "cerrada";
+                        fecha_limite: string | null;
+                        hechos: number;
+                        id: number;
+                        maximo: number;
+                        modelo: string;
+                        puntos: number | null;
+                        responsable: string | null;
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    fecha_limite?: string | null;
+                    modelo_id?: number | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: components["schemas"]["Accion"][];
+                        alcance: string;
+                        antes: {
+                            id: number;
+                            maximo: number;
+                            puntos: number | null;
+                            titulo: string;
+                        } | null;
+                        cerrada: string | null;
+                        cerrada_por: string | null;
+                        criterios: {
+                            acordada: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            } | null;
+                            antes: number | null;
+                            codigo: string;
+                            guia: string;
+                            mia: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            } | null;
+                            nombre: string;
+                            notas: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            }[];
+                            personas: number;
+                            peso: number;
+                            preguntas: string[];
+                            /** @enum {string} */
+                            tipo: "como" | "resultados";
+                        }[];
+                        /** @enum {string} */
+                        estado: "abierta" | "consenso" | "cerrada";
+                        falta: string[];
+                        fecha_limite: string | null;
+                        id: number;
+                        maximo: number;
+                        modelo: string;
+                        modelo_id: number | null;
+                        puede_planificar: boolean;
+                        puntos: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        titulo: string;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    fecha_limite?: string | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "juntar" | "cerrar" | "volver" | "descartar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesByIdNotas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    consenso: boolean;
+                    criterio: string;
+                    evidencias?: string;
+                    fuertes?: string;
+                    mejorar?: string;
+                    puntos: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        modelos: {
+                            como: string[];
+                            criterios: {
+                                codigo: string;
+                                guia: string;
+                                nombre: string;
+                                peso: number;
+                                /** @enum {string} */
+                                tipo: "como" | "resultados";
+                            }[];
+                            id: number | null;
+                            nombre: string;
+                            numero: number;
+                            resultados: string[];
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como: string[];
+                    criterios: {
+                        codigo: string;
+                        guia: string;
+                        nombre: string;
+                        peso: number;
+                        /** @enum {string} */
+                        tipo: "como" | "resultados";
+                    }[];
+                    nombre: string;
+                    resultados: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesReconocimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documento: string | null;
+                        documento_id: number | null;
+                        entidad: string;
+                        fecha: string;
+                        id: number;
+                        resultado: string;
+                        /** @enum {string} */
+                        tipo: "evaluacion" | "reconocimiento";
+                        titulo: string;
+                        valido_hasta: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesReconocimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    documento_id?: number | null;
+                    entidad: string;
+                    fecha: string;
+                    resultado?: string;
+                    /** @enum {string} */
+                    tipo: "evaluacion" | "reconocimiento";
+                    titulo: string;
+                    valido_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesReconocimientosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    documento_id?: number | null;
+                    entidad: string;
+                    fecha: string;
+                    resultado?: string;
+                    /** @enum {string} */
+                    tipo: "evaluacion" | "reconocimiento";
+                    titulo: string;
+                    valido_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAutoevaluacionesReconocimientosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAverias: {
         parameters: {
             query?: {
@@ -12106,7 +12677,7 @@ export interface operations {
                             de: {
                                 id: number;
                                 /** @enum {string} */
-                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe";
+                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion";
                             } | null;
                             fecha: string | null;
                             grave: boolean;
@@ -12116,7 +12687,7 @@ export interface operations {
                             responsable: string | null;
                             responsable_id: number | null;
                             /** @enum {string} */
-                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe";
+                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe" | "autoevaluacion";
                             titulo: string;
                         }[];
                     };

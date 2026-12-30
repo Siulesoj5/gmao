@@ -17,8 +17,12 @@
     alCambiar,
   }: {
     acciones: readonly Accion[];
-    /** De qué son: una no conformidad, un proyecto o un fallo posible. */
-    de: { no_conformidad_id: number } | { proyecto_id: number } | { amfe_fila_id: number };
+    /** De qué son: una no conformidad, un proyecto, un fallo posible o una autoevaluación. */
+    de:
+      | { no_conformidad_id: number }
+      | { proyecto_id: number }
+      | { amfe_fila_id: number }
+      | { autoevaluacion_id: number };
     abierto: boolean;
     puede: boolean;
     alCambiar: () => void;

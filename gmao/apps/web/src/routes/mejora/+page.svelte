@@ -271,6 +271,10 @@
     </a>
   {:else if x.proyecto_id}
     <a class="analisis" href={resolve('/proyectos/[id]', { id: String(x.proyecto_id) })}>{x.proyecto}</a>
+  {:else if x.autoevaluacion_id}
+    <a class="analisis" href={resolve('/autoevaluacion/[id]', { id: String(x.autoevaluacion_id) })}>
+      {x.autoevaluacion}
+    </a>
   {:else if x.amfe_id}
     <a class="analisis" href={resolve('/amfe/[id]', { id: String(x.amfe_id) })}>{x.amfe}</a>
   {:else if x.analisis_id}

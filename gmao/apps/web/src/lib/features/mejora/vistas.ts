@@ -43,6 +43,7 @@ export const PESTANAS_CALIDAD = [
   { valor: 'causa', nombre: 'Causa raíz y mejora', icono: 'search-check' },
   { valor: 'proyectos', nombre: 'Proyectos', icono: 'target' },
   { valor: 'acciones', nombre: 'Acciones', icono: 'list-checks' },
+  { valor: 'autoevaluacion', nombre: 'Autoevaluación', icono: 'award' },
   { valor: 'sugerencias', nombre: 'Buzón de sugerencias', icono: 'lightbulb' },
 ] as const satisfies readonly { valor: string; nombre: string; icono: NombreIcono }[];
 export type PestanaCalidad = (typeof PESTANAS_CALIDAD)[number]['valor'];
