@@ -3638,6 +3638,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/bloqueos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Poner un bloqueo por investigación
+         * @description Mientras no se levante, la organización (y las que cuelgan de ella) no se puede eliminar.
+         */
+        post: operations["postOrganizacionesByIdBloqueos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/bloqueos/{bid}/levantar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Levantar un bloqueo, con motivo */
+        post: operations["postOrganizacionesByIdBloqueosByBidLevantar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/cierre": {
         parameters: {
             query?: never;
@@ -4128,6 +4165,27 @@ export interface paths {
         get: operations["getOrganizacionesByIdPuestaEnMarcha"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizaciones/{id}/retencion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las categorías de datos, su retención y los bloqueos de la organización */
+        get: operations["getOrganizacionesByIdRetencion"];
+        put?: never;
+        /**
+         * Poner, cambiar o quitar la retención de una categoría
+         * @description Días que se conservan como mínimo los datos de esa categoría después de cerrar la organización, y la obligación o decisión que lo pide. Sin días, se quita. Pide motivo y queda en la auditoría.
+         */
+        post: operations["postOrganizacionesByIdRetencion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15848,6 +15906,72 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrganizacionesByIdBloqueos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string|null} */
+                    categoria?: "ordenes" | "auditoria" | "documentos" | "personas" | "medidas" | "almacen" | "costes" | null;
+                    expediente?: string;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Puesto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdBloqueosByBidLevantar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getOrganizacionesByIdCierre: {
         parameters: {
             query?: never;
@@ -16957,6 +17081,87 @@ export interface operations {
                             porcentaje: number;
                             total: number;
                         };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdRetencion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bloqueos: {
+                            categoria: string | null;
+                            expediente: string;
+                            id: number;
+                            levantado: string | null;
+                            levantado_por: string | null;
+                            motivo: string;
+                            motivo_levantar: string | null;
+                            puesto: string;
+                            puesto_por: string | null;
+                        }[];
+                        categorias: {
+                            clave: string;
+                            nombre: string;
+                        }[];
+                        politicas: {
+                            base: string;
+                            cambiada: string;
+                            cambiada_por: string | null;
+                            categoria: string;
+                            dias: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrganizacionesByIdRetencion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    base?: string;
+                    /** @enum {string} */
+                    categoria: "ordenes" | "auditoria" | "documentos" | "personas" | "medidas" | "almacen" | "costes";
+                    dias?: number | null;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

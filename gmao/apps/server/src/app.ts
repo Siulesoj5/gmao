@@ -64,6 +64,7 @@ import { sinRepetir } from './shared/repetidas.ts';
 import { versionada } from './shared/version.ts';
 import { identidad } from './features/identidad/infra/http.ts';
 import { transferencias } from './features/organizaciones/infra/transferencias.ts';
+import { retencion } from './features/organizaciones/infra/retencion.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -128,6 +129,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/organizaciones', configuracion);
   app.route('/api/organizaciones', cierre);
   app.route('/api/organizaciones', transferencias);
+  app.route('/api/organizaciones', retencion);
   app.route('/api/organizaciones', derechos);
   app.route('/api/roles', roles);
   app.route('/api/restricciones', restricciones);

@@ -116,6 +116,8 @@ tags:
     description: Cargar datos desde una hoja de cálculo
   - name: transferencias
     description: Ampliar un entorno de prueba con lo nuevo de su organización real (simular, aprobar, conciliar, deshacer)
+  - name: retencion
+    description: Cuánto se conservan los datos de cada categoría y bloqueos por investigación
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -675,6 +677,12 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/organizaciones/{id}/retencion:
+    $ref: ./paths/retencion.yaml#/~1api~1organizaciones~1{id}~1retencion
+  /api/organizaciones/{id}/bloqueos:
+    $ref: ./paths/retencion.yaml#/~1api~1organizaciones~1{id}~1bloqueos
+  /api/organizaciones/{id}/bloqueos/{bid}/levantar:
+    $ref: ./paths/retencion.yaml#/~1api~1organizaciones~1{id}~1bloqueos~1{bid}~1levantar
   /api/organizaciones/{id}/transferencias:
     $ref: ./paths/transferencias.yaml#/~1api~1organizaciones~1{id}~1transferencias
   /api/organizaciones/{id}/transferencias/{tid}/aprobar:
