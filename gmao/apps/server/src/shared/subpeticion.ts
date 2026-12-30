@@ -23,12 +23,6 @@ export async function pedirComo(
     if (x) headers.set(h, x);
   }
   for (const [k, v] of Object.entries(cabeceras)) headers.set(k, v);
-  let ctx: ExecutionContext;
-  try {
-    ctx = c.executionCtx as unknown as ExecutionContext;
-  } catch {
-    ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
-  }
   const r = await despachar(
     new Request(new URL(ruta, c.req.url), {
       method,
@@ -36,8 +30,17 @@ export async function pedirComo(
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
     c.env,
-    ctx,
+    contextoDe(c),
   );
   const datos = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   return { ok: r.ok, status: r.status, datos };
+}
+
+/** El contexto de ejecución del Worker; en las pruebas no hay, y se usa uno que no hace nada. */
+export function contextoDe(c: Context<AppEnv>): ExecutionContext {
+  try {
+    return c.executionCtx as unknown as ExecutionContext;
+  } catch {
+    return { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
+  }
 }

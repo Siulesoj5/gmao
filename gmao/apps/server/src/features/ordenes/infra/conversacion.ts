@@ -7,6 +7,7 @@ import { nowStamp, oneOf, optionalId, param, text } from '../../../shared/http.t
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasPlazos } from '../../atencion/infra/plazos.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
+import type { Permiso } from '../../usuarios/domain/roles.ts';
 import { ABIERTAS, type Estado } from '../domain/estados.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { sentenciaVolverAServicio } from './crear.ts';
@@ -68,6 +69,12 @@ conversacion.post('/:id/mensajes', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
   const { o, taller } = await buscar(c);
+  // Ver la orden no basta para escribir: quien solo consulta lee la conversación, pero no participa.
+  const participa =
+    o.solicitante_id === u.id ||
+    ['ordenes.avisar', 'ordenes.ejecutar', 'ordenes.planificar'].some((p) => tiene(u, p as Permiso)) ||
+    (await trabajaEn(c, o));
+  if (!participa) fail(403, 'Quien solo consulta no escribe en la conversación de la orden');
   const b = await readOpBody<'postOrdenesByIdMensajes'>(c);
   const tipo = oneOf(b.tipo ?? 'mensaje', ['mensaje', 'pregunta', 'nota'] as const, 'Tipo de mensaje');
   const texto = text(b.texto, 'el mensaje', 2000);
