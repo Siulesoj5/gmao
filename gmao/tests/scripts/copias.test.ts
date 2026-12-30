@@ -8,6 +8,7 @@ import {
   comprobarDestino,
   diferencias,
   empaquetar,
+  extraerOrganizacion,
   leerClave,
   montar,
   prepararRestauracion,
@@ -113,6 +114,75 @@ describe('copias de seguridad', () => {
     // Las copias de antes de guardar el entorno son de producción.
     expect(() => comprobarDestino({}, 'prueba')).not.toThrow();
     expect(() => comprobarDestino(deprueba, 'otro' as 'prueba')).toThrow('El entorno de destino');
+    // Una organización suelta solo va a pruebas, aunque la copia sea de producción.
+    expect(() => comprobarDestino(manifiesto, 'produccion', true)).toThrow('solo se restaura en una base de pruebas');
+    expect(() => comprobarDestino(manifiesto, 'prueba', true)).not.toThrow();
+  });
+
+  it('saca una organización sola, con lo que hereda y sin nada de las demás', () => {
+    const db = new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
+    for (const f of readdirSync(MIGRACIONES).sort()) db.exec(readFileSync(MIGRACIONES + f, 'utf8'));
+    // Central (1) con Norte (2), que tiene un taller (4), y Sur (3).
+    db.exec(`INSERT INTO organizaciones (id, codigo, nombre, padre_id) VALUES
+      (2, 'NORTE', 'Norte', 1), (3, 'SUR', 'Sur', 1), (4, 'TALLER', 'Taller norte', 2)`);
+    db.exec(`INSERT INTO usuarios (id, email, nombre, password_hash, password_salt, rol, organizacion_id, telefono) VALUES
+      (10, 'ana@norte.test', 'Ana', 'h', 's', 'tecnico', 2, '600'),
+      (11, 'luis@sur.test', 'Luis', 'h', 's', 'tecnico', 3, '611'),
+      (12, 'eva@central.test', 'Eva', 'h', 's', 'administrador', 1, '622')`);
+    db.exec(`INSERT INTO activos (id, codigo, nombre, organizacion_id) VALUES
+      (1, 'N-1', 'Torno', 2), (2, 'S-1', 'Fresa', 3), (3, 'T-1', 'Prensa', 4)`);
+    // Una orden de Norte que aprobó Eva (central), otra de Sur.
+    db.exec(`INSERT INTO ordenes (id, activo_id, tipo, estado, titulo, asignado_id, gasto_aprobado_por) VALUES
+      (1, 1, 'correctiva', 'pendiente', 'Ruido', 10, 12), (2, 2, 'correctiva', 'pendiente', 'Fuga', 11, NULL)`);
+    db.exec(
+      `INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas) VALUES (1, 10, '2026-12-01', 2), (2, 11, '2026-12-01', 3)`,
+    );
+    db.exec(
+      `INSERT INTO organizacion_ajustes (organizacion_id, clave, valor) VALUES (1, 'moneda', 'EUR'), (3, 'moneda', 'USD')`,
+    );
+    db.exec(
+      `INSERT INTO notificaciones (usuario_id, tipo, texto) VALUES (12, 'aviso', 'Algo de Sur'), (10, 'aviso', 'De Norte')`,
+    );
+    db.exec(
+      `INSERT INTO auditoria (organizacion_id, accion) VALUES (2, 'norte.algo'), (3, 'sur.algo'), (NULL, 'acceso')`,
+    );
+    db.exec(`INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos) VALUES
+      ('activo', 1, 'n.png', 'image/png', 1, x'00'), ('activo', 2, 's.png', 'image/png', 1, x'00')`);
+
+    const r = extraerOrganizacion(db, 2);
+    expect(r.organizaciones.sort()).toEqual([1, 2, 4]);
+    const col = (sql: string) =>
+      db
+        .prepare(sql)
+        .all()
+        .map((f) => Object.values(f)[0]);
+    expect(col('SELECT id FROM organizaciones ORDER BY id')).toEqual([1, 2, 4]);
+    expect(col('SELECT codigo FROM activos ORDER BY id')).toEqual(['N-1', 'T-1']);
+    expect(col('SELECT titulo FROM ordenes')).toEqual(['Ruido']);
+    expect(col('SELECT horas FROM orden_partes')).toEqual([2]);
+    // Lo heredado de la central sí; lo de Sur, no.
+    expect(col('SELECT valor FROM organizacion_ajustes')).toEqual(['EUR']);
+    // Lo de Norte, sí; lo de Sur y lo que no es de ninguna organización, no.
+    expect(col("SELECT accion FROM auditoria WHERE accion IN ('norte.algo', 'sur.algo', 'acceso')")).toEqual([
+      'norte.algo',
+    ]);
+    expect(col('SELECT nombre FROM adjuntos')).toEqual(['n.png']);
+    // Eva aprobó una orden de Norte: se queda, sin sus datos y de baja. Luis, de Sur, no está.
+    expect(
+      db.prepare('SELECT nombre, telefono, estado_cuenta, password_hash FROM usuarios WHERE id = 12').get(),
+    ).toEqual({
+      nombre: 'Persona de otra organización',
+      telefono: '',
+      estado_cuenta: 'baja',
+      password_hash: '',
+    });
+    expect(col('SELECT id FROM usuarios WHERE id = 11')).toEqual([]);
+    expect(col('SELECT texto FROM notificaciones')).toEqual(['De Norte']);
+    expect(r.ajenas).toBe(1);
+    // Todas las relaciones cuadran y la auditoría vuelve a ser imposible de borrar.
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(() => db.exec('DELETE FROM auditoria')).toThrow();
+    expect(() => extraerOrganizacion(db, 3)).toThrow('no tiene la organización 3');
   });
 
   it('no hace copias de una base de datos vacía', () => {

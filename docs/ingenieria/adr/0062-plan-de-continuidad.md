@@ -34,6 +34,6 @@ quedaba constancia de los ensayos ni de si cumplían: el resultado se quedaba en
 
 ## Consecuencias
 
-- El plan es de la instalación. Restaurar solo una organización sigue sin estar hecho.
+- El plan es de la instalación. Una organización suelta se restaura en pruebas ([0063](0063-restaurar-una-organizacion.md)).
 - El tiempo de un ensayo es lo que tarda la restauración, no todo lo que hace falta para volver a dar servicio
   (desplegar, avisar). Para eso está el simulacro, con sus pasos.

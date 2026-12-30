@@ -123,14 +123,18 @@ export function entornoDe(/** @type {DatabaseSync} */ db) {
 
 /**
  * Una copia de pruebas nunca se restaura sobre producción: se comprueba antes de tocar el destino. Las copias de antes
- * de guardar el entorno se tienen por de producción.
+ * de guardar el entorno se tienen por de producción. Una organización suelta (`suelta`) solo va a pruebas.
  */
 export function comprobarDestino(
   /** @type {{ entorno?: string }} */ manifiesto,
   /** @type {'produccion' | 'prueba'} */ destino,
+  suelta = false,
 ) {
   if (destino !== 'produccion' && destino !== 'prueba')
     throw new Error('El entorno de destino es «produccion» o «prueba»');
+  // Una organización suelta es para mirarla o sacar datos a mano: nunca se pone en una base de producción.
+  if (suelta && destino !== 'prueba')
+    throw new Error('Una organización suelta solo se restaura en una base de pruebas (--entorno-destino prueba)');
   if ((manifiesto.entorno ?? 'produccion') === 'prueba' && destino === 'produccion')
     throw new Error('Esta copia es de una instalación de pruebas: no se restaura sobre producción');
 }
@@ -154,6 +158,143 @@ export function abrir(/** @type {Buffer} */ archivo, /** @type {Buffer} */ clave
   const db = montar(sql);
   const mal = [...diferencias(manifiesto.tablas, resumir(db)), ...revisar(db)];
   return { manifiesto, db, mal };
+}
+
+/**
+ * Lo que una organización necesita de sus antecesoras para funcionar igual: la configuración que hereda, sus derechos y
+ * quién la administra desde arriba. El resto de datos de las antecesoras no se lleva.
+ */
+const HEREDADO = new Set([
+  'organizacion_modulos',
+  'organizacion_ajustes',
+  'configuracion_versiones',
+  'configuracion_cambios',
+  'plantillas_configuracion',
+  'derechos_uso',
+  'cuotas',
+  'politicas_retencion',
+  'roles_propios',
+  'restricciones_campo',
+  'maestro_fichas',
+  'criticidad_metodos',
+  'calendarios',
+  'politicas_atencion',
+  'administradores',
+]);
+/** Lo propio de cada persona, que no se lleva de las que son de otra organización. */
+const PERSONALES = [
+  'notificaciones',
+  'sesiones',
+  'segundo_factor',
+  'codigos_recuperacion',
+  'usuario_habilitaciones',
+  'usuario_activos',
+  'intentos_fallidos',
+];
+/** Los archivos adjuntos apuntan a su ficha sin clave ajena: cada tipo con su tabla. */
+const ADJUNTOS = { orden: 'ordenes', activo: 'activos', revision: 'documento_revisiones' };
+
+/**
+ * Deja en la base de datos (una copia abierta en memoria) solo una organización con sus dependientes: sus datos, la
+ * configuración que hereda de las de arriba y los catálogos comunes. Lo que apunta a otra organización se quita, o se
+ * deja vacío si la referencia es opcional. Las personas de fuera que aparecen en lo que queda (quien hizo un trabajo o
+ * lo aprobó) se dejan sin datos personales y de baja. Al final todas las relaciones tienen que cuadrar; si no, falla.
+ */
+export function extraerOrganizacion(/** @type {DatabaseSync} */ db, /** @type {number} */ organizacion) {
+  const uno = (/** @type {string} */ sql, /** @type {any[]} */ ...p) => db.prepare(sql).all(...p);
+  if (!uno('SELECT id FROM organizaciones WHERE id = ?', organizacion).length)
+    throw new Error(`La copia no tiene la organización ${organizacion}`);
+  const ids = (/** @type {string} */ sql) => uno(sql, organizacion).map((r) => Number(r.id));
+  const rama =
+    ids(`WITH RECURSIVE r(id) AS (SELECT ? UNION SELECT o.id FROM organizaciones o JOIN r ON o.padre_id = r.id)
+    SELECT id FROM r`);
+  const arriba = ids(`WITH RECURSIVE r(id) AS (SELECT padre_id FROM organizaciones WHERE id = ?
+    UNION SELECT o.padre_id FROM organizaciones o JOIN r ON o.id = r.id) SELECT id FROM r WHERE id IS NOT NULL`);
+  const conservadas = [...rama, ...arriba];
+  const lista = (/** @type {number[]} */ v) => v.join(', ');
+  // Los disparadores impiden borrar la auditoría y otros registros: se quitan mientras tanto y se vuelven a poner.
+  const disparadores = uno("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL");
+  for (const t of disparadores) db.exec(`DROP TRIGGER ${id(t.name)}`);
+  let quitadas = 0;
+  const hacer = (/** @type {string} */ sql) => {
+    quitadas += Number(db.prepare(sql).run().changes);
+  };
+  const tablas = tablasDe(db).map((t) => String(t.name));
+  for (const t of tablas) {
+    if (t === 'usuarios' || t === 'organizaciones') continue;
+    if (!columnasDe(db, t).some((c) => c.name === 'organizacion_id')) continue;
+    const valen = HEREDADO.has(t) ? conservadas : rama;
+    hacer(
+      `DELETE FROM ${id(t)} WHERE organizacion_id NOT IN (${lista(valen)})${t === 'auditoria' ? ' OR organizacion_id IS NULL' : ''}`,
+    );
+  }
+  db.exec(`UPDATE organizaciones SET origen_id = NULL WHERE origen_id NOT IN (${lista(conservadas)})`);
+  hacer(`DELETE FROM organizaciones WHERE id NOT IN (${lista(conservadas)})`);
+  const claves = tablas.flatMap((t) => {
+    const obligatorias = new Set(
+      columnasDe(db, t)
+        .filter((c) => c.notnull)
+        .map((c) => c.name),
+    );
+    return uno(`PRAGMA foreign_key_list(${id(t)})`).map((f) => ({
+      tabla: t,
+      columna: String(f.from),
+      padre: String(f.table),
+      destino: String(f.to ?? 'id'),
+      obligatoria: obligatorias.has(f.from),
+    }));
+  });
+  /** Quita (o deja vacío) lo que apunta a filas que ya no están, hasta que no quede nada. */
+  const limpiar = (/** @type {boolean} */ conPersonas) => {
+    for (let vuelta = 0; vuelta < 50; vuelta++) {
+      const antes = quitadas;
+      let vaciadas = 0;
+      for (const k of claves) {
+        if (!conPersonas && k.padre === 'usuarios') continue;
+        const huerfana = `${id(k.columna)} IS NOT NULL AND ${id(k.columna)} NOT IN (SELECT ${id(k.destino)} FROM ${id(k.padre)})`;
+        if (k.obligatoria) hacer(`DELETE FROM ${id(k.tabla)} WHERE ${huerfana}`);
+        else
+          vaciadas += Number(
+            db.prepare(`UPDATE ${id(k.tabla)} SET ${id(k.columna)} = NULL WHERE ${huerfana}`).run().changes,
+          );
+      }
+      for (const [entidad, tabla] of Object.entries(ADJUNTOS))
+        if (tablas.includes('adjuntos') && tablas.includes(tabla))
+          hacer(
+            `DELETE FROM adjuntos WHERE entidad = '${entidad}' AND entidad_id NOT IN (SELECT id FROM ${id(tabla)})`,
+          );
+      if (quitadas === antes && !vaciadas) return;
+    }
+    throw new Error('No se ha podido separar la organización: las relaciones no terminan de cuadrar');
+  };
+  limpiar(false);
+  // Personas: las de la organización, las que tienen relación con ella y las que aparecen en lo que queda.
+  const deFuera = `organizacion_id NOT IN (${lista(rama)})
+    AND id NOT IN (SELECT usuario_id FROM relaciones WHERE organizacion_id IN (${lista(rama)}))`;
+  const citadas = claves
+    .filter((k) => k.padre === 'usuarios' && k.tabla !== 'usuarios')
+    .map((k) => `SELECT ${id(k.columna)} FROM ${id(k.tabla)} WHERE ${id(k.columna)} IS NOT NULL`);
+  hacer(`DELETE FROM usuarios WHERE ${deFuera}${citadas.length ? ` AND id NOT IN (${citadas.join(' UNION ')})` : ''}`);
+  // De las de fuera no se lleva nada suyo: ni avisos, ni segundo factor, ni habilitaciones.
+  const fuera = uno(`SELECT id FROM usuarios WHERE ${deFuera}`).map((r) => Number(r.id));
+  if (fuera.length)
+    for (const t of PERSONALES)
+      if (tablas.includes(t) && columnasDe(db, t).some((c) => c.name === 'usuario_id'))
+        hacer(`DELETE FROM ${id(t)} WHERE usuario_id IN (${lista(fuera)})`);
+  const ajenas = Number(
+    db
+      .prepare(
+        `UPDATE usuarios SET nombre = 'Persona de otra organización', email = 'persona-' || id || '@otra-organizacion.invalid',
+           telefono = '', puesto = '', notas = '', password_hash = '', password_salt = '', estado_cuenta = 'baja',
+           activo = 0, organizacion_id = ${organizacion}, responsable_id = NULL WHERE ${deFuera}`,
+      )
+      .run().changes,
+  );
+  limpiar(true);
+  for (const t of disparadores) db.exec(t.sql);
+  const mal = revisar(db);
+  if (mal.length) throw new Error(`La organización no queda completa: ${mal.slice(0, 5).join('; ')}`);
+  return { organizaciones: conservadas, quitadas, ajenas };
 }
 
 /**
