@@ -5784,6 +5784,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versión instalada, compatibilidad, conectores, notas de publicación y lo que está en retirada
+         * @description El estado del esquema de la base de datos solo lo ve quien gestiona los ajustes (si no, es null).
+         */
+        get: operations["getVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/yo": {
         parameters: {
             query?: never;
@@ -21329,6 +21349,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api: {
+                            actual: number;
+                            admitidas: number[];
+                        };
+                        conectores: {
+                            clave: string;
+                            nombre: string;
+                            version: number;
+                        }[];
+                        esquema: {
+                            desconocidas: string[];
+                            esperadas: number;
+                            /** @enum {string} */
+                            estado: "al_dia" | "faltan" | "desconocidas" | "sin_registro";
+                            faltan: string[];
+                        } | null;
+                        obsolescencias: {
+                            desde: string;
+                            metodo: string | null;
+                            que: string;
+                            retirada: string;
+                            ruta: string | null;
+                            sustituto: string;
+                            /** @enum {string} */
+                            tipo: "api" | "formato" | "configuracion" | "plantilla" | "conector";
+                        }[];
+                        /** @description Versión semántica de la plataforma */
+                        plataforma: string;
+                        publicaciones: {
+                            cambios: string[];
+                            fecha: string;
+                            resumen: string;
+                            /** @enum {string} */
+                            tipo: "correctiva" | "seguridad" | "evolutiva" | "adaptativa" | "perfectiva" | "emergencia";
+                            version: string;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];

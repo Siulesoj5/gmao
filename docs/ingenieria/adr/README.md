@@ -68,4 +68,5 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0061](0061-aviso-de-copias-y-entorno.md)                   | Aviso cuando una copia falla o falta, y copias de pruebas que no se restauran sobre producción     |
 | [0062](0062-plan-de-continuidad.md)                         | Plan de continuidad con objetivos de recuperación por servicio y simulaciones que lo comparan      |
 | [0063](0063-restaurar-una-organizacion.md)                  | Restaurar una sola organización, coherente y validada, solo en una base de pruebas                 |
+| [0064](0064-versiones-y-retirada.md)                        | Versión instalada, compatibilidad del esquema, notas de publicación y retirada con aviso           |
 | [0070](0070-versiones-de-plan.md)                           | Lo que dice un plan se cambia por versiones, y puede hacer falta que otra persona lo apruebe       |

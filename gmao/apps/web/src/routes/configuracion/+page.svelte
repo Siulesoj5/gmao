@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
   import TareasAutomaticas from '#lib/features/organizaciones/TareasAutomaticas.svelte';
@@ -76,6 +77,10 @@
     <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
   </form>
 </Cargando>
+<p class="muted">
+  Qué versión está instalada, si a la base de datos le falta alguna migración y lo que trae cada publicación:
+  <a href={resolve('/version')}>Versión y novedades</a>.
+</p>
 <TareasAutomaticas />
 <CopiasSeguridad />
 <PlanContinuidad />
