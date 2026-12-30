@@ -18,8 +18,14 @@ export type Ruta =
   | '/documentos'
   | '/mejora'
   | '/instrumentos'
+  | '/calidad'
+  | '/amfe'
+  | '/autoevaluacion'
+  | '/sistema-calidad'
   | '/no-conformidades'
   | '/auditorias'
+  | '/proyectos'
+  | '/controles'
   | '/sugerencias'
   | '/activos'
   | '/modelos'
@@ -186,10 +192,16 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'calidad',
       pestanasPropias: true,
       paginas: [
+        { ruta: '/calidad', nombre: 'Pendiente de calidad', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/no-conformidades', nombre: 'No conformidades', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        { ruta: '/controles', nombre: 'Controles', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/auditorias', nombre: 'Auditorías', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/instrumentos', nombre: 'Aparatos de medida', permiso: 'preventivo.ver', modulo: 'mejora' },
+        { ruta: '/amfe', nombre: 'Qué puede fallar', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         { ruta: '/mejora', nombre: 'Causa raíz y mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        { ruta: '/proyectos', nombre: 'Proyectos de mejora', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        { ruta: '/sistema-calidad', nombre: 'Procesos y riesgos', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
+        { ruta: '/autoevaluacion', nombre: 'Autoevaluación', permiso: 'ordenes.ver_todas', modulo: 'mejora' },
         {
           ruta: '/sugerencias',
           nombre: 'Buzón de sugerencias',

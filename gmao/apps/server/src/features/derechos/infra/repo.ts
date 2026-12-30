@@ -56,14 +56,20 @@ export function cuentanEn(filas: readonly OrgCuota[], derechos: readonly FilaDer
 }
 
 /**
- * La organización de cada archivo adjunto: la de su máquina (o la de la máquina de su orden) o la de su documento.
+ * La organización de cada archivo adjunto: la de su máquina (o la de la máquina de su orden) la de su documento o la de lo de calidad.
  * `x` es la tabla `adjuntos`.
  */
 const ORG_ADJUNTO = `FROM adjuntos x
   LEFT JOIN ordenes o ON x.entidad = 'orden' AND o.id = x.entidad_id
   LEFT JOIN activos m ON m.id = CASE x.entidad WHEN 'activo' THEN x.entidad_id WHEN 'orden' THEN o.activo_id END
   LEFT JOIN documento_revisiones r ON x.entidad = 'revision' AND r.id = x.entidad_id
-  LEFT JOIN documentos d ON d.id = r.documento_id`;
+  LEFT JOIN documentos d ON d.id = r.documento_id
+  LEFT JOIN controles k ON x.entidad = 'control' AND k.id = x.entidad_id
+  LEFT JOIN no_conformidades nc ON x.entidad = 'no_conformidad' AND nc.id = x.entidad_id
+  LEFT JOIN calidad_auditorias au ON x.entidad = 'auditoria' AND au.id = x.entidad_id
+  LEFT JOIN instrumento_actuaciones ia ON x.entidad = 'calibracion' AND ia.id = x.entidad_id
+  LEFT JOIN instrumentos ins ON ins.id = ia.instrumento_id
+  LEFT JOIN proyectos_mejora pm ON x.entidad = 'proyecto' AND pm.id = x.entidad_id`;
 
 /** Bytes que ocupan los archivos adjuntos de unas organizaciones. */
 export async function bytesAdjuntos(db: D1Database, orgs: readonly number[]): Promise<number> {
@@ -71,7 +77,8 @@ export async function bytesAdjuntos(db: D1Database, orgs: readonly number[]): Pr
   const lista = orgs.map((x) => Math.trunc(Number(x)) || 0).join(', ');
   const fila = await db
     .prepare(
-      `SELECT COALESCE(SUM(x.tamano), 0) AS n ${ORG_ADJUNTO} WHERE COALESCE(m.organizacion_id, d.organizacion_id) IN (${lista})`,
+      `SELECT COALESCE(SUM(x.tamano), 0) AS n ${ORG_ADJUNTO} WHERE COALESCE(m.organizacion_id, d.organizacion_id, k.organizacion_id,
+         nc.organizacion_id, au.organizacion_id, ins.organizacion_id, pm.organizacion_id) IN (${lista})`,
     )
     .first<{ n: number }>();
   return Number(fila?.n ?? 0);
@@ -84,6 +91,12 @@ export async function organizacionDeAdjunto(db: D1Database, entidad: string, id:
     activo: 'SELECT organizacion_id AS org FROM activos WHERE id = ?',
     revision:
       'SELECT d.organizacion_id AS org FROM documento_revisiones r JOIN documentos d ON d.id = r.documento_id WHERE r.id = ?',
+    control: 'SELECT organizacion_id AS org FROM controles WHERE id = ?',
+    no_conformidad: 'SELECT organizacion_id AS org FROM no_conformidades WHERE id = ?',
+    auditoria: 'SELECT organizacion_id AS org FROM calidad_auditorias WHERE id = ?',
+    proyecto: 'SELECT organizacion_id AS org FROM proyectos_mejora WHERE id = ?',
+    calibracion:
+      'SELECT i.organizacion_id AS org FROM instrumento_actuaciones x JOIN instrumentos i ON i.id = x.instrumento_id WHERE x.id = ?',
   };
   if (!sql[entidad]) return null;
   return (await db.prepare(sql[entidad]).bind(id).first<{ org: number }>())?.org ?? null;

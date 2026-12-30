@@ -1,22 +1,22 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { filtroActivos, orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
-import { readOpBody, reply } from '../../../shared/contract.ts';
+import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
-import { nowStamp, oneOf, param, text } from '../../../shared/http.ts';
+import { nowStamp, oneOf, optionalText, param, text } from '../../../shared/http.ts';
 import { filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
-import { ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
+import { DE_CALIDAD, ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
 import { controlar } from '../domain/control.ts';
 import { mbDe } from '../../derechos/domain/reglas.ts';
 import { comprobarCuotaAlta, organizacionDeAdjunto } from '../../derechos/infra/repo.ts';
 
 /**
- * Fotos y archivos de órdenes, máquinas y revisiones de documentos. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
+ * Fotos y archivos de órdenes, máquinas, revisiones de documentos y calidad. De cada uno se guarda su huella, que se comprueba al abrirlo, y un PDF con
  * contenido que actúa por su cuenta se retiene hasta que alguien lo libera (ADR 0024). Se monta en /api/adjuntos.
  */
 export const adjuntos = new Hono<AppEnv>();
@@ -24,10 +24,86 @@ export const adjuntos = new Hono<AppEnv>();
 /** Los archivos de una revisión no cambian desde que se envía a aprobar. */
 const EN_BORRADOR = "EXISTS (SELECT 1 FROM documento_revisiones WHERE id = ? AND estado = 'borrador')";
 
+/**
+ * Lo de calidad: dónde está, quién lo ve, quién añade y quién quita cosas de otros. Cuando ya está cerrado, sus archivos
+ * son la prueba de lo que se decidió, y ni se añaden ni se quitan.
+ */
+const CALIDAD = {
+  control: {
+    ver: ['ordenes.ver_todas', 'almacen.gestionar'],
+    subir: ['ordenes.ejecutar', 'ordenes.planificar', 'almacen.gestionar'],
+    gestiona: 'ordenes.planificar',
+    desde: 'controles x LEFT JOIN ordenes o ON o.id = x.orden_id LEFT JOIN activos a ON a.id = o.activo_id',
+    cerrado: "x.estado IN ('decidido', 'anulado')",
+  },
+  no_conformidad: {
+    ver: ['ordenes.ver_todas'],
+    subir: ['ordenes.avisar'],
+    gestiona: 'ordenes.planificar',
+    desde: 'no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id',
+    cerrado: "x.estado <> 'abierta'",
+  },
+  auditoria: {
+    ver: ['ordenes.ver_todas'],
+    subir: ['ordenes.planificar'],
+    gestiona: 'ordenes.planificar',
+    desde: '(SELECT y.*, NULL AS activo_id FROM calidad_auditorias y) x LEFT JOIN activos a ON a.id = x.activo_id',
+    cerrado: "x.estado IN ('cerrada', 'cancelada')",
+  },
+  calibracion: {
+    ver: ['preventivo.ver'],
+    subir: ['preventivo.gestionar'],
+    gestiona: 'preventivo.gestionar',
+    desde: `(SELECT y.id, y.anulada, i.organizacion_id FROM instrumento_actuaciones y
+      JOIN instrumentos i ON i.id = y.instrumento_id) x LEFT JOIN activos a ON a.id IS NULL`,
+    cerrado: 'x.anulada IS NOT NULL',
+  },
+  proyecto: {
+    ver: ['ordenes.ver_todas'],
+    subir: ['ordenes.planificar'],
+    gestiona: 'ordenes.planificar',
+    desde: '(SELECT y.*, NULL AS activo_id FROM proyectos_mejora y) x LEFT JOIN activos a ON a.id = x.activo_id',
+    cerrado: "x.estado <> 'abierto'",
+  },
+} as const;
+const esDeCalidad = (e: Entidad): e is keyof typeof CALIDAD => (DE_CALIDAD as readonly string[]).includes(e);
+
+async function comprobarCalidad(c: Context<AppEnv>, entidad: keyof typeof CALIDAD, id: number, subir: boolean) {
+  const u = c.get('user');
+  const db = c.env.DB;
+  const q = CALIDAD[entidad];
+  if (!q.ver.some((p) => tiene(u, p))) fail(403, 'No tienes permiso para esto');
+  const x = await db
+    .prepare(
+      `SELECT ${q.cerrado} AS cerrado FROM ${q.desde}
+       WHERE x.id = ? AND x.organizacion_id = ? AND (a.id IS NULL OR ${filtroActivos(u)})`,
+    )
+    .bind(id, orgDe(u))
+    .first<{ cerrado: number }>();
+  if (!x) fail(404, 'Eso no existe');
+  if (!subir) return;
+  // Quien audita guarda lo que encuentra, aunque no planifique.
+  const audita =
+    entidad === 'auditoria' &&
+    (await db
+      .prepare(
+        `SELECT 1 FROM calidad_auditorias x WHERE x.id = ?1 AND (x.auditor_id = ?2 OR EXISTS
+           (SELECT 1 FROM calidad_auditoria_equipo e WHERE e.auditoria_id = x.id AND e.usuario_id = ?2))`,
+      )
+      .bind(id, u.id)
+      .first());
+  const lleva =
+    entidad === 'proyecto' &&
+    (await db.prepare('SELECT 1 FROM proyectos_mejora WHERE id = ? AND responsable_id = ?').bind(id, u.id).first());
+  if (!audita && !lleva && !q.subir.some((p) => tiene(u, p))) fail(403, 'No tienes permiso para esto');
+  if (x.cerrado) fail(409, 'Ya está cerrado: sus archivos no se cambian');
+}
+
 /** ¿Puede esta persona ver (y, si `subir`, añadir) los adjuntos de esa orden, máquina o revisión de un documento? */
 async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number, subir: boolean): Promise<void> {
   const u = c.get('user');
   const db = c.env.DB;
+  if (esDeCalidad(entidad)) return comprobarCalidad(c, entidad, id, subir);
   if (entidad === 'revision') {
     requirePermiso(c, subir ? 'documentos.editar' : 'documentos.ver');
     const r = await db
@@ -78,22 +154,15 @@ adjuntos.get('/', async (c) => {
   await comprobarAcceso(c, entidad, id, false);
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.nombre, a.tipo, a.tamano, u.nombre AS subido_por, a.subido_por AS subido_por_id, a.creado, a.huella,
-       CASE WHEN a.liberado IS NULL THEN COALESCE(a.retenido, '') ELSE '' END AS retenido
+       CASE WHEN a.liberado IS NULL THEN COALESCE(a.retenido, '') ELSE '' END AS retenido, f.resultado AS firma,
+       COALESCE(f.nota, '') AS firma_nota, q.nombre AS firmado_por, f.creado AS firmado
      FROM adjuntos a LEFT JOIN usuarios u ON u.id = a.subido_por
+     LEFT JOIN adjunto_firmas f ON f.id = (SELECT MAX(z.id) FROM adjunto_firmas z WHERE z.adjunto_id = a.id)
+     LEFT JOIN usuarios q ON q.id = f.usuario_id
      WHERE a.entidad = ? AND a.entidad_id = ? ORDER BY a.id`,
   )
     .bind(entidad, id)
-    .all<{
-      id: number;
-      nombre: string;
-      tipo: string;
-      tamano: number;
-      subido_por: string | null;
-      subido_por_id: number | null;
-      creado: string;
-      huella: string | null;
-      retenido: string;
-    }>();
+    .all<OpResponse<'getAdjuntos'>[number]>();
   return reply<'getAdjuntos'>(c, results);
 });
 
@@ -138,6 +207,7 @@ interface FilaArchivo {
   id: number;
   entidad: Entidad;
   entidad_id: number;
+  subido_por: number | null;
   nombre: string;
   tipo: string;
   huella: string | null;
@@ -147,7 +217,9 @@ interface FilaArchivo {
 
 async function buscar(db: D1Database, id: number): Promise<FilaArchivo> {
   const a = await db
-    .prepare('SELECT id, entidad, entidad_id, nombre, tipo, huella, retenido, liberado FROM adjuntos WHERE id = ?')
+    .prepare(
+      'SELECT id, entidad, entidad_id, subido_por, nombre, tipo, huella, retenido, liberado FROM adjuntos WHERE id = ?',
+    )
     .bind(id)
     .first<FilaArchivo>();
   return a ?? fail(404, 'Ese archivo no existe');
@@ -156,7 +228,9 @@ async function buscar(db: D1Database, id: number): Promise<FilaArchivo> {
 const gestiona = (c: Context<AppEnv>, entidad: Entidad): boolean =>
   tiene(
     c.get('user'),
-    ({ activo: 'activos.editar', orden: 'ordenes.planificar', revision: 'documentos.editar' } as const)[entidad],
+    esDeCalidad(entidad)
+      ? CALIDAD[entidad].gestiona
+      : ({ activo: 'activos.editar', orden: 'ordenes.planificar', revision: 'documentos.editar' } as const)[entidad],
   );
 
 const comprobarRetenido = (a: Pick<FilaArchivo, 'retenido' | 'liberado'>): void => {
@@ -224,6 +298,36 @@ adjuntos.post('/:id/liberar', async (c) => {
   return reply<'postAdjuntosByIdLiberar'>(c, { ok: true });
 });
 
+/**
+ * Revisar un archivo de calidad y firmarlo. Lo firma alguien distinto de quien lo subió, y la firma vale para ese
+ * contenido: se guarda con la huella de lo que se ha revisado.
+ */
+adjuntos.post('/:id/firmas', async (c) => {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const a = await buscar(db, param(c));
+  await comprobarAcceso(c, a.entidad, a.entidad_id, false);
+  if (!esDeCalidad(a.entidad)) fail(400, 'Solo se firman los archivos de calidad');
+  if (!gestiona(c, a.entidad)) fail(403, 'No tienes permiso para esto');
+  if (a.subido_por === u.id) fail(403, 'Lo has subido tú: lo tiene que revisar otra persona');
+  comprobarRetenido(a);
+  if (!a.huella) fail(409, 'Ábrelo antes de firmarlo');
+  const b = await readOpBody<'postAdjuntosByIdFirmas'>(c);
+  const resultado = oneOf(b.resultado, ['vale', 'no_vale'] as const, 'Si vale');
+  const nota = resultado === 'vale' ? optionalText(b.nota, 300) : text(b.nota, 'por qué no vale', 300);
+  if (b.huella !== a.huella) fail(409, 'El archivo no es el que has visto: vuelve a abrirlo');
+  await db.batch([
+    db
+      .prepare('INSERT INTO adjunto_firmas (adjunto_id, resultado, nota, huella, usuario_id) VALUES (?, ?, ?, ?, ?)')
+      .bind(a.id, resultado, nota, a.huella, u.id),
+    auditar(c, {
+      ...{ accion: 'adjunto.firmado', modulo: 'mejora', objeto: `adjunto:${a.id}`, motivo: nota },
+      detalle: `${a.nombre}: ${resultado}. SHA-256: ${a.huella}`,
+    }),
+  ]);
+  return reply<'postAdjuntosByIdFirmas'>(c, { ok: true }, 201);
+});
+
 adjuntos.delete('/:id', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
@@ -242,12 +346,17 @@ adjuntos.delete('/:id', async (c) => {
       estado: string | null;
     }>();
   if (!a) fail(404, 'Ese archivo no existe');
-  await comprobarAcceso(c, a.entidad, a.entidad_id, a.entidad === 'revision');
+  await comprobarAcceso(c, a.entidad, a.entidad_id, a.entidad === 'revision' || esDeCalidad(a.entidad));
   if (!gestiona(c, a.entidad)) {
     if (a.subido_por !== u.id) fail(403, 'Solo borras lo que has subido tú');
     if (a.estado === 'cerrada') fail(409, 'La orden está cerrada: sus archivos solo los borra quien planifica');
   }
+  const SIN_FIRMA = `NOT EXISTS (SELECT 1 FROM adjunto_firmas f WHERE f.resultado = 'vale'
+    AND f.id = (SELECT MAX(z.id) FROM adjunto_firmas z WHERE z.adjunto_id = ?))`;
+  if (!(await db.prepare(`SELECT ${SIN_FIRMA} AS si`).bind(param(c)).first<number>('si')))
+    fail(409, 'Está revisado y firmado: ya no se borra');
   await db.batch([
+    exigir(db, SIN_FIRMA, param(c)),
     ...(a.entidad === 'revision' ? [exigir(db, EN_BORRADOR, a.entidad_id)] : []),
     db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)),
     auditar(c, {

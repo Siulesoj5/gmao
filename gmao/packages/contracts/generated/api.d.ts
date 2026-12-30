@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adjuntos/{id}/firmas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisar un archivo de calidad y firmarlo */
+        post: operations["postAdjuntosByIdFirmas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/adjuntos/{id}/liberar": {
         parameters: {
             query?: never;
@@ -1059,6 +1076,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/amfes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los AMFE de la organización */
+        get: operations["getAmfes"];
+        put?: never;
+        /** Empezar un AMFE */
+        post: operations["postAmfes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un AMFE con sus fallos */
+        get: operations["getAmfesById"];
+        /** Cambiar un AMFE */
+        put: operations["putAmfesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar, retirar o recuperar un AMFE */
+        post: operations["postAmfesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar un fallo posible */
+        post: operations["postAmfesByIdFilas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas/{fila}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar lo que dice un fallo */
+        put: operations["putAmfesByIdFilasByFila"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/{id}/filas/{fila}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a puntuar un fallo, aceptarlo o quitarlo */
+        post: operations["postAmfesByIdFilasByFilaDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/amfes/escala": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Con qué se puntúa */
+        get: operations["getAmfesEscala"];
+        put?: never;
+        /** Cambiar con qué se puntúa */
+        post: operations["postAmfesEscala"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/analisis": {
         parameters: {
             query?: never;
@@ -1315,6 +1454,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/autoevaluaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las autoevaluaciones de la organización */
+        get: operations["getAutoevaluaciones"];
+        put?: never;
+        /** Empezar una autoevaluación */
+        post: operations["postAutoevaluaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una autoevaluación, con sus criterios */
+        get: operations["getAutoevaluacionesById"];
+        /** Cambiar sus datos */
+        put: operations["putAutoevaluacionesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Juntar las notas, terminarla, volver atrás o quitarla */
+        post: operations["postAutoevaluacionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/{id}/notas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puntuar un criterio */
+        put: operations["putAutoevaluacionesByIdNotas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Con qué se evalúa, la última versión de cada modelo */
+        get: operations["getAutoevaluacionesModelos"];
+        put?: never;
+        /** Guardar un modelo, u otra versión del que ya hay */
+        post: operations["postAutoevaluacionesModelos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/reconocimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evaluaciones de fuera, sellos y premios */
+        get: operations["getAutoevaluacionesReconocimientos"];
+        put?: never;
+        /** Apuntar una evaluación de fuera o un premio */
+        post: operations["postAutoevaluacionesReconocimientos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/autoevaluaciones/reconocimientos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una evaluación de fuera o un premio */
+        put: operations["putAutoevaluacionesReconocimientosById"];
+        post?: never;
+        /** Borrar una evaluación de fuera o un premio */
+        delete: operations["deleteAutoevaluacionesReconocimientosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/averias": {
         parameters: {
             query?: never;
@@ -1389,6 +1652,23 @@ export interface paths {
          * @description Guarda una versión nueva. Las averías que ya tienen plazos conservan los suyos.
          */
         put: operations["putCalendario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todo lo que falta por hacer en calidad y de dónde vienen las no conformidades */
+        get: operations["getCalidad"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1602,6 +1882,195 @@ export interface paths {
          * @description Un ensayo de restauración toma lo medido de una restauración informada por el programa de copias. Un simulacro lleva su secuencia de pasos. No se cambian ni se borran.
          */
         post: operations["postContinuidadSimulaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los controles hechos y por hacer */
+        get: operations["getControles"];
+        put?: never;
+        /** Empezar un control */
+        post: operations["postControles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un control con sus medidas */
+        get: operations["getControlesById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular un control que no tenía que haberse empezado */
+        post: operations["postControlesByIdAnular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué se hace con lo que se ha mirado */
+        post: operations["postControlesByIdDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar o corregir medidas */
+        post: operations["postControlesByIdMedidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/otra-tanda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sacar más piezas cuando con las primeras no basta */
+        post: operations["postControlesByIdOtraTanda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por medido un control */
+        post: operations["postControlesByIdTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/de": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los planes de control que valen para una orden o una entrada y cómo van */
+        get: operations["getControlesDe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los planes de control */
+        get: operations["getControlesPlanes"];
+        put?: never;
+        /** Preparar un plan de control */
+        post: operations["postControlesPlanes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Preparar un cambio en un plan de control */
+        put: operations["putControlesPlanesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar el cambio, o retirar el plan */
+        post: operations["postControlesPlanesByIdEstado"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2195,6 +2664,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/estudios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los estudios de proceso */
+        get: operations["getEstudios"];
+        put?: never;
+        /** Empezar un estudio */
+        post: operations["postEstudios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un estudio con sus gráficos */
+        get: operations["getEstudiosById"];
+        /** Cambiar un estudio */
+        put: operations["putEstudiosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/conclusion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escribir la conclusión */
+        post: operations["postEstudiosByIdConclusion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archivar un estudio o recuperarlo */
+        post: operations["postEstudiosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por buenos los límites que salen de los datos */
+        post: operations["postEstudiosByIdLimites"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/puntos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir medidas, un punto por fila */
+        post: operations["postEstudiosByIdPuntos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/puntos/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apartar un punto o apuntar qué pasó */
+        put: operations["putEstudiosByIdPuntosByNumero"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estudios/{id}/traer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer lo medido en los controles */
+        post: operations["postEstudiosByIdTraer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expedientes": {
         parameters: {
             query?: never;
@@ -2616,6 +3223,75 @@ export interface paths {
         put?: never;
         /** Dejarlo fuera de servicio, retirarlo o volver a usarlo */
         post: operations["postInstrumentosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estudios para saber si uno se puede fiar de un aparato */
+        get: operations["getInstrumentosByIdEstudios"];
+        put?: never;
+        /** Preparar un estudio de medición */
+        post: operations["postInstrumentosByIdEstudios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un estudio de medición, con lo que sale */
+        get: operations["getInstrumentosByIdEstudiosByEstudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar o anular un estudio de medición */
+        post: operations["postInstrumentosByIdEstudiosByEstudioEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/instrumentos/{id}/estudios/{estudio}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Guardar las medidas de un estudio */
+        put: operations["putInstrumentosByIdEstudiosByEstudioMedidas"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5200,6 +5876,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proyectos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proyectos de mejora */
+        get: operations["getProyectos"];
+        put?: never;
+        /** Empezar un proyecto de mejora */
+        post: operations["postProyectos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un proyecto de mejora */
+        get: operations["getProyectosById"];
+        /** Cambiar un proyecto de mejora */
+        put: operations["putProyectosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que está hecho algo de lo que se pide */
+        post: operations["postProyectosByIdEntregas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/entregas/{entrega}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar algo dado por hecho */
+        delete: operations["deleteProyectosByIdEntregasByEntrega"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una medida */
+        post: operations["postProyectosByIdMedidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/medidas/{medida}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una medida */
+        delete: operations["deleteProyectosByIdMedidasByMedida"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/{id}/paso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasar de fase, volver, dar otra vuelta o terminar */
+        post: operations["postProyectosByIdPaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que la organización pide en cada fase de un proyecto */
+        get: operations["getProyectosRequisitos"];
+        put?: never;
+        /** Pedir algo más en una fase */
+        post: operations["postProyectosRequisitos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proyectos/requisitos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dejar de pedir algo en una fase */
+        delete: operations["deleteProyectosRequisitosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/puntos": {
         parameters: {
             query?: never;
@@ -5437,6 +6269,284 @@ export interface paths {
         get: operations["getSalud"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué abarca el sistema de calidad y sus procesos */
+        get: operations["getSistemaCalidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir qué abarca el sistema de calidad desde una fecha */
+        post: operations["postSistemaCalidadAlcance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/objetivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Objetivos de calidad, con lo que dice hoy su indicador */
+        get: operations["getSistemaCalidadObjetivos"];
+        put?: never;
+        /** Poner un objetivo de calidad */
+        post: operations["postSistemaCalidadObjetivos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/objetivos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un objetivo de calidad */
+        put: operations["putSistemaCalidadObjetivosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/objetivos/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminar o retirar un objetivo de calidad */
+        post: operations["postSistemaCalidadObjetivosByIdCerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/procesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un proceso */
+        post: operations["postSistemaCalidadProcesos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/procesos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un proceso */
+        put: operations["putSistemaCalidadProcesosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que hay que cumplir */
+        get: operations["getSistemaCalidadRequisitos"];
+        put?: never;
+        /** Añadir un requisito */
+        post: operations["postSistemaCalidadRequisitos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/requisitos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un requisito */
+        put: operations["putSistemaCalidadRequisitosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/revisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Revisiones por la dirección */
+        get: operations["getSistemaCalidadRevisiones"];
+        put?: never;
+        /** Preparar una revisión por la dirección */
+        post: operations["postSistemaCalidadRevisiones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/revisiones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una revisión por la dirección */
+        get: operations["getSistemaCalidadRevisionesById"];
+        /** Cambiar una revisión por la dirección */
+        put: operations["putSistemaCalidadRevisionesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/revisiones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar, reabrir o descartar una revisión por la dirección */
+        post: operations["postSistemaCalidadRevisionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riesgos y oportunidades */
+        get: operations["getSistemaCalidadRiesgos"];
+        put?: never;
+        /** Añadir un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un riesgo o una oportunidad */
+        get: operations["getSistemaCalidadRiesgosById"];
+        /** Cambiar un riesgo o una oportunidad */
+        put: operations["putSistemaCalidadRiesgosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar o reabrir un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sistema-calidad/riesgos/{id}/valorar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valorar otra vez un riesgo o una oportunidad */
+        post: operations["postSistemaCalidadRiesgosByIdValorar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6022,6 +7132,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valoraciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo va cada proveedor ahora mismo */
+        get: operations["getValoraciones"];
+        put?: never;
+        /** Proponer la valoración de un proveedor */
+        post: operations["postValoraciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar una valoración */
+        post: operations["postValoracionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/de/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las valoraciones de un proveedor */
+        get: operations["getValoracionesDeById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valoraciones/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar con qué se valora */
+        post: operations["postValoracionesModelos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ver-como": {
         parameters: {
             query?: never;
@@ -6226,8 +7405,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Accion: {
+            amfe: string | null;
+            amfe_fila_id: number | null;
+            amfe_id: number | null;
             analisis: string | null;
             analisis_id: number | null;
+            autoevaluacion: string | null;
+            autoevaluacion_id: number | null;
             creado: string;
             /** @description Cómo se sabrá si ha funcionado */
             criterio: string;
@@ -6246,8 +7430,14 @@ export interface components {
             no_conformidad: string | null;
             no_conformidad_id: number | null;
             prorroga_motivo: string;
+            proyecto: string | null;
+            proyecto_id: number | null;
             responsable: string | null;
             responsable_id: number | null;
+            sgc_revision: string | null;
+            sgc_revision_id: number | null;
+            sgc_riesgo: string | null;
+            sgc_riesgo_id: number | null;
             titulo: string;
         };
         Activo: {
@@ -6367,7 +7557,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -7340,12 +8530,17 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    amfe_fila_id?: number | null;
                     analisis_id?: number | null;
+                    autoevaluacion_id?: number | null;
                     criterio?: string;
                     descripcion?: string;
                     fecha_limite?: string | null;
                     no_conformidad_id?: number | null;
+                    proyecto_id?: number | null;
                     responsable_id?: number | null;
+                    sgc_revision_id?: number | null;
+                    sgc_riesgo_id?: number | null;
                     titulo: string;
                 };
             };
@@ -8178,7 +9373,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo" | "revision";
+                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
                 id?: number;
             };
             header?: never;
@@ -8195,6 +9390,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         creado: string;
+                        /** @enum {string|null} */
+                        firma: "vale" | "no_vale" | null;
+                        firma_nota: string;
+                        firmado: string | null;
+                        firmado_por: string | null;
                         /** @description SHA-256 del archivo; null si se subió antes de guardarla y aún no se ha abierto. */
                         huella: string | null;
                         id: number;
@@ -8224,7 +9424,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo" | "revision";
+                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
@@ -8295,6 +9495,38 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAdjuntosByIdFirmas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    huella: string;
+                    nota?: string;
+                    /** @enum {string} */
+                    resultado: "vale" | "no_vale";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10120,6 +11352,412 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAmfes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        clase: string | null;
+                        /** @enum {string} */
+                        estado: "borrador" | "aprobado" | "con_cambios" | "retirado";
+                        fallos: number;
+                        id: number;
+                        peor: number | null;
+                        por_decidir: number;
+                        responsable: string | null;
+                        revisar: string | null;
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    alcance?: string;
+                    clase_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAmfesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        alcance: string;
+                        aprobado: string | null;
+                        aprobado_por: string | null;
+                        clase: string | null;
+                        clase_id: number | null;
+                        escala: {
+                            deteccion: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            frecuencia: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            gravedad: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            limite_gravedad: number;
+                            limite_npr: number;
+                        };
+                        /** @enum {string} */
+                        estado: "borrador" | "aprobado" | "con_cambios" | "retirado";
+                        falta: string[];
+                        filas: {
+                            acciones: components["schemas"]["Accion"][];
+                            aceptado: string;
+                            averias: number | null;
+                            causa: string;
+                            control: string;
+                            deteccion: number;
+                            efecto: string;
+                            elemento: string | null;
+                            elemento_id: number | null;
+                            fallo: string;
+                            frecuencia: number;
+                            funcion: string;
+                            gravedad: number;
+                            id: number;
+                            npr: number;
+                            /** @enum {string} */
+                            situacion: "bien" | "sin_decidir" | "con_accion" | "por_revalorar" | "aceptada";
+                            valorada: string;
+                            veces: {
+                                creado: string;
+                                deteccion: number;
+                                frecuencia: number;
+                                gravedad: number;
+                                motivo: string;
+                                npr: number;
+                                usuario: string | null;
+                            }[];
+                        }[];
+                        id: number;
+                        puede_cambiar: boolean;
+                        puede_planificar: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        titulo: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAmfesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    alcance?: string;
+                    clase_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "retirar" | "recuperar";
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdFilas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    causa?: string;
+                    control?: string;
+                    deteccion: number;
+                    efecto: string;
+                    elemento_id?: number | null;
+                    fallo: string;
+                    frecuencia: number;
+                    funcion: string;
+                    gravedad: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAmfesByIdFilasByFila: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fila: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    causa?: string;
+                    control?: string;
+                    efecto: string;
+                    elemento_id?: number | null;
+                    fallo: string;
+                    funcion: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesByIdFilasByFilaDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fila: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    deteccion?: number;
+                    frecuencia?: number;
+                    gravedad?: number;
+                    motivo: string;
+                    /** @enum {string} */
+                    que: "puntuar" | "aceptar" | "quitar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAmfesEscala: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        escala: {
+                            deteccion: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            frecuencia: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            gravedad: {
+                                texto: string;
+                                valor: number;
+                            }[];
+                            limite_gravedad: number;
+                            limite_npr: number;
+                        };
+                        numero: number;
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAmfesEscala: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    deteccion: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    frecuencia: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    gravedad: {
+                        texto: string;
+                        valor: number;
+                    }[];
+                    limite_gravedad: number;
+                    limite_npr: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAnalisis: {
         parameters: {
             query?: {
@@ -10934,6 +12572,453 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAutoevaluaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrada: string | null;
+                        criterios: number;
+                        /** @enum {string} */
+                        estado: "abierta" | "consenso" | "cerrada";
+                        fecha_limite: string | null;
+                        hechos: number;
+                        id: number;
+                        maximo: number;
+                        modelo: string;
+                        puntos: number | null;
+                        responsable: string | null;
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    fecha_limite?: string | null;
+                    modelo_id?: number | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: components["schemas"]["Accion"][];
+                        alcance: string;
+                        antes: {
+                            id: number;
+                            maximo: number;
+                            puntos: number | null;
+                            titulo: string;
+                        } | null;
+                        cerrada: string | null;
+                        cerrada_por: string | null;
+                        criterios: {
+                            acordada: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            } | null;
+                            antes: number | null;
+                            codigo: string;
+                            guia: string;
+                            mia: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            } | null;
+                            nombre: string;
+                            notas: {
+                                evidencias: string;
+                                fuertes: string;
+                                mejorar: string;
+                                nota: number;
+                                puntos: number[];
+                                usuario: string | null;
+                            }[];
+                            personas: number;
+                            peso: number;
+                            preguntas: string[];
+                            /** @enum {string} */
+                            tipo: "como" | "resultados";
+                        }[];
+                        /** @enum {string} */
+                        estado: "abierta" | "consenso" | "cerrada";
+                        falta: string[];
+                        fecha_limite: string | null;
+                        id: number;
+                        maximo: number;
+                        modelo: string;
+                        modelo_id: number | null;
+                        puede_planificar: boolean;
+                        puntos: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        titulo: string;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    fecha_limite?: string | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "juntar" | "cerrar" | "volver" | "descartar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesByIdNotas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    consenso: boolean;
+                    criterio: string;
+                    evidencias?: string;
+                    fuertes?: string;
+                    mejorar?: string;
+                    puntos: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        modelos: {
+                            como: string[];
+                            criterios: {
+                                codigo: string;
+                                guia: string;
+                                nombre: string;
+                                peso: number;
+                                /** @enum {string} */
+                                tipo: "como" | "resultados";
+                            }[];
+                            id: number | null;
+                            nombre: string;
+                            numero: number;
+                            resultados: string[];
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como: string[];
+                    criterios: {
+                        codigo: string;
+                        guia: string;
+                        nombre: string;
+                        peso: number;
+                        /** @enum {string} */
+                        tipo: "como" | "resultados";
+                    }[];
+                    nombre: string;
+                    resultados: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAutoevaluacionesReconocimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        documento: string | null;
+                        documento_id: number | null;
+                        entidad: string;
+                        fecha: string;
+                        id: number;
+                        resultado: string;
+                        /** @enum {string} */
+                        tipo: "evaluacion" | "reconocimiento";
+                        titulo: string;
+                        valido_hasta: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAutoevaluacionesReconocimientos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    documento_id?: number | null;
+                    entidad: string;
+                    fecha: string;
+                    resultado?: string;
+                    /** @enum {string} */
+                    tipo: "evaluacion" | "reconocimiento";
+                    titulo: string;
+                    valido_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAutoevaluacionesReconocimientosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    documento_id?: number | null;
+                    entidad: string;
+                    fecha: string;
+                    resultado?: string;
+                    /** @enum {string} */
+                    tipo: "evaluacion" | "reconocimiento";
+                    titulo: string;
+                    valido_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAutoevaluacionesReconocimientosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAverias: {
         parameters: {
             query?: {
@@ -11151,6 +13236,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCalidad: {
+        parameters: {
+            query?: {
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hoy: string;
+                        meses: number;
+                        no_conformidades: number;
+                        pareto: {
+                            gravedad: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            maquina: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            origen: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                            proveedor: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
+                        };
+                        pendientes: {
+                            de: {
+                                id: number;
+                                /** @enum {string} */
+                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion" | "riesgo" | "revision";
+                            } | null;
+                            fecha: string | null;
+                            grave: boolean;
+                            id: number;
+                            prisa: boolean;
+                            que: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            /** @enum {string} */
+                            tipo: "no_conformidad" | "accion" | "proyecto" | "auditoria" | "control" | "aparato" | "proveedor" | "amfe" | "autoevaluacion" | "riesgo" | "requisito" | "certificado" | "objetivo" | "revision";
+                            titulo: string;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -11737,6 +13893,665 @@ export interface operations {
                         /** @enum {string} */
                         resultado: "cumple" | "no_cumple";
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        activo: string | null;
+                        cantidad: number;
+                        creado: string;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado";
+                        id: number;
+                        inspector: string | null;
+                        no_conformidad_id: number | null;
+                        orden_id: number | null;
+                        pedido_id: number | null;
+                        plan: string;
+                        plan_id: number;
+                        repuesto: string | null;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        revision_id: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cantidad?: number | null;
+                    lote?: string;
+                    motivo?: string;
+                    orden_id?: number | null;
+                    plan_id: number;
+                    revision_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        activo: string | null;
+                        admite: number;
+                        cantidad: number;
+                        caracteristicas: {
+                            buenas: string[];
+                            clave: string;
+                            critica: boolean;
+                            exige_aparato: boolean;
+                            magnitud: string | null;
+                            max: number | null;
+                            max_incluido: boolean;
+                            metodo: string;
+                            min: number | null;
+                            min_incluido: boolean;
+                            nombre: string;
+                            nominal: number | null;
+                            opciones: string[];
+                            /** @enum {string} */
+                            regla: "simple" | "guarda";
+                            /** @enum {string} */
+                            tipo: "numero" | "si_no" | "lista" | "texto";
+                            unidad: string;
+                        }[];
+                        corregidas: {
+                            clave: string;
+                            creado: string;
+                            id: number;
+                            incertidumbre: number | null;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
+                            motivo: string;
+                            pieza: number;
+                            /** @enum {string} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado";
+                            sustituye_a: number | null;
+                            texto: string;
+                            usuario: string | null;
+                            valor: number | null;
+                        }[];
+                        creado: string;
+                        /** @enum {string} */
+                        cuenta: "piezas" | "fallos";
+                        decidido: string | null;
+                        decidido_por: string | null;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado";
+                        /** @description En cuál va, desde 0 */
+                        etapa: number;
+                        etapas: {
+                            ac: number;
+                            n: number;
+                            re: number;
+                        }[];
+                        id: number;
+                        inspector: string | null;
+                        instrucciones: string;
+                        lote: string;
+                        medidas: {
+                            clave: string;
+                            creado: string;
+                            id: number;
+                            incertidumbre: number | null;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
+                            motivo: string;
+                            pieza: number;
+                            /** @enum {string} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado";
+                            sustituye_a: number | null;
+                            texto: string;
+                            usuario: string | null;
+                            valor: number | null;
+                        }[];
+                        motivo: string;
+                        no_conformidad_id: number | null;
+                        orden_id: number | null;
+                        pedido_id: number | null;
+                        piezas: number[];
+                        plan: string;
+                        plan_id: number;
+                        puede_anular: boolean;
+                        puede_decidir: boolean;
+                        puede_medir: boolean;
+                        repite_id: number | null;
+                        repite_motivo: string;
+                        repuesto: string | null;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        resumen: {
+                            dudosas: number;
+                            faltan: number;
+                            malas: number;
+                            /** @enum {string|null} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                            sigue: boolean;
+                        };
+                        revision_id: number | null;
+                        terminado: string | null;
+                        version: number;
+                        visto_bueno: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdAnular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    abrir_no_conformidad?: boolean;
+                    aceptada?: number | null;
+                    /** @enum {string} */
+                    decision: "aceptado" | "parcial" | "concesion" | "rechazado";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    medidas: {
+                        clave: string;
+                        incertidumbre?: number | null;
+                        instrumento_id?: number | null;
+                        pieza: number;
+                        texto?: string;
+                        valor?: number | null;
+                    }[];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdOtraTanda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesDe: {
+        parameters: {
+            query?: {
+                orden_id?: number;
+                revision_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        control_id: number | null;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string|null} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado" | null;
+                        nombre: string;
+                        obligatorio: boolean;
+                        plan_id: number;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        vale: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesPlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        clase: string | null;
+                        clase_id: number | null;
+                        id: number;
+                        nombre: string;
+                        /** @enum {string} */
+                        para: "trabajo" | "recepcion";
+                        repuesto: string | null;
+                        repuesto_id: number | null;
+                        repuesto_nombre: string | null;
+                        retirado: boolean;
+                        /** @enum {string|null} */
+                        tipo_orden: "correctiva" | "preventiva" | "mejora" | null;
+                        versiones: {
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            caracteristicas: {
+                                buenas: string[];
+                                clave: string;
+                                critica: boolean;
+                                exige_aparato: boolean;
+                                magnitud: string | null;
+                                max: number | null;
+                                max_incluido: boolean;
+                                metodo: string;
+                                min: number | null;
+                                min_incluido: boolean;
+                                nombre: string;
+                                nominal: number | null;
+                                opciones: string[];
+                                /** @enum {string} */
+                                regla: "simple" | "guarda";
+                                /** @enum {string} */
+                                tipo: "numero" | "si_no" | "lista" | "texto";
+                                unidad: string;
+                            }[];
+                            /** @enum {string} */
+                            estado: "borrador" | "vigente" | "sustituida";
+                            id: number;
+                            instrucciones: string;
+                            muestreo: {
+                                /** @enum {string} */
+                                cuenta: "piezas" | "fallos";
+                                filas: {
+                                    ac: number;
+                                    hasta: number | null;
+                                    mas: {
+                                        ac: number;
+                                        n: number;
+                                        re: number;
+                                    }[];
+                                    n: number;
+                                    re: number;
+                                }[];
+                                /** @enum {string} */
+                                modo: "todo" | "fija" | "tabla";
+                                norma: {
+                                    aql: number | null;
+                                    nivel: string;
+                                    nombre: string;
+                                    /** @enum {string} */
+                                    severidad: "" | "normal" | "estricta" | "reducida";
+                                } | null;
+                            };
+                            numero: number;
+                            obligatorio: boolean;
+                            preparada: string | null;
+                            puede_aprobar: boolean;
+                            visto_bueno: boolean;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesPlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    caracteristicas: {
+                        buenas?: string[];
+                        critica?: boolean;
+                        exige_aparato?: boolean;
+                        magnitud?: string | null;
+                        max?: number | null;
+                        max_incluido?: boolean;
+                        metodo?: string;
+                        min?: number | null;
+                        min_incluido?: boolean;
+                        nombre: string;
+                        nominal?: number | null;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        regla?: "simple" | "guarda";
+                        /** @enum {string} */
+                        tipo: "numero" | "si_no" | "lista" | "texto";
+                        unidad?: string;
+                    }[];
+                    clase_id?: number | null;
+                    instrucciones?: string;
+                    muestreo?: {
+                        /** @enum {string} */
+                        cuenta?: "piezas" | "fallos";
+                        filas: {
+                            ac: number;
+                            hasta: number | null;
+                            mas?: {
+                                ac: number;
+                                n: number;
+                                re: number;
+                            }[];
+                            n: number;
+                            re?: number;
+                        }[];
+                        /** @enum {string} */
+                        modo: "todo" | "fija" | "tabla";
+                        norma?: {
+                            aql: number | null;
+                            nivel: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            severidad: "" | "normal" | "estricta" | "reducida";
+                        } | null;
+                    };
+                    nombre: string;
+                    obligatorio?: boolean;
+                    /** @enum {string} */
+                    para: "trabajo" | "recepcion";
+                    repuesto_id?: number | null;
+                    /** @enum {string|null} */
+                    tipo_orden?: "correctiva" | "preventiva" | "mejora" | null;
+                    visto_bueno?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putControlesPlanesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caracteristicas: {
+                        buenas?: string[];
+                        critica?: boolean;
+                        exige_aparato?: boolean;
+                        magnitud?: string | null;
+                        max?: number | null;
+                        max_incluido?: boolean;
+                        metodo?: string;
+                        min?: number | null;
+                        min_incluido?: boolean;
+                        nombre: string;
+                        nominal?: number | null;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        regla?: "simple" | "guarda";
+                        /** @enum {string} */
+                        tipo: "numero" | "si_no" | "lista" | "texto";
+                        unidad?: string;
+                    }[];
+                    instrucciones?: string;
+                    muestreo?: {
+                        /** @enum {string} */
+                        cuenta?: "piezas" | "fallos";
+                        filas: {
+                            ac: number;
+                            hasta: number | null;
+                            mas?: {
+                                ac: number;
+                                n: number;
+                                re: number;
+                            }[];
+                            n: number;
+                            re?: number;
+                        }[];
+                        /** @enum {string} */
+                        modo: "todo" | "fija" | "tabla";
+                        norma?: {
+                            aql: number | null;
+                            nivel: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            severidad: "" | "normal" | "estricta" | "reducida";
+                        } | null;
+                    };
+                    obligatorio?: boolean;
+                    visto_bueno?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesPlanesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "descartar" | "retirar" | "recuperar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -13206,6 +16021,407 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        archivado: boolean;
+                        caracteristica: string;
+                        creado: string;
+                        de_maquina: boolean;
+                        /** @enum {string} */
+                        grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                        id: number;
+                        nombre: string;
+                        plan: string | null;
+                        plan_id: number | null;
+                        puntos: number;
+                        ultimo: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    caracteristica: string;
+                    condiciones?: string;
+                    de_maquina?: boolean;
+                    /** @enum {string} */
+                    grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                    max?: number | null;
+                    min?: number | null;
+                    nombre: string;
+                    objetivo?: number | null;
+                    plan_id?: number | null;
+                    por_que?: string;
+                    reglas?: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                    tamano?: number;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEstudiosById: {
+        parameters: {
+            query?: {
+                con_apartados?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        archivado: boolean;
+                        capacidad?: {
+                            avisos: ("pocos" | "inestable" | "no_normal" | "dependiente")[];
+                            cp: number | null;
+                            cpk: number | null;
+                            maximo: number;
+                            media: number;
+                            minimo: number;
+                            n: number;
+                            normalidad?: {
+                                a2: number;
+                                p: number;
+                            };
+                            pp: number | null;
+                            ppk: number | null;
+                            sigma_dentro: number;
+                            sigma_total: number;
+                        };
+                        caracteristica: string;
+                        concluido: string | null;
+                        concluido_por: string | null;
+                        conclusion: string;
+                        condiciones: string;
+                        creado: string;
+                        datos: {
+                            apartado: boolean;
+                            apartado_por: string | null;
+                            control_id: number | null;
+                            fecha: string;
+                            motivo: string;
+                            nota: string;
+                            nota_por: string | null;
+                            numero: number;
+                            tamano: number | null;
+                            valores: number[];
+                        }[];
+                        de_maquina: boolean;
+                        /** @enum {string} */
+                        grafico: "x_mr" | "x_r" | "x_s" | "p" | "np" | "c" | "u";
+                        id: number;
+                        limites: {
+                            aprobado_por: string | null;
+                            centro: number;
+                            creado: string;
+                            hasta: number;
+                            motivo: string;
+                            numero: number;
+                            puntos: number;
+                            sigma: number | null;
+                        }[];
+                        max: number | null;
+                        min: number | null;
+                        nombre: string;
+                        objetivo: number | null;
+                        plan: string | null;
+                        plan_id: number | null;
+                        por_que: string;
+                        principal?: {
+                            centro: number;
+                            puntos: {
+                                apartado: boolean;
+                                lic: number;
+                                lsc: number;
+                                numero: number;
+                                senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                valor: number;
+                            }[];
+                        };
+                        puede: boolean;
+                        puntos: number;
+                        reglas: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                        tamano: number;
+                        ultimo: string | null;
+                        unidad: string;
+                        variacion?: {
+                            centro: number;
+                            puntos: {
+                                apartado: boolean;
+                                lic: number;
+                                lsc: number;
+                                numero: number;
+                                senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                valor: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putEstudiosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones?: string;
+                    max?: number | null;
+                    min?: number | null;
+                    nombre: string;
+                    objetivo?: number | null;
+                    reglas?: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdConclusion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    archivado: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdLimites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdPuntos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha?: string;
+                    filas: number[][];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nuevos: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putEstudiosByIdPuntosByNumero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    apartado: boolean;
+                    motivo?: string;
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEstudiosByIdTraer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nuevos: number;
+                        saltados: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getExpedientes: {
         parameters: {
             query?: {
@@ -14259,6 +17475,15 @@ export interface operations {
                             usuario: string | null;
                             vence: string | null;
                         }[];
+                        derivas: {
+                            llega: string | null;
+                            medidas: {
+                                error: number;
+                                fecha: string;
+                            }[];
+                            por_ano: number | null;
+                            referencia: number;
+                        }[];
                         impactos: {
                             activo: string;
                             /** @enum {string|null} */
@@ -14272,6 +17497,11 @@ export interface operations {
                             valor: number;
                         }[];
                         puede_cambiar: boolean;
+                        sugerencia: {
+                            meses: number;
+                            /** @enum {string} */
+                            motivo: "llego_mal" | "deriva" | "llega_bien";
+                        } | null;
                     };
                 };
             };
@@ -14422,6 +17652,259 @@ export interface operations {
                     /** @enum {string} */
                     estado: "en_uso" | "fuera_servicio" | "retirado";
                     motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInstrumentosByIdEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        decision: "sirve" | "con_limites" | "no_sirve" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "anulado";
+                        fecha: string;
+                        id: number;
+                        /** @enum {string} */
+                        tipo: "repetir" | "sesgo" | "estabilidad";
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdEstudios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    diseno: string;
+                    fecha: string;
+                    personas?: string[];
+                    piezas?: number;
+                    referencia?: number | null;
+                    repeticiones: number;
+                    supuestos?: string;
+                    /** @enum {string} */
+                    tipo: "repetir" | "sesgo" | "estabilidad";
+                    titulo: string;
+                    tolerancia?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInstrumentosByIdEstudiosByEstudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        decision: "sirve" | "con_limites" | "no_sirve" | null;
+                        diseno: string;
+                        estabilidad: {
+                            pocos: boolean;
+                            principal: {
+                                centro: number;
+                                puntos: {
+                                    apartado: boolean;
+                                    lic: number;
+                                    lsc: number;
+                                    numero: number;
+                                    senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                    valor: number;
+                                }[];
+                            };
+                            variacion: {
+                                centro: number;
+                                puntos: {
+                                    apartado: boolean;
+                                    lic: number;
+                                    lsc: number;
+                                    numero: number;
+                                    senales: ("fuera" | "nueve" | "seis" | "dos_de_tres" | "cuatro_de_cinco")[];
+                                    valor: number;
+                                }[];
+                            };
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "anulado";
+                        fecha: string;
+                        id: number;
+                        instrumento: string;
+                        instrumento_id: number;
+                        medidas: {
+                            fecha: string | null;
+                            persona: number;
+                            pieza: number;
+                            repeticion: number;
+                            valor: number;
+                        }[];
+                        personas: string[];
+                        piezas: number;
+                        puede: boolean;
+                        referencia: number | null;
+                        repeticiones: number;
+                        repetir: {
+                            categorias: number;
+                            conjunta: number;
+                            interaccion: number;
+                            p_interaccion: number;
+                            piezas: number;
+                            pocos: boolean;
+                            repetibilidad: number;
+                            reproducibilidad: number;
+                            sobre_tolerancia: number | null;
+                            sobre_total: number;
+                            total: number;
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        sesgo: {
+                            desde: number;
+                            desviacion: number;
+                            hasta: number;
+                            media: number;
+                            p: number;
+                            pocos: boolean;
+                            sesgo: number;
+                            t: number | null;
+                            /** @enum {string} */
+                            veredicto: "bien" | "depende" | "mal";
+                        } | null;
+                        supuestos: string;
+                        /** @enum {string} */
+                        tipo: "repetir" | "sesgo" | "estabilidad";
+                        titulo: string;
+                        tolerancia: number | null;
+                        unidad: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInstrumentosByIdEstudiosByEstudioEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "cerrar" | "anular";
+                    conclusion: string;
+                    /** @enum {string|null} */
+                    decision?: "sirve" | "con_limites" | "no_sirve" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInstrumentosByIdEstudiosByEstudioMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estudio: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    medidas: {
+                        fecha?: string | null;
+                        persona: number;
+                        pieza: number;
+                        repeticion: number;
+                        valor: number;
+                    }[];
                 };
             };
         };
@@ -20515,6 +23998,448 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getProyectos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        acciones_abiertas: number;
+                        aprendido: string;
+                        esfuerzo: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "cancelado";
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        fecha_limite: string | null;
+                        id: number;
+                        impacto: number;
+                        logro: number | null;
+                        /** @enum {string} */
+                        metodo: "pdca" | "dmaic";
+                        objetivo: number | null;
+                        partida: number | null;
+                        prioridad: number;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        riesgo: number;
+                        titulo: string;
+                        ultimo: number | null;
+                        unidad: string;
+                        vuelta: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    analisis_id?: number | null;
+                    esfuerzo?: number;
+                    fecha_limite?: string | null;
+                    impacto?: number;
+                    medida: string;
+                    /** @enum {string} */
+                    metodo?: "pdca" | "dmaic";
+                    objetivo?: number | null;
+                    partida?: number | null;
+                    partida_fuente?: string;
+                    problema: string;
+                    responsable_id?: number | null;
+                    riesgo?: number;
+                    sugerencia_id?: number | null;
+                    titulo: string;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProyectosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        acciones_abiertas: number;
+                        analisis: string | null;
+                        analisis_id: number | null;
+                        aprendido: string;
+                        cerrado: string | null;
+                        creado: string;
+                        entregas: {
+                            creado: string | null;
+                            /** @enum {string} */
+                            fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                            id: number | null;
+                            nota: string;
+                            requisito_id: number;
+                            texto: string;
+                            usuario: string | null;
+                        }[];
+                        esfuerzo: number;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado" | "cancelado";
+                        falta: string[];
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        fecha_limite: string | null;
+                        fijado: boolean;
+                        id: number;
+                        impacto: number;
+                        lista_acciones: components["schemas"]["Accion"][];
+                        logro: number | null;
+                        medida: string;
+                        medidas: {
+                            fecha: string;
+                            id: number;
+                            nota: string;
+                            usuario: string | null;
+                            valor: number;
+                        }[];
+                        /** @enum {string} */
+                        metodo: "pdca" | "dmaic";
+                        objetivo: number | null;
+                        partida: number | null;
+                        partida_fuente: string;
+                        pasos: {
+                            creado: string;
+                            /** @enum {string} */
+                            fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                            /** @enum {string} */
+                            que: "pasar" | "volver" | "otra_vuelta" | "cerrar" | "cancelar";
+                            texto: string;
+                            usuario: string | null;
+                            vuelta: number;
+                        }[];
+                        prioridad: number;
+                        problema: string;
+                        puede_cambiar: boolean;
+                        puede_llevar: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        riesgo: number;
+                        sugerencia_id: number | null;
+                        titulo: string;
+                        ultimo: number | null;
+                        unidad: string;
+                        vuelta: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putProyectosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    analisis_id?: number | null;
+                    esfuerzo?: number;
+                    fecha_limite?: string | null;
+                    impacto?: number;
+                    medida: string;
+                    /** @enum {string} */
+                    metodo?: "pdca" | "dmaic";
+                    objetivo?: number | null;
+                    partida?: number | null;
+                    partida_fuente?: string;
+                    problema: string;
+                    responsable_id?: number | null;
+                    riesgo?: number;
+                    sugerencia_id?: number | null;
+                    titulo: string;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosByIdEntregas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota: string;
+                    requisito_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosByIdEntregasByEntrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entrega: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosByIdMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha: string;
+                    nota?: string;
+                    valor: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosByIdMedidasByMedida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                medida: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosByIdPaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    que: "pasar" | "volver" | "otra_vuelta" | "cerrar" | "cancelar";
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProyectosRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                        id: number;
+                        texto: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProyectosRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    fase: "planificar" | "hacer" | "comprobar" | "actuar" | "definir" | "medir" | "analizar" | "mejorar" | "controlar";
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteProyectosRequisitosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getPuntos: {
         parameters: {
             query?: {
@@ -21146,6 +25071,940 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcances: {
+                            alcance: string;
+                            centros: string;
+                            desde: string;
+                            exclusiones: string;
+                            id: number;
+                            usuario: string | null;
+                        }[];
+                        hoy: string;
+                        procesos: {
+                            da_a: {
+                                proceso_id: number;
+                                que: string;
+                            }[];
+                            documentos: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                            entradas: string;
+                            habilitacion: string | null;
+                            habilitacion_nombre: string | null;
+                            id: number;
+                            nombre: string;
+                            para_que: string;
+                            recursos: string;
+                            requisitos: number;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            retirado: boolean;
+                            riesgos: number;
+                            salidas: string;
+                            /** @enum {string} */
+                            tipo: "direccion" | "principal" | "apoyo";
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadAlcance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance: string;
+                    centros?: string;
+                    desde?: string | null;
+                    exclusiones?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadObjetivos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        indicadores: {
+                            codigo: string;
+                            /** @enum {string} */
+                            cuenta: "periodo" | "corte";
+                            formula: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                            unidad: string;
+                        }[];
+                        objetivos: {
+                            cerrado: string | null;
+                            como: string;
+                            /** @enum {string} */
+                            cuenta: "periodo" | "corte";
+                            decimales: number;
+                            /** @enum {string} */
+                            estado: "abierto" | "cumplido" | "no_cumplido" | "retirado";
+                            id: number;
+                            indicador: string;
+                            indicador_nombre: string;
+                            llega: boolean | null;
+                            meses: number;
+                            meta: number;
+                            motivo: string;
+                            nota: string;
+                            plazo: string;
+                            proceso: string | null;
+                            proceso_id: number | null;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                            titulo: string;
+                            unidad: string;
+                            valor: number | null;
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadObjetivos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como?: string;
+                    indicador: string;
+                    meses?: number;
+                    meta: number;
+                    plazo: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadObjetivosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como?: string;
+                    indicador: string;
+                    meses?: number;
+                    meta: number;
+                    plazo: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadObjetivosByIdCerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "terminar" | "retirar";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "cumplido" | "no_cumplido" | "retirado";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadProcesos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    da_a?: {
+                        proceso_id: number;
+                        que: string;
+                    }[];
+                    documentos?: number[];
+                    entradas?: string;
+                    habilitacion?: string | null;
+                    nombre: string;
+                    para_que?: string;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    retirado?: boolean;
+                    salidas?: string;
+                    /** @enum {string} */
+                    tipo: "direccion" | "principal" | "apoyo";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadProcesosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    da_a?: {
+                        proceso_id: number;
+                        que: string;
+                    }[];
+                    documentos?: number[];
+                    entradas?: string;
+                    habilitacion?: string | null;
+                    nombre: string;
+                    para_que?: string;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    retirado?: boolean;
+                    salidas?: string;
+                    /** @enum {string} */
+                    tipo: "direccion" | "principal" | "apoyo";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aplica: boolean;
+                        como: string;
+                        desde: string | null;
+                        edicion: string;
+                        fuente: string;
+                        hasta: string | null;
+                        id: number;
+                        /** @enum {string} */
+                        origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        que: string;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aplica?: boolean;
+                    como?: string;
+                    desde?: string | null;
+                    edicion?: string;
+                    fuente: string;
+                    hasta?: string | null;
+                    /** @enum {string} */
+                    origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                    proceso_id?: number | null;
+                    que: string;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadRequisitosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aplica?: boolean;
+                    como?: string;
+                    desde?: string | null;
+                    edicion?: string;
+                    fuente: string;
+                    hasta?: string | null;
+                    /** @enum {string} */
+                    origen: "cliente" | "fabricante" | "organizacion" | "norma";
+                    proceso_id?: number | null;
+                    que: string;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRevisiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        abiertas: number;
+                        acciones: number;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "preparando" | "cerrada";
+                        fecha: string;
+                        hasta: string;
+                        id: number;
+                        proxima: string | null;
+                        responsable: string | null;
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRevisiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    asistentes?: string;
+                    cambios?: string;
+                    clientes?: string;
+                    decisiones?: string;
+                    desde: string;
+                    fecha: string;
+                    hasta: string;
+                    mejoras?: string;
+                    proxima?: string | null;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRevisionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: components["schemas"]["Accion"][];
+                        antes: {
+                            acciones: components["schemas"]["Accion"][];
+                            decisiones: string;
+                            id: number;
+                            titulo: string;
+                        } | null;
+                        asistentes: string;
+                        cambios: string;
+                        cerrada: string | null;
+                        cerrada_por: string | null;
+                        cifras: {
+                            acciones_hechas: number;
+                            acciones_no_eficaces: number;
+                            acciones_vencidas: number;
+                            auditorias: number;
+                            controles: number;
+                            controles_rechazados: number;
+                            nc_abiertas: number;
+                            nc_nuevas: number;
+                            oportunidades: number;
+                            proveedores: number;
+                            riesgos_altos: number;
+                        };
+                        clientes: string;
+                        decisiones: string;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "preparando" | "cerrada";
+                        falta: string[];
+                        fecha: string;
+                        hasta: string;
+                        id: number;
+                        mejoras: string;
+                        objetivos: {
+                            cerrado: string | null;
+                            como: string;
+                            /** @enum {string} */
+                            cuenta: "periodo" | "corte";
+                            decimales: number;
+                            /** @enum {string} */
+                            estado: "abierto" | "cumplido" | "no_cumplido" | "retirado";
+                            id: number;
+                            indicador: string;
+                            indicador_nombre: string;
+                            llega: boolean | null;
+                            meses: number;
+                            meta: number;
+                            motivo: string;
+                            nota: string;
+                            plazo: string;
+                            proceso: string | null;
+                            proceso_id: number | null;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                            titulo: string;
+                            unidad: string;
+                            valor: number | null;
+                        }[];
+                        proxima: string | null;
+                        puede: boolean;
+                        recursos: string;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        titulo: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadRevisionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    asistentes?: string;
+                    cambios?: string;
+                    clientes?: string;
+                    decisiones?: string;
+                    desde: string;
+                    fecha: string;
+                    hasta: string;
+                    mejoras?: string;
+                    proxima?: string | null;
+                    recursos?: string;
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRevisionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "cerrar" | "reabrir" | "descartar";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRiesgos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        cerrado: string | null;
+                        id: number;
+                        impacto: number;
+                        /** @enum {string} */
+                        nivel: "bajo" | "medio" | "alto";
+                        probabilidad: number;
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        /** @enum {string} */
+                        tipo: "riesgo" | "oportunidad";
+                        titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    impacto: number;
+                    probabilidad: number;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    /** @enum {string} */
+                    tipo: "riesgo" | "oportunidad";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getSistemaCalidadRiesgosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: number;
+                        cerrado: string | null;
+                        cerrado_motivo: string;
+                        cerrado_por: string | null;
+                        descripcion: string;
+                        id: number;
+                        impacto: number;
+                        lista_acciones: components["schemas"]["Accion"][];
+                        /** @enum {string} */
+                        nivel: "bajo" | "medio" | "alto";
+                        probabilidad: number;
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        puede: boolean;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        revisar: string | null;
+                        /** @enum {string} */
+                        tipo: "riesgo" | "oportunidad";
+                        titulo: string;
+                        valoraciones: {
+                            creado: string;
+                            impacto: number;
+                            motivo: string;
+                            /** @enum {string} */
+                            nivel: "bajo" | "medio" | "alto";
+                            probabilidad: number;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putSistemaCalidadRiesgosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descripcion?: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    revisar?: string | null;
+                    /** @enum {string} */
+                    tipo: "riesgo" | "oportunidad";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "cerrar" | "reabrir";
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postSistemaCalidadRiesgosByIdValorar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    impacto: number;
+                    motivo: string;
+                    probabilidad: number;
+                    revisar?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -22332,6 +27191,244 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getValoraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        modelos: {
+                            bien: number;
+                            criterios: {
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                            }[];
+                            mal: number;
+                            meses: number;
+                            minimo: number;
+                            numero: number;
+                            /** @enum {string} */
+                            para: "material" | "servicio";
+                        }[];
+                        proveedores: {
+                            cobertura: number;
+                            codigo: string;
+                            criterios: {
+                                casos: number;
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                                valor: number | null;
+                            }[];
+                            hechas: {
+                                /** @enum {string} */
+                                estado: "propuesta" | "aprobada" | "descartada";
+                                hasta: string;
+                                id: number;
+                                nota: number;
+                                /** @enum {string} */
+                                recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                            }[];
+                            homologacion_vigente: boolean;
+                            nota: number | null;
+                            /** @enum {string} */
+                            para: "material" | "servicio";
+                            proveedor: string;
+                            proveedor_id: number;
+                            /** @enum {string} */
+                            sugerida: "mantener" | "condicionar" | "suspender" | "revisar";
+                            /** @enum {string} */
+                            tipo: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoraciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones?: string;
+                    motivo?: string;
+                    nota?: number | null;
+                    /** @enum {string} */
+                    para: "material" | "servicio";
+                    plazo?: string | null;
+                    proveedor_id: number;
+                    /** @enum {string} */
+                    recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoracionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "descartar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getValoracionesDeById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        calculada: number | null;
+                        calculo: {
+                            cobertura: number;
+                            criterios: {
+                                casos: number;
+                                /** @enum {string} */
+                                criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                peso: number;
+                                valor: number | null;
+                            }[];
+                            modelo: {
+                                bien: number;
+                                criterios: {
+                                    /** @enum {string} */
+                                    criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                                    peso: number;
+                                }[];
+                                mal: number;
+                                meses: number;
+                                minimo: number;
+                                numero: number;
+                                /** @enum {string} */
+                                para: "material" | "servicio";
+                            };
+                            nota: number | null;
+                        };
+                        condiciones: string;
+                        creado: string;
+                        creado_por: string | null;
+                        decidida: string | null;
+                        decidida_por: string | null;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "propuesta" | "aprobada" | "descartada";
+                        hasta: string;
+                        id: number;
+                        motivo: string;
+                        nota: number;
+                        /** @enum {string} */
+                        para: "material" | "servicio";
+                        plazo: string | null;
+                        proveedor_id: number;
+                        puede_aprobar: boolean;
+                        /** @enum {string} */
+                        recomendacion: "mantener" | "condicionar" | "suspender" | "revisar";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postValoracionesModelos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bien: number;
+                    criterios: {
+                        /** @enum {string} */
+                        criterio: "entregas" | "material" | "incidencias" | "no_conformidades" | "plazos" | "repite";
+                        peso: number;
+                    }[];
+                    mal: number;
+                    meses: number;
+                    minimo: number;
+                    /** @enum {string} */
+                    para: "material" | "servicio";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

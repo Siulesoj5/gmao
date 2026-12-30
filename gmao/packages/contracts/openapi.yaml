@@ -80,6 +80,22 @@ tags:
     description: No conformidades
   - name: auditorias-calidad
     description: Auditorías, sus listas de preguntas y lo que sale de ellas
+  - name: controles
+    description: Planes de control y controles de calidad
+  - name: estudios
+    description: Gráficos de control y capacidad de un proceso
+  - name: valoraciones
+    description: Valoración de los proveedores
+  - name: proyectos
+    description: Proyectos de mejora
+  - name: panel-calidad
+    description: Panel de calidad
+  - name: amfe
+    description: Análisis de modos de fallo y sus efectos
+  - name: autoevaluacion
+    description: Autoevaluación de la organización y reconocimientos
+  - name: sistema-calidad
+    description: Qué abarca el sistema de calidad, sus procesos, requisitos y riesgos
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -171,6 +187,76 @@ paths:
     $ref: ./paths/auditorias-calidad.yaml#/~1api~1auditorias-calidad~1{id}~1puntos~1{punto}
   /api/auditorias-calidad/{id}/puntos/{punto}/derivar:
     $ref: ./paths/auditorias-calidad.yaml#/~1api~1auditorias-calidad~1{id}~1puntos~1{punto}~1derivar
+  /api/controles:
+    $ref: ./paths/controles.yaml#/~1api~1controles
+  /api/controles/planes:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes
+  /api/controles/planes/{id}:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes~1{id}
+  /api/controles/planes/{id}/estado:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes~1{id}~1estado
+  /api/controles/de:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1de
+  /api/controles/{id}:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}
+  /api/controles/{id}/medidas:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1medidas
+  /api/controles/{id}/otra-tanda:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1otra-tanda
+  /api/controles/{id}/terminar:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1terminar
+  /api/controles/{id}/decidir:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1decidir
+  /api/controles/{id}/anular:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1anular
+  /api/estudios:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios
+  /api/estudios/{id}:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}
+  /api/estudios/{id}/puntos:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1puntos
+  /api/estudios/{id}/traer:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1traer
+  /api/estudios/{id}/puntos/{numero}:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1puntos~1{numero}
+  /api/estudios/{id}/limites:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1limites
+  /api/estudios/{id}/conclusion:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1conclusion
+  /api/estudios/{id}/estado:
+    $ref: ./paths/estudios.yaml#/~1api~1estudios~1{id}~1estado
+  /api/sistema-calidad:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad
+  /api/sistema-calidad/alcance:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1alcance
+  /api/sistema-calidad/procesos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1procesos
+  /api/sistema-calidad/procesos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1procesos~1{id}
+  /api/sistema-calidad/requisitos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1requisitos
+  /api/sistema-calidad/requisitos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1requisitos~1{id}
+  /api/sistema-calidad/riesgos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos
+  /api/sistema-calidad/riesgos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}
+  /api/sistema-calidad/riesgos/{id}/valorar:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1valorar
+  /api/sistema-calidad/riesgos/{id}/estado:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1riesgos~1{id}~1estado
+  /api/sistema-calidad/objetivos:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos
+  /api/sistema-calidad/objetivos/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos~1{id}
+  /api/sistema-calidad/objetivos/{id}/cerrar:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1objetivos~1{id}~1cerrar
+  /api/sistema-calidad/revisiones:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones
+  /api/sistema-calidad/revisiones/{id}:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones~1{id}
+  /api/sistema-calidad/revisiones/{id}/estado:
+    $ref: ./paths/sistema-calidad.yaml#/~1api~1sistema-calidad~1revisiones~1{id}~1estado
   /api/instrumentos:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
   /api/instrumentos/{id}:
@@ -183,6 +269,14 @@ paths:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1actuaciones~1{actuacion}~1anular
   /api/instrumentos/{id}/impactos/{impacto}:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1impactos~1{impacto}
+  /api/instrumentos/{id}/estudios:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios
+  /api/instrumentos/{id}/estudios/{estudio}:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}
+  /api/instrumentos/{id}/estudios/{estudio}/medidas:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}~1medidas
+  /api/instrumentos/{id}/estudios/{estudio}/estado:
+    $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos~1{id}~1estudios~1{estudio}~1estado
   /api/acciones:
     $ref: ./paths/mejora.yaml#/~1api~1acciones
   /api/acciones/{id}:
@@ -297,6 +391,8 @@ paths:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1liberar
   /api/adjuntos/{id}:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}
+  /api/adjuntos/{id}/firmas:
+    $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1firmas
   /api/ajustes:
     $ref: ./paths/ajustes.yaml#/~1api~1ajustes
   /api/almacen/almacenes:
@@ -741,6 +837,62 @@ paths:
     $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1asignar
   /api/expedientes/{id}/escalar:
     $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1escalar
+  /api/valoraciones:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones
+  /api/valoraciones/modelos:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1modelos
+  /api/valoraciones/de/{id}:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1de~1{id}
+  /api/valoraciones/{id}/estado:
+    $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones~1{id}~1estado
+  /api/proyectos:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos
+  /api/proyectos/requisitos:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1requisitos
+  /api/proyectos/requisitos/{id}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1requisitos~1{id}
+  /api/proyectos/{id}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}
+  /api/proyectos/{id}/medidas:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas
+  /api/proyectos/{id}/medidas/{medida}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1medidas~1{medida}
+  /api/proyectos/{id}/paso:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1paso
+  /api/proyectos/{id}/entregas:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1entregas
+  /api/proyectos/{id}/entregas/{entrega}:
+    $ref: ./paths/proyectos.yaml#/~1api~1proyectos~1{id}~1entregas~1{entrega}
+  /api/calidad:
+    $ref: ./paths/panel-calidad.yaml#/~1api~1calidad
+  /api/autoevaluaciones:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones
+  /api/autoevaluaciones/modelos:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1modelos
+  /api/autoevaluaciones/reconocimientos:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1reconocimientos
+  /api/autoevaluaciones/reconocimientos/{id}:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1reconocimientos~1{id}
+  /api/autoevaluaciones/{id}:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}
+  /api/autoevaluaciones/{id}/notas:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}~1notas
+  /api/autoevaluaciones/{id}/estado:
+    $ref: ./paths/autoevaluacion.yaml#/~1api~1autoevaluaciones~1{id}~1estado
+  /api/amfes:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes
+  /api/amfes/escala:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1escala
+  /api/amfes/{id}:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}
+  /api/amfes/{id}/estado:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1estado
+  /api/amfes/{id}/filas:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas
+  /api/amfes/{id}/filas/{fila}:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}
+  /api/amfes/{id}/filas/{fila}/decidir:
+    $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}~1decidir
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

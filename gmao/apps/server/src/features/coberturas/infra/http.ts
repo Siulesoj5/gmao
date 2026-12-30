@@ -238,7 +238,12 @@ coberturas.post('/', async (c) => {
     apuntar(db, null, 'creada', '', '', u.id),
   ]);
   const id = r!.meta.last_row_id;
-  await auditar(c, { accion: 'coberturas.crear', modulo: 'externos', objeto: `cobertura:${id}`, detalle: f.titulo });
+  await auditar(c, {
+    accion: 'coberturas.crear',
+    modulo: 'externos',
+    objeto: `cobertura:${id}`,
+    detalle: f.titulo,
+  }).run();
   return reply<'postCoberturas'>(c, { id }, 201);
 });
 
@@ -304,7 +309,7 @@ coberturas.put('/:id', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'coberturas.cambiar', modulo: 'externos', objeto: `cobertura:${antes.id}`, detalle, motivo },
-  });
+  }).run();
   return reply<'putCoberturasById'>(c, { ok: true });
 });
 
@@ -332,6 +337,6 @@ coberturas.post('/:id/estado', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'coberturas.estado', modulo: 'externos', objeto: `cobertura:${f.id}`, detalle: a, motivo },
-  });
+  }).run();
   return reply<'postCoberturasByIdEstado'>(c, { ok: true });
 });

@@ -1,0 +1,612 @@
+/api/autoevaluaciones:
+  get:
+    tags:
+      - autoevaluacion
+    operationId: getAutoevaluaciones
+    summary: Las autoevaluaciones de la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  modelo:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [abierta, consenso, cerrada]
+                  cerrada:
+                    type: [string, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  fecha_limite:
+                    type: [string, 'null']
+                  criterios:
+                    type: integer
+                  hechos:
+                    type: integer
+                  puntos:
+                    type: [number, 'null']
+                  maximo:
+                    type: integer
+                required:
+                  [id, titulo, modelo, estado, cerrada, responsable, fecha_limite, criterios, hechos, puntos, maximo]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - autoevaluacion
+    operationId: postAutoevaluaciones
+    summary: Empezar una autoevaluación
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              alcance:
+                type: string
+              fecha_limite:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              modelo_id:
+                type: [integer, 'null']
+            required: [titulo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/modelos:
+  get:
+    tags:
+      - autoevaluacion
+    operationId: getAutoevaluacionesModelos
+    summary: Con qué se evalúa, la última versión de cada modelo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: [integer, 'null']
+                      nombre:
+                        type: string
+                      numero:
+                        type: integer
+                      como:
+                        type: array
+                        items:
+                          type: string
+                      resultados:
+                        type: array
+                        items:
+                          type: string
+                      criterios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            codigo:
+                              type: string
+                            nombre:
+                              type: string
+                            guia:
+                              type: string
+                            peso:
+                              type: integer
+                            tipo:
+                              type: string
+                              enum: [como, resultados]
+                          required: [codigo, nombre, guia, peso, tipo]
+                    required: [id, nombre, numero, como, resultados, criterios]
+                puede:
+                  type: boolean
+              required: [modelos, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - autoevaluacion
+    operationId: postAutoevaluacionesModelos
+    summary: Guardar un modelo, u otra versión del que ya hay
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              como:
+                type: array
+                items:
+                  type: string
+              resultados:
+                type: array
+                items:
+                  type: string
+              criterios:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    codigo:
+                      type: string
+                    nombre:
+                      type: string
+                    guia:
+                      type: string
+                    peso:
+                      type: integer
+                    tipo:
+                      type: string
+                      enum: [como, resultados]
+                  required: [codigo, nombre, guia, peso, tipo]
+            required: [nombre, como, resultados, criterios]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/reconocimientos:
+  get:
+    tags:
+      - autoevaluacion
+    operationId: getAutoevaluacionesReconocimientos
+    summary: Evaluaciones de fuera, sellos y premios
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum: [evaluacion, reconocimiento]
+                  titulo:
+                    type: string
+                  entidad:
+                    type: string
+                  fecha:
+                    type: string
+                  valido_hasta:
+                    type: [string, 'null']
+                  alcance:
+                    type: string
+                  resultado:
+                    type: string
+                  documento_id:
+                    type: [integer, 'null']
+                  documento:
+                    type: [string, 'null']
+                required: [id, tipo, titulo, entidad, fecha, valido_hasta, alcance, resultado, documento_id, documento]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - autoevaluacion
+    operationId: postAutoevaluacionesReconocimientos
+    summary: Apuntar una evaluación de fuera o un premio
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [evaluacion, reconocimiento]
+              titulo:
+                type: string
+              entidad:
+                type: string
+              fecha:
+                type: string
+              valido_hasta:
+                type: [string, 'null']
+              alcance:
+                type: string
+              resultado:
+                type: string
+              documento_id:
+                type: [integer, 'null']
+            required: [tipo, titulo, entidad, fecha]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/reconocimientos/{id}:
+  put:
+    tags:
+      - autoevaluacion
+    operationId: putAutoevaluacionesReconocimientosById
+    summary: Cambiar una evaluación de fuera o un premio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [evaluacion, reconocimiento]
+              titulo:
+                type: string
+              entidad:
+                type: string
+              fecha:
+                type: string
+              valido_hasta:
+                type: [string, 'null']
+              alcance:
+                type: string
+              resultado:
+                type: string
+              documento_id:
+                type: [integer, 'null']
+            required: [tipo, titulo, entidad, fecha]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - autoevaluacion
+    operationId: deleteAutoevaluacionesReconocimientosById
+    summary: Borrar una evaluación de fuera o un premio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/{id}:
+  get:
+    tags:
+      - autoevaluacion
+    operationId: getAutoevaluacionesById
+    summary: Una autoevaluación, con sus criterios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                alcance:
+                  type: string
+                fecha_limite:
+                  type: [string, 'null']
+                responsable_id:
+                  type: [integer, 'null']
+                responsable:
+                  type: [string, 'null']
+                estado:
+                  type: string
+                  enum: [abierta, consenso, cerrada]
+                cerrada:
+                  type: [string, 'null']
+                cerrada_por:
+                  type: [string, 'null']
+                modelo_id:
+                  type: [integer, 'null']
+                modelo:
+                  type: string
+                version:
+                  type: integer
+                criterios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      guia:
+                        type: string
+                      peso:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum: [como, resultados]
+                      preguntas:
+                        type: array
+                        items:
+                          type: string
+                      personas:
+                        type: integer
+                      mia:
+                        type: [object, 'null']
+                        properties:
+                          usuario:
+                            type: [string, 'null']
+                          puntos:
+                            type: array
+                            items:
+                              type: integer
+                          nota:
+                            type: number
+                          evidencias:
+                            type: string
+                          fuertes:
+                            type: string
+                          mejorar:
+                            type: string
+                        required: [usuario, puntos, nota, evidencias, fuertes, mejorar]
+                      notas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            usuario:
+                              type: [string, 'null']
+                            puntos:
+                              type: array
+                              items:
+                                type: integer
+                            nota:
+                              type: number
+                            evidencias:
+                              type: string
+                            fuertes:
+                              type: string
+                            mejorar:
+                              type: string
+                          required: [usuario, puntos, nota, evidencias, fuertes, mejorar]
+                      acordada:
+                        type: [object, 'null']
+                        properties:
+                          usuario:
+                            type: [string, 'null']
+                          puntos:
+                            type: array
+                            items:
+                              type: integer
+                          nota:
+                            type: number
+                          evidencias:
+                            type: string
+                          fuertes:
+                            type: string
+                          mejorar:
+                            type: string
+                        required: [usuario, puntos, nota, evidencias, fuertes, mejorar]
+                      antes:
+                        type: [number, 'null']
+                    required: [codigo, nombre, guia, peso, tipo, preguntas, personas, mia, notas, acordada, antes]
+                puntos:
+                  type: [number, 'null']
+                maximo:
+                  type: integer
+                antes:
+                  type: [object, 'null']
+                  properties:
+                    id:
+                      type: integer
+                    titulo:
+                      type: string
+                    puntos:
+                      type: [number, 'null']
+                    maximo:
+                      type: integer
+                  required: [id, titulo, puntos, maximo]
+                acciones:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Accion.yaml
+                falta:
+                  type: array
+                  items:
+                    type: string
+                puede_planificar:
+                  type: boolean
+              required:
+                [
+                  id,
+                  titulo,
+                  alcance,
+                  fecha_limite,
+                  responsable_id,
+                  responsable,
+                  estado,
+                  cerrada,
+                  cerrada_por,
+                  modelo_id,
+                  modelo,
+                  version,
+                  criterios,
+                  puntos,
+                  maximo,
+                  antes,
+                  acciones,
+                  falta,
+                  puede_planificar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - autoevaluacion
+    operationId: putAutoevaluacionesById
+    summary: Cambiar sus datos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              alcance:
+                type: string
+              fecha_limite:
+                type: [string, 'null']
+              responsable_id:
+                type: [integer, 'null']
+            required: [titulo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/{id}/notas:
+  put:
+    tags:
+      - autoevaluacion
+    operationId: putAutoevaluacionesByIdNotas
+    summary: Puntuar un criterio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              criterio:
+                type: string
+              consenso:
+                type: boolean
+              puntos:
+                type: array
+                items:
+                  type: integer
+              evidencias:
+                type: string
+              fuertes:
+                type: string
+              mejorar:
+                type: string
+            required: [criterio, consenso, puntos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/autoevaluaciones/{id}/estado:
+  post:
+    tags:
+      - autoevaluacion
+    operationId: postAutoevaluacionesByIdEstado
+    summary: Juntar las notas, terminarla, volver atrás o quitarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [juntar, cerrar, volver, descartar]
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

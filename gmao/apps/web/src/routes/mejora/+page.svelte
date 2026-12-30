@@ -269,6 +269,22 @@
     <a class="analisis" href={resolve('/no-conformidades/[id]', { id: String(x.no_conformidad_id) })}>
       {x.no_conformidad}
     </a>
+  {:else if x.proyecto_id}
+    <a class="analisis" href={resolve('/proyectos/[id]', { id: String(x.proyecto_id) })}>{x.proyecto}</a>
+  {:else if x.sgc_revision_id}
+    <a class="analisis" href={resolve('/sistema-calidad/revisiones/[id]', { id: String(x.sgc_revision_id) })}>
+      {x.sgc_revision}
+    </a>
+  {:else if x.sgc_riesgo_id}
+    <a class="analisis" href={resolve('/sistema-calidad/riesgos/[id]', { id: String(x.sgc_riesgo_id) })}>
+      {x.sgc_riesgo}
+    </a>
+  {:else if x.autoevaluacion_id}
+    <a class="analisis" href={resolve('/autoevaluacion/[id]', { id: String(x.autoevaluacion_id) })}>
+      {x.autoevaluacion}
+    </a>
+  {:else if x.amfe_id}
+    <a class="analisis" href={resolve('/amfe/[id]', { id: String(x.amfe_id) })}>{x.amfe}</a>
   {:else if x.analisis_id}
     <a class="analisis" href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a>
   {:else}<span class="muted">Suelta</span>{/if}

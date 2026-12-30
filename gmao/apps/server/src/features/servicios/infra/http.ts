@@ -234,7 +234,7 @@ servicios.post('/:id/ofertas/:oferta/elegir', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'servicios.elegir_oferta', modulo: 'externos', objeto: `orden:${o.id}`, detalle: x.proveedor, motivo },
-  });
+  }).run();
   return reply<'postOrdenesByIdOfertasByOfertaElegir'>(c, { ok: true });
 });
 
@@ -308,7 +308,7 @@ servicios.post('/:id/reclamaciones', async (c) => {
       .bind(o.id, cobertura, pide, detalle, enviada, optionalText(b.referencia, 80), importe, u.id),
     apuntar(c, o, 'Reclamación enviada'),
   ]);
-  await auditar(c, { accion: 'servicios.reclamar', modulo: 'externos', objeto: `orden:${o.id}`, detalle: pide });
+  await auditar(c, { accion: 'servicios.reclamar', modulo: 'externos', objeto: `orden:${o.id}`, detalle: pide }).run();
   return reply<'postOrdenesByIdReclamaciones'>(c, { ok: true }, 201);
 });
 

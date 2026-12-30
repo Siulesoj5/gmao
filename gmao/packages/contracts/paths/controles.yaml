@@ -1,0 +1,1139 @@
+/api/controles:
+  get:
+    tags:
+      - controles
+    operationId: getControles
+    summary: Los controles hechos y por hacer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  plan_id:
+                    type: integer
+                  plan:
+                    type: string
+                  orden_id:
+                    type: [integer, 'null']
+                  revision_id:
+                    type: [integer, 'null']
+                  activo:
+                    type: [string, 'null']
+                  repuesto:
+                    type: [string, 'null']
+                  pedido_id:
+                    type: [integer, 'null']
+                  cantidad:
+                    type: number
+                  estado:
+                    type: string
+                    enum: [abierto, por_decidir, decidido, anulado]
+                  resultado:
+                    type: [string, 'null']
+                    enum: [conforme, no_conforme, indeterminado, null]
+                  decision:
+                    type: [string, 'null']
+                    enum: [aceptado, parcial, concesion, rechazado, null]
+                  aceptada:
+                    type: [number, 'null']
+                  no_conformidad_id:
+                    type: [integer, 'null']
+                  creado:
+                    type: string
+                  inspector:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    plan_id,
+                    plan,
+                    orden_id,
+                    revision_id,
+                    activo,
+                    repuesto,
+                    pedido_id,
+                    cantidad,
+                    estado,
+                    resultado,
+                    decision,
+                    aceptada,
+                    no_conformidad_id,
+                    creado,
+                    inspector,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - controles
+    operationId: postControles
+    summary: Empezar un control
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              plan_id:
+                type: integer
+              orden_id:
+                type: [integer, 'null']
+              revision_id:
+                type: [integer, 'null']
+              cantidad:
+                type: [number, 'null']
+              lote:
+                type: string
+              motivo:
+                type: string
+            required: [plan_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/planes:
+  get:
+    tags:
+      - controles
+    operationId: getControlesPlanes
+    summary: Los planes de control
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  para:
+                    type: string
+                    enum: [trabajo, recepcion]
+                  activo_id:
+                    type: [integer, 'null']
+                  activo:
+                    type: [string, 'null']
+                  clase_id:
+                    type: [integer, 'null']
+                  clase:
+                    type: [string, 'null']
+                  tipo_orden:
+                    type: [string, 'null']
+                    enum: [correctiva, preventiva, mejora, null]
+                  repuesto_id:
+                    type: [integer, 'null']
+                  repuesto:
+                    type: [string, 'null']
+                  repuesto_nombre:
+                    type: [string, 'null']
+                  retirado:
+                    type: boolean
+                  versiones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        numero:
+                          type: integer
+                        estado:
+                          type: string
+                          enum: [borrador, vigente, sustituida]
+                        instrucciones:
+                          type: string
+                        caracteristicas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              clave:
+                                type: string
+                              nombre:
+                                type: string
+                              tipo:
+                                type: string
+                                enum: [numero, si_no, lista, texto]
+                              critica:
+                                type: boolean
+                              metodo:
+                                type: string
+                              magnitud:
+                                type: [string, 'null']
+                              unidad:
+                                type: string
+                              nominal:
+                                type: [number, 'null']
+                              min:
+                                type: [number, 'null']
+                              max:
+                                type: [number, 'null']
+                              min_incluido:
+                                type: boolean
+                              max_incluido:
+                                type: boolean
+                              regla:
+                                type: string
+                                enum: [simple, guarda]
+                              exige_aparato:
+                                type: boolean
+                              opciones:
+                                type: array
+                                items:
+                                  type: string
+                              buenas:
+                                type: array
+                                items:
+                                  type: string
+                            required:
+                              [
+                                clave,
+                                nombre,
+                                tipo,
+                                critica,
+                                metodo,
+                                magnitud,
+                                unidad,
+                                nominal,
+                                min,
+                                max,
+                                min_incluido,
+                                max_incluido,
+                                regla,
+                                exige_aparato,
+                                opciones,
+                                buenas,
+                              ]
+                        muestreo:
+                          type: object
+                          properties:
+                            modo:
+                              type: string
+                              enum: [todo, fija, tabla]
+                            cuenta:
+                              type: string
+                              enum: [piezas, fallos]
+                            norma:
+                              type: [object, 'null']
+                              properties:
+                                nombre:
+                                  type: string
+                                nivel:
+                                  type: string
+                                severidad:
+                                  type: string
+                                  enum: ['', normal, estricta, reducida]
+                                aql:
+                                  type: [number, 'null']
+                              required: [nombre, nivel, severidad, aql]
+                            filas:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  hasta:
+                                    type: [number, 'null']
+                                  n:
+                                    type: integer
+                                  ac:
+                                    type: integer
+                                  re:
+                                    type: integer
+                                  mas:
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        n:
+                                          type: integer
+                                        ac:
+                                          type: integer
+                                        re:
+                                          type: integer
+                                      required: [n, ac, re]
+                                required: [hasta, n, ac, re, mas]
+                          required: [modo, cuenta, norma, filas]
+                        obligatorio:
+                          type: boolean
+                        visto_bueno:
+                          type: boolean
+                        preparada:
+                          type: [string, 'null']
+                        aprobada_por:
+                          type: [string, 'null']
+                        aprobada:
+                          type: [string, 'null']
+                        puede_aprobar:
+                          type: boolean
+                      required:
+                        [
+                          id,
+                          numero,
+                          estado,
+                          instrucciones,
+                          caracteristicas,
+                          muestreo,
+                          obligatorio,
+                          visto_bueno,
+                          preparada,
+                          aprobada_por,
+                          aprobada,
+                          puede_aprobar,
+                        ]
+                required:
+                  [
+                    id,
+                    nombre,
+                    para,
+                    activo_id,
+                    activo,
+                    clase_id,
+                    clase,
+                    tipo_orden,
+                    repuesto_id,
+                    repuesto,
+                    repuesto_nombre,
+                    retirado,
+                    versiones,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - controles
+    operationId: postControlesPlanes
+    summary: Preparar un plan de control
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              para:
+                type: string
+                enum: [trabajo, recepcion]
+              activo_id:
+                type: [integer, 'null']
+              clase_id:
+                type: [integer, 'null']
+              tipo_orden:
+                type: [string, 'null']
+                enum: [correctiva, preventiva, mejora, null]
+              repuesto_id:
+                type: [integer, 'null']
+              instrucciones:
+                type: string
+              caracteristicas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nombre:
+                      type: string
+                    tipo:
+                      type: string
+                      enum: [numero, si_no, lista, texto]
+                    critica:
+                      type: boolean
+                    metodo:
+                      type: string
+                    magnitud:
+                      type: [string, 'null']
+                    unidad:
+                      type: string
+                    nominal:
+                      type: [number, 'null']
+                    min:
+                      type: [number, 'null']
+                    max:
+                      type: [number, 'null']
+                    min_incluido:
+                      type: boolean
+                    max_incluido:
+                      type: boolean
+                    regla:
+                      type: string
+                      enum: [simple, guarda]
+                    exige_aparato:
+                      type: boolean
+                    opciones:
+                      type: array
+                      items:
+                        type: string
+                    buenas:
+                      type: array
+                      items:
+                        type: string
+                  required: [nombre, tipo]
+              muestreo:
+                type: object
+                properties:
+                  modo:
+                    type: string
+                    enum: [todo, fija, tabla]
+                  cuenta:
+                    type: string
+                    enum: [piezas, fallos]
+                  norma:
+                    type: [object, 'null']
+                    properties:
+                      nombre:
+                        type: string
+                      nivel:
+                        type: string
+                      severidad:
+                        type: string
+                        enum: ['', normal, estricta, reducida]
+                      aql:
+                        type: [number, 'null']
+                    required: [nombre, nivel, severidad, aql]
+                  filas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        hasta:
+                          type: [number, 'null']
+                        n:
+                          type: integer
+                        ac:
+                          type: integer
+                        re:
+                          type: integer
+                        mas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              n:
+                                type: integer
+                              ac:
+                                type: integer
+                              re:
+                                type: integer
+                            required: [n, ac, re]
+                      required: [hasta, n, ac]
+                required: [modo, filas]
+              obligatorio:
+                type: boolean
+              visto_bueno:
+                type: boolean
+            required: [nombre, para, caracteristicas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/planes/{id}:
+  put:
+    tags:
+      - controles
+    operationId: putControlesPlanesById
+    summary: Preparar un cambio en un plan de control
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              instrucciones:
+                type: string
+              caracteristicas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nombre:
+                      type: string
+                    tipo:
+                      type: string
+                      enum: [numero, si_no, lista, texto]
+                    critica:
+                      type: boolean
+                    metodo:
+                      type: string
+                    magnitud:
+                      type: [string, 'null']
+                    unidad:
+                      type: string
+                    nominal:
+                      type: [number, 'null']
+                    min:
+                      type: [number, 'null']
+                    max:
+                      type: [number, 'null']
+                    min_incluido:
+                      type: boolean
+                    max_incluido:
+                      type: boolean
+                    regla:
+                      type: string
+                      enum: [simple, guarda]
+                    exige_aparato:
+                      type: boolean
+                    opciones:
+                      type: array
+                      items:
+                        type: string
+                    buenas:
+                      type: array
+                      items:
+                        type: string
+                  required: [nombre, tipo]
+              muestreo:
+                type: object
+                properties:
+                  modo:
+                    type: string
+                    enum: [todo, fija, tabla]
+                  cuenta:
+                    type: string
+                    enum: [piezas, fallos]
+                  norma:
+                    type: [object, 'null']
+                    properties:
+                      nombre:
+                        type: string
+                      nivel:
+                        type: string
+                      severidad:
+                        type: string
+                        enum: ['', normal, estricta, reducida]
+                      aql:
+                        type: [number, 'null']
+                    required: [nombre, nivel, severidad, aql]
+                  filas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        hasta:
+                          type: [number, 'null']
+                        n:
+                          type: integer
+                        ac:
+                          type: integer
+                        re:
+                          type: integer
+                        mas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              n:
+                                type: integer
+                              ac:
+                                type: integer
+                              re:
+                                type: integer
+                            required: [n, ac, re]
+                      required: [hasta, n, ac]
+                required: [modo, filas]
+              obligatorio:
+                type: boolean
+              visto_bueno:
+                type: boolean
+            required: [caracteristicas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/planes/{id}/estado:
+  post:
+    tags:
+      - controles
+    operationId: postControlesPlanesByIdEstado
+    summary: Aprobar o descartar el cambio, o retirar el plan
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, descartar, retirar, recuperar]
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/de:
+  get:
+    tags:
+      - controles
+    operationId: getControlesDe
+    summary: Los planes de control que valen para una orden o una entrada y cómo van
+    parameters:
+      - name: orden_id
+        in: query
+        schema:
+          type: integer
+      - name: revision_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  plan_id:
+                    type: integer
+                  nombre:
+                    type: string
+                  obligatorio:
+                    type: boolean
+                  vale:
+                    type: boolean
+                  control_id:
+                    type: [integer, 'null']
+                  estado:
+                    type: [string, 'null']
+                    enum: [abierto, por_decidir, decidido, anulado, null]
+                  resultado:
+                    type: [string, 'null']
+                    enum: [conforme, no_conforme, indeterminado, null]
+                  decision:
+                    type: [string, 'null']
+                    enum: [aceptado, parcial, concesion, rechazado, null]
+                  aceptada:
+                    type: [number, 'null']
+                required: [plan_id, nombre, obligatorio, vale, control_id, estado, resultado, decision, aceptada]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}:
+  get:
+    tags:
+      - controles
+    operationId: getControlesById
+    summary: Un control con sus medidas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                plan_id:
+                  type: integer
+                plan:
+                  type: string
+                orden_id:
+                  type: [integer, 'null']
+                revision_id:
+                  type: [integer, 'null']
+                activo:
+                  type: [string, 'null']
+                repuesto:
+                  type: [string, 'null']
+                pedido_id:
+                  type: [integer, 'null']
+                cantidad:
+                  type: number
+                estado:
+                  type: string
+                  enum: [abierto, por_decidir, decidido, anulado]
+                resultado:
+                  type: [string, 'null']
+                  enum: [conforme, no_conforme, indeterminado, null]
+                decision:
+                  type: [string, 'null']
+                  enum: [aceptado, parcial, concesion, rechazado, null]
+                aceptada:
+                  type: [number, 'null']
+                no_conformidad_id:
+                  type: [integer, 'null']
+                creado:
+                  type: string
+                inspector:
+                  type: [string, 'null']
+                instrucciones:
+                  type: string
+                version:
+                  type: integer
+                visto_bueno:
+                  type: boolean
+                admite:
+                  type: integer
+                lote:
+                  type: string
+                repite_id:
+                  type: [integer, 'null']
+                repite_motivo:
+                  type: string
+                terminado:
+                  type: [string, 'null']
+                motivo:
+                  type: string
+                decidido_por:
+                  type: [string, 'null']
+                decidido:
+                  type: [string, 'null']
+                piezas:
+                  type: array
+                  items:
+                    type: integer
+                caracteristicas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [numero, si_no, lista, texto]
+                      critica:
+                        type: boolean
+                      metodo:
+                        type: string
+                      magnitud:
+                        type: [string, 'null']
+                      unidad:
+                        type: string
+                      nominal:
+                        type: [number, 'null']
+                      min:
+                        type: [number, 'null']
+                      max:
+                        type: [number, 'null']
+                      min_incluido:
+                        type: boolean
+                      max_incluido:
+                        type: boolean
+                      regla:
+                        type: string
+                        enum: [simple, guarda]
+                      exige_aparato:
+                        type: boolean
+                      opciones:
+                        type: array
+                        items:
+                          type: string
+                      buenas:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      [
+                        clave,
+                        nombre,
+                        tipo,
+                        critica,
+                        metodo,
+                        magnitud,
+                        unidad,
+                        nominal,
+                        min,
+                        max,
+                        min_incluido,
+                        max_incluido,
+                        regla,
+                        exige_aparato,
+                        opciones,
+                        buenas,
+                      ]
+                medidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      pieza:
+                        type: integer
+                      clave:
+                        type: string
+                      valor:
+                        type: [number, 'null']
+                      texto:
+                        type: string
+                      incertidumbre:
+                        type: [number, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      instrumento:
+                        type: [string, 'null']
+                      resultado:
+                        type: string
+                        enum: [conforme, no_conforme, indeterminado]
+                      motivo:
+                        type: string
+                      sustituye_a:
+                        type: [integer, 'null']
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        pieza,
+                        clave,
+                        valor,
+                        texto,
+                        incertidumbre,
+                        instrumento_id,
+                        instrumento,
+                        resultado,
+                        motivo,
+                        sustituye_a,
+                        usuario,
+                        creado,
+                      ]
+                corregidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      pieza:
+                        type: integer
+                      clave:
+                        type: string
+                      valor:
+                        type: [number, 'null']
+                      texto:
+                        type: string
+                      incertidumbre:
+                        type: [number, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      instrumento:
+                        type: [string, 'null']
+                      resultado:
+                        type: string
+                        enum: [conforme, no_conforme, indeterminado]
+                      motivo:
+                        type: string
+                      sustituye_a:
+                        type: [integer, 'null']
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        pieza,
+                        clave,
+                        valor,
+                        texto,
+                        incertidumbre,
+                        instrumento_id,
+                        instrumento,
+                        resultado,
+                        motivo,
+                        sustituye_a,
+                        usuario,
+                        creado,
+                      ]
+                resumen:
+                  type: object
+                  properties:
+                    resultado:
+                      type: [string, 'null']
+                      enum: [conforme, no_conforme, indeterminado, null]
+                    faltan:
+                      type: integer
+                    malas:
+                      type: integer
+                    dudosas:
+                      type: integer
+                    sigue:
+                      type: boolean
+                  required: [resultado, faltan, malas, dudosas, sigue]
+                cuenta:
+                  type: string
+                  enum: [piezas, fallos]
+                etapa:
+                  type: integer
+                  description: En cuál va, desde 0
+                etapas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      n:
+                        type: integer
+                      ac:
+                        type: integer
+                      re:
+                        type: integer
+                    required: [n, ac, re]
+                puede_medir:
+                  type: boolean
+                puede_decidir:
+                  type: boolean
+                puede_anular:
+                  type: boolean
+              required:
+                [
+                  id,
+                  plan_id,
+                  plan,
+                  orden_id,
+                  revision_id,
+                  activo,
+                  repuesto,
+                  pedido_id,
+                  cantidad,
+                  estado,
+                  resultado,
+                  decision,
+                  aceptada,
+                  no_conformidad_id,
+                  creado,
+                  inspector,
+                  instrucciones,
+                  version,
+                  visto_bueno,
+                  admite,
+                  lote,
+                  repite_id,
+                  repite_motivo,
+                  terminado,
+                  motivo,
+                  decidido_por,
+                  decidido,
+                  piezas,
+                  caracteristicas,
+                  medidas,
+                  corregidas,
+                  resumen,
+                  cuenta,
+                  etapa,
+                  etapas,
+                  puede_medir,
+                  puede_decidir,
+                  puede_anular,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/medidas:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdMedidas
+    summary: Apuntar o corregir medidas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              medidas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    pieza:
+                      type: integer
+                    clave:
+                      type: string
+                    valor:
+                      type: [number, 'null']
+                    texto:
+                      type: string
+                    incertidumbre:
+                      type: [number, 'null']
+                    instrumento_id:
+                      type: [integer, 'null']
+                  required: [pieza, clave]
+            required: [medidas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/otra-tanda:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdOtraTanda
+    summary: Sacar más piezas cuando con las primeras no basta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/terminar:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdTerminar
+    summary: Dar por medido un control
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/decidir:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdDecidir
+    summary: Decidir qué se hace con lo que se ha mirado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [aceptado, parcial, concesion, rechazado]
+              aceptada:
+                type: [number, 'null']
+              motivo:
+                type: string
+              abrir_no_conformidad:
+                type: boolean
+            required: [decision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/controles/{id}/anular:
+  post:
+    tags:
+      - controles
+    operationId: postControlesByIdAnular
+    summary: Anular un control que no tenía que haberse empezado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

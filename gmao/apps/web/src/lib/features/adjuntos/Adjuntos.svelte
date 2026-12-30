@@ -4,7 +4,7 @@
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { separar } from './elegidos.ts';
-  import { subirArchivo } from './subir.ts';
+  import { type Entidad, subirArchivo } from './subir.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import ZonaSoltar from './ZonaSoltar.svelte';
 
@@ -15,12 +15,15 @@
     yo,
     puedeSubir,
     puedeBorrarTodo = false,
+    puedeFirmar = false,
   }: {
-    entidad: 'orden' | 'activo' | 'revision';
+    entidad: Entidad;
     id: number;
     yo: number;
     puedeSubir: boolean;
     puedeBorrarTodo?: boolean;
+    /** Revisar y firmar lo de calidad. Se puede aunque la ficha ya esté cerrada. */
+    puedeFirmar?: boolean;
   } = $props();
 
   let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
@@ -87,13 +90,26 @@
       await recargar();
     });
   }
+  let firmando = $state<number | null>(null);
+  let notaFirma = $state('');
+  function firmar(a: (typeof lista)[number], resultado: 'vale' | 'no_vale') {
+    void form.run(async () => {
+      await api('POST', '/api/adjuntos/{id}/firmas', {
+        params: { id: a.id },
+        body: { resultado, nota: notaFirma.trim(), huella: a.huella! },
+      });
+      avisos.ok('Firmado');
+      [firmando, notaFirma] = [null, ''];
+      await recargar();
+    });
+  }
   const url = (a: { id: number }) => `/api/adjuntos/${a.id}`;
 </script>
 
 <section class="adjuntos" class:no-imprimir={lista.length === 0}>
   {#snippet contenido()}
     <div class="fila cabeza">
-      <h3>{entidad === 'revision' ? 'Archivos' : 'Fotos y documentos'}</h3>
+      <h3>{entidad === 'revision' ? 'Archivos' : entidad === 'calibracion' ? 'Certificado' : 'Fotos y documentos'}</h3>
       {#if puedeSubir}
         <label class="btn">
           {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
@@ -112,7 +128,7 @@
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     {#if lista.length === 0}
       <p class="muted">
-        Sin fotos ni documentos.{entidad === 'activo'
+        {entidad === 'calibracion' ? 'Sin guardar todavía.' : 'Sin fotos ni documentos.'}{entidad === 'activo'
           ? ' Aquí van la placa de características y otras fotos. Los manuales y planos, mejor en «Documentos», con su revisión.'
           : ''}
       </p>
@@ -159,7 +175,48 @@
               <span class="muted">
                 <span {...conFicha(a.subido_por_id, a.subido_por)}>{a.subido_por ?? '—'}</span> · {fechaHora(a.creado)}
               </span>
-              {#if puedeBorrarTodo || a.subido_por_id === yo}
+              {#if a.firma}
+                <span>
+                  <span class="chapa {a.firma === 'vale' ? 'bien' : 'alerta'}">
+                    {a.firma === 'vale' ? 'Revisado: vale' : 'Revisado: no vale'}
+                  </span>
+                  {a.firma_nota}
+                  <span class="muted">{a.firmado_por ?? '—'} · {fechaHora(a.firmado!)}</span>
+                </span>
+              {/if}
+              {#if puedeFirmar && !a.retenido && a.huella && a.subido_por_id !== yo}
+                {#if firmando === a.id}
+                  <input
+                    placeholder="Nota. Si no vale, por qué"
+                    aria-label="Nota sobre {a.nombre}"
+                    maxlength="300"
+                    bind:value={notaFirma}
+                  />
+                  <span class="fila">
+                    <button class="btn" type="button" disabled={form.ocupado} onclick={() => firmar(a, 'vale')}>
+                      Vale
+                    </button>
+                    <button
+                      class="btn"
+                      type="button"
+                      disabled={form.ocupado || !notaFirma.trim()}
+                      onclick={() => firmar(a, 'no_vale')}
+                    >
+                      No vale
+                    </button>
+                    <button class="btn sutil" type="button" onclick={() => (firmando = null)}>Cancelar</button>
+                  </span>
+                {:else}
+                  <button
+                    class="btn sutil"
+                    type="button"
+                    onclick={() => ([firmando, notaFirma, form.error] = [a.id, '', ''])}
+                  >
+                    {a.firma ? 'Revisarlo otra vez' : 'Revisarlo y firmar'}
+                  </button>
+                {/if}
+              {/if}
+              {#if a.firma !== 'vale' && (puedeBorrarTodo || a.subido_por_id === yo)}
                 <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>
               {/if}
             </span>
@@ -189,6 +246,9 @@
 {/if}
 
 <style>
+  .adjuntos {
+    margin-top: 16px;
+  }
   @media print {
     .adjuntos {
       margin-top: 24px;

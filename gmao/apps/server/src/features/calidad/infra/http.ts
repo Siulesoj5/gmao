@@ -25,7 +25,7 @@ const COLUMNAS = `x.id, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x
     AS acciones_abiertas`;
 const DESDE = `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios r ON r.id = x.responsable_id`;
 /** Las de su organización; quien solo ve algunas máquinas, las de esas y las que no son de ninguna. */
-const visibles = (u: SessionUser) =>
+export const noConformidadesVisibles = (u: SessionUser) =>
   `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${filtroActivos(u)}))` : ''}`;
 
 noConformidades.get('/', async (c) => {
@@ -33,7 +33,7 @@ noConformidades.get('/', async (c) => {
   const orden = optionalId(c.req.query('orden_id') || null, 'Orden');
   const { results } = await c.env.DB.prepare(
     `SELECT ${COLUMNAS} FROM ${DESDE}
-     WHERE ${visibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1) AND (?2 IS NULL OR x.orden_id = ?2)
+     WHERE ${noConformidadesVisibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1) AND (?2 IS NULL OR x.orden_id = ?2)
      ORDER BY x.estado <> 'abierta', x.fecha_objetivo IS NULL, x.fecha_objetivo, x.id DESC LIMIT 500`,
   )
     .bind(activo, orden)
@@ -51,7 +51,7 @@ async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
          x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
        LEFT JOIN instrumentos it ON it.id = x.instrumento_id
-       WHERE x.id = ? AND ${visibles(c.get('user'))}`,
+       WHERE x.id = ? AND ${noConformidadesVisibles(c.get('user'))}`,
     )
       .bind(id)
       .first<Guardada>()) ?? fail(404, 'Esa no conformidad no existe')
@@ -172,7 +172,12 @@ noConformidades.post('/', async (c) => {
       ...{ texto: `Nueva no conformidad: ${titulo}`, enlace: `/no-conformidades/${id}` },
     }),
   );
-  await auditar(c, { accion: 'calidad.crear', modulo: 'mejora', objeto: `no_conformidad:${id}`, detalle: titulo });
+  await auditar(c, {
+    accion: 'calidad.crear',
+    modulo: 'mejora',
+    objeto: `no_conformidad:${id}`,
+    detalle: titulo,
+  }).run();
   return reply<'postNoConformidades'>(c, { id }, 201);
 });
 
@@ -245,6 +250,13 @@ noConformidades.put('/:id', async (c) => {
           texto: `Te han encargado la no conformidad «${f.titulo}»`,
         })
       : []),
+    // Con una crítica no se espera a que alguien mire la lista.
+    ...(f.gravedad === 'critica' && x.gravedad !== 'critica'
+      ? sentenciasNotificar(db, {
+          ...{ para: 'ordenes.planificar', organizacion: orgDe(u), salvo: u.id, tipo: 'alarma' },
+          ...{ enlace: `/no-conformidades/${x.id}`, texto: `No conformidad crítica: «${f.titulo}»` },
+        })
+      : []),
   ]);
   return reply<'putNoConformidadesById'>(c, { ok: true });
 });
@@ -282,7 +294,7 @@ noConformidades.post('/:id/estado', async (c) => {
       .bind(a, a === 'abierta' ? null : nowStamp(), duplicada, x.id),
     // Lo que se había encargado sigue en la que se queda.
     ...(duplicada
-      ? ['acciones', 'calidad_auditoria_puntos'].map((t) =>
+      ? ['acciones', 'calidad_auditoria_puntos', 'controles'].map((t) =>
           db.prepare(`UPDATE ${t} SET no_conformidad_id = ? WHERE no_conformidad_id = ?`).bind(duplicada, x.id),
         )
       : []),
@@ -290,6 +302,6 @@ noConformidades.post('/:id/estado', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'calidad.estado', modulo: 'mejora', objeto: `no_conformidad:${x.id}`, detalle: a, motivo: detalle },
-  });
+  }).run();
   return reply<'postNoConformidadesByIdEstado'>(c, { ok: true });
 });

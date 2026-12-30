@@ -1,0 +1,621 @@
+/api/amfes:
+  get:
+    tags:
+      - amfe
+    operationId: getAmfes
+    summary: Los AMFE de la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  activo_id:
+                    type: [integer, 'null']
+                  activo_codigo:
+                    type: [string, 'null']
+                  activo:
+                    type: [string, 'null']
+                  clase:
+                    type: [string, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  revisar:
+                    type: [string, 'null']
+                  estado:
+                    type: string
+                    enum: [borrador, aprobado, con_cambios, retirado]
+                  fallos:
+                    type: integer
+                  por_decidir:
+                    type: integer
+                  peor:
+                    type: [integer, 'null']
+                required:
+                  [
+                    id,
+                    titulo,
+                    activo_id,
+                    activo_codigo,
+                    activo,
+                    clase,
+                    responsable,
+                    revisar,
+                    estado,
+                    fallos,
+                    por_decidir,
+                    peor,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - amfe
+    operationId: postAmfes
+    summary: Empezar un AMFE
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              alcance:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+              clase_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+            required: [titulo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/escala:
+  get:
+    tags:
+      - amfe
+    operationId: getAmfesEscala
+    summary: Con qué se puntúa
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                numero:
+                  type: integer
+                escala:
+                  type: object
+                  properties:
+                    gravedad:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    frecuencia:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    deteccion:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    limite_npr:
+                      type: integer
+                    limite_gravedad:
+                      type: integer
+                  required: [gravedad, frecuencia, deteccion, limite_npr, limite_gravedad]
+                puede:
+                  type: boolean
+              required: [numero, escala, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - amfe
+    operationId: postAmfesEscala
+    summary: Cambiar con qué se puntúa
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              gravedad:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    valor:
+                      type: integer
+                    texto:
+                      type: string
+                  required: [valor, texto]
+              frecuencia:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    valor:
+                      type: integer
+                    texto:
+                      type: string
+                  required: [valor, texto]
+              deteccion:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    valor:
+                      type: integer
+                    texto:
+                      type: string
+                  required: [valor, texto]
+              limite_npr:
+                type: integer
+              limite_gravedad:
+                type: integer
+            required: [gravedad, frecuencia, deteccion, limite_npr, limite_gravedad]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/{id}:
+  get:
+    tags:
+      - amfe
+    operationId: getAmfesById
+    summary: Un AMFE con sus fallos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                activo_id:
+                  type: [integer, 'null']
+                activo_codigo:
+                  type: [string, 'null']
+                activo:
+                  type: [string, 'null']
+                clase:
+                  type: [string, 'null']
+                responsable:
+                  type: [string, 'null']
+                revisar:
+                  type: [string, 'null']
+                estado:
+                  type: string
+                  enum: [borrador, aprobado, con_cambios, retirado]
+                alcance:
+                  type: string
+                clase_id:
+                  type: [integer, 'null']
+                responsable_id:
+                  type: [integer, 'null']
+                aprobado:
+                  type: [string, 'null']
+                aprobado_por:
+                  type: [string, 'null']
+                escala:
+                  type: object
+                  properties:
+                    gravedad:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    frecuencia:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    deteccion:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          valor:
+                            type: integer
+                          texto:
+                            type: string
+                        required: [valor, texto]
+                    limite_npr:
+                      type: integer
+                    limite_gravedad:
+                      type: integer
+                  required: [gravedad, frecuencia, deteccion, limite_npr, limite_gravedad]
+                filas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      elemento_id:
+                        type: [integer, 'null']
+                      funcion:
+                        type: string
+                      fallo:
+                        type: string
+                      efecto:
+                        type: string
+                      causa:
+                        type: string
+                      control:
+                        type: string
+                      elemento:
+                        type: [string, 'null']
+                      gravedad:
+                        type: integer
+                      frecuencia:
+                        type: integer
+                      deteccion:
+                        type: integer
+                      npr:
+                        type: integer
+                      aceptado:
+                        type: string
+                      valorada:
+                        type: string
+                      situacion:
+                        type: string
+                        enum: [bien, sin_decidir, con_accion, por_revalorar, aceptada]
+                      averias:
+                        type: [integer, 'null']
+                      acciones:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/Accion.yaml
+                      veces:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            gravedad:
+                              type: integer
+                            frecuencia:
+                              type: integer
+                            deteccion:
+                              type: integer
+                            npr:
+                              type: integer
+                            motivo:
+                              type: string
+                            usuario:
+                              type: [string, 'null']
+                            creado:
+                              type: string
+                          required: [gravedad, frecuencia, deteccion, npr, motivo, usuario, creado]
+                    required:
+                      [
+                        id,
+                        elemento_id,
+                        funcion,
+                        fallo,
+                        efecto,
+                        causa,
+                        control,
+                        elemento,
+                        gravedad,
+                        frecuencia,
+                        deteccion,
+                        npr,
+                        aceptado,
+                        valorada,
+                        situacion,
+                        averias,
+                        acciones,
+                        veces,
+                      ]
+                falta:
+                  type: array
+                  items:
+                    type: string
+                puede_cambiar:
+                  type: boolean
+                puede_planificar:
+                  type: boolean
+              required:
+                [
+                  id,
+                  titulo,
+                  activo_id,
+                  activo_codigo,
+                  activo,
+                  clase,
+                  responsable,
+                  revisar,
+                  estado,
+                  alcance,
+                  clase_id,
+                  responsable_id,
+                  aprobado,
+                  aprobado_por,
+                  escala,
+                  filas,
+                  falta,
+                  puede_cambiar,
+                  puede_planificar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - amfe
+    operationId: putAmfesById
+    summary: Cambiar un AMFE
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              titulo:
+                type: string
+              alcance:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+              clase_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              revisar:
+                type: [string, 'null']
+            required: [titulo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/{id}/estado:
+  post:
+    tags:
+      - amfe
+    operationId: postAmfesByIdEstado
+    summary: Aprobar, retirar o recuperar un AMFE
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, retirar, recuperar]
+              revisar:
+                type: [string, 'null']
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/{id}/filas:
+  post:
+    tags:
+      - amfe
+    operationId: postAmfesByIdFilas
+    summary: Apuntar un fallo posible
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              elemento_id:
+                type: [integer, 'null']
+              funcion:
+                type: string
+              fallo:
+                type: string
+              efecto:
+                type: string
+              causa:
+                type: string
+              control:
+                type: string
+              gravedad:
+                type: integer
+              frecuencia:
+                type: integer
+              deteccion:
+                type: integer
+            required: [funcion, fallo, efecto, gravedad, frecuencia, deteccion]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/{id}/filas/{fila}:
+  put:
+    tags:
+      - amfe
+    operationId: putAmfesByIdFilasByFila
+    summary: Cambiar lo que dice un fallo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: fila
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              elemento_id:
+                type: [integer, 'null']
+              funcion:
+                type: string
+              fallo:
+                type: string
+              efecto:
+                type: string
+              causa:
+                type: string
+              control:
+                type: string
+            required: [funcion, fallo, efecto]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/amfes/{id}/filas/{fila}/decidir:
+  post:
+    tags:
+      - amfe
+    operationId: postAmfesByIdFilasByFilaDecidir
+    summary: Volver a puntuar un fallo, aceptarlo o quitarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: fila
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum: [puntuar, aceptar, quitar]
+              motivo:
+                type: string
+              gravedad:
+                type: integer
+              frecuencia:
+                type: integer
+              deteccion:
+                type: integer
+            required: [que, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

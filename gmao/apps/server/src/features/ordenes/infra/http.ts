@@ -53,6 +53,7 @@ import {
   resultadoTarea,
 } from '../domain/trabajo.ts';
 import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
+import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
@@ -341,6 +342,7 @@ ordenes.post('/:id/acciones', async (c) => {
       .bind(o.id)
       .first<{ n: number }>();
     if (faltan?.n) fail(409, `Faltan ${faltan.n} tareas del checklist por marcar`);
+    if (u.modulos.mejora) await comprobarControlesDeOrden(db, o.id);
     const partes = await db
       .prepare('SELECT COUNT(*) AS n, SUM(horas) AS horas FROM orden_partes WHERE orden_id = ?')
       .bind(o.id)

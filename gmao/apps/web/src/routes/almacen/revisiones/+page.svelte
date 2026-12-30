@@ -1,6 +1,7 @@
 <script lang="ts">
   import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
   import { loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
+  import ControlesDe from '#lib/features/calidad/ControlesDe.svelte';
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import { DESTINOS, type Revision } from '#lib/features/almacen/solicitudes.ts';
@@ -74,6 +75,7 @@
           {#if decide && abierta !== r.id}
             <button class="btn" type="button" onclick={() => abrir(r)}>Revisar</button>
           {/if}
+          <div class="controles"><ControlesDe revision={r.id} /></div>
           {#if abierta === r.id}
             <form onsubmit={(e) => decidir(e, r)}>
               <label class="corta">
@@ -145,6 +147,9 @@
   }
   .que {
     display: grid;
+  }
+  .controles {
+    grid-column: 1 / -1;
   }
   form {
     display: grid;

@@ -34,11 +34,17 @@ export const TONO_ACCION: Record<EstadoAccion, string> = {
 
 /** Las pestañas de la sección, con su página. */
 export const PESTANAS_CALIDAD = [
+  { valor: 'panel', nombre: 'Pendiente', icono: 'list-checks' },
   { valor: 'no_conformidades', nombre: 'No conformidades', icono: 'circle-alert' },
+  { valor: 'controles', nombre: 'Controles', icono: 'ruler' },
   { valor: 'auditorias', nombre: 'Auditorías', icono: 'shield-check' },
   { valor: 'instrumentos', nombre: 'Aparatos de medida', icono: 'gauge' },
+  { valor: 'amfe', nombre: 'Qué puede fallar', icono: 'octagon-x' },
   { valor: 'causa', nombre: 'Causa raíz y mejora', icono: 'search-check' },
+  { valor: 'proyectos', nombre: 'Proyectos', icono: 'target' },
   { valor: 'acciones', nombre: 'Acciones', icono: 'list-checks' },
+  { valor: 'sistema', nombre: 'Procesos y riesgos', icono: 'network' },
+  { valor: 'autoevaluacion', nombre: 'Autoevaluación', icono: 'award' },
   { valor: 'sugerencias', nombre: 'Buzón de sugerencias', icono: 'lightbulb' },
 ] as const satisfies readonly { valor: string; nombre: string; icono: NombreIcono }[];
 export type PestanaCalidad = (typeof PESTANAS_CALIDAD)[number]['valor'];

@@ -1,0 +1,140 @@
+/api/calidad:
+  get:
+    tags:
+      - panel-calidad
+    operationId: getCalidad
+    summary: Todo lo que falta por hacer en calidad y de dónde vienen las no conformidades
+    parameters:
+      - name: meses
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                desde:
+                  type: string
+                meses:
+                  type: integer
+                no_conformidades:
+                  type: integer
+                pendientes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tipo:
+                        type: string
+                        enum:
+                          [
+                            no_conformidad,
+                            accion,
+                            proyecto,
+                            auditoria,
+                            control,
+                            aparato,
+                            proveedor,
+                            amfe,
+                            autoevaluacion,
+                            riesgo,
+                            requisito,
+                            certificado,
+                            objetivo,
+                            revision,
+                          ]
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      que:
+                        type: string
+                      fecha:
+                        type: [string, 'null']
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      grave:
+                        type: boolean
+                      prisa:
+                        type: boolean
+                      de:
+                        type: [object, 'null']
+                        properties:
+                          tipo:
+                            type: string
+                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion, riesgo, revision]
+                          id:
+                            type: integer
+                        required: [tipo, id]
+                    required: [tipo, id, titulo, que, fecha, responsable_id, responsable, grave, prisa, de]
+                pareto:
+                  type: object
+                  properties:
+                    origen:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          clave:
+                            type: string
+                          valor:
+                            type: number
+                          porcentaje:
+                            type: number
+                          acumulado:
+                            type: number
+                        required: [clave, valor, porcentaje, acumulado]
+                    gravedad:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          clave:
+                            type: string
+                          valor:
+                            type: number
+                          porcentaje:
+                            type: number
+                          acumulado:
+                            type: number
+                        required: [clave, valor, porcentaje, acumulado]
+                    maquina:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          clave:
+                            type: string
+                          valor:
+                            type: number
+                          porcentaje:
+                            type: number
+                          acumulado:
+                            type: number
+                        required: [clave, valor, porcentaje, acumulado]
+                    proveedor:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          clave:
+                            type: string
+                          valor:
+                            type: number
+                          porcentaje:
+                            type: number
+                          acumulado:
+                            type: number
+                        required: [clave, valor, porcentaje, acumulado]
+                  required: [origen, gravedad, maquina, proveedor]
+              required: [hoy, desde, meses, no_conformidades, pendientes, pareto]
+      default:
+        $ref: ../components/responses/Error.yaml

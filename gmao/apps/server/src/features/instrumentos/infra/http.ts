@@ -21,11 +21,14 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { aptitud, dudaDesde, llegoMal, sumarMeses } from '../domain/aptitud.ts';
 import { decidir, errorDe, type Resultado } from '../domain/decision.ts';
+import { derivas, sugerir } from '../domain/deriva.ts';
 import { actuacionesVivas } from './consultas.ts';
+import { estudiosMedicion } from './estudios.ts';
 
 /** Aparatos de medida: si se puede medir con ellos y qué se ha comprobado. En /api/instrumentos. */
 export const instrumentos = new Hono<AppEnv>();
 instrumentos.use('*', conPermiso('preventivo.ver'));
+instrumentos.route('/:id/estudios', estudiosMedicion);
 
 type Fila = OpResponse<'getInstrumentos'>[number];
 type Ficha = OpResponse<'getInstrumentosById'>;
@@ -108,6 +111,14 @@ instrumentos.get('/:id', async (c) => {
       .all<Ficha['impactos'][number]>(),
   ]);
   const de = agrupar(puntos.results, (p) => p.actuacion_id);
+  const comprobadas = actos.results
+    .filter((a) => !a.anulada)
+    .map((a) => ({
+      ...a,
+      antes: (de.get(a.id) ?? []).filter((p) => p.momento === 'antes'),
+      despues: (de.get(a.id) ?? []).filter((p) => p.momento === 'despues'),
+    }));
+  const ds = derivas(comprobadas, x.error_maximo);
   return reply<'getInstrumentosById'>(c, {
     ...{
       ...x,
@@ -115,6 +126,7 @@ instrumentos.get('/:id', async (c) => {
       impactos: impactos.results,
       puede_cambiar: tiene(u, 'preventivo.gestionar'),
     },
+    ...{ derivas: ds, sugerencia: x.estado === 'en_uso' ? sugerir(comprobadas, x.cada_meses, ds) : null },
     actuaciones: actos.results.map((a) => ({
       ...a,
       resultados: (de.get(a.id) ?? []).map((p) => ({
@@ -187,7 +199,12 @@ instrumentos.post('/', async (c) => {
     .bind(...Object.values(f))
     .run();
   const id = r.meta.last_row_id;
-  await auditar(c, { accion: 'instrumentos.crear', modulo: 'mejora', objeto: `instrumento:${id}`, detalle: f.codigo });
+  await auditar(c, {
+    accion: 'instrumentos.crear',
+    modulo: 'mejora',
+    objeto: `instrumento:${id}`,
+    detalle: f.codigo,
+  }).run();
   return reply<'postInstrumentos'>(c, { id }, 201);
 });
 
@@ -212,7 +229,7 @@ instrumentos.put('/:id', async (c) => {
   await auditar(c, {
     ...{ accion: 'instrumentos.cambiar', modulo: 'mejora', objeto: `instrumento:${x.id}` },
     detalle: cambia.map(([k, v]) => `${k}: ${x[k as keyof Guardado]} → ${v}`).join('; '),
-  });
+  }).run();
   return reply<'putInstrumentosById'>(c, { ok: true });
 });
 
@@ -228,7 +245,7 @@ instrumentos.post('/:id/estado', async (c) => {
     .run();
   await auditar(c, {
     ...{ accion: 'instrumentos.cambiar', modulo: 'mejora', objeto: `instrumento:${x.id}`, detalle: estado, motivo },
-  });
+  }).run();
   return reply<'postInstrumentosByIdEstado'>(c, { ok: true });
 });
 
@@ -336,7 +353,7 @@ instrumentos.post('/:id/actuaciones', async (c) => {
   await auditar(c, {
     ...{ accion: 'instrumentos.actuacion', modulo: 'mejora', objeto: `instrumento:${x.id}` },
     detalle: `${tipo} ${fecha}: ${resultado ?? 'sin resultado'}`,
-  });
+  }).run();
   return reply<'postInstrumentosByIdActuaciones'>(c, { id, resultado, dudosas }, 201);
 });
 
@@ -361,7 +378,7 @@ instrumentos.post('/:id/actuaciones/:actuacion/anular', async (c) => {
       detalle: 'anulada',
       motivo,
     },
-  });
+  }).run();
   return reply<'postInstrumentosByIdActuacionesByActuacionAnular'>(c, { ok: true });
 });
 

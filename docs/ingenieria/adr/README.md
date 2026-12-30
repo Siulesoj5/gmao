@@ -73,3 +73,16 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0066](0066-expedientes-de-soporte.md)                      | Expedientes de soporte con plazos y escalado, y mantenimiento técnico de la plataforma             |
 | [0070](0070-versiones-de-plan.md)                           | Lo que dice un plan se cambia por versiones, y puede hacer falta que otra persona lo apruebe       |
 | [0071](0071-auditorias.md)                                  | Una auditoría no acaba con el informe, sino cuando se resuelve lo que salió                        |
+| [0072](0072-controles.md) | Lo que se mide se compara solo, y lo que no sale bien lo decide una persona |
+| [0073](0073-estudios-de-proceso.md) | Un proceso se compara consigo mismo, y no se dice que cabe si hay motivos para dudar |
+| [0074](0074-valoracion-de-proveedores.md) | La nota de un proveedor sale de lo que ya consta, y la homologación la decide una persona |
+| [0075](0075-proyectos-de-mejora.md) | Un proyecto de mejora se mide: de dónde se parte, a cuánto se quiere llegar y si se llega |
+| [0076](0076-pendiente-de-calidad.md) | Lo pendiente de calidad se ve junto, y lo que se retrasa llega a quien planifica |
+| [0077](0077-amfe.md) | Lo que puede fallar se piensa antes, se puntúa y se decide |
+| [0078](0078-autoevaluacion.md) | La organización se evalúa a sí misma: primero cada uno por su lado, luego una nota entre todos |
+| [0079](0079-muestreo-en-tandas.md) | Si la primera muestra sale dudosa se miran más, y se ve lo que deja pasar cada plan |
+| [0080](0080-pruebas-de-calidad.md) | Lo de calidad lleva sus fotos y certificados, y muchas medidas se apuntan con una hoja |
+| [0081](0081-sistema-de-calidad.md) | Los procesos, lo que hay que cumplir y los riesgos se apuntan y se repasan |
+| [0082](0082-objetivos-y-revision.md) | Los objetivos se miden solos y la dirección repasa con las cifras delante |
+| [0083](0083-fiarse-de-las-medidas.md) | Se comprueba si un aparato da medidas de fiar en el trabajo de cada día |
+| [0084](0084-firmas-y-entregas.md) | Los archivos de calidad se revisan y se firman, y cada organización pide lo suyo en cada fase |

@@ -1,9 +1,14 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
+  import Deriva from '#lib/features/instrumentos/Deriva.svelte';
   import FormActuacion from '#lib/features/instrumentos/FormActuacion.svelte';
   import FormInstrumento from '#lib/features/instrumentos/FormInstrumento.svelte';
+  import { estadoEstudio, TIPOS_ESTUDIO } from '#lib/features/instrumentos/medicion.ts';
+  import NuevoEstudio from '#lib/features/instrumentos/NuevoEstudio.svelte';
   import { APTITUD, EVALUACION, type Ficha, rango, RESULTADOS, TIPOS } from '#lib/features/instrumentos/vista.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -15,7 +20,9 @@
   const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<Ficha | null>(null);
-  let haciendo = $state<'editar' | 'actuacion' | null>(null);
+  let haciendo = $state<'editar' | 'actuacion' | 'estudio' | null>(null);
+  // El plazo que se propone, para revisarlo en la ficha antes de guardarlo.
+  let plazo = $state.raw<Pick<Ficha, 'cada_meses' | 'cada_motivo'> | null>(null);
   // Lo que pide un motivo: cambiar el estado, anular una actuación o decidir sobre una medida.
   let pide = $state<{ titulo: string; hacer: (motivo: string) => Promise<unknown> } | null>(null);
   let motivo = $state('');
@@ -24,8 +31,9 @@
     ficha = await api('GET', '/api/instrumentos/{id}', { params });
   };
   const carga = $derived((void params, leer()));
+  const estudios = $derived(api('GET', '/api/instrumentos/{id}/estudios', { params }));
   const hecho = () => {
-    [haciendo, pide, motivo] = [null, null, ''];
+    [haciendo, pide, motivo, plazo] = [null, null, '', null];
     void leer();
   };
   const pedir = (titulo: string, hacer: (motivo: string) => Promise<unknown>) =>
@@ -49,7 +57,11 @@
 </script>
 
 {#if haciendo === 'editar' && ficha}
-  <FormInstrumento inicial={ficha} alGuardar={hecho} alCancelar={() => (haciendo = null)} />
+  <FormInstrumento
+    inicial={{ ...ficha, ...plazo }}
+    alGuardar={hecho}
+    alCancelar={() => ([haciendo, plazo] = [null, null])}
+  />
 {:else}
   <p><a href={resolve('/instrumentos')}>← Aparatos de medida</a></p>
   <Cargando promesa={carga}>
@@ -62,30 +74,33 @@
         {x.estado === 'en_uso' ? x.motivo : x.estado_motivo}
         {#if x.vence}<span class="muted">Calibración hasta el {fecha(x.vence)}</span>{/if}
       </p>
-      {#if x.puede_cambiar && !haciendo && !pide}
+      {#if !haciendo && !pide}
         <div class="fila">
-          {#if x.estado !== 'retirado'}
-            <button class="btn primario" type="button" onclick={() => (haciendo = 'actuacion')}>
-              Apuntar calibración
-            </button>
+          {#if x.puede_cambiar}
+            {#if x.estado !== 'retirado'}
+              <button class="btn primario" type="button" onclick={() => (haciendo = 'actuacion')}>
+                Apuntar calibración
+              </button>
+            {/if}
+            <button class="btn" type="button" onclick={() => (haciendo = 'editar')}>Cambiar la ficha</button>
+            {#if x.estado === 'en_uso'}
+              <button
+                class="btn sutil"
+                type="button"
+                onclick={() => estado('fuera_servicio', 'Dejarlo fuera de servicio')}
+              >
+                Dejar de usarlo
+              </button>
+            {:else}
+              <button class="btn sutil" type="button" onclick={() => estado('en_uso', 'Volver a usarlo')}>
+                Volver a usarlo
+              </button>
+            {/if}
+            {#if x.estado !== 'retirado'}
+              <button class="btn sutil" type="button" onclick={() => estado('retirado', 'Retirarlo')}>Retirar</button>
+            {/if}
           {/if}
-          <button class="btn" type="button" onclick={() => (haciendo = 'editar')}>Cambiar la ficha</button>
-          {#if x.estado === 'en_uso'}
-            <button
-              class="btn sutil"
-              type="button"
-              onclick={() => estado('fuera_servicio', 'Dejarlo fuera de servicio')}
-            >
-              Dejar de usarlo
-            </button>
-          {:else}
-            <button class="btn sutil" type="button" onclick={() => estado('en_uso', 'Volver a usarlo')}>
-              Volver a usarlo
-            </button>
-          {/if}
-          {#if x.estado !== 'retirado'}
-            <button class="btn sutil" type="button" onclick={() => estado('retirado', 'Retirarlo')}>Retirar</button>
-          {/if}
+          <a class="btn sutil" href={resolve('/instrumentos/[id]/etiqueta', { id: String(x.id) })}>Etiqueta con QR</a>
         </div>
       {/if}
       {#if pide}
@@ -111,6 +126,16 @@
       {/if}
       {#if haciendo === 'actuacion'}
         <FormActuacion ficha={x} alGuardar={hecho} alCancelar={() => (haciendo = null)} />
+      {/if}
+
+      {#if haciendo === 'estudio'}
+        <h2>Comprobar si te puedes fiar de él</h2>
+        <NuevoEstudio
+          ficha={x}
+          alGuardar={(estudio) =>
+            goto(resolve('/instrumentos/[id]/estudios/[estudio]', { id: String(x.id), estudio: String(estudio) }))}
+          alCancelar={() => (haciendo = null)}
+        />
       {/if}
 
       {#if x.impactos.length}
@@ -199,6 +224,14 @@
               </table>
             </div>
           {/if}
+          <Adjuntos
+            entidad="calibracion"
+            id={a.id}
+            yo={sesion.yo!.id}
+            puedeSubir={x.puede_cambiar && !a.anulada}
+            puedeFirmar={x.puede_cambiar && !a.anulada}
+            puedeBorrarTodo={x.puede_cambiar && !a.anulada}
+          />
           {#if x.puede_cambiar && !a.anulada}
             <button class="btn sutil" type="button" onclick={() => anular(a.id)}>Está mal apuntada</button>
           {/if}
@@ -206,6 +239,37 @@
       {:else}
         <p class="muted">Todavía ninguna.</p>
       {/each}
+
+      <Deriva
+        ficha={x}
+        alCambiar={x.puede_cambiar
+          ? (cada_meses, cada_motivo) => ([plazo, haciendo] = [{ cada_meses, cada_motivo }, 'editar'])
+          : null}
+      />
+
+      <h2>Si te puedes fiar de él</h2>
+      <Cargando promesa={estudios}>
+        {#snippet children(lista)}
+          {#each lista as s (s.id)}
+            {@const e = estadoEstudio(s)}
+            <div class="linea">
+              <a href={resolve('/instrumentos/[id]/estudios/[estudio]', { id: String(x.id), estudio: String(s.id) })}>
+                {s.titulo}
+              </a>
+              <span class="chapa {e.tono}">{e.nombre}</span>
+              <span class="muted">{TIPOS_ESTUDIO[s.tipo].nombre} · {fecha(s.fecha)}</span>
+            </div>
+          {:else}
+            <p class="muted">
+              Un aparato calibrado puede dar medidas distintas según quién lo use. Aquí se comprueba con unas cuantas
+              medidas.
+            </p>
+          {/each}
+        {/snippet}
+      </Cargando>
+      {#if x.puede_cambiar && x.estado !== 'retirado' && !haciendo && !pide}
+        <p><button class="btn" type="button" onclick={() => (haciendo = 'estudio')}>Comprobarlo</button></p>
+      {/if}
 
       <h2>Datos</h2>
       <dl>

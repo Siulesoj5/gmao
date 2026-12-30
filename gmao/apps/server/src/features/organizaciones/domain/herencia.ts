@@ -88,11 +88,33 @@ export const AJUSTES = {
   },
   aprobar_planes: {
     nombre: 'Los planes nuevos y sus cambios los aprueba otra persona',
-    ayuda: 'Mientras tanto vale lo de antes, y los planes nuevos esperan parados.',
+    ayuda:
+      'Vale para los de mantenimiento y los de control. Mientras tanto vale lo de antes, y los planes nuevos esperan parados.',
     tipo: 'si_no',
     categoria: 'funcional',
     riesgo: 'alto',
     defecto: '0',
+  },
+  dias_escalar_calidad: {
+    nombre: 'Días de retraso en calidad para avisar también a quien planifica',
+    ayuda: 'Para no conformidades, acciones, auditorías y proyectos de mejora. 0: no se le avisa.',
+    tipo: 'entero',
+    categoria: 'operativo',
+    riesgo: 'normal',
+    defecto: '7',
+    min: 0,
+    max: 90,
+    unidad: 'días',
+  },
+  riesgo_calidad_medio: {
+    nombre: 'Puntos desde los que un riesgo de calidad es medio',
+    ayuda: 'Probabilidad por impacto, de 1 a 25. Lo ya valorado no cambia.',
+    ...{ tipo: 'entero', categoria: 'funcional', riesgo: 'normal', defecto: '5', min: 2, max: 25, unidad: 'puntos' },
+  },
+  riesgo_calidad_alto: {
+    nombre: 'Puntos desde los que un riesgo de calidad es alto',
+    ayuda: 'Los altos salen en lo pendiente hasta que se encarga algo.',
+    ...{ tipo: 'entero', categoria: 'funcional', riesgo: 'normal', defecto: '12', min: 2, max: 25, unidad: 'puntos' },
   },
   sugerencias_anonimas: {
     nombre: 'Se pueden enviar sugerencias anónimas',
@@ -164,7 +186,7 @@ export const MODULOS = {
     rutas: ['/api/almacen', '/api/importar/repuestos'],
     requiere: [],
   },
-  proveedores: { nombre: 'Proveedores', rutas: ['/api/proveedores'], requiere: [] },
+  proveedores: { nombre: 'Proveedores', rutas: ['/api/proveedores', '/api/valoraciones'], requiere: [] },
   // Una orden externa o mixta lleva un proveedor homologado.
   externos: {
     nombre: 'Servicios externos (órdenes externas, contratos y garantías)',
@@ -175,7 +197,20 @@ export const MODULOS = {
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
   mejora: {
     nombre: 'Causa raíz y acciones de mejora',
-    rutas: ['/api/analisis', '/api/acciones', '/api/no-conformidades', '/api/auditorias-calidad', '/api/instrumentos'],
+    rutas: [
+      '/api/analisis',
+      '/api/acciones',
+      '/api/no-conformidades',
+      '/api/auditorias-calidad',
+      '/api/controles',
+      '/api/estudios',
+      '/api/proyectos',
+      '/api/calidad',
+      '/api/amfes',
+      '/api/autoevaluaciones',
+      '/api/sistema-calidad',
+      '/api/instrumentos',
+    ],
     requiere: [],
   },
   indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores'], requiere: [] },

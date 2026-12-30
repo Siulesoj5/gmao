@@ -84,7 +84,7 @@ cargos.post('/cargos', async (c) => {
     )
     .run();
   const id = r.meta.last_row_id;
-  await auditar(c, { accion: 'cargos.crear', modulo: 'costes', objeto: `cargo:${id}`, detalle: concepto });
+  await auditar(c, { accion: 'cargos.crear', modulo: 'costes', objeto: `cargo:${id}`, detalle: concepto }).run();
   return reply<'postCostesCargos'>(c, { id }, 201);
 });
 
@@ -109,7 +109,7 @@ cargos.post('/cargos/:id/anular', async (c) => {
   ]);
   await auditar(c, {
     ...{ accion: 'cargos.anular', modulo: 'costes', objeto: `cargo:${x.id}`, detalle: x.concepto, motivo },
-  });
+  }).run();
   return reply<'postCostesCargosByIdAnular'>(c, { ok: true });
 });
 

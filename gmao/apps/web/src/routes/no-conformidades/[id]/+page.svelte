@@ -2,15 +2,18 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
   import { DISPOSICIONES, ESTADOS, type Ficha, GRAVEDADES, ORIGENES, QUE } from '#lib/features/calidad/vista.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Una no conformidad: qué pasó, qué se decidió, qué se hace para evitarla y qué falta para cerrarla. */
+  const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<Ficha | null>(null);
   let editando = $state(false);
@@ -162,7 +165,22 @@
       </dl>
 
       <h2>Acciones para que no se repita</h2>
-      {#key x}<Acciones ficha={x} alCambiar={() => void leer()} />{/key}
+      {#key x}<Acciones
+          acciones={x.acciones}
+          de={{ no_conformidad_id: x.id }}
+          abierto={x.estado === 'abierta'}
+          puede={x.puede_cambiar}
+          alCambiar={() => void leer()}
+        />{/key}
+
+      <Adjuntos
+        entidad="no_conformidad"
+        id={x.id}
+        yo={sesion.yo!.id}
+        puedeSubir={x.estado === 'abierta' && sesion.puede('ordenes.avisar')}
+        puedeFirmar={sesion.puede('ordenes.planificar')}
+        puedeBorrarTodo={x.estado === 'abierta' && sesion.puede('ordenes.planificar')}
+      />
 
       <h2>Cambios</h2>
       <ul>

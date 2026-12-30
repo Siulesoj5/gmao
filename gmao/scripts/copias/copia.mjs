@@ -192,7 +192,16 @@ const PERSONALES = [
   'intentos_fallidos',
 ];
 /** Los archivos adjuntos apuntan a su ficha sin clave ajena: cada tipo con su tabla. */
-const ADJUNTOS = { orden: 'ordenes', activo: 'activos', revision: 'documento_revisiones' };
+export const ADJUNTOS = {
+  orden: 'ordenes',
+  activo: 'activos',
+  revision: 'documento_revisiones',
+  control: 'controles',
+  no_conformidad: 'no_conformidades',
+  auditoria: 'calidad_auditorias',
+  calibracion: 'instrumento_actuaciones',
+  proyecto: 'proyectos_mejora',
+};
 
 /**
  * Deja en la base de datos (una copia abierta en memoria) solo una organización con sus dependientes: sus datos, la
