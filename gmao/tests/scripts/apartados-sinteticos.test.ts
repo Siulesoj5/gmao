@@ -86,6 +86,7 @@ describe('apartados generados', () => {
         'orden_mensajes',
         'orden_esperas',
         'recuentos',
+        'plan_cambios',
         'revisiones_entrada',
         'solicitudes_compra',
         'solicitud_compra_lineas',

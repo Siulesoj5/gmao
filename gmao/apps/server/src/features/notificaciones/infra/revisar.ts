@@ -1,4 +1,4 @@
-import { type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
+import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { notificar, type Notificacion } from './notificar.ts';
 
 /**
@@ -28,8 +28,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   }
   const { results: planes } = await db
     .prepare(
-      `SELECT p.id, p.titulo, a.codigo, a.organizacion_id, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha,
-         p.ultimas_horas
+      `SELECT p.id, p.titulo, a.codigo, a.organizacion_id, ${COLUMNAS_VENCIMIENTO}
        FROM planes p JOIN activos a ON a.id = p.activo_id
        WHERE p.activo = 1 AND p.tipo_inspeccion IS NOT NULL AND p.frecuencia_tipo != 'horas'`,
     )

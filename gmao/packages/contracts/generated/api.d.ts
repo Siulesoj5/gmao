@@ -3494,13 +3494,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Un plan con sus órdenes y sus cambios */
+        get: operations["getPlanesById"];
         /**
          * Cambiar un plan
          * @description Responsables y administradores.
          */
         put: operations["putPlanesById"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/aplazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dejar un plan para más adelante
+         * @description No se puede con una inspección obligatoria ni con una orden del plan abierta.
+         */
+        post: operations["postPlanesByIdAplazar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5211,7 +5232,21 @@ export interface components {
             activo_codigo: string;
             activo_id: number;
             activo_nombre: string;
+            /** @description Días antes de que toque en que se crea la orden */
+            antelacion_dias: number;
+            aplazado_a: string | null;
+            /** @description En uno por calendario, también cada estas horas de uso. Toca con lo que llegue antes */
+            cada_horas: number | null;
             especialidad: string;
+            /** @description Qué día llegará a las horas que toca, al ritmo de uso de los últimos tres meses */
+            estimada: string | null;
+            /** @description Qué avería o qué daño se quiere evitar */
+            evita: string;
+            /**
+             * @description Cuenta desde la fecha que tocaba, no desde el día en que se hizo
+             * @enum {integer}
+             */
+            fija: 0 | 1;
             /** @enum {string} */
             frecuencia_tipo: "dias" | "meses" | "horas";
             frecuencia_valor: number;
@@ -5223,8 +5258,12 @@ export interface components {
             horas_uso: number;
             id: number;
             instrucciones: string;
+            /** @description Días después de que toque en que todavía vale hacerlo */
+            margen_dias: number;
             normativa: string | null;
             orden_abierta: number | null;
+            /** @enum {string} */
+            origen: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
             proveedor: string | null;
             proveedor_id: number | null;
             proxima_fecha: string | null;
@@ -5240,12 +5279,21 @@ export interface components {
         };
         PlanEntrada: {
             activo?: boolean;
+            antelacion_dias?: number;
+            cada_horas?: number | null;
             especialidad?: string;
+            evita?: string;
+            fija?: boolean;
             /** @enum {string} */
             frecuencia_tipo: "dias" | "meses" | "horas";
             frecuencia_valor: number;
             gama_id?: number | null;
             instrucciones?: string;
+            margen_dias?: number;
+            /** @description Por qué se cambia, se para o se pone en uso */
+            motivo?: string;
+            /** @enum {string} */
+            origen?: "" | "fabricante" | "norma" | "experiencia" | "analisis" | "contrato";
             proveedor_id?: number | null;
             tipo_inspeccion?: string | null;
             titulo: string;
@@ -14109,6 +14157,46 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getPlanesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"] & {
+                        cambios: {
+                            creado: string;
+                            detalle: string;
+                            motivo: string;
+                            /** @enum {string} */
+                            que: "creado" | "cambiado" | "parado" | "en_uso" | "aplazado" | "saltado";
+                            usuario: string | null;
+                        }[];
+                        ordenes: {
+                            estado: string;
+                            hecha: string | null;
+                            id: number;
+                            limite: string | null;
+                            /** @description El día que tocaba, si se sabe */
+                            toca: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putPlanesById: {
         parameters: {
             query?: never;
@@ -14121,6 +14209,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PlanEntrada"];
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdAplazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    fecha: string;
+                    motivo: string;
+                };
             };
         };
         responses: {
@@ -14168,7 +14287,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {

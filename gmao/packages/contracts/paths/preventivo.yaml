@@ -46,6 +46,72 @@
       default:
         $ref: ../components/responses/Error.yaml
 /api/planes/{id}:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesById
+    summary: Un plan con sus órdenes y sus cambios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas/Plan.yaml
+                - type: object
+                  properties:
+                    ordenes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          estado:
+                            type: string
+                          hecha:
+                            type:
+                              - string
+                              - 'null'
+                          toca:
+                            type:
+                              - string
+                              - 'null'
+                            description: El día que tocaba, si se sabe
+                          limite:
+                            type:
+                              - string
+                              - 'null'
+                        required: [id, estado, hecha, toca, limite]
+                    cambios:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          que:
+                            type: string
+                            enum: [creado, cambiado, parado, en_uso, aplazado, saltado]
+                          detalle:
+                            type: string
+                          motivo:
+                            type: string
+                          usuario:
+                            type:
+                              - string
+                              - 'null'
+                          creado:
+                            type: string
+                        required: [que, detalle, motivo, usuario, creado]
+                  required: [ordenes, cambios]
+      default:
+        $ref: ../components/responses/Error.yaml
   put:
     tags:
       - preventivo
@@ -122,6 +188,43 @@
               $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/{id}/aplazar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdAplazar
+    summary: Dejar un plan para más adelante
+    description: No se puede con una inspección obligatoria ni con una orden del plan abierta.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha:
+                type: string
+                format: date
+              motivo:
+                type: string
+            required:
+              - fecha
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/planes/{id}/saltar:
   post:
     tags:
@@ -135,6 +238,15 @@
         required: true
         schema:
           type: integer
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
     responses:
       '200':
         description: Correcto

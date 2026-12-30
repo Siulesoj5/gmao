@@ -3,9 +3,21 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { param } from '../../../shared/http.ts';
+import { optionalDate, optionalText, param, readBody, text } from '../../../shared/http.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
-import { camposPlan, type Frecuencia, proxima, saltarVez, vencido } from '../domain/vencimiento.ts';
+import {
+  camposPlan,
+  COLUMNAS_VENCIMIENTO,
+  diaDeHoras,
+  ORIGENES,
+  type PlanVencimiento,
+  proxima,
+  saltarVez,
+  sumarDias,
+  vencido,
+} from '../domain/vencimiento.ts';
+import { cambiosDe } from '../domain/cambios.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
@@ -33,43 +45,92 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 export const planes = new Hono<AppEnv>();
 planes.use('*', conPermiso('preventivo.ver'));
 
+const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
+  p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.activo, a.horas_uso,
+  p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
+  ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
+  (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
+    ORDER BY o.fin DESC LIMIT 1) AS ultimo_resultado,
+  (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')
+    ORDER BY o.id DESC LIMIT 1) AS orden_abierta,
+  (SELECT group_concat(substr(o.fin, 1, 10)) FROM ordenes o WHERE o.plan_id = p.id
+    AND o.estado IN ('terminada', 'cerrada') AND o.fin >= date('now', '-13 months')) AS hechas,
+  CASE WHEN p.frecuencia_tipo = 'horas' OR p.cada_horas IS NOT NULL THEN
+    (SELECT SUM(u.horas) / MAX(7, MIN(90, julianday('now') - julianday(MIN(u.fecha)))) FROM usos u
+      WHERE u.activo_id = p.activo_id AND u.fecha >= date('now', '-90 days')) END AS horas_dia`;
+const DESDE = `planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
+  LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id`;
+
+type Fila = PlanVencimiento &
+  Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido' | 'hechas' | 'estimada'> & {
+    hechas: string | null;
+    horas_dia: number | null;
+  };
+
+function conFechas({ hechas, horas_dia, ...p }: Fila, d: string): Plan {
+  const n = proxima(p);
+  return {
+    ...p,
+    hechas: hechas ? hechas.split(',').sort() : [],
+    proxima_fecha: n.fecha,
+    proximas_horas: n.horas,
+    estimada: n.horas === null ? null : diaDeHoras(n.horas, p.horas_uso, horas_dia ?? 0, d),
+    vencido: Boolean(p.activo) && vencido(p, p.horas_uso, d),
+  };
+}
+
 planes.get('/', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
-       p.especialidad, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas, p.activo, a.horas_uso,
-       p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
-       ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
-       (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
-         ORDER BY o.fin DESC LIMIT 1) AS ultimo_resultado,
-       (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')
-         ORDER BY o.id DESC LIMIT 1) AS orden_abierta,
-       (SELECT group_concat(substr(o.fin, 1, 10)) FROM ordenes o WHERE o.plan_id = p.id
-         AND o.estado IN ('terminada', 'cerrada') AND o.fin >= date('now', '-13 months')) AS hechas
-     FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
-       LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
-     WHERE ${filtroActivos(c.get('user'))}
-     ORDER BY a.codigo, p.titulo`,
-  ).all<
-    Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido' | 'hechas'> & {
-      frecuencia_tipo: Frecuencia;
-      hechas: string | null;
-    }
-  >();
+    `SELECT ${COLUMNAS} FROM ${DESDE} WHERE ${filtroActivos(c.get('user'))} ORDER BY a.codigo, p.titulo`,
+  ).all<Fila>();
   const d = hoy();
   return reply<'getPlanes'>(
     c,
-    results.map((p) => {
-      const n = proxima(p);
-      return {
-        ...p,
-        hechas: p.hechas ? p.hechas.split(',').sort() : [],
-        proxima_fecha: n.fecha,
-        proximas_horas: n.horas,
-        vencido: Boolean(p.activo) && vencido(p, p.horas_uso, d),
-      };
-    }),
+    results.map((p) => conFechas(p, d)),
   );
 });
+
+/** La ficha de un plan: cuándo toca, sus órdenes con si se hicieron a tiempo y todo lo que se le ha cambiado. */
+planes.get('/:id', async (c) => {
+  const db = c.env.DB;
+  const p =
+    (await db
+      .prepare(`SELECT ${COLUMNAS} FROM ${DESDE} WHERE p.id = ? AND ${filtroActivos(c.get('user'))}`)
+      .bind(param(c))
+      .first<Fila>()) ?? fail(404, 'Ese plan no existe');
+  type Ficha = OpResponse<'getPlanesById'>;
+  const [ordenes, cambios] = await Promise.all([
+    db
+      .prepare(
+        `SELECT o.id, o.estado, substr(o.fin, 1, 10) AS hecha, o.plan_toca AS toca, o.plan_limite AS limite
+         FROM ordenes o WHERE o.plan_id = ? ORDER BY o.id DESC LIMIT 50`,
+      )
+      .bind(p.id)
+      .all<Ficha['ordenes'][number]>(),
+    db
+      .prepare(
+        `SELECT x.que, x.detalle, x.motivo, u.nombre AS usuario, x.creado FROM plan_cambios x
+         LEFT JOIN usuarios u ON u.id = x.usuario_id WHERE x.plan_id = ? ORDER BY x.id DESC LIMIT 100`,
+      )
+      .bind(p.id)
+      .all<Ficha['cambios'][number]>(),
+  ]);
+  return reply<'getPlanesById'>(c, {
+    ...conFechas(p, hoy()),
+    ordenes: ordenes.results,
+    cambios: cambios.results,
+  });
+});
+
+const apuntar = (c: Context<AppEnv>, plan: number, que: string, detalle: string, motivo = '') =>
+  c.env.DB.prepare('INSERT INTO plan_cambios (plan_id, que, detalle, motivo, usuario_id) VALUES (?, ?, ?, ?, ?)').bind(
+    plan,
+    que,
+    // Las fechas, como se leen: 08/02/2027.
+    detalle.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, '$3/$2/$1').slice(0, 1000),
+    motivo,
+    c.get('user').id,
+  );
 
 planes.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
@@ -79,10 +140,12 @@ planes.post('/', async (c) => {
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const x = await extrasPlan(c.env.DB, b);
+  const ultima = f.ultima_fecha ?? hoy();
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
-       ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes,
+       antelacion_dias, margen_dias, origen, evita)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -91,14 +154,22 @@ planes.post('/', async (c) => {
       especialidad,
       f.frecuencia_tipo,
       f.frecuencia_valor,
-      f.ultima_fecha ?? hoy(),
+      ultima,
       f.ultimas_horas ?? activo.horas_uso,
       f.activo ? 1 : 0,
       x.gama_id,
       x.tipo_inspeccion,
       x.proveedor_id,
+      f.cada_horas ?? null,
+      f.fija ?? 0,
+      Number(ultima.slice(8)),
+      f.antelacion_dias ?? 0,
+      f.margen_dias ?? 0,
+      f.origen ?? '',
+      f.evita ?? '',
     )
     .first<{ id: number }>();
+  await apuntar(c, fila!.id, 'creado', '').run();
   return reply<'postPlanes'>(c, { id: fila!.id }, 201);
 });
 
@@ -109,51 +180,60 @@ planes.put('/:id', async (c) => {
   const p = await planVisible(c);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad, p.especialidad);
   const x = await extrasPlan(c.env.DB, b, p.gama_id);
-  const r = await c.env.DB.prepare(
-    `UPDATE planes SET titulo = ?, instrucciones = ?, especialidad = ?, frecuencia_tipo = ?, frecuencia_valor = ?,
-       ultima_fecha = COALESCE(?, ultima_fecha), ultimas_horas = COALESCE(?, ultimas_horas), activo = ?,
-       gama_id = ?, tipo_inspeccion = ?, proveedor_id = ?
-     WHERE id = ? AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
-  )
-    .bind(
-      f.titulo,
-      f.instrucciones,
-      especialidad,
-      f.frecuencia_tipo,
-      f.frecuencia_valor,
-      f.ultima_fecha,
-      f.ultimas_horas,
-      f.activo ? 1 : 0,
-      x.gama_id,
-      x.tipo_inspeccion,
-      x.proveedor_id,
-      param(c),
-    )
-    .run();
-  if (!r.meta.changes) fail(404, 'Ese plan no existe');
+  const n = {
+    ...{ titulo: f.titulo, instrucciones: f.instrucciones, especialidad, ...x },
+    ...{ frecuencia_tipo: f.frecuencia_tipo, frecuencia_valor: f.frecuencia_valor, activo: f.activo ? 1 : 0 },
+    ...{ ultima_fecha: f.ultima_fecha ?? p.ultima_fecha, ultimas_horas: f.ultimas_horas ?? p.ultimas_horas },
+    cada_horas: f.cada_horas === undefined ? p.cada_horas : f.cada_horas,
+    fija: f.fija ?? p.fija,
+    antelacion_dias: f.antelacion_dias ?? p.antelacion_dias,
+    margen_dias: f.margen_dias ?? p.margen_dias,
+    origen: f.origen ?? p.origen,
+    evita: f.evita ?? p.evita,
+  };
+  const cambios = cambiosDe(p, n);
+  const motivo = optionalText(b.motivo, 300);
+  const seMueve = n.ultima_fecha !== p.ultima_fecha;
+  const db = c.env.DB;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE planes SET ${Object.keys(n)
+          .map((k) => `${k} = ?`)
+          .join(', ')}, dia_mes = ? WHERE id = ?`,
+      )
+      .bind(...Object.values(n), seMueve || p.dia_mes === null ? Number(n.ultima_fecha.slice(8)) : p.dia_mes, p.id),
+    ...(cambios ? [apuntar(c, p.id, 'cambiado', cambios, motivo)] : []),
+    ...(n.activo !== p.activo ? [apuntar(c, p.id, n.activo ? 'en_uso' : 'parado', '', motivo)] : []),
+  ]);
   return reply<'putPlanesById'>(c, { ok: true });
 });
 
 /** Un plan de los que ve la persona, con lo que hace falta para generar o saltar, o 404. */
 async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
-    `SELECT p.id, p.titulo, p.activo, p.especialidad, p.gama_id, p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas,
+    `SELECT p.id, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
+       p.origen, p.evita, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
      FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
   )
     .bind(param(c))
-    .first<{
-      id: number;
-      titulo: string;
-      activo: number;
-      especialidad: string;
-      gama_id: number | null;
-      frecuencia_tipo: Frecuencia;
-      frecuencia_valor: number;
-      ultima_fecha: string;
-      ultimas_horas: number;
-      orden_abierta: number | null;
-    }>();
+    .first<
+      Required<PlanVencimiento> & {
+        id: number;
+        titulo: string;
+        instrucciones: string;
+        activo: number;
+        especialidad: string;
+        gama_id: number | null;
+        tipo_inspeccion: string | null;
+        proveedor_id: number | null;
+        origen: (typeof ORIGENES)[number];
+        evita: string;
+        horas_uso: number;
+        orden_abierta: number | null;
+      }
+    >();
   return p ?? fail(404, 'Ese plan no existe');
 }
 
@@ -181,12 +261,16 @@ planes.post('/:id/saltar', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const p = await planVisible(c);
   if (p.orden_abierta) fail(409, `Tiene abierta la orden ${p.orden_abierta}: termínala o cancélala antes`);
-  const n = saltarVez(p);
+  // Sin cuerpo también vale: el motivo es opcional para los programas que ya lo usaban.
+  const b = c.req.header('content-type')?.includes('json') ? await readBody(c).catch(() => ({})) : {};
+  const motivo = optionalText((b as { motivo?: unknown }).motivo, 300);
+  const n = saltarVez(p, p.horas_uso);
   const antes = proxima(p);
-  const despues = proxima({ ...p, ...n });
+  const despues = proxima({ ...p, ...n, aplazado_a: null });
   const texto = (x: { fecha: string | null; horas: number | null }) => x.fecha ?? `${x.horas} h`;
+  const detalle = `Saltada la vez de ${texto(antes)}: la próxima pasa a ${texto(despues)}`;
   await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE planes SET ultima_fecha = ?, ultimas_horas = ? WHERE id = ?').bind(
+    c.env.DB.prepare('UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, aplazado_a = NULL WHERE id = ?').bind(
       n.ultima_fecha,
       n.ultimas_horas,
       p.id,
@@ -195,10 +279,37 @@ planes.post('/:id/saltar', async (c) => {
       accion: 'planes.saltar',
       modulo: 'preventivo',
       objeto: `plan:${p.id}`,
-      detalle: `Saltada la vez de ${texto(antes)}: la próxima pasa a ${texto(despues)}`,
+      detalle,
+      motivo,
     }),
+    apuntar(c, p.id, 'saltado', detalle, motivo),
   ]);
   return reply<'postPlanesByIdSaltar'>(c, { proxima_fecha: despues.fecha, proximas_horas: despues.horas });
+});
+
+/** Dejarlo para más adelante, con su motivo. Una inspección obligatoria no se aplaza: caduca el día que caduca. */
+planes.post('/:id/aplazar', async (c) => {
+  requirePermiso(c, 'preventivo.gestionar');
+  const db = c.env.DB;
+  const p = await planVisible(c);
+  const b = await readOpBody<'postPlanesByIdAplazar'>(c);
+  if (p.tipo_inspeccion) fail(409, 'Una inspección obligatoria no se puede aplazar');
+  if (!p.activo) fail(409, 'El plan está parado');
+  if (p.orden_abierta) fail(409, `Ya tiene abierta la orden ${p.orden_abierta}: cambia su fecha en el plan semanal`);
+  const fecha = optionalDate(b.fecha, 'Fecha') ?? fail(400, 'Falta hasta cuándo se aplaza');
+  const motivo = text(b.motivo, 'por qué se aplaza', 300);
+  const antes = proxima(p);
+  if (fecha <= hoy()) fail(400, 'Elige un día que no haya pasado');
+  if (antes.fecha !== null && fecha <= antes.fecha) fail(400, `Ya toca el ${antes.fecha}: elige un día posterior`);
+  if (fecha > sumarDias(hoy(), 366)) fail(400, 'Como mucho, un año. Si no hace falta, para el plan');
+  const detalle = `De ${antes.fecha ?? `${antes.horas} h`} a ${fecha}`;
+  await db.batch([
+    exigir(db, "NOT EXISTS (SELECT 1 FROM ordenes WHERE plan_id = ? AND estado NOT IN ('cerrada', 'cancelada'))", p.id),
+    db.prepare('UPDATE planes SET aplazado_a = ? WHERE id = ?').bind(fecha, p.id),
+    apuntar(c, p.id, 'aplazado', detalle, motivo),
+    auditar(c, { accion: 'planes.aplazar', modulo: 'preventivo', objeto: `plan:${p.id}`, detalle, motivo }),
+  ]);
+  return reply<'postPlanesByIdAplazar'>(c, { ok: true });
 });
 
 /**

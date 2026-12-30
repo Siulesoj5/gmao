@@ -19,6 +19,7 @@ import {
 } from '../../../shared/http.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
+import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
@@ -401,14 +402,21 @@ ordenes.post('/:id/acciones', async (c) => {
     );
   }
   if (a === 'terminada' || a === 'cancelada') stmts.push(sentenciaVolverAServicio(db, o.id, o.activo_id));
-  // Al cerrar una preventiva, el plan cuenta desde ahora (fecha y horas de uso de la máquina).
+  // Al cerrar una preventiva, el plan cuenta desde que se hizo (o desde que tocaba, si es de fecha fija) y con las horas de
+  // uso de la máquina.
   if (accion === 'cerrar' && o.plan_id) {
+    const plan = await db
+      .prepare(`SELECT ${COLUMNAS_VENCIMIENTO} FROM planes p WHERE p.id = ?`)
+      .bind(o.plan_id)
+      .first<PlanVencimiento>();
+    const hecha = (o.fin ?? ahora).slice(0, 10);
     stmts.push(
       db
         .prepare(
-          `UPDATE planes SET ultima_fecha = ?, ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) WHERE id = ?`,
+          `UPDATE planes SET ultima_fecha = ?, aplazado_a = NULL,
+             ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) WHERE id = ?`,
         )
-        .bind((o.fin ?? ahora).slice(0, 10), o.activo_id, o.plan_id),
+        .bind(plan ? cuentaDesde(plan, hecha) : hecha, o.activo_id, o.plan_id),
     );
   }
   stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));

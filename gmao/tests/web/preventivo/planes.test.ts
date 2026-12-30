@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aTiempo,
   diasHasta,
   frecuenciaTexto,
   grupoDe,
@@ -110,5 +111,25 @@ describe('frecuencia en palabras', () => {
     expect(frecuenciaTexto({ frecuencia_tipo: 'meses', frecuencia_valor: 1 })).toBe('cada mes');
     expect(frecuenciaTexto({ frecuencia_tipo: 'meses', frecuencia_valor: 12 })).toBe('cada año');
     expect(frecuenciaTexto({ frecuencia_tipo: 'horas', frecuencia_valor: 1500 })).toBe('cada 1500 h de uso');
+  });
+});
+
+describe('la ficha de un plan', () => {
+  it('dice las dos cuentas cuando lleva fecha y horas', () => {
+    expect(frecuenciaTexto({ frecuencia_tipo: 'meses', frecuencia_valor: 6, cada_horas: 1500 })).toMatch(
+      /^cada 6 meses o 1\.?500 h$/,
+    );
+  });
+  it('cuenta las hechas a tiempo, sin las abiertas ni las canceladas', () => {
+    const o = (estado: string, hecha: string | null, limite: string | null) => ({ estado, hecha, limite });
+    expect(
+      aTiempo([
+        o('cerrada', '2027-01-05', '2027-01-05'),
+        o('terminada', '2027-02-06', '2027-02-05'),
+        o('en_curso', null, '2027-03-05'),
+        o('cancelada', '2027-04-01', '2027-04-05'),
+        o('cerrada', '2026-01-01', null),
+      ]),
+    ).toEqual({ total: 2, bien: 1 });
   });
 });

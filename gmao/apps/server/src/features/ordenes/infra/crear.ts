@@ -16,6 +16,8 @@ export interface NuevaOrden {
   horas_uso_fallo?: number | null;
   modalidad: string;
   plan_id?: number | null;
+  /** El día que tocaba el plan y el último en que vale hacerlo. */
+  plan_plazo?: { toca: string; limite: string };
   punto_id?: number | null;
   gama_id?: number | null;
   maquina_parada?: boolean;
@@ -63,8 +65,8 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden): D1PreparedS
     .prepare(
       `INSERT INTO ordenes (activo_id, tipo, prioridad, estado, titulo, descripcion, especialidad, solicitante_id,
          asignado_id, horas_uso_fallo, modalidad, plan_id, punto_id, gama_id, maquina_parada, fecha_programada,
-         horas_estimadas, permiso, estado_observado, detectada, riesgo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         horas_estimadas, permiso, estado_observado, detectada, riesgo, plan_toca, plan_limite)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       o.activo_id,
@@ -88,6 +90,8 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden): D1PreparedS
       o.estado_observado ?? '',
       o.detectada ?? null,
       o.riesgo ? 1 : 0,
+      o.plan_plazo?.toca ?? null,
+      o.plan_plazo?.limite ?? null,
     );
   // El id de la orden que acaba de crear la primera sentencia: es el mayor, porque nunca se reutilizan.
   const id = '(SELECT MAX(id) FROM ordenes)';

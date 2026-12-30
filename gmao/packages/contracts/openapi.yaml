@@ -394,6 +394,8 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
   /api/planes/{id}/orden:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1orden
+  /api/planes/{id}/aplazar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1aplazar
   /api/planes/{id}/saltar:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1saltar
   /api/primera-cuenta:
