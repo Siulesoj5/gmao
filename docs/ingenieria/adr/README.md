@@ -72,3 +72,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0065](0065-migraciones-ensayadas.md)                       | Migraciones con copia previa, ensayo en la copia y comprobación después                            |
 | [0070](0070-versiones-de-plan.md)                           | Lo que dice un plan se cambia por versiones, y puede hacer falta que otra persona lo apruebe       |
 | [0071](0071-auditorias.md)                                  | Una auditoría no acaba con el informe, sino cuando se resuelve lo que salió                        |
+| [0072](0072-controles.md) | Lo que se mide se compara solo, y lo que no sale bien lo decide una persona |

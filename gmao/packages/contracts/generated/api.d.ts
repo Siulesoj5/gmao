@@ -1608,6 +1608,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/controles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los controles hechos y por hacer */
+        get: operations["getControles"];
+        put?: never;
+        /** Empezar un control */
+        post: operations["postControles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un control con sus medidas */
+        get: operations["getControlesById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular un control que no tenía que haberse empezado */
+        post: operations["postControlesByIdAnular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué se hace con lo que se ha mirado */
+        post: operations["postControlesByIdDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/medidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar o corregir medidas */
+        post: operations["postControlesByIdMedidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/{id}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por medido un control */
+        post: operations["postControlesByIdTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/de": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los planes de control que valen para una orden o una entrada y cómo van */
+        get: operations["getControlesDe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los planes de control */
+        get: operations["getControlesPlanes"];
+        put?: never;
+        /** Preparar un plan de control */
+        post: operations["postControlesPlanes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Preparar un cambio en un plan de control */
+        put: operations["putControlesPlanesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/controles/planes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar el cambio, o retirar el plan */
+        post: operations["postControlesPlanesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/copias": {
         parameters: {
             query?: never;
@@ -11617,6 +11789,587 @@ export interface operations {
                         /** @enum {string} */
                         resultado: "cumple" | "no_cumple";
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        activo: string | null;
+                        cantidad: number;
+                        creado: string;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado";
+                        id: number;
+                        inspector: string | null;
+                        no_conformidad_id: number | null;
+                        orden_id: number | null;
+                        pedido_id: number | null;
+                        plan: string;
+                        plan_id: number;
+                        repuesto: string | null;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        revision_id: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cantidad?: number | null;
+                    lote?: string;
+                    motivo?: string;
+                    orden_id?: number | null;
+                    plan_id: number;
+                    revision_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        activo: string | null;
+                        admite: number;
+                        cantidad: number;
+                        caracteristicas: {
+                            buenas: string[];
+                            clave: string;
+                            critica: boolean;
+                            exige_aparato: boolean;
+                            magnitud: string | null;
+                            max: number | null;
+                            max_incluido: boolean;
+                            metodo: string;
+                            min: number | null;
+                            min_incluido: boolean;
+                            nombre: string;
+                            nominal: number | null;
+                            opciones: string[];
+                            /** @enum {string} */
+                            regla: "simple" | "guarda";
+                            /** @enum {string} */
+                            tipo: "numero" | "si_no" | "lista" | "texto";
+                            unidad: string;
+                        }[];
+                        corregidas: {
+                            clave: string;
+                            creado: string;
+                            id: number;
+                            incertidumbre: number | null;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
+                            motivo: string;
+                            pieza: number;
+                            /** @enum {string} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado";
+                            sustituye_a: number | null;
+                            texto: string;
+                            usuario: string | null;
+                            valor: number | null;
+                        }[];
+                        creado: string;
+                        decidido: string | null;
+                        decidido_por: string | null;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado";
+                        id: number;
+                        inspector: string | null;
+                        instrucciones: string;
+                        lote: string;
+                        medidas: {
+                            clave: string;
+                            creado: string;
+                            id: number;
+                            incertidumbre: number | null;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
+                            motivo: string;
+                            pieza: number;
+                            /** @enum {string} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado";
+                            sustituye_a: number | null;
+                            texto: string;
+                            usuario: string | null;
+                            valor: number | null;
+                        }[];
+                        motivo: string;
+                        no_conformidad_id: number | null;
+                        orden_id: number | null;
+                        pedido_id: number | null;
+                        piezas: number[];
+                        plan: string;
+                        plan_id: number;
+                        puede_anular: boolean;
+                        puede_decidir: boolean;
+                        puede_medir: boolean;
+                        repite_id: number | null;
+                        repite_motivo: string;
+                        repuesto: string | null;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        resumen: {
+                            dudosas: number;
+                            faltan: number;
+                            malas: number;
+                            /** @enum {string|null} */
+                            resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        };
+                        revision_id: number | null;
+                        terminado: string | null;
+                        version: number;
+                        visto_bueno: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdAnular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    abrir_no_conformidad?: boolean;
+                    aceptada?: number | null;
+                    /** @enum {string} */
+                    decision: "aceptado" | "parcial" | "concesion" | "rechazado";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdMedidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    medidas: {
+                        clave: string;
+                        incertidumbre?: number | null;
+                        instrumento_id?: number | null;
+                        pieza: number;
+                        texto?: string;
+                        valor?: number | null;
+                    }[];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesByIdTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesDe: {
+        parameters: {
+            query?: {
+                orden_id?: number;
+                revision_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptada: number | null;
+                        control_id: number | null;
+                        /** @enum {string|null} */
+                        decision: "aceptado" | "parcial" | "concesion" | "rechazado" | null;
+                        /** @enum {string|null} */
+                        estado: "abierto" | "por_decidir" | "decidido" | "anulado" | null;
+                        nombre: string;
+                        obligatorio: boolean;
+                        plan_id: number;
+                        /** @enum {string|null} */
+                        resultado: "conforme" | "no_conforme" | "indeterminado" | null;
+                        vale: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getControlesPlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        activo_id: number | null;
+                        clase: string | null;
+                        clase_id: number | null;
+                        id: number;
+                        nombre: string;
+                        /** @enum {string} */
+                        para: "trabajo" | "recepcion";
+                        repuesto: string | null;
+                        repuesto_id: number | null;
+                        repuesto_nombre: string | null;
+                        retirado: boolean;
+                        /** @enum {string|null} */
+                        tipo_orden: "correctiva" | "preventiva" | "mejora" | null;
+                        versiones: {
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            caracteristicas: {
+                                buenas: string[];
+                                clave: string;
+                                critica: boolean;
+                                exige_aparato: boolean;
+                                magnitud: string | null;
+                                max: number | null;
+                                max_incluido: boolean;
+                                metodo: string;
+                                min: number | null;
+                                min_incluido: boolean;
+                                nombre: string;
+                                nominal: number | null;
+                                opciones: string[];
+                                /** @enum {string} */
+                                regla: "simple" | "guarda";
+                                /** @enum {string} */
+                                tipo: "numero" | "si_no" | "lista" | "texto";
+                                unidad: string;
+                            }[];
+                            /** @enum {string} */
+                            estado: "borrador" | "vigente" | "sustituida";
+                            id: number;
+                            instrucciones: string;
+                            muestreo: {
+                                filas: {
+                                    ac: number;
+                                    hasta: number | null;
+                                    n: number;
+                                }[];
+                                /** @enum {string} */
+                                modo: "todo" | "fija" | "tabla";
+                            };
+                            numero: number;
+                            obligatorio: boolean;
+                            preparada: string | null;
+                            puede_aprobar: boolean;
+                            visto_bueno: boolean;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesPlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    caracteristicas: {
+                        buenas?: string[];
+                        critica?: boolean;
+                        exige_aparato?: boolean;
+                        magnitud?: string | null;
+                        max?: number | null;
+                        max_incluido?: boolean;
+                        metodo?: string;
+                        min?: number | null;
+                        min_incluido?: boolean;
+                        nombre: string;
+                        nominal?: number | null;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        regla?: "simple" | "guarda";
+                        /** @enum {string} */
+                        tipo: "numero" | "si_no" | "lista" | "texto";
+                        unidad?: string;
+                    }[];
+                    clase_id?: number | null;
+                    instrucciones?: string;
+                    muestreo?: {
+                        filas: {
+                            ac: number;
+                            hasta: number | null;
+                            n: number;
+                        }[];
+                        /** @enum {string} */
+                        modo: "todo" | "fija" | "tabla";
+                    };
+                    nombre: string;
+                    obligatorio?: boolean;
+                    /** @enum {string} */
+                    para: "trabajo" | "recepcion";
+                    repuesto_id?: number | null;
+                    /** @enum {string|null} */
+                    tipo_orden?: "correctiva" | "preventiva" | "mejora" | null;
+                    visto_bueno?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putControlesPlanesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    caracteristicas: {
+                        buenas?: string[];
+                        critica?: boolean;
+                        exige_aparato?: boolean;
+                        magnitud?: string | null;
+                        max?: number | null;
+                        max_incluido?: boolean;
+                        metodo?: string;
+                        min?: number | null;
+                        min_incluido?: boolean;
+                        nombre: string;
+                        nominal?: number | null;
+                        opciones?: string[];
+                        /** @enum {string} */
+                        regla?: "simple" | "guarda";
+                        /** @enum {string} */
+                        tipo: "numero" | "si_no" | "lista" | "texto";
+                        unidad?: string;
+                    }[];
+                    instrucciones?: string;
+                    muestreo?: {
+                        filas: {
+                            ac: number;
+                            hasta: number | null;
+                            n: number;
+                        }[];
+                        /** @enum {string} */
+                        modo: "todo" | "fija" | "tabla";
+                    };
+                    obligatorio?: boolean;
+                    visto_bueno?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postControlesPlanesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "descartar" | "retirar" | "recuperar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

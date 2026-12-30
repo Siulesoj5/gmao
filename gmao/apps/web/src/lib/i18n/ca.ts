@@ -11,6 +11,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Cargar desde Excel': "Carregar des d'Excel",
   'Aparatos de medida': 'Aparells de mesura',
   'No conformidades': 'No conformitats',
+  Controles: 'Controls',
   Auditorías: 'Auditories',
   'Causa raíz y mejora': 'Causa arrel i millora',
   'Codificación de averías': "Codificació d'avaries",

@@ -65,6 +65,7 @@ export const MIGRACIONES = [
   '0086_plantillas_de_plan.sql',
   '0087_versiones_de_plan.sql',
   '0088_auditorias_calidad.sql',
+  '0089_controles.sql',
   '0100_integraciones.sql',
   '0101_importaciones.sql',
   '0102_transferencias.sql',

@@ -88,7 +88,8 @@ export const AJUSTES = {
   },
   aprobar_planes: {
     nombre: 'Los planes nuevos y sus cambios los aprueba otra persona',
-    ayuda: 'Mientras tanto vale lo de antes, y los planes nuevos esperan parados.',
+    ayuda:
+      'Vale para los de mantenimiento y los de control. Mientras tanto vale lo de antes, y los planes nuevos esperan parados.',
     tipo: 'si_no',
     categoria: 'funcional',
     riesgo: 'alto',
@@ -175,7 +176,14 @@ export const MODULOS = {
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
   mejora: {
     nombre: 'Causa raíz y acciones de mejora',
-    rutas: ['/api/analisis', '/api/acciones', '/api/no-conformidades', '/api/auditorias-calidad', '/api/instrumentos'],
+    rutas: [
+      '/api/analisis',
+      '/api/acciones',
+      '/api/no-conformidades',
+      '/api/auditorias-calidad',
+      '/api/controles',
+      '/api/instrumentos',
+    ],
     requiere: [],
   },
   indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores'], requiere: [] },

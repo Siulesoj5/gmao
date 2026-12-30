@@ -6,6 +6,7 @@ import { costes } from './features/costes/infra/http.ts';
 import { gamas } from './features/gamas/infra/http.ts';
 import { importar } from './features/importar/infra/http.ts';
 import { auditoriasCalidad } from './features/calidad/infra/auditorias.ts';
+import { controles } from './features/calidad/infra/controles.ts';
 import { noConformidades } from './features/calidad/infra/http.ts';
 import { instrumentos } from './features/instrumentos/infra/http.ts';
 import { mejora } from './features/mejora/infra/http.ts';
@@ -133,6 +134,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api', mejora);
   app.route('/api/no-conformidades', noConformidades);
   app.route('/api/auditorias-calidad', auditoriasCalidad);
+  app.route('/api/controles', controles);
   app.route('/api/instrumentos', instrumentos);
   app.route('/api', produccion);
   app.route('/api/importar', importar);

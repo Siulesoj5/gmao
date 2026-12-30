@@ -80,6 +80,8 @@ tags:
     description: No conformidades
   - name: auditorias-calidad
     description: Auditorías, sus listas de preguntas y lo que sale de ellas
+  - name: controles
+    description: Planes de control y controles de calidad
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -169,6 +171,26 @@ paths:
     $ref: ./paths/auditorias-calidad.yaml#/~1api~1auditorias-calidad~1{id}~1puntos~1{punto}
   /api/auditorias-calidad/{id}/puntos/{punto}/derivar:
     $ref: ./paths/auditorias-calidad.yaml#/~1api~1auditorias-calidad~1{id}~1puntos~1{punto}~1derivar
+  /api/controles:
+    $ref: ./paths/controles.yaml#/~1api~1controles
+  /api/controles/planes:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes
+  /api/controles/planes/{id}:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes~1{id}
+  /api/controles/planes/{id}/estado:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1planes~1{id}~1estado
+  /api/controles/de:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1de
+  /api/controles/{id}:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}
+  /api/controles/{id}/medidas:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1medidas
+  /api/controles/{id}/terminar:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1terminar
+  /api/controles/{id}/decidir:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1decidir
+  /api/controles/{id}/anular:
+    $ref: ./paths/controles.yaml#/~1api~1controles~1{id}~1anular
   /api/instrumentos:
     $ref: ./paths/instrumentos.yaml#/~1api~1instrumentos
   /api/instrumentos/{id}:
