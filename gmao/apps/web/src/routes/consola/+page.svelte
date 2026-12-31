@@ -2,11 +2,13 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import { usarT } from '#lib/i18n/usar.ts';
 
   /**
    * La consola de administración: las partes de la administración que puedes usar, con lo que puedes hacer en cada
    * una y un resumen de tu ámbito. Lo que no puedes usar no sale; quien decide es cada pantalla.
    */
+  const t = usarT();
   const datos = api('GET', '/api/consola');
   // Las rutas llegan del servidor como texto: se resuelven aquí con su consulta, si la llevan.
   const enlace = (ruta: string) => {
@@ -15,14 +17,16 @@
   };
 </script>
 
-<svelte:head><title>Consola de administración</title></svelte:head>
+<svelte:head><title>{t('Consola de administración')}</title></svelte:head>
 
-<h1>Consola de administración</h1>
+<h1>{t('Consola de administración')}</h1>
 <Cargando promesa={datos}>
   {#snippet children(d)}
     <p class="muted">
-      Lo que puedes administrar{d.organizacion ? ` desde ${d.organizacion}` : ''}. Solo sale lo que tienes permiso para
-      usar.
+      {d.organizacion
+        ? `${t('Lo que puedes administrar desde')} ${d.organizacion}.`
+        : `${t('Lo que puedes administrar')}.`}
+      {t('Solo sale lo que tienes permiso para usar.')}
     </p>
     {#if d.partes.length}
       <div class="partes">
@@ -42,7 +46,7 @@
         {/each}
       </div>
     {:else}
-      <p>No tienes nada que administrar aquí.</p>
+      <p>{t('No tienes nada que administrar aquí.')}</p>
     {/if}
   {/snippet}
 </Cargando>

@@ -7,10 +7,12 @@
   import PlanContinuidad from '#lib/features/organizaciones/PlanContinuidad.svelte';
   import CabeceraAdministracion from '#lib/features/organizaciones/CabeceraAdministracion.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import { usarT } from '#lib/i18n/usar.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Ajustes del programa (solo administradores). */
+  const t = usarT();
   const ajustes = api('GET', '/api/ajustes');
   let nombre_taller = $state('');
   let codigo_fuente = $state('');
@@ -38,7 +40,7 @@
       antes = body;
       if (previo)
         avisos.hecho(
-          'Guardado',
+          t('Guardado'),
           () => api('PUT', '/api/ajustes', { body: previo }),
           () => {
             rellenar(previo);
@@ -50,36 +52,38 @@
 </script>
 
 <CabeceraAdministracion actual="configuracion" />
-<p class="muted">Lo que vale para toda la instalación. Los módulos y ajustes de cada organización están en su ficha.</p>
+<p class="muted">
+  {t('Lo que vale para toda la instalación. Los módulos y ajustes de cada organización están en su ficha.')}
+</p>
 <Cargando promesa={ajustes}>
   <form class="formulario" onsubmit={guardar}>
     <label class="campo">
-      <span><Icono nombre="building-2" tamano={16} />Nombre del taller</span><input
-        placeholder="Añadir"
+      <span><Icono nombre="building-2" tamano={16} />{t('Nombre del taller')}</span><input
+        placeholder={t('Añadir')}
         maxlength="120"
         bind:value={nombre_taller}
       />
     </label>
     <label class="campo">
-      <span><Icono nombre="link" tamano={16} />Enlace al código fuente</span>
+      <span><Icono nombre="link" tamano={16} />{t('Enlace al código fuente')}</span>
       <input type="url" placeholder="https://…" bind:value={codigo_fuente} /><small class="muted">
-        Licencia AGPL: quien usa el programa tiene derecho a verlo.
+        {t('Licencia AGPL: quien usa el programa tiene derecho a verlo.')}
       </small>
     </label>
     <label class="casilla">
       <input type="checkbox" bind:checked={validar_maestros} />
       <span>
-        Los códigos nuevos de las tablas maestras comunes los valida otra persona
-        <small class="muted">(hasta entonces quedan pendientes y no se ofrecen)</small>
+        {t('Los códigos nuevos de las tablas maestras comunes los valida otra persona')}
+        <small class="muted">({t('hasta entonces quedan pendientes y no se ofrecen')})</small>
       </span>
     </label>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-    <div><button class="btn primario" disabled={form.ocupado}>Guardar</button></div>
+    <div><button class="btn primario" disabled={form.ocupado}>{t('Guardar')}</button></div>
   </form>
 </Cargando>
 <p class="muted">
-  Qué versión está instalada, si a la base de datos le falta alguna migración y lo que trae cada publicación:
-  <a href={resolve('/version')}>Versión y novedades</a>.
+  {t('Qué versión está instalada, si a la base de datos le falta alguna migración y lo que trae cada publicación:')}
+  <a href={resolve('/version')}>{t('Versión y novedades')}</a>.
 </p>
 <TareasAutomaticas />
 <CopiasSeguridad />
