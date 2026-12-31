@@ -25,6 +25,17 @@ export const FALTA = {
   freno: 'algo la frena',
 } as const;
 
+/** Por qué una orden no ha entrado en el reparto propuesto. */
+export const SIN_SITIO = {
+  horas: 'Pon cuántas horas lleva',
+  material: 'Falta material',
+  freno: 'Algo la frena',
+  gasto: 'Falta aprobar el gasto',
+  nadie: 'Nadie de su especialidad puede trabajar en esa máquina',
+  larga: 'No cabe entera en una jornada',
+  sitio: 'No queda sitio esta semana',
+} as const;
+
 export const QUE_FRENA = {
   material: 'Falta material',
   gente: 'Falta gente',

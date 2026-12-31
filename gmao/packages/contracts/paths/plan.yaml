@@ -163,6 +163,9 @@
                       - limite
                       - parada
                       - falta
+                reserva:
+                  type: integer
+                  description: Tanto por ciento de cada jornada que se deja libre para urgencias
                 acordadas:
                   type: array
                   description: El lunes de cada semana acordada que no ha acabado.
@@ -227,6 +230,7 @@
                 - personas
                 - ordenes
                 - acordadas
+                - reserva
                 - ventanas
                 - cartera
       default:
@@ -415,5 +419,283 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/borradores:
+  get:
+    tags:
+      - plan
+    operationId: getPlanBorradores
+    summary: Los planes en borrador de una semana, comparados con el de ahora
+    parameters:
+      - name: dia
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reserva:
+                  type: integer
+                actual:
+                  type: object
+                  properties:
+                    puestas:
+                      type: integer
+                    horas:
+                      type: number
+                    sin_poner:
+                      type: integer
+                    urgentes_sin_poner:
+                      type: integer
+                    tarde:
+                      type: integer
+                    jornadas_llenas:
+                      type: integer
+                    horas_de_mas:
+                      type: number
+                    sin_hueco:
+                      type: integer
+                  required:
+                    [puestas, horas, sin_poner, urgentes_sin_poner, tarde, jornadas_llenas, horas_de_mas, sin_hueco]
+                borradores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      medida:
+                        type: object
+                        properties:
+                          puestas:
+                            type: integer
+                          horas:
+                            type: number
+                          sin_poner:
+                            type: integer
+                          urgentes_sin_poner:
+                            type: integer
+                          tarde:
+                            type: integer
+                          jornadas_llenas:
+                            type: integer
+                          horas_de_mas:
+                            type: number
+                          sin_hueco:
+                            type: integer
+                        required:
+                          [
+                            puestas,
+                            horas,
+                            sin_poner,
+                            urgentes_sin_poner,
+                            tarde,
+                            jornadas_llenas,
+                            horas_de_mas,
+                            sin_hueco,
+                          ]
+                      cambios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            orden_id:
+                              type: integer
+                            titulo:
+                              type: string
+                            activo_codigo:
+                              type: string
+                            fecha_programada:
+                              type: [string, 'null']
+                            asignado_id:
+                              type: [integer, 'null']
+                            viejo:
+                              type: boolean
+                          required: [orden_id, titulo, activo_codigo, fecha_programada, asignado_id, viejo]
+                    required: [id, nombre, creado, creado_por, medida, cambios]
+              required: [reserva, actual, borradores]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - plan
+    operationId: postPlanBorradores
+    summary: Empezar un plan en borrador, vacío o con un reparto propuesto
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              nombre:
+                type: string
+              proponer:
+                type: boolean
+              mover:
+                type: boolean
+            required: [dia, nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                cambios:
+                  type: integer
+                sin_sitio:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      motivo:
+                        type: string
+                        enum: [horas, material, freno, gasto, nadie, larga, sitio]
+                    required: [orden_id, titulo, motivo]
+              required: [id, cambios, sin_sitio]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/borradores/{id}:
+  delete:
+    tags:
+      - plan
+    operationId: deletePlanBorradoresById
+    summary: Borrar un plan en borrador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/borradores/{id}/ordenes/{orden}:
+  put:
+    tags:
+      - plan
+    operationId: putPlanBorradoresByIdOrdenesByOrden
+    summary: Mover una orden solo en el borrador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: orden
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fecha_programada:
+                type: [string, 'null']
+              asignado_id:
+                type: [integer, 'null']
+            required: [fecha_programada, asignado_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - plan
+    operationId: deletePlanBorradoresByIdOrdenesByOrden
+    summary: Dejar una orden del borrador como está ahora
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: orden
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/borradores/{id}/publicar:
+  post:
+    tags:
+      - plan
+    operationId: postPlanBorradoresByIdPublicar
+    summary: Llevar un borrador al plan de verdad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              nota:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: integer
+              required: [ordenes]
       default:
         $ref: ../components/responses/Error.yaml

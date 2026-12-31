@@ -777,6 +777,14 @@ paths:
     $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}~1hecho
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
+  /api/plan/borradores:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1borradores
+  /api/plan/borradores/{id}:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1borradores~1{id}
+  /api/plan/borradores/{id}/ordenes/{orden}:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1borradores~1{id}~1ordenes~1{orden}
+  /api/plan/borradores/{id}/publicar:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1borradores~1{id}~1publicar
   /api/plan/semana:
     $ref: ./paths/plan.yaml#/~1api~1plan~1semana
   /api/plan/ventanas:
