@@ -4,6 +4,7 @@
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { ROLES, type Rol } from '#lib/features/usuarios/personas.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import { usarT } from '#lib/i18n/usar.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
@@ -15,6 +16,7 @@
    * contraseña y para añadir a esta organización a una persona que ya trabaja en otra (entonces entra con su cuenta
    * de siempre). El enlace se enseña una sola vez: el servidor solo guarda su resumen. Caduca y se puede anular.
    */
+  const t = usarT();
   let version = $state(0);
   const invitaciones = $derived.by(() => {
     void version;
@@ -37,6 +39,7 @@
   const form = new EstadoForm();
 
   const NOMBRE_ESTADO = { pendiente: 'Pendiente', aceptada: 'Aceptada', revocada: 'Anulada', caducada: 'Caducada' };
+  const opcional = (n: string) => (tipologia === 'externo' ? t(n) : `${t(n)} (${t('opcional')})`);
 
   function invitar(e: SubmitEvent) {
     e.preventDefault();
@@ -55,7 +58,7 @@
   async function anular(id: number) {
     try {
       await api('POST', '/api/invitaciones/{id}/revocar', { params: { id } });
-      avisos.ok('Invitación anulada');
+      avisos.ok(t('Invitación anulada'));
       version++;
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -63,30 +66,31 @@
   }
 </script>
 
-<h1>Invitaciones</h1>
+<h1>{t('Invitaciones')}</h1>
 <p class="muted">
-  Invita a una persona a esta organización. Si ya trabaja en otra, entrará con su cuenta de siempre y tendrá aquí su
-  propio rol y su propia ficha; lo que tenga en las demás no cambia.
+  {t(
+    'Invita a una persona a esta organización. Si ya trabaja en otra, entrará con su cuenta de siempre y tendrá aquí su propio rol y su propia ficha; lo que tenga en las demás no cambia.',
+  )}
 </p>
 
 <form class="formulario" onsubmit={invitar}>
   <div class="rejilla">
     <label class="campo">
-      <span><Icono nombre="mail" tamano={16} />Email</span><input
-        placeholder="Obligatorio"
+      <span><Icono nombre="mail" tamano={16} />{t('Email')}</span><input
+        placeholder={t('Obligatorio')}
         type="email"
         required
         bind:value={email}
       />
     </label>
     <label class="campo">
-      <span><Icono nombre="shield" tamano={16} />Rol aquí</span>
+      <span><Icono nombre="shield" tamano={16} />{t('Rol aquí')}</span>
       <select bind:value={rol}>
         {#each Object.entries(ROLES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
     <label class="campo">
-      <span><Icono nombre="shapes" tamano={16} />Tipología</span>
+      <span><Icono nombre="shapes" tamano={16} />{t('Tipología')}</span>
       <select bind:value={tipologia}>
         {#await tipologias then lista}
           {#each lista as x (x.codigo)}<option value={x.codigo}>{x.nombre}</option>{/each}
@@ -94,11 +98,11 @@
       </select>
     </label>
     <label class="campo">
-      <span><Icono nombre="calendar" tamano={16} />Fin de acceso{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+      <span><Icono nombre="calendar" tamano={16} />{opcional('Fin de acceso')}</span>
       <CampoFecha required={tipologia === 'externo'} bind:value={hasta} />
     </label>
     <label class="campo">
-      <span><Icono nombre="user" tamano={16} />Responsable{tipologia === 'externo' ? '' : ' (opcional)'}</span>
+      <span><Icono nombre="user" tamano={16} />{opcional('Responsable')}</span>
       <select bind:value={responsable_id} required={tipologia === 'externo'}>
         <option value={null}>—</option>
         {#await personas then l}
@@ -107,17 +111,19 @@
       </select>
     </label>
     <label class="campo">
-      <span><Icono nombre="timer" tamano={16} />La invitación vale (días)</span>
-      <input placeholder="Obligatorio" type="number" min="1" max="30" required bind:value={dias} />
+      <span><Icono nombre="timer" tamano={16} />{t('La invitación vale (días)')}</span>
+      <input placeholder={t('Obligatorio')} type="number" min="1" max="30" required bind:value={dias} />
     </label>
   </div>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-  <div><button class="btn primario" disabled={form.ocupado}>Invitar</button></div>
+  <div><button class="btn primario" disabled={form.ocupado}>{t('Invitar')}</button></div>
   {#if enlace}
     <div class="enlace" role="status">
-      <p>Manda este enlace a la persona. No se volverá a enseñar.</p>
+      <p>{t('Manda este enlace a la persona. No se volverá a enseñar.')}</p>
       <code>{enlace}</code>
-      <button class="btn" type="button" onclick={() => copiar(enlace, 'Enlace copiado')}>Copiar el enlace</button>
+      <button class="btn" type="button" onclick={() => copiar(enlace, t('Enlace copiado'))}>
+        {t('Copiar el enlace')}
+      </button>
     </div>
   {/if}
 </form>
@@ -128,19 +134,23 @@
       <div class="tabla-ancha">
         <table>
           <thead>
-            <tr><th>Email</th><th>Rol</th><th>Estado</th><th>Caduca</th><th>Invitó</th><th></th></tr>
+            <tr>
+              <th>{t('Email')}</th><th>{t('Rol')}</th><th>{t('Estado')}</th><th>{t('Caduca')}</th><th>
+                {t('Invitó')}
+              </th><th></th>
+            </tr>
           </thead>
           <tbody>
             {#each lista as i (i.id)}
               <tr>
                 <td>{i.email}</td>
-                <td>{ROLES[i.rol]}{i.hasta ? ` · hasta ${i.hasta.slice(0, 10)}` : ''}</td>
-                <td>{NOMBRE_ESTADO[i.estado]}{i.usada ? ` · ${fechaHora(i.usada)}` : ''}</td>
+                <td>{ROLES[i.rol]}{i.hasta ? ` · ${t('hasta')} ${i.hasta.slice(0, 10)}` : ''}</td>
+                <td>{t(NOMBRE_ESTADO[i.estado])}{i.usada ? ` · ${fechaHora(i.usada)}` : ''}</td>
                 <td class="muted">{fechaHora(i.caduca)}</td>
                 <td class="muted"><span {...conFicha(i.creada_por_id, i.creada_por)}>{i.creada_por}</span></td>
                 <td>
                   {#if i.estado === 'pendiente'}
-                    <button class="btn sutil" type="button" onclick={() => anular(i.id)}>Anular</button>
+                    <button class="btn sutil" type="button" onclick={() => anular(i.id)}>{t('Anular')}</button>
                   {/if}
                 </td>
               </tr>
@@ -149,7 +159,7 @@
         </table>
       </div>
     {:else}
-      <p class="muted">Todavía no hay invitaciones.</p>
+      <p class="muted">{t('Todavía no hay invitaciones.')}</p>
     {/if}
   {/snippet}
 </Cargando>

@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import type { NombreIcono } from '#lib/features/marco/iconos.ts';
+  import { usarT } from '#lib/i18n/usar.ts';
 
   /**
    * Un formulario con el aspecto de una ficha: arriba, el dibujo, el nombre y las acciones; debajo, los datos en filas
@@ -38,18 +39,19 @@
     children: Snippet;
     lado?: Snippet;
   } = $props();
+  const t = usarT();
 </script>
 
 {#snippet acciones()}
   <div class="acciones" class:dentro>
-    {#if alCancelar}<button class="btn" type="button" onclick={alCancelar}>Cancelar</button>{/if}
+    {#if alCancelar}<button class="btn" type="button" onclick={alCancelar}>{t('Cancelar')}</button>{/if}
     <button class="btn primario" disabled={ocupado}>{accion}</button>
   </div>
 {/snippet}
 
 <form class="formulario pagina-formulario" class:dentro aria-label={titulo} {onsubmit}>
   {#if seccion}
-    <nav class="migas" aria-label="Dónde estás">
+    <nav class="migas" aria-label={t('Dónde estás')}>
       <button type="button" onclick={alCancelar}><Icono nombre={icono} tamano={15} />{seccion}</button>
       <Icono nombre="chevron-right" tamano={14} />
       <span>{titulo}</span>
