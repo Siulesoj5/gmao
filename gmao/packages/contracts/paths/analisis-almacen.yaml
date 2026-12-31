@@ -1,0 +1,357 @@
+/api/almacen/analisis:
+  get:
+    tags:
+      - analisis-almacen
+    operationId: getAlmacenAnalisis
+    summary: En qué se gasta, qué no se mueve y qué sobra en el almacén
+    parameters:
+      - name: meses
+        in: query
+        schema:
+          type: integer
+      - name: corte_a
+        in: query
+        schema:
+          type: integer
+      - name: corte_b
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meses:
+                  type: integer
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                corte_a:
+                  type: integer
+                corte_b:
+                  type: integer
+                valor:
+                  type: number
+                importe:
+                  type: number
+                rotacion:
+                  type: [number, 'null']
+                valor_parado:
+                  type: number
+                guardados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      corte_a:
+                        type: integer
+                      corte_b:
+                        type: integer
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required: [id, nombre, desde, hasta, corte_a, corte_b, creado, creado_por]
+                articulos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      familia:
+                        type: [string, 'null']
+                      critico:
+                        type: integer
+                      existencias:
+                        type: number
+                      valor:
+                        type: number
+                      gastado:
+                        type: number
+                      importe:
+                        type: number
+                      porcentaje:
+                        type: number
+                      acumulado:
+                        type: [number, 'null']
+                      clase:
+                        type: [string, 'null']
+                        enum: [A, B, C, null]
+                      clase_guardada:
+                        type: [string, 'null']
+                        enum: [A, B, C, null]
+                      rotacion:
+                        type: [number, 'null']
+                      cobertura_dias:
+                        type: [integer, 'null']
+                      ultima_salida:
+                        type: [string, 'null']
+                      caduca:
+                        type: [string, 'null']
+                      avisos:
+                        type: array
+                        items:
+                          type: string
+                          enum: [parado, de_mas, no_llega, caduca]
+                      decision:
+                        oneOf:
+                          - type: 'null'
+                          - type: object
+                            properties:
+                              decision:
+                                type: string
+                                enum: [mantener, consumir, devolver, reparar, baja]
+                              causa:
+                                type: string
+                              revisar_el:
+                                type: [string, 'null']
+                              creado:
+                                type: string
+                              creado_por:
+                                type: [string, 'null']
+                              alternativa:
+                                type: [string, 'null']
+                            required: [decision, causa, revisar_el, creado, creado_por, alternativa]
+                    required:
+                      [
+                        id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        familia,
+                        critico,
+                        existencias,
+                        valor,
+                        gastado,
+                        importe,
+                        porcentaje,
+                        acumulado,
+                        clase,
+                        clase_guardada,
+                        rotacion,
+                        cobertura_dias,
+                        ultima_salida,
+                        caduca,
+                        avisos,
+                        decision,
+                      ]
+              required:
+                [meses, desde, hasta, corte_a, corte_b, valor, importe, rotacion, valor_parado, guardados, articulos]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - analisis-almacen
+    operationId: postAlmacenAnalisis
+    summary: Guardar la clasificación ABC de ahora
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              meses:
+                type: integer
+              corte_a:
+                type: integer
+              corte_b:
+                type: integer
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/analisis/{id}:
+  get:
+    tags:
+      - analisis-almacen
+    operationId: getAlmacenAnalisisById
+    summary: Una clasificación ABC guardada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                corte_a:
+                  type: integer
+                corte_b:
+                  type: integer
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                articulos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      unidades:
+                        type: number
+                      importe:
+                        type: number
+                      porcentaje:
+                        type: number
+                      acumulado:
+                        type: number
+                      clase:
+                        type: string
+                        enum: [A, B, C]
+                      clase_revisada:
+                        type: [string, 'null']
+                        enum: [A, B, C, null]
+                      motivo:
+                        type: string
+                      revisada_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        unidades,
+                        importe,
+                        porcentaje,
+                        acumulado,
+                        clase,
+                        clase_revisada,
+                        motivo,
+                        revisada_por,
+                      ]
+              required: [id, nombre, desde, hasta, corte_a, corte_b, creado, creado_por, articulos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/analisis/{id}/articulos/{articulo}:
+  put:
+    tags:
+      - analisis-almacen
+    operationId: putAlmacenAnalisisByIdArticulosByArticulo
+    summary: Cambiar a mano la clase de un repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: articulo
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              clase:
+                type: string
+                enum: [A, B, C]
+              motivo:
+                type: string
+            required: [clase]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/sobrante:
+  post:
+    tags:
+      - analisis-almacen
+    operationId: postAlmacenRepuestosByIdSobrante
+    summary: Decidir qué se hace con un repuesto que sobra
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [mantener, consumir, devolver, reparar, baja]
+              causa:
+                type: string
+              alternativa_id:
+                type: [integer, 'null']
+              revisar_el:
+                type: [string, 'null']
+            required: [decision, causa]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

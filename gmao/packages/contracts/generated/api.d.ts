@@ -591,6 +591,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/analisis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** En qué se gasta, qué no se mueve y qué sobra en el almacén */
+        get: operations["getAlmacenAnalisis"];
+        put?: never;
+        /** Guardar la clasificación ABC de ahora */
+        post: operations["postAlmacenAnalisis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/analisis/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una clasificación ABC guardada */
+        get: operations["getAlmacenAnalisisById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/analisis/{id}/articulos/{articulo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar a mano la clase de un repuesto */
+        put: operations["putAlmacenAnalisisByIdArticulosByArticulo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/compra": {
         parameters: {
             query?: never;
@@ -978,6 +1030,23 @@ export interface paths {
         /** Cambia la lista de proveedores del repuesto (sustituye a la anterior); uno es el habitual */
         put: operations["putAlmacenRepuestosByIdProveedores"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/sobrante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué se hace con un repuesto que sobra */
+        post: operations["postAlmacenRepuestosByIdSobrante"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11589,6 +11658,195 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenAnalisis: {
+        parameters: {
+            query?: {
+                corte_a?: number;
+                corte_b?: number;
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        articulos: {
+                            acumulado: number | null;
+                            avisos: ("parado" | "de_mas" | "no_llega" | "caduca")[];
+                            caduca: string | null;
+                            /** @enum {string|null} */
+                            clase: "A" | "B" | "C" | null;
+                            /** @enum {string|null} */
+                            clase_guardada: "A" | "B" | "C" | null;
+                            cobertura_dias: number | null;
+                            codigo: string;
+                            critico: number;
+                            decision: null | {
+                                alternativa: string | null;
+                                causa: string;
+                                creado: string;
+                                creado_por: string | null;
+                                /** @enum {string} */
+                                decision: "mantener" | "consumir" | "devolver" | "reparar" | "baja";
+                                revisar_el: string | null;
+                            };
+                            descripcion: string;
+                            existencias: number;
+                            familia: string | null;
+                            gastado: number;
+                            id: number;
+                            importe: number;
+                            porcentaje: number;
+                            rotacion: number | null;
+                            ultima_salida: string | null;
+                            unidad: string;
+                            valor: number;
+                        }[];
+                        corte_a: number;
+                        corte_b: number;
+                        desde: string;
+                        guardados: {
+                            corte_a: number;
+                            corte_b: number;
+                            creado: string;
+                            creado_por: string | null;
+                            desde: string;
+                            hasta: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        hasta: string;
+                        importe: number;
+                        meses: number;
+                        rotacion: number | null;
+                        valor: number;
+                        valor_parado: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenAnalisis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    corte_a?: number;
+                    corte_b?: number;
+                    meses?: number;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenAnalisisById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        articulos: {
+                            acumulado: number;
+                            /** @enum {string} */
+                            clase: "A" | "B" | "C";
+                            /** @enum {string|null} */
+                            clase_revisada: "A" | "B" | "C" | null;
+                            codigo: string;
+                            descripcion: string;
+                            id: number;
+                            importe: number;
+                            motivo: string;
+                            porcentaje: number;
+                            revisada_por: string | null;
+                            unidad: string;
+                            unidades: number;
+                        }[];
+                        corte_a: number;
+                        corte_b: number;
+                        creado: string;
+                        creado_por: string | null;
+                        desde: string;
+                        hasta: string;
+                        id: number;
+                        nombre: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenAnalisisByIdArticulosByArticulo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                articulo: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    clase: "A" | "B" | "C";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenCompra: {
         parameters: {
             query?: never;
@@ -12797,6 +13055,39 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepuestosByIdSobrante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alternativa_id?: number | null;
+                    causa: string;
+                    /** @enum {string} */
+                    decision: "mantener" | "consumir" | "devolver" | "reparar" | "baja";
+                    revisar_el?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
