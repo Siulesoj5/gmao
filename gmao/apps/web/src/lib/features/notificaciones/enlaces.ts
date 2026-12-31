@@ -47,6 +47,7 @@ const PAGINAS = [
     '/roles',
     '/sugerencias',
     '/usuarios',
+    '/version',
   ],
 ];
 
