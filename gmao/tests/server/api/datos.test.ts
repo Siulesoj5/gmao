@@ -63,6 +63,7 @@ describe('todos los datos se ven desde Maestros', () => {
       expect(sql).not.toContain(secreto);
   });
 
+  // Hace dos peticiones por tabla y cada vez hay más: en GitHub pasa de los 5 segundos de por defecto.
   it('un administrador abre todas las tablas y puede buscar en ellas', async () => {
     const s = createTestServer();
     const admin = await s.persona({ rol: 'administrador' });
@@ -77,7 +78,7 @@ describe('todos los datos se ven desde Maestros', () => {
       expect(entera.data.total, tabla).toBe(data.flatMap((g) => g.tablas).find((t) => t.clave === tabla)!.total);
       for (const f of entera.data.filas) expect(f.celdas).toHaveLength(entera.data.columnas.length);
     }
-  });
+  }, 60_000);
 
   it('cada fila lleva a su ficha, se busca por lo que se lee y va por páginas', async () => {
     const s = createTestServer();

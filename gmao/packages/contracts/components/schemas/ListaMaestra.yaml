@@ -4,6 +4,7 @@ enum:
   - especialidades
   - familias
   - magnitudes
+  - sintomas
   - modos
   - mecanismos
   - causas

@@ -54,6 +54,8 @@ import {
 } from '../domain/trabajo.ts';
 import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
+import { leerAviso, queSeNota } from './que-se-nota.ts';
+import { comprobarPersona } from '../../mejora/infra/http.ts';
 import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
@@ -78,6 +80,7 @@ import {
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
+ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
 
@@ -121,14 +124,30 @@ ordenes.get('/en-maquina/:activo', async (c) => {
   requirePermiso(c, 'ordenes.avisar');
   const activo = await buscarActivo(c.env.DB, param(c, 'activo'), c.get('user'));
   const { results } = await c.env.DB.prepare(
-    `SELECT id, titulo, estado, prioridad, creada, maquina_parada FROM ordenes
-     WHERE activo_id = ? AND tipo = 'correctiva' AND estado NOT IN ('terminada', 'cerrada', 'cancelada')
+    `SELECT id, titulo, estado, prioridad, creada, maquina_parada,
+       (SELECT group_concat(DISTINCT sintoma) FROM orden_sintomas WHERE orden_id = ordenes.id) AS sintomas
+     FROM ordenes
+     WHERE (activo_id = ?1 OR id IN (SELECT orden_id FROM orden_maquinas WHERE activo_id = ?1))
+       AND tipo = 'correctiva' AND estado NOT IN ('terminada', 'cerrada', 'cancelada')
      ORDER BY creada DESC`,
   )
     .bind(activo.id)
-    .all<{ id: number; titulo: string; estado: Estado; prioridad: number; creada: string; maquina_parada: 0 | 1 }>();
-  return reply<'getOrdenesEnMaquinaByActivo'>(c, results);
+    .all<{
+      id: number;
+      titulo: string;
+      estado: Estado;
+      prioridad: number;
+      creada: string;
+      maquina_parada: 0 | 1;
+      sintomas: string | null;
+    }>();
+  return reply<'getOrdenesEnMaquinaByActivo'>(
+    c,
+    results.map((o) => ({ ...o, sintomas: o.sintomas ? o.sintomas.split(',') : [] })),
+  );
 });
+
+const CANALES = ['telefono', 'de_palabra', 'correo'] as const;
 
 /**
  * Quien solo puede avisar crea un aviso de avería («aviso»). Quien planifica crea la orden ya aprobada, de cualquier
@@ -158,6 +177,11 @@ ordenes.post('/', async (c) => {
   // La fecha es la de quien avisa, que puede ir un día por delante de la del servidor (UTC).
   if (detectada && Date.parse(detectada) > Date.now() + 86_400_000)
     fail(400, 'Desde cuándo: no puede ser más adelante');
+  // Una avería que se cuenta por teléfono o de palabra la apunta quien planifica en nombre de quien avisó.
+  const canal = planifica && tipo === 'correctiva' && b.canal ? oneOf(b.canal, CANALES, 'Cómo avisó') : null;
+  const avisador = canal ? optionalId(b.avisado_por, 'Quién avisó') : null;
+  await comprobarPersona(db, avisador, orgDe(u));
+  const quien = canal && avisador === null ? text(b.quien, 'quién avisó', 120) : '';
   const id = await crearOrden(db, {
     activo_id: activo.id,
     tipo,
@@ -166,7 +190,10 @@ ordenes.post('/', async (c) => {
     titulo: text(b.titulo, 'el título', 160),
     descripcion: optionalText(b.descripcion, 4000),
     especialidad: await comprobarEspecialidad(db, b.especialidad),
-    solicitante_id: u.id,
+    // Si quien avisó no tiene cuenta, la orden queda a nombre de quien la apunta, que es a quien se le contesta.
+    solicitante_id: avisador ?? u.id,
+    ...(tipo === 'correctiva' ? { aviso: await leerAviso(c, activo.id, b) } : {}),
+    ...(canal ? { apunta: { usuario: u.id, canal, quien } } : {}),
     asignado_id: asignado,
     horas_uso_fallo: tipo === 'correctiva' ? activo.horas_uso : null,
     modalidad: modalidadPara(tipo, planifica ? b.modalidad : undefined, prioridad),

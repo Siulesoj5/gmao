@@ -141,20 +141,6 @@ export const ESTADOS_MAQUINA = [
   { valor: 'no_se', texto: 'No lo sé', prioridad: 2 },
 ] as const;
 
-/** Síntomas frecuentes, para escribir el aviso con un toque desde el móvil. */
-export const SINTOMAS = [
-  'Ruido raro',
-  'Vibra mucho',
-  'Pierde aceite',
-  'Fuga de aire',
-  'Se calienta',
-  'Huele a quemado',
-  'No arranca',
-  'Se para sola',
-  'Alarma en el control',
-  'Medidas fuera de tolerancia',
-] as const;
-
 /** Horas (redondeadas al cuarto de hora) desde un sello del servidor hasta ahora. */
 export function horasDesde(s: string, ahora = new Date()): number {
   const t = new Date(`${s.replace(' ', 'T')}Z`).getTime();

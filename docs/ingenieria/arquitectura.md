@@ -119,7 +119,7 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   hace con lo que no cuadra ([ADR 0033](adr/0033-inventario-de-maquinas.md)).
 - Los mensajes con quien avisó y los avisos repetidos se guardan en la orden
   ([ADR 0034](adr/0034-hablar-con-quien-avisa.md)), por qué no siguió y si lo arreglado funciona
-  ([ADR 0088](adr/0088-respuesta-a-los-avisos.md)), igual que sus esperas, los documentos usados y la orden que termina lo
+  ([ADR 0088](adr/0088-respuesta-a-los-avisos.md)) y lo que se nota ([ADR 0089](adr/0089-que-se-nota.md)), igual que sus esperas, los documentos usados y la orden que termina lo
   pendiente ([ADR 0035](adr/0035-seguimiento-de-ordenes.md)).
 - Los plazos de una avería se guardan al avisar, y si se cumplieron se calcula con su estado y sus fechas
   ([ADR 0036](adr/0036-prioridad-y-plazos.md)).

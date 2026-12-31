@@ -86,7 +86,7 @@
       - ordenes
     operationId: postOrdenes
     summary: Avisar de una avería o crear una orden
-    description: Quien solo puede avisar crea un aviso. Quien planifica la crea ya aprobada y puede asignarla.
+    description: Quien solo puede avisar crea un aviso. Quien planifica la crea ya aprobada y puede asignarla. Si la apunta en nombre de otra persona, dice cómo avisó (canal) y quién (avisado_por, o quien si no tiene cuenta).
     requestBody:
       required: true
       content:
@@ -139,6 +139,28 @@
                   - string
                   - 'null'
                 description: Desde qué día pasa, si se sabe
+              sintomas:
+                type: array
+                items:
+                  type: string
+              maquinas:
+                type: array
+                items:
+                  type: integer
+              alarma:
+                type: string
+              impacto:
+                type: array
+                items:
+                  type: string
+                  enum: [seguridad, ambiente, produccion, calidad, servicio, energia]
+              canal:
+                type: string
+                enum: ['', telefono, de_palabra, correo]
+              avisado_por:
+                type: [integer, 'null']
+              quien:
+                type: string
               gama_id:
                 type: integer
               fecha_programada:
@@ -712,8 +734,13 @@
                     enum:
                       - 0
                       - 1
+                  sintomas:
+                    type: array
+                    items:
+                      type: string
                 required:
                   - id
+                  - sintomas
                   - titulo
                   - estado
                   - prioridad
@@ -1787,6 +1814,146 @@
               comentario:
                 type: string
             required: [comentario]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/sintomas/{activo}:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesSintomasByActivo
+    summary: Lo que se puede notar en una máquina
+    parameters:
+      - name: activo
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  grupo:
+                    type: string
+                  veces:
+                    type: integer
+                required: [codigo, nombre, grupo, veces]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/que-se-nota:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdQueSeNota
+    summary: Lo que se nota y quién avisó
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sintomas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      de:
+                        type: string
+                        enum: [aviso, taller]
+                    required: [codigo, nombre, de]
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
+                alarma:
+                  type: string
+                impacto:
+                  type: array
+                  items:
+                    type: string
+                    enum: [seguridad, ambiente, produccion, calidad, servicio, energia]
+                canal:
+                  type: string
+                  enum: ['', telefono, de_palabra, correo]
+                quien:
+                  type: string
+                apuntado_por:
+                  type: [string, 'null']
+                puede_cambiar:
+                  type: boolean
+              required: [sintomas, maquinas, alarma, impacto, canal, quien, apuntado_por, puede_cambiar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdQueSeNota
+    summary: Apuntar lo que ha comprobado mantenimiento
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              sintomas:
+                type: array
+                items:
+                  type: string
+              maquinas:
+                type: array
+                items:
+                  type: integer
+              alarma:
+                type: string
+              impacto:
+                type: array
+                items:
+                  type: string
+                  enum: [seguridad, ambiente, produccion, calidad, servicio, energia]
+            required: [sintomas, maquinas, alarma, impacto]
     responses:
       '200':
         description: Correcto

@@ -4545,7 +4545,7 @@ export interface paths {
         put?: never;
         /**
          * Avisar de una avería o crear una orden
-         * @description Quien solo puede avisar crea un aviso. Quien planifica la crea ya aprobada y puede asignarla.
+         * @description Quien solo puede avisar crea un aviso. Quien planifica la crea ya aprobada y puede asignarla. Si la apunta en nombre de otra persona, dice cómo avisó (canal) y quién (avisado_por, o quien si no tiene cuenta).
          */
         post: operations["postOrdenes"];
         delete?: never;
@@ -4928,6 +4928,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/que-se-nota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se nota y quién avisó */
+        get: operations["getOrdenesByIdQueSeNota"];
+        /** Apuntar lo que ha comprobado mantenimiento */
+        put: operations["putOrdenesByIdQueSeNota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/rechazar-gasto": {
         parameters: {
             query?: never;
@@ -5170,6 +5188,23 @@ export interface paths {
          * @description Para que quien avisa vea si ya hay un aviso de lo mismo y no lo duplique.
          */
         get: operations["getOrdenesEnMaquinaByActivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/sintomas/{activo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se puede notar en una máquina */
+        get: operations["getOrdenesSintomasByActivo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8456,7 +8491,7 @@ export interface components {
             vence: string | null;
         };
         /** @enum {string} */
-        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
@@ -21706,7 +21741,11 @@ export interface operations {
             content: {
                 "application/json": {
                     activo_id: number;
+                    alarma?: string;
                     asignado_id?: number;
+                    avisado_por?: number | null;
+                    /** @enum {string} */
+                    canal?: "" | "telefono" | "de_palabra" | "correo";
                     descripcion?: string;
                     /** @description Desde qué día pasa, si se sabe */
                     detectada?: string | null;
@@ -21720,8 +21759,10 @@ export interface operations {
                     fecha_programada?: string;
                     gama_id?: number;
                     horas_estimadas?: number;
+                    impacto?: ("seguridad" | "ambiente" | "produccion" | "calidad" | "servicio" | "energia")[];
                     /** @description La máquina no puede trabajar: la avería es urgente y la máquina pasa a «parada» */
                     maquina_parada?: boolean;
+                    maquinas?: number[];
                     /**
                      * @description UNE-EN 13306:2018: correctivo inmediato o diferido; preventivo sistemático, condicional o predictivo
                      * @enum {string}
@@ -21730,8 +21771,10 @@ export interface operations {
                     /** @enum {string} */
                     permiso?: "" | "caliente" | "altura" | "confinado" | "electrico";
                     prioridad?: number;
+                    quien?: string;
                     /** @description Hay peligro para alguien o para el medio ambiente. La avería entra como urgente */
                     riesgo?: boolean;
+                    sintomas?: string[];
                     /** @enum {string} */
                     tipo?: "correctiva" | "preventiva" | "mejora";
                     titulo: string;
@@ -22536,6 +22579,80 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrdenesByIdQueSeNota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alarma: string;
+                        apuntado_por: string | null;
+                        /** @enum {string} */
+                        canal: "" | "telefono" | "de_palabra" | "correo";
+                        impacto: ("seguridad" | "ambiente" | "produccion" | "calidad" | "servicio" | "energia")[];
+                        maquinas: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        puede_cambiar: boolean;
+                        quien: string;
+                        sintomas: {
+                            codigo: string;
+                            /** @enum {string} */
+                            de: "aviso" | "taller";
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdQueSeNota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alarma: string;
+                    impacto: ("seguridad" | "ambiente" | "produccion" | "calidad" | "servicio" | "energia")[];
+                    maquinas: number[];
+                    sintomas: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdRechazarGasto: {
         parameters: {
             query?: never;
@@ -23034,7 +23151,36 @@ export interface operations {
                         /** @enum {integer} */
                         maquina_parada: 0 | 1;
                         prioridad: number;
+                        sintomas: string[];
                         titulo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesSintomasByActivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        grupo: string;
+                        nombre: string;
+                        veces: number;
                     }[];
                 };
             };
