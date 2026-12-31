@@ -13,6 +13,8 @@ import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
 import { CAMPOS_REPUESTO, leerCamposRepuesto } from '../../almacen/infra/http.ts';
 import { elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 import { buscarOpcion, leerFilas, numeroCelda, type Opcion, siNo } from '../domain/filas.ts';
+import { aplicarCorrespondencia, type TipoCarga } from '../domain/correspondencia.ts';
+import { correspondenciaDe, correspondencias } from './correspondencias.ts';
 
 /**
  * Cargar máquinas y repuestos desde una hoja de cálculo. Con `validar: true` es una simulación: solo comprueba y da el
@@ -20,6 +22,7 @@ import { buscarOpcion, leerFilas, numeroCelda, type Opcion, siNo } from '../doma
  * importación y la concilia. Se monta en /api/importar.
  */
 export const importar = new Hono<AppEnv>();
+importar.route('/correspondencias', correspondencias);
 
 type Resultado = OpResponse<'postImportarActivos'>;
 type ErrorFila = Resultado['errores'][number];
@@ -92,7 +95,24 @@ interface Carga {
   total: number;
   buenas: { fila: number; codigo: string }[];
   errores: ErrorFila[];
+  correspondencia: Resultado['correspondencia'];
   sentencias: () => D1PreparedStatement[];
+}
+
+/**
+ * Las filas de la carga, pasadas por la correspondencia si se pide una (ADR 0200): así un programa que migra puede
+ * mandar sus filas tal como las exporta. Las columnas que no se usan se dicen en el informe.
+ */
+async function filasDe(
+  c: Context<AppEnv>,
+  tipo: TipoCarga,
+  b: { filas?: unknown; correspondencia_id?: unknown },
+): Promise<{ filas: Record<string, unknown>[]; correspondencia: Resultado['correspondencia'] }> {
+  const filas = leerFilas(b.filas);
+  const k = await correspondenciaDe(c, tipo, b.correspondencia_id);
+  if (!k) return { filas, correspondencia: null };
+  const r = aplicarCorrespondencia(tipo, filas, k);
+  return { filas: r.filas, correspondencia: { id: k.id, nombre: k.nombre, sin_usar: r.sin_usar } };
 }
 
 /**
@@ -109,7 +129,13 @@ async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado> {
     duplicados: k.errores.filter((e) => e.tipo === 'duplicado').length,
     referencias: k.errores.filter((e) => e.tipo === 'referencia').length,
   };
-  const base = { total: k.total, validas: k.buenas.length, errores: k.errores, resumen };
+  const base = {
+    total: k.total,
+    validas: k.buenas.length,
+    errores: k.errores,
+    resumen,
+    correspondencia: k.correspondencia,
+  };
   if (k.validar || k.errores.length > 0) return { ...base, creadas: 0, importacion_id: null, conciliacion: null };
   const org = orgDe(u);
   const altas = JSON.stringify(k.buenas.map((b) => [b.fila, b.codigo]));
@@ -119,10 +145,10 @@ async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado> {
     ...k.sentencias(),
     db
       .prepare(
-        `INSERT INTO importaciones (organizacion_id, tipo, archivo, filas, creadas, creada, creada_por)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO importaciones (organizacion_id, tipo, archivo, filas, creadas, creada, creada_por, correspondencia_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(org, k.tipo, k.archivo, k.total, k.buenas.length, nowStamp(), u.id),
+      .bind(org, k.tipo, k.archivo, k.total, k.buenas.length, nowStamp(), u.id, k.correspondencia?.id ?? null),
     db
       .prepare(
         `INSERT INTO importacion_altas (importacion_id, fila, codigo)
@@ -148,7 +174,7 @@ async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado> {
     accion: 'importacion.consolidar',
     modulo: k.tipo === 'activos' ? 'activos' : 'almacen',
     objeto: `importacion:${String(id)}`,
-    detalle: `${String(k.buenas.length)} ${k.tipo} desde ${k.archivo || 'una hoja'}${faltan.length ? `; faltan ${String(faltan.length)}` : ''}`,
+    detalle: `${String(k.buenas.length)} ${k.tipo} desde ${k.archivo || 'una hoja'}${k.correspondencia ? ` con «${k.correspondencia.nombre}»` : ''}${faltan.length ? `; faltan ${String(faltan.length)}` : ''}`,
   }).run();
   return {
     ...base,
@@ -173,7 +199,7 @@ importar.post('/activos', async (c) => {
   requirePermiso(c, 'activos.editar');
   const db = c.env.DB;
   const b = await readOpBody<'postImportarActivos'>(c);
-  const filas = leerFilas(b.filas);
+  const { filas, correspondencia } = await filasDe(c, 'activos', b);
   const [clases, ubis, existentes] = await Promise.all([
     db.prepare('SELECT id, codigo, nombre FROM tax_clases').all<Opcion & { id: number }>(),
     ubicaciones(db, orgDe(c.get('user'))),
@@ -221,6 +247,7 @@ importar.post('/activos', async (c) => {
     total: filas.length,
     buenas: buenas.map(({ fila, x }) => ({ fila, codigo: x.codigo })),
     errores,
+    correspondencia,
     sentencias: () =>
       buenas.map(({ x: a }) =>
         db
@@ -243,7 +270,7 @@ importar.post('/repuestos', async (c) => {
   requireCatalogoComun(c);
   const db = c.env.DB;
   const b = await readOpBody<'postImportarRepuestos'>(c);
-  const filas = leerFilas(b.filas);
+  const { filas, correspondencia } = await filasDe(c, 'repuestos', b);
   const [familias, proveedores, unidades, existentes] = await Promise.all([
     db.prepare('SELECT codigo AS id, codigo, nombre FROM familias_repuesto WHERE activo = 1').all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
@@ -299,6 +326,7 @@ importar.post('/repuestos', async (c) => {
     total: filas.length,
     buenas: buenas.map(({ fila, x }) => ({ fila, codigo: x.codigo })),
     errores,
+    correspondencia,
     sentencias: () =>
       buenas.map(({ x: r }) =>
         db
@@ -317,8 +345,10 @@ importar.get('/historial', async (c) => {
   const u = c.get('user');
   if (!['activos.editar', 'almacen.gestionar'].some((p) => tiene(u, p as Permiso))) requirePermiso(c, 'activos.editar');
   const { results } = await c.env.DB.prepare(
-    `SELECT i.id, i.tipo, i.archivo, i.filas, i.creadas, i.encontradas, i.creada, p.nombre AS creada_por
+    `SELECT i.id, i.tipo, i.archivo, i.filas, i.creadas, i.encontradas, i.creada, p.nombre AS creada_por,
+            k.nombre AS correspondencia
        FROM importaciones i LEFT JOIN usuarios p ON p.id = i.creada_por
+       LEFT JOIN correspondencias_importacion k ON k.id = i.correspondencia_id
       WHERE i.organizacion_id = ? ORDER BY i.id DESC LIMIT 100`,
   )
     .bind(orgDe(u))

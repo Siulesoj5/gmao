@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { api } from '#lib/api/client.ts';
+  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import EditorCorrespondencia from '#lib/features/importar/EditorCorrespondencia.svelte';
   import CabeceraMaestros from '#lib/features/maestros/CabeceraMaestros.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
@@ -113,13 +114,55 @@
   };
   const puede = (t: Tipo) => sesion.puede(t === 'activos' ? 'activos.editar' : 'almacen.gestionar');
   let tipo = $state<Tipo>(puede('activos') ? 'activos' : 'repuestos');
-  let filas = $state<Record<string, Celda>[]>([]);
+  /** La hoja tal como se ha leído: la primera fila son los títulos. */
+  let crudas = $state<Celda[][]>([]);
   let archivo = $state('');
+  /**
+   * Migrar desde otro programa: una correspondencia guardada dice qué columna suya es qué campo de aquí. Con ella, la
+   * hoja va al servidor con sus títulos (sin los alias de aquí) y el servidor la traduce antes de validar.
+   */
+  type Correspondencia = Respuesta<'/api/importar/correspondencias'>[number];
+  let correspondencias = $state<Correspondencia[]>([]);
+  let correspondenciaId = $state<number | null>(null);
+  let editando = $state<Correspondencia | 'nueva' | null>(null);
+  const disponibles = $derived(correspondencias.filter((k) => k.tipo === tipo));
+  const elegida = $derived(disponibles.find((k) => k.id === correspondenciaId) ?? null);
+  /** Las columnas de fecha: las de la plantilla y, con correspondencia, las del archivo que van a una fecha. */
+  const fechas = $derived([
+    ...PLANTILLAS[tipo].fechas,
+    ...Object.entries(elegida?.columnas ?? {})
+      .filter(([, campo]) => PLANTILLAS[tipo].fechas.includes(campo))
+      .map(([columna]) => columna),
+  ]);
+  const filas = $derived(aObjetos(crudas, elegida ? {} : ALIAS, fechas));
+  const titulos = $derived((crudas[0] ?? []).map((t) => String(t ?? '').trim()).filter(Boolean));
+  async function leerCorrespondencias() {
+    correspondencias = await api('GET', '/api/importar/correspondencias').catch(() => []);
+  }
+  void leerCorrespondencias();
+  function elegir(id: number | null) {
+    correspondenciaId = id;
+    if (crudas.length)
+      void form.run(async () => {
+        resultado = await enviar(true);
+      });
+  }
+  async function retirar() {
+    if (!elegida) return;
+    try {
+      await api('POST', '/api/importar/correspondencias/{id}/retirar', { params: { id: elegida.id } });
+      avisos.ok(`Retirada «${elegida.nombre}»`);
+      await leerCorrespondencias();
+      elegir(null);
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
+    }
+  }
   let resultado = $state<Awaited<ReturnType<typeof enviar>> | null>(null);
   const form = new EstadoForm();
 
   function enviar(validar: boolean) {
-    const body = { filas, validar, archivo };
+    const body = { filas, validar, archivo, ...(elegida ? { correspondencia_id: elegida.id } : {}) };
     return tipo === 'activos'
       ? api('POST', '/api/importar/activos', { body })
       : api('POST', '/api/importar/repuestos', { body });
@@ -131,10 +174,10 @@
     input.value = '';
     if (!f) return;
     void form.run(async () => {
-      const crudas: Celda[][] = /\.xlsx$/i.test(f.name)
+      const leidas: Celda[][] = /\.xlsx$/i.test(f.name)
         ? await leerXlsx(await f.arrayBuffer())
         : leerCsv(textoDeCsv(await f.arrayBuffer()));
-      filas = aObjetos(crudas, ALIAS, PLANTILLAS[tipo].fechas);
+      crudas = leidas;
       archivo = f.name;
       resultado = filas.length ? await enviar(true) : null;
       if (!filas.length) form.error = 'La hoja no tiene filas debajo de los títulos';
@@ -147,7 +190,7 @@
         conciliada = { ...resultado.conciliacion!, archivo };
         version++;
         avisos.ok(`Creados ${resultado.creadas} ${PLANTILLAS[tipo].nombre}`);
-        filas = [];
+        crudas = [];
         archivo = '';
       }
     });
@@ -158,7 +201,14 @@
   }
   const columnas = $derived(filas.length ? Object.keys(filas[0]!) : []);
   let filtro = $state<'todas' | 'errores' | 'bien'>('todas');
-  const cambiarTipo = (t: Tipo) => ((tipo = t), (filas = []), (resultado = null), (archivo = ''));
+  const cambiarTipo = (t: Tipo) => (
+    (tipo = t),
+    (crudas = []),
+    (resultado = null),
+    (archivo = ''),
+    (correspondenciaId = null),
+    (editando = null)
+  );
   const TIPOS = $derived(
     [
       { valor: 'activos', nombre: 'Máquinas', icono: 'activos' },
@@ -205,6 +255,42 @@
     </li>
   {/each}
 </ol>
+
+<div class="fila correspondencia">
+  <label>
+    Columnas y valores
+    <select
+      value={correspondenciaId ?? ''}
+      onchange={(e) => elegir(e.currentTarget.value ? Number(e.currentTarget.value) : null)}
+    >
+      <option value="">Los de la plantilla</option>
+      {#each disponibles as k (k.id)}
+        <option value={k.id}>Los de «{k.nombre}»{k.origen ? ` (${k.origen})` : ''}</option>
+      {/each}
+    </select>
+  </label>
+  <button class="btn" type="button" onclick={() => (editando = 'nueva')}>Migrar desde otro programa</button>
+  {#if elegida}
+    <button class="btn" type="button" onclick={() => (editando = elegida)}>Cambiarla</button>
+    <button class="btn sutil" type="button" onclick={retirar}>Retirarla</button>
+  {/if}
+</div>
+{#if editando}
+  {#key editando}
+    <EditorCorrespondencia
+      {tipo}
+      campos={PLANTILLAS[tipo].columnas}
+      {titulos}
+      existente={editando === 'nueva' ? null : editando}
+      guardada={async (id) => {
+        editando = null;
+        await leerCorrespondencias();
+        elegir(id);
+      }}
+      cerrar={() => (editando = null)}
+    />
+  {/key}
+{/if}
 
 {#if !filas.length}
   <div class="subir">
@@ -277,6 +363,9 @@
     {#if resultado.resumen.datos}<span>{resultado.resumen.datos} con datos no válidos</span>{/if}
     {#if resultado.resumen.duplicados}<span>{resultado.resumen.duplicados} duplicadas</span>{/if}
     {#if resultado.resumen.referencias}<span>{resultado.resumen.referencias} con valores que no existen</span>{/if}
+    {#if resultado.correspondencia?.sin_usar.length}
+      <span class="muted">Columnas que no se usan: {resultado.correspondencia.sin_usar.join(', ')}</span>
+    {/if}
     <span class="muted">{malas ? 'Hasta que no se corrijan, no se carga ninguna.' : 'Todo listo para cargar.'}</span>
   </p>
 
@@ -346,7 +435,9 @@
             <tr>
               <td class="muted">{fechaHora(i.creada)}</td>
               <td>{i.tipo === 'activos' ? 'Máquinas' : 'Repuestos'}</td>
-              <td>{i.archivo || '—'}</td>
+              <td>
+                {i.archivo || '—'}{#if i.correspondencia}<span class="muted"> · con «{i.correspondencia}»</span>{/if}
+              </td>
               <td>{i.filas}</td>
               <td>{i.creadas}</td>
               <td class:rojo={i.encontradas !== i.creadas}>
@@ -472,6 +563,11 @@
   }
   .panel {
     margin: 12px 0 20px;
+  }
+  .correspondencia {
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 14px;
   }
   .rojo {
     color: var(--danger);

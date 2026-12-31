@@ -3387,9 +3387,70 @@ export interface paths {
         put?: never;
         /**
          * Cargar máquinas
-         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.
+         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
          */
         post: operations["postImportarActivos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/importar/correspondencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las correspondencias de la organización para migrar desde otro programa
+         * @description Solo las de los tipos de carga que se pueden hacer.
+         */
+        get: operations["getImportarCorrespondencias"];
+        put?: never;
+        /** Guardar una correspondencia nueva */
+        post: operations["postImportarCorrespondencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/importar/correspondencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar una correspondencia
+         * @description Con la versión que se leyó: si otra persona la ha cambiado entretanto, da un conflicto en vez de pisar su cambio.
+         */
+        put: operations["putImportarCorrespondencia"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/importar/correspondencias/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar una correspondencia
+         * @description Deja de ofrecerse; se conserva para saber con qué se hizo cada carga.
+         */
+        post: operations["postImportarCorrespondenciaRetirar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3424,7 +3485,7 @@ export interface paths {
         put?: never;
         /**
          * Cargar repuestos
-         * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.
+         * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
          */
         post: operations["postImportarRepuestos"];
         delete?: never;
@@ -9289,6 +9350,12 @@ export interface components {
                 encontradas: number;
                 esperadas: number;
                 faltan: string[];
+            } | null;
+            /** @description La correspondencia que se ha aplicado, si se pidió una, y las columnas de la hoja que no se han usado */
+            correspondencia: {
+                id: number;
+                nombre: string;
+                sin_usar: string[];
             } | null;
             creadas: number;
             errores: {
@@ -19013,6 +19080,8 @@ export interface operations {
                 "application/json": {
                     /** @description Nombre del archivo, para reconocer la carga en el historial */
                     archivo?: string;
+                    /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
+                    correspondencia_id?: number;
                     filas: {
                         [key: string]: string | number | boolean | null;
                     }[];
@@ -19029,6 +19098,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultadoImportacion"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getImportarCorrespondencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiada: string | null;
+                        cambiada_por: string | null;
+                        /** @description Columna de origen → campo de la carga */
+                        columnas: {
+                            [key: string]: string;
+                        };
+                        creada: string;
+                        /** @description Campo → valor cuando la fila no lo trae */
+                        fijos: {
+                            [key: string]: string;
+                        };
+                        id: number;
+                        nombre: string;
+                        /** @description De dónde vienen los datos, para reconocerla */
+                        origen: string;
+                        /** @enum {string} */
+                        tipo: "activos" | "repuestos";
+                        /** @description Cuántas cargas se han hecho con ella */
+                        usada: number;
+                        /** @description Campo → (valor de origen → valor de aquí) */
+                        valores: {
+                            [key: string]: {
+                                [key: string]: string;
+                            };
+                        };
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postImportarCorrespondencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Columna de origen → campo de la carga */
+                    columnas: {
+                        [key: string]: string;
+                    };
+                    /** @description Campo → valor cuando la fila no lo trae */
+                    fijos?: {
+                        [key: string]: string;
+                    };
+                    nombre: string;
+                    /** @description De dónde vienen los datos, para reconocerla */
+                    origen?: string;
+                    /** @enum {string} */
+                    tipo: "activos" | "repuestos";
+                    /** @description Campo → (valor de origen → valor de aquí) */
+                    valores?: {
+                        [key: string]: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putImportarCorrespondencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Columna de origen → campo de la carga */
+                    columnas: {
+                        [key: string]: string;
+                    };
+                    /** @description Campo → valor cuando la fila no lo trae */
+                    fijos?: {
+                        [key: string]: string;
+                    };
+                    nombre: string;
+                    /** @description De dónde vienen los datos, para reconocerla */
+                    origen?: string;
+                    /** @description Campo → (valor de origen → valor de aquí) */
+                    valores?: {
+                        [key: string]: {
+                            [key: string]: string;
+                        };
+                    };
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postImportarCorrespondenciaRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -19051,6 +19288,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         archivo: string;
+                        /** @description La correspondencia con la que se hizo, si se usó una */
+                        correspondencia: string | null;
                         creada: string;
                         creada_por: string | null;
                         creadas: number;
@@ -19077,6 +19316,8 @@ export interface operations {
                 "application/json": {
                     /** @description Nombre del archivo, para reconocer la carga en el historial */
                     archivo?: string;
+                    /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
+                    correspondencia_id?: number;
                     filas: {
                         [key: string]: string | number | boolean | null;
                     }[];

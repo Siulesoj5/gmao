@@ -145,15 +145,19 @@ export async function leerXlsx(datos: ArrayBuffer): Promise<Celda[][]> {
   return filasDeHoja(zip.get(primera)!, textosCompartidos(zip.get('xl/sharedStrings.xml') ?? ''));
 }
 
-/** Título de columna → nombre del campo: sin tildes, en minúsculas y con alias habituales. */
-export function campoDeTitulo(titulo: string, alias: Record<string, string>): string {
-  const n = titulo
+/** Un título de columna sin tildes, en minúsculas y con _ entre palabras (el servidor compara igual). */
+export const claveColumna = (titulo: string): string =>
+  titulo
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
+
+/** Título de columna → nombre del campo: sin tildes, en minúsculas y con alias habituales. */
+export function campoDeTitulo(titulo: string, alias: Record<string, string>): string {
+  const n = claveColumna(titulo);
   return alias[n] ?? n;
 }
 
