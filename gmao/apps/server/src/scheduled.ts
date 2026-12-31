@@ -2,6 +2,7 @@ import type { Env } from './env.ts';
 import { revisarPlazos } from './features/atencion/infra/plazos.ts';
 import { revisarCopias } from './features/copias/infra/http.ts';
 import { revisarExpedientes } from './features/expedientes/infra/http.ts';
+import { revisarObservabilidad } from './features/observabilidad/infra/http.ts';
 import { apuntarCuotas } from './features/costes/infra/cargos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
 import { cerrarMeses } from './features/indicadores/infra/cierres.ts';
@@ -48,6 +49,11 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       id: 'expedientes',
       nombre: 'Avisar de los expedientes fuera de plazo',
       run: (env) => revisarExpedientes(env.DB, ahora),
+    },
+    {
+      id: 'observabilidad',
+      nombre: 'Medir la instalación y avisar si pasa de los umbrales',
+      run: (env) => revisarObservabilidad(env.DB, ahora),
     },
     {
       id: 'limpieza',

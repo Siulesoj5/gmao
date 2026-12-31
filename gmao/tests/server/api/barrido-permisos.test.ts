@@ -70,9 +70,12 @@ async function preparar() {
   return { s, lector, credencial: `Bearer ${cuenta.data.credencial}` };
 }
 
-/** Una huella de todas las tablas salvo las que apuntan quién ha pedido qué (sesiones, auditoría, repeticiones). */
+/**
+ * Una huella de todas las tablas salvo las que apuntan quién ha pedido qué (sesiones, auditoría, repeticiones) y los
+ * contadores de las peticiones.
+ */
 async function huella(s: Awaited<ReturnType<typeof preparar>>['s']) {
-  const fuera = /^(sqlite_|_cf_|d1_|sesiones|auditoria|claves_peticion|intentos|limites|accesos)/;
+  const fuera = /^(sqlite_|_cf_|d1_|sesiones|auditoria|claves_peticion|intentos|limites|accesos|metricas_peticiones)/;
   const tablas = await s.db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
     .all<{ name: string }>();

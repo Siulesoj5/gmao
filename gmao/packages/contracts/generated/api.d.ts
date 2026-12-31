@@ -4235,6 +4235,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/observabilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métricas de la instalación, umbrales, últimas 24 horas y alertas enviadas */
+        get: operations["getObservabilidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/observabilidad/prueba": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandar una alerta de prueba al responsable de una métrica */
+        post: operations["postObservabilidadPrueba"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/observabilidad/umbrales/{metrica}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar los umbrales, el responsable o apagar las alertas de una métrica */
+        post: operations["postObservabilidadUmbralesByMetrica"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/oee": {
         parameters: {
             query?: never;
@@ -20406,6 +20457,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getObservabilidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alertas: {
+                            avisados: number;
+                            creada: string;
+                            id: number;
+                            metrica: string;
+                            /** @enum {string} */
+                            nivel: "aviso" | "critico" | "prueba";
+                            texto: string;
+                            umbral: number | null;
+                            valor: number | null;
+                        }[];
+                        grupos: {
+                            errores: number;
+                            grupo: string;
+                            latencia: number;
+                            ms_max: number;
+                            peticiones: number;
+                            rechazadas: number;
+                        }[];
+                        horas: {
+                            errores: number;
+                            hora: string;
+                            latencia: number;
+                            lentas: number;
+                            peticiones: number;
+                            rechazadas: number;
+                        }[];
+                        metricas: {
+                            activo: boolean;
+                            aviso: number;
+                            critico: number;
+                            explicacion: string;
+                            /** @enum {string} */
+                            metrica: "disponibilidad" | "errores" | "latencia" | "lentas" | "base_datos" | "tareas" | "integraciones" | "copias" | "credenciales";
+                            /** @enum {string} */
+                            nivel: "bien" | "aviso" | "critico" | "sin_datos";
+                            nombre: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            /** @enum {string} */
+                            sentido: "mayor_peor" | "menor_peor";
+                            unidad: string;
+                            valor: number | null;
+                        }[];
+                        puede_ajustar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postObservabilidadPrueba: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    metrica?: "disponibilidad" | "errores" | "latencia" | "lentas" | "base_datos" | "tareas" | "integraciones" | "copias" | "credenciales";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        avisados: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postObservabilidadUmbralesByMetrica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metrica: "disponibilidad" | "errores" | "latencia" | "lentas" | "base_datos" | "tareas" | "integraciones" | "copias" | "credenciales";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    aviso: number;
+                    critico: number;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: boolean;
+                        aviso: number;
+                        critico: number;
+                        /** @enum {string} */
+                        metrica: "disponibilidad" | "errores" | "latencia" | "lentas" | "base_datos" | "tareas" | "integraciones" | "copias" | "credenciales";
+                    };
                 };
             };
             default: components["responses"]["Error"];

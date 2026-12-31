@@ -71,6 +71,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0064](0064-versiones-y-retirada.md)                        | Versión instalada, compatibilidad del esquema, notas de publicación y retirada con aviso           |
 | [0065](0065-migraciones-ensayadas.md)                       | Migraciones con copia previa, ensayo en la copia y comprobación después                            |
 | [0066](0066-expedientes-de-soporte.md)                      | Expedientes de soporte con plazos y escalado, y mantenimiento técnico de la plataforma             |
+| [0067](0067-observabilidad.md)                              | Observabilidad: métricas de peticiones e instalación, umbrales, alertas y alerta de prueba         |
 | [0070](0070-versiones-de-plan.md)                           | Lo que dice un plan se cambia por versiones, y puede hacer falta que otra persona lo apruebe       |
 | [0071](0071-auditorias.md)                                  | Una auditoría no acaba con el informe, sino cuando se resuelve lo que salió                        |
 | [0072](0072-controles.md) | Lo que se mide se compara solo, y lo que no sale bien lo decide una persona |
