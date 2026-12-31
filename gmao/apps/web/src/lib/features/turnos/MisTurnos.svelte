@@ -1,10 +1,19 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
-  import { fecha } from '#lib/ui/formato.ts';
+  import { fecha, fechaLocal } from '#lib/ui/formato.ts';
+  import Llamada from './Llamada.svelte';
+  import Llamadas from './Llamadas.svelte';
   import { DIAS, entre, GUARDIAS, loDelDia } from './vista.ts';
 
   /** Mis próximas dos semanas y mis guardias. Sin turno ni guardias no sale nada. */
-  const datos = api('GET', '/api/turnos/mio').catch(() => null);
+  let version = $state(0);
+  const datos = $derived((void version, api('GET', '/api/turnos/mio').catch(() => null)));
+  const hoy = fechaLocal();
+  let apuntando = $state<number | null>(null);
+  const hecho = () => {
+    apuntando = null;
+    version++;
+  };
   const nombreDia = (d: string) => DIAS[(new Date(d).getUTCDay() + 6) % 7];
 </script>
 
@@ -12,8 +21,14 @@
   {#if x && (x.dias.length || x.guardias.length)}
     <section class="panel">
       <h2>Mis turnos</h2>
-      {#each x.guardias as g (g.desde)}
+      {#each x.guardias as g (g.id)}
         <p><strong>Guardia</strong> {entre(g.desde, g.hasta)}. {GUARDIAS[g.tipo]}.</p>
+        <Llamadas lista={g.llamadas} alCambiar={hecho} />
+        {#if apuntando === g.id}
+          <Llamada guardia={g} alGuardar={hecho} alCancelar={() => (apuntando = null)} />
+        {:else if g.desde <= hoy}
+          <button class="btn" type="button" onclick={() => (apuntando = g.id)}>Me han llamado</button>
+        {/if}
       {/each}
       {#if x.dias.length}
         <ol>

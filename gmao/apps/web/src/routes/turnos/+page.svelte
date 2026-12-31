@@ -1,8 +1,11 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { api, mensajeDeError } from '#lib/api/client.ts';
+  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Apuntar from '#lib/features/turnos/Apuntar.svelte';
   import Traer from '#lib/features/turnos/Traer.svelte';
+  import Descansos from '#lib/features/turnos/Descansos.svelte';
+  import Llamada from '#lib/features/turnos/Llamada.svelte';
+  import Llamadas from '#lib/features/turnos/Llamadas.svelte';
   import FormTurno from '#lib/features/turnos/FormTurno.svelte';
   import { entre, GUARDIAS, horasDe, horasSemana, resumen, type Todo, type Turno } from '#lib/features/turnos/vista.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -11,15 +14,17 @@
 
   /** Los turnos que hay, quién tiene cada uno, los cambios de un día y las guardias. */
   let datos = $state.raw<Todo | null>(null);
+  let descansos = $state.raw<Respuesta<'/api/turnos/descansos'> | null>(null);
   let abierto = $state.raw<
     | { que: 'nuevo' | 'traer' }
     | { que: 'editar'; turno: Turno }
+    | { que: 'llamada'; guardia: number }
     | { que: 'turno' | 'cambio' | 'guardia'; persona?: number }
     | null
   >(null);
   const hoy = fechaLocal();
   const leer = async () => {
-    datos = await api('GET', '/api/turnos');
+    [datos, descansos] = await Promise.all([api('GET', '/api/turnos'), api('GET', '/api/turnos/descansos')]);
   };
   const carga = leer();
   const cerrar = () => (abierto = null);
@@ -166,18 +171,44 @@
               <span class="muted">· {GUARDIAS[g.tipo]}</span>
               {#if g.desde <= hoy}<span class="chapa bien">Ahora</span>{/if}
             </span>
-            <button
-              class="btn sutil"
-              type="button"
-              aria-label="Quitar la guardia de {g.persona}"
-              onclick={() => void quitar(() => api('DELETE', '/api/turnos/guardias/{id}', { params: { id: g.id } }))}
-            >
-              Quitar
-            </button>
+            {#if abierto?.que === 'llamada' && abierto.guardia === g.id}
+              <Llamada guardia={g} alGuardar={guardado} alCancelar={cerrar} />
+            {:else}
+              <span class="fila">
+                {#if g.desde <= hoy}
+                  <button
+                    class="btn"
+                    type="button"
+                    aria-label="Apuntar que han llamado a {g.persona}"
+                    onclick={() => (abierto = { que: 'llamada', guardia: g.id })}
+                  >
+                    Le han llamado
+                  </button>
+                {/if}
+                <button
+                  class="btn sutil"
+                  type="button"
+                  aria-label="Quitar la guardia de {g.persona}"
+                  onclick={() =>
+                    void quitar(() => api('DELETE', '/api/turnos/guardias/{id}', { params: { id: g.id } }))}
+                >
+                  Quitar
+                </button>
+              </span>
+            {/if}
           </li>
         {:else}<li class="muted">Ninguna desde hoy.</li>{/each}
       </ul>
       <button class="btn" type="button" onclick={() => (abierto = { que: 'guardia' })}>Poner una guardia</button>
+    {/if}
+    {#if descansos?.llamadas.length}
+      <h3>Llamadas de los últimos 60 días</h3>
+      <Llamadas lista={descansos.llamadas} conNombre alCambiar={() => void leer()} />
+    {/if}
+
+    {#if descansos}
+      <h2>Descansos y horas</h2>
+      <Descansos datos={descansos} alCambiar={() => void leer()} />
     {/if}
   {/if}
 </Cargando>

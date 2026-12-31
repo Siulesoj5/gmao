@@ -8034,6 +8034,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/turnos/descansos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descansos y horas que no cumplen y llamadas de guardia */
+        get: operations["getTurnosDescansos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/turnos/guardias": {
         parameters: {
             query?: never;
@@ -8068,6 +8085,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/turnos/guardias/{id}/llamadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que le han llamado estando de guardia */
+        post: operations["postTurnosGuardiasByIdLlamadas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/turnos/importar": {
         parameters: {
             query?: never;
@@ -8080,6 +8114,23 @@ export interface paths {
         /** Traer los turnos de una hoja */
         post: operations["postTurnosImportar"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/llamadas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una llamada apuntada por error */
+        delete: operations["deleteTurnosLlamadasById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8112,6 +8163,23 @@ export interface paths {
         get?: never;
         /** Poner o quitar el turno de una persona */
         put: operations["putTurnosPersonasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/reglas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lo que marca el convenio */
+        put: operations["putTurnosReglas"];
         post?: never;
         delete?: never;
         options?: never;
@@ -31438,6 +31506,55 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getTurnosDescansos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        avisos: {
+                            dia: string;
+                            horas: number;
+                            limite: number;
+                            persona: string;
+                            persona_id: number;
+                            /** @enum {string} */
+                            que: "descanso" | "dia" | "semana" | "descanso_semana";
+                        }[];
+                        llamadas: {
+                            a: string;
+                            de: string;
+                            dia: string;
+                            guardia_id: number;
+                            id: number;
+                            motivo: string;
+                            orden_id: number | null;
+                            persona: string;
+                            usuario_id: number;
+                        }[];
+                        reglas: {
+                            descanso_h: number;
+                            descanso_semana_h: number;
+                            dia_h: number;
+                            fuente: string;
+                            semana_h: number;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postTurnosGuardias: {
         parameters: {
             query?: never;
@@ -31492,6 +31609,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postTurnosGuardiasByIdLlamadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a: string;
+                    de: string;
+                    dia: string;
+                    motivo: string;
+                    orden_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postTurnosImportar: {
         parameters: {
             query?: never;
@@ -31535,6 +31685,29 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    deleteTurnosLlamadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getTurnosMio: {
         parameters: {
             query?: never;
@@ -31565,6 +31738,18 @@ export interface operations {
                         guardias: {
                             desde: string;
                             hasta: string;
+                            id: number;
+                            llamadas: {
+                                a: string;
+                                de: string;
+                                dia: string;
+                                guardia_id: number;
+                                id: number;
+                                motivo: string;
+                                orden_id: number | null;
+                                persona: string;
+                                usuario_id: number;
+                            }[];
                             /** @enum {string} */
                             tipo: "presencia" | "localizable";
                         }[];
@@ -31589,6 +31774,37 @@ export interface operations {
                     desde: string;
                     semana?: number;
                     turno_id: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putTurnosReglas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descanso_h: number;
+                    descanso_semana_h: number;
+                    dia_h: number;
+                    fuente: string;
+                    semana_h: number;
                 };
             };
         };

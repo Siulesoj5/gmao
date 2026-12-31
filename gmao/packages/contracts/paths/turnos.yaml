@@ -198,6 +198,32 @@
                   items:
                     type: object
                     properties:
+                      id:
+                        type: integer
+                      llamadas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            guardia_id:
+                              type: integer
+                            usuario_id:
+                              type: integer
+                            persona:
+                              type: string
+                            dia:
+                              type: string
+                            de:
+                              type: string
+                            a:
+                              type: string
+                            motivo:
+                              type: string
+                            orden_id:
+                              type: [integer, 'null']
+                          required: [id, guardia_id, usuario_id, persona, dia, de, a, motivo, orden_id]
                       desde:
                         type: string
                       hasta:
@@ -205,7 +231,7 @@
                       tipo:
                         type: string
                         enum: [presencia, localizable]
-                    required: [desde, hasta, tipo]
+                    required: [id, llamadas, desde, hasta, tipo]
               required: [dias, guardias]
       default:
         $ref: ../components/responses/Error.yaml
@@ -481,5 +507,172 @@
                         type: string
                     required: [fila, tipo, error]
               required: [total, nuevas, cambiadas, iguales, puestas, errores]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/descansos:
+  get:
+    tags:
+      - turnos
+    operationId: getTurnosDescansos
+    summary: Descansos y horas que no cumplen y llamadas de guardia
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reglas:
+                  type: object
+                  properties:
+                    descanso_h:
+                      type: number
+                    dia_h:
+                      type: number
+                    semana_h:
+                      type: number
+                    descanso_semana_h:
+                      type: number
+                    fuente:
+                      type: string
+                  required: [descanso_h, dia_h, semana_h, descanso_semana_h, fuente]
+                avisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      persona_id:
+                        type: integer
+                      persona:
+                        type: string
+                      dia:
+                        type: string
+                      que:
+                        type: string
+                        enum: [descanso, dia, semana, descanso_semana]
+                      horas:
+                        type: number
+                      limite:
+                        type: number
+                    required: [persona_id, persona, dia, que, horas, limite]
+                llamadas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      guardia_id:
+                        type: integer
+                      usuario_id:
+                        type: integer
+                      persona:
+                        type: string
+                      dia:
+                        type: string
+                      de:
+                        type: string
+                      a:
+                        type: string
+                      motivo:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                    required: [id, guardia_id, usuario_id, persona, dia, de, a, motivo, orden_id]
+              required: [reglas, avisos, llamadas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/reglas:
+  put:
+    tags:
+      - turnos
+    operationId: putTurnosReglas
+    summary: Lo que marca el convenio
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              descanso_h:
+                type: number
+              dia_h:
+                type: number
+              semana_h:
+                type: number
+              descanso_semana_h:
+                type: number
+              fuente:
+                type: string
+            required: [descanso_h, dia_h, semana_h, descanso_semana_h, fuente]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/guardias/{id}/llamadas:
+  post:
+    tags:
+      - turnos
+    operationId: postTurnosGuardiasByIdLlamadas
+    summary: Apuntar que le han llamado estando de guardia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              de:
+                type: string
+              a:
+                type: string
+              motivo:
+                type: string
+              orden_id:
+                type: [integer, 'null']
+            required: [dia, de, a, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/turnos/llamadas/{id}:
+  delete:
+    tags:
+      - turnos
+    operationId: deleteTurnosLlamadasById
+    summary: Quitar una llamada apuntada por error
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

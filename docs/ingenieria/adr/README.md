@@ -100,5 +100,6 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0093](0093-papeles-de-las-personas.md) | Un título o un carné no cuenta hasta que otra persona lo comprueba |
 | [0094](0094-normas-y-requisitos.md) | Una versión nueva de una ley no vale hasta que alguien la aprueba, y el programa no busca los cambios |
 | [0095](0095-maletines-y-hojas-de-turnos.md) | Lo que va en un maletín sale del almacén, y al contarlo se sabe qué falta; los turnos se traen de una hoja |
+| [0096](0096-descansos-y-llamadas-de-guardia.md) | El programa avisa de los descansos cortos y del exceso de horas, y no los impide |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |

@@ -482,6 +482,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'turno.importado': 'Trajo los turnos de una hoja',
   'turno.dia': 'Cambió las horas de una persona un día',
   'guardia.alta': 'Puso una guardia',
+  'guardia.llamada': 'Apuntó o quitó una llamada de guardia',
+  'turno.reglas': 'Cambió los descansos y horas del convenio',
   'guardia.baja': 'Quitó una guardia',
   'ausencia.alta': 'Apuntó una ausencia',
   'ausencia.baja': 'Quitó una ausencia',
