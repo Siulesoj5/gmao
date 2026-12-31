@@ -3376,6 +3376,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/habilitaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar uno, propio o de otra persona. No cuenta hasta que se comprueba */
+        post: operations["postHabilitaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/habilitaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corregirlo mientras no se ha comprobado */
+        put: operations["putHabilitacionesById"];
+        post?: never;
+        /** Borrar uno sin comprobar */
+        delete: operations["deleteHabilitacionesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/habilitaciones/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Darlo por bueno, suspenderlo o retirarlo. Devuelve las órdenes que se quedan sin quien pueda hacerlas */
+        post: operations["postHabilitacionesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/habilitaciones/mias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis títulos, carnés y autorizaciones */
+        get: operations["getHabilitacionesMias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/habilitaciones/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los de una persona, para quien lleva a las personas */
+        get: operations["getHabilitacionesPersonasById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/importar/activos": {
         parameters: {
             query?: never;
@@ -7951,23 +8037,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/usuarios/{id}/habilitaciones": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Las habilitaciones de una persona, con su caducidad */
-        put: operations["putUsuariosByIdHabilitaciones"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/usuarios/{id}/permisos": {
         parameters: {
             query?: never;
@@ -10467,7 +10536,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
+                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "habilitacion";
                 id?: number;
             };
             header?: never;
@@ -10518,7 +10587,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto";
+                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "habilitacion";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
@@ -18996,6 +19065,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postHabilitaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    caduca?: string | null;
+                    /** @enum {string} */
+                    clase: "titulo" | "norma" | "empresa" | "otra";
+                    desde?: string | null;
+                    emisor?: string;
+                    emitida?: string | null;
+                    numero?: string;
+                    tipo: string;
+                    usuario_id?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putHabilitacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    caduca?: string | null;
+                    /** @enum {string} */
+                    clase: "titulo" | "norma" | "empresa" | "otra";
+                    desde?: string | null;
+                    emisor?: string;
+                    emitida?: string | null;
+                    numero?: string;
+                    tipo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteHabilitacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postHabilitacionesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "pendiente" | "valida" | "suspendida" | "retirada";
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordenes: {
+                            id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getHabilitacionesMias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        archivos: number;
+                        caduca: string | null;
+                        /** @enum {string|null} */
+                        clase: "titulo" | "norma" | "empresa" | "otra" | null;
+                        creado: string;
+                        decidida: string | null;
+                        decidida_por: string | null;
+                        desde: string | null;
+                        emisor: string;
+                        emitida: string | null;
+                        /** @enum {string} */
+                        estado: "pendiente" | "valida" | "suspendida" | "retirada";
+                        id: number;
+                        nombre: string;
+                        norma: string;
+                        nota: string;
+                        numero: string;
+                        tipo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getHabilitacionesPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        archivos: number;
+                        caduca: string | null;
+                        /** @enum {string|null} */
+                        clase: "titulo" | "norma" | "empresa" | "otra" | null;
+                        creado: string;
+                        decidida: string | null;
+                        decidida_por: string | null;
+                        desde: string | null;
+                        emisor: string;
+                        emitida: string | null;
+                        /** @enum {string} */
+                        estado: "pendiente" | "valida" | "suspendida" | "retirada";
+                        id: number;
+                        nombre: string;
+                        norma: string;
+                        nota: string;
+                        numero: string;
+                        tipo: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];
@@ -30545,38 +30832,6 @@ export interface operations {
                         estado: components["schemas"]["EstadoCuenta"];
                         ok: boolean;
                     };
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    putUsuariosByIdHabilitaciones: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    habilitaciones: {
-                        caduca?: string | null;
-                        tipo: string;
-                    }[];
-                };
-            };
-        };
-        responses: {
-            /** @description Correcto */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

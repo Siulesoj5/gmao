@@ -9,6 +9,7 @@ import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalText, param, text } from '../../../shared/http.ts';
 import { filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
+import { buscarPapel } from '../../habilitaciones/infra/consultas.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { DE_CALIDAD, ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
 import { controlar } from '../domain/control.ts';
@@ -21,8 +22,13 @@ import { comprobarCuotaAlta, organizacionDeAdjunto } from '../../derechos/infra/
  */
 export const adjuntos = new Hono<AppEnv>();
 
-/** Los archivos de una revisión no cambian desde que se envía a aprobar. */
-const EN_BORRADOR = "EXISTS (SELECT 1 FROM documento_revisiones WHERE id = ? AND estado = 'borrador')";
+/** Los archivos de una revisión no cambian desde que se envía a aprobar, ni los de un título desde que se comprueba. */
+const ABIERTO: Partial<Record<Entidad, string>> = {
+  revision: "EXISTS (SELECT 1 FROM documento_revisiones WHERE id = ? AND estado = 'borrador')",
+  habilitacion: "EXISTS (SELECT 1 FROM usuario_habilitaciones WHERE id = ? AND estado = 'pendiente')",
+};
+const sigueAbierto = (db: D1Database, entidad: Entidad, id: number) =>
+  ABIERTO[entidad] ? [exigir(db, ABIERTO[entidad], id)] : [];
 
 /**
  * Lo de calidad: dónde está, quién lo ve, quién añade y quién quita cosas de otros. Cuando ya está cerrado, sus archivos
@@ -104,6 +110,11 @@ async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number,
   const u = c.get('user');
   const db = c.env.DB;
   if (esDeCalidad(entidad)) return comprobarCalidad(c, entidad, id, subir);
+  if (entidad === 'habilitacion') {
+    const x = await buscarPapel(db, u, id);
+    if (subir && x.estado !== 'pendiente') fail(409, 'Ya está comprobado: sus archivos no se cambian');
+    return;
+  }
   if (entidad === 'revision') {
     requirePermiso(c, subir ? 'documentos.editar' : 'documentos.ver');
     const r = await db
@@ -195,8 +206,8 @@ adjuntos.post('/', async (c) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido);
-  // Mientras llegaba el archivo, otra persona puede haber enviado la revisión a aprobar.
-  const hechas = await db.batch<{ id: number }>(entidad === 'revision' ? [exigir(db, EN_BORRADOR, id), alta] : [alta]);
+  // Mientras llegaba el archivo, otra persona puede haber enviado la revisión a aprobar o comprobado el título.
+  const hechas = await db.batch<{ id: number }>([...sigueAbierto(db, entidad, id), alta]);
   const fila = hechas.at(-1)!.results[0];
   if (retenido)
     await auditar(c, { accion: 'adjunto.retenido', objeto: `adjunto:${fila!.id}`, detalle: retenido }).run();
@@ -230,7 +241,14 @@ const gestiona = (c: Context<AppEnv>, entidad: Entidad): boolean =>
     c.get('user'),
     esDeCalidad(entidad)
       ? CALIDAD[entidad].gestiona
-      : ({ activo: 'activos.editar', orden: 'ordenes.planificar', revision: 'documentos.editar' } as const)[entidad],
+      : (
+          {
+            activo: 'activos.editar',
+            orden: 'ordenes.planificar',
+            revision: 'documentos.editar',
+            habilitacion: 'usuarios.gestionar',
+          } as const
+        )[entidad],
   );
 
 const comprobarRetenido = (a: Pick<FilaArchivo, 'retenido' | 'liberado'>): void => {
@@ -346,7 +364,7 @@ adjuntos.delete('/:id', async (c) => {
       estado: string | null;
     }>();
   if (!a) fail(404, 'Ese archivo no existe');
-  await comprobarAcceso(c, a.entidad, a.entidad_id, a.entidad === 'revision' || esDeCalidad(a.entidad));
+  await comprobarAcceso(c, a.entidad, a.entidad_id, a.entidad in ABIERTO || esDeCalidad(a.entidad));
   if (!gestiona(c, a.entidad)) {
     if (a.subido_por !== u.id) fail(403, 'Solo borras lo que has subido tú');
     if (a.estado === 'cerrada') fail(409, 'La orden está cerrada: sus archivos solo los borra quien planifica');
@@ -357,7 +375,7 @@ adjuntos.delete('/:id', async (c) => {
     fail(409, 'Está revisado y firmado: ya no se borra');
   await db.batch([
     exigir(db, SIN_FIRMA, param(c)),
-    ...(a.entidad === 'revision' ? [exigir(db, EN_BORRADOR, a.entidad_id)] : []),
+    ...sigueAbierto(db, a.entidad, a.entidad_id),
     db.prepare('DELETE FROM adjuntos WHERE id = ?').bind(param(c)),
     auditar(c, {
       accion: 'adjunto.borrado',

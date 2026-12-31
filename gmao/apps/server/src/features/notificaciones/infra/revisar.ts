@@ -1,6 +1,7 @@
 import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vigencia.ts';
 import { avisosDeCalidad } from '../../calidad/infra/avisos.ts';
+import { avisosDeHabilitaciones } from '../../habilitaciones/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
 import { avisosDeEntregas } from '../../entregas/infra/avisos.ts';
 import { nowStamp } from '../../../shared/http.ts';
@@ -250,6 +251,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeCalidad(db, hoy)),
     ...(await avisosDeEntregas(db, hoy)),
     ...(await avisosDeCompetencias(db, hoy)),
+    ...(await avisosDeHabilitaciones(db, hoy)),
   );
   await notificar(db, ...ns);
   return ns.length;

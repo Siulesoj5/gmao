@@ -6,7 +6,7 @@ import { fail } from '../../../shared/errors.ts';
  * reducen en el móvil antes de subirlas.
  */
 export const DE_CALIDAD = ['control', 'no_conformidad', 'auditoria', 'calibracion', 'proyecto'] as const;
-export const ENTIDADES = ['orden', 'activo', 'revision', ...DE_CALIDAD] as const;
+export const ENTIDADES = ['orden', 'activo', 'revision', 'habilitacion', ...DE_CALIDAD] as const;
 export type Entidad = (typeof ENTIDADES)[number];
 
 export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;

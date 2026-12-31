@@ -58,6 +58,18 @@ const ORIGENES_PLAN = {
 const FICHA_MODELO = "'/modelos/' || x.id";
 const FICHA_ORDEN = "'/ordenes/' || o.id";
 const FICHA_REPUESTO = "'/almacen/' || rp.id";
+const CLASES_PAPEL = {
+  titulo: 'Título o certificado',
+  norma: 'Lo pide una norma',
+  empresa: 'Lo autoriza la empresa',
+  otra: 'Otra cosa',
+};
+const ESTADOS_PAPEL = {
+  pendiente: 'Sin comprobar',
+  valida: 'Comprobado',
+  suspendida: 'Suspendido',
+  retirada: 'Retirado',
+};
 const FICHA_PERSONA = "'/usuarios/' || p.id";
 const DE_ORDEN = 'JOIN ordenes o ON o.id = x.orden_id JOIN activos a ON a.id = o.activo_id';
 
@@ -1573,9 +1585,21 @@ const PERSONAS: Record<string, TablaDatos> = {
     columnas: [
       { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
       maestro('Habilitación', 'x.tipo', 'tipos_habilitacion'),
+      opcion('De qué clase es', 'x.clase', CLASES_PAPEL),
+      texto('Número', 'x.numero'),
+      texto('Quién lo da', 'x.emisor'),
+      texto('Para qué vale', 'x.alcance'),
+      fecha('Fecha del papel', 'x.emitida'),
+      fecha('Vale desde', 'x.desde'),
       fecha('Caduca', 'x.caduca'),
+      opcion('Cómo está', 'x.estado', ESTADOS_PAPEL),
+      texto('Nota', 'x.nota'),
+      sello('Decidido', 'x.decidida'),
+      persona('Quién lo decidió', 'x.decidida_por'),
+      persona('Quién lo apuntó', 'x.creado_por'),
+      sello('Apuntado', 'x.creado'),
     ],
-    orden: 'p.nombre, x.tipo',
+    orden: 'p.nombre, x.tipo, x.id',
     pantalla: '/usuarios',
     enlace: FICHA_PERSONA,
   },
@@ -4749,6 +4773,32 @@ const REGISTROS: Record<string, TablaDatos> = {
     enlace: `CASE y.entidad WHEN 'control' THEN '/controles/' || k.id WHEN 'auditoria' THEN '/auditorias/' || au.id
       WHEN 'proyecto' THEN '/proyectos/' || pm.id WHEN 'calibracion' THEN '/instrumentos/' || i.id
       ELSE '/no-conformidades/' || nc.id END`,
+  },
+  adjuntos_habilitaciones: {
+    nombre: 'Títulos y carnés guardados',
+    uso: 'Los archivos de los títulos, carnés y autorizaciones de cada persona.',
+    cubre: ['adjuntos'],
+    permiso: 'usuarios.gestionar',
+    desde: `adjuntos x JOIN usuario_habilitaciones h ON x.entidad = 'habilitacion' AND h.id = x.entidad_id
+      JOIN usuarios p ON p.id = h.usuario_id`,
+    filtro: (u) => `p.organizacion_id = ${orgDe(u)}`,
+    columnas: [
+      texto('Archivo', 'x.nombre'),
+      { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
+      maestro('Habilitación', 'h.tipo', 'tipos_habilitacion'),
+      texto('Formato', 'x.tipo'),
+      num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
+      texto('Retenido', "CASE WHEN x.liberado IS NULL THEN COALESCE(x.retenido, '') ELSE '' END"),
+      texto('Huella SHA-256', 'x.huella'),
+      sello('Liberado', 'x.liberado'),
+      persona('Lo liberó', 'x.liberado_por'),
+      texto('Por qué', 'x.liberado_motivo'),
+      persona('Quién', 'x.subido_por'),
+      sello('Subido', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/usuarios',
+    enlace: FICHA_PERSONA,
   },
   adjuntos_calibraciones: {
     nombre: 'Certificados de calibración',

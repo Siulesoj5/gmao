@@ -10,7 +10,6 @@ import { fail } from '../../../shared/errors.ts';
 import {
   caducidad,
   nowStamp,
-  optionalDate,
   optionalEmail,
   optionalId,
   oneOf,
@@ -23,6 +22,7 @@ import {
 } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
+import { LO_QUE_VALE } from '../../habilitaciones/infra/consultas.ts';
 import { quitarSegundoFactor } from '../../sesion/infra/segundo-factor.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { rolPropioAsignable } from '../../roles/infra/http.ts';
@@ -290,7 +290,7 @@ usuarios.get('/:id/accesos', async (c) => {
   const [habilitaciones, permisos, activos] = await db.batch([
     db
       .prepare(
-        `SELECT h.tipo, t.nombre, h.caduca FROM usuario_habilitaciones h JOIN tipos_habilitacion t ON t.codigo = h.tipo
+        `SELECT h.tipo, t.nombre, h.caduca FROM ${LO_QUE_VALE} h JOIN tipos_habilitacion t ON t.codigo = h.tipo
          WHERE h.usuario_id = ? ORDER BY t.nombre`,
       )
       .bind(p.id),
@@ -322,35 +322,6 @@ usuarios.get('/:id/accesos', async (c) => {
       })),
     activos: (activos?.results ?? []) as Accesos['activos'],
   });
-});
-
-/** Las habilitaciones de la persona, con su caducidad (sustituye a las que tenía). Son suyas, no de una relación. */
-usuarios.put('/:id/habilitaciones', async (c) => {
-  const db = c.env.DB;
-  const p = (await buscarPersona(db, param(c), orgDe(c.get('user')))) ?? fail(404, 'Esa persona no existe');
-  if (!p.principal) fail(403, SOLO_PRINCIPAL);
-  const b = await readOpBody<'putUsuariosByIdHabilitaciones'>(c);
-  if (!Array.isArray(b.habilitaciones)) fail(400, 'Falta la lista de habilitaciones');
-  const filas = b.habilitaciones.map((h) => ({
-    tipo: text(h?.tipo, 'el tipo de habilitación', 20),
-    caduca: optionalDate(h?.caduca, 'Caducidad'),
-  }));
-  for (const h of filas) {
-    if (!(await db.prepare('SELECT 1 FROM tipos_habilitacion WHERE codigo = ? AND activo = 1').bind(h.tipo).first()))
-      fail(400, `La habilitación ${h.tipo} no existe`);
-  }
-  await db.batch([
-    db.prepare('DELETE FROM usuario_habilitaciones WHERE usuario_id = ?').bind(p.id),
-    ...filas.map((h) =>
-      db
-        .prepare(
-          `INSERT INTO usuario_habilitaciones (usuario_id, tipo, caduca) VALUES (?, ?, ?)
-           ON CONFLICT (usuario_id, tipo) DO UPDATE SET caduca = excluded.caduca`,
-        )
-        .bind(p.id, h.tipo, h.caduca),
-    ),
-  ]);
-  return reply<'putUsuariosByIdHabilitaciones'>(c, { ok: true });
 });
 
 /**

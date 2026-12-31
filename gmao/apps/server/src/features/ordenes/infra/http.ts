@@ -35,6 +35,7 @@ import { loteQueSale } from '../../almacen/infra/lotes.ts';
 import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
+import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { leerCierre, modalidadPara, TIPOS, type Tipo } from '../domain/cierre.ts';
 import {
@@ -382,6 +383,8 @@ ordenes.post('/:id/acciones', async (c) => {
         );
       if (o.proveedor_id) await comprobarHomologado(db, o.proveedor_id, ahora.slice(0, 10));
     }
+    // Desde que se le asignó puede haberle caducado algo, o habérselo retirado.
+    if (o.asignado_id !== null) await comprobarHabilitado(db, o.activo_id, o.asignado_id, ahora.slice(0, 10));
     if (await pideSeguridad(db, o.activo_id)) {
       if (b.seguridad !== true) fail(409, 'Confirma la consignación y los EPI antes de empezar');
       stmts.push(
