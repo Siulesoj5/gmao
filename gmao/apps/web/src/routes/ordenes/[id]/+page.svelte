@@ -12,6 +12,7 @@
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
   import Partes from '#lib/features/ordenes/Partes.svelte';
+  import Frenos from '#lib/features/ordenes/Frenos.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
   import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
   import ControlesDe from '#lib/features/calidad/ControlesDe.svelte';
@@ -230,6 +231,8 @@
         <Planificacion orden={o} {personas} alCambiar={() => version++} />
       {/await}
     {/if}
+
+    {#key o}<Frenos orden={o} alCambiar={() => version++} />{/key}
 
     {#key o}
       <Externalizacion orden={o} alCambiar={() => version++} />

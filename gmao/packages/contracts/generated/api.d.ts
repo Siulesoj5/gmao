@@ -4858,6 +4858,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/fechas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los cambios de día de una orden y lo que la frena */
+        get: operations["getOrdenesByIdFechas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/frenos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir qué impide hacer una orden */
+        post: operations["postOrdenesByIdFrenos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/frenos/{freno}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lo que impedía hacer la orden ya está */
+        post: operations["postOrdenesByIdFrenosByFrenoResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/materiales": {
         parameters: {
             query?: never;
@@ -6265,6 +6316,24 @@ export interface paths {
         get: operations["getPlan"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/semana": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La semana acordada y si se cumple */
+        get: operations["getPlanSemana"];
+        put?: never;
+        /** Acordar la semana con lo que hay puesto */
+        post: operations["postPlanSemana"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8749,7 +8818,7 @@ export interface components {
             vence: string | null;
         };
         /** @enum {string} */
-        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
@@ -22826,6 +22895,115 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrdenesByIdFechas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acordadas: string[];
+                        cambios: {
+                            a: string | null;
+                            a_persona: string | null;
+                            creado: string;
+                            de: string | null;
+                            de_persona: string | null;
+                            id: number;
+                            motivo: string | null;
+                            nota: string;
+                            usuario: string | null;
+                        }[];
+                        frenos: {
+                            creado: string;
+                            detalle: string;
+                            id: number;
+                            previsto: string | null;
+                            /** @enum {string} */
+                            que: "material" | "gente" | "maquina" | "externo" | "documentos" | "seguridad" | "otro";
+                            responsable: string | null;
+                            resuelto: string | null;
+                            usuario: string | null;
+                        }[];
+                        puede_frenar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdFrenos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    detalle: string;
+                    previsto?: string | null;
+                    /** @enum {string} */
+                    que: "material" | "gente" | "maquina" | "externo" | "documentos" | "seguridad" | "otro";
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdFrenosByFrenoResolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                freno: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdMateriales: {
         parameters: {
             query?: never;
@@ -23084,9 +23262,17 @@ export interface operations {
                     asignado_id?: number | null;
                     fecha_programada?: string | null;
                     horas_estimadas?: number | null;
+                    /** @description Código de la tabla de motivos. Obligatorio si la semana está acordada. */
+                    motivo?: string;
+                    nota?: string;
                     /** @enum {string} */
                     permiso?: "" | "caliente" | "altura" | "confinado" | "electrico";
                     prioridad?: number;
+                    /** @description Dónde estaba la orden en la pantalla de quien la mueve. Si ya no está ahí, no se mueve. */
+                    vista?: {
+                        asignado_id: number | null;
+                        fecha_programada: string | null;
+                    };
                 };
             };
         };
@@ -26123,6 +26309,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description El lunes de cada semana acordada que no ha acabado. */
+                        acordadas: string[];
                         /** @description Trabajo pendiente (backlog) en horas y en semanas de capacidad del equipo */
                         cartera: {
                             capacidad_semanal: number;
@@ -26143,12 +26331,16 @@ export interface operations {
                             especialidad: string;
                             /** @enum {string} */
                             estado: "pendiente" | "asignada" | "en_curso" | "en_espera";
+                            falta: ("persona" | "horas" | "permiso" | "gasto" | "material" | "freno")[];
                             fecha_programada: string | null;
                             horas_estimadas: number | null;
                             id: number;
+                            /** @description Último día para tenerla hecha, por el plazo de la avería o el del plan. */
+                            limite: string | null;
                             /** @enum {integer} */
                             maquina_parada: 0 | 1;
                             modalidad: string;
+                            parada: string | null;
                             permiso: string;
                             permiso_autorizado: string | null;
                             prioridad: number;
@@ -26179,6 +26371,94 @@ export interface operations {
                             motivo: string;
                             parada_id: number | null;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanSemana: {
+        parameters: {
+            query: {
+                dia: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acuerdos: {
+                            creada: string;
+                            id: number;
+                            nota: string;
+                            ordenes: number;
+                            usuario: string | null;
+                            vale: boolean;
+                        }[];
+                        cumplimiento: number | null;
+                        en_su_dia: number;
+                        hechas: number;
+                        horas: {
+                            parte: number | null;
+                            total: number;
+                            urgentes: number;
+                        };
+                        lunes: string;
+                        motivos: {
+                            motivo: string;
+                            n: number;
+                        }[];
+                        ordenes: {
+                            activo_codigo: string;
+                            ahora: string | null;
+                            estado: string;
+                            fecha: string;
+                            fin: string | null;
+                            horas: number;
+                            id: number;
+                            persona: string | null;
+                            /** @enum {string} */
+                            resultado: "hecha" | "tarde" | "cancelada" | "pendiente";
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanSemana: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dia: string;
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordenes: number;
                     };
                 };
             };

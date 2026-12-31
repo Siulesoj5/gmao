@@ -18,6 +18,7 @@ enum:
   - modalidades_uso
   - centros_coste
   - motivos_externalizacion
+  - motivos_fecha
   - habilitaciones
   - tipologias
   - niveles_organizacion

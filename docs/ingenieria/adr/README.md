@@ -95,4 +95,5 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0088](0088-respuesta-a-los-avisos.md) | A quien avisa se le dice por qué no sigue su aviso, y dice si lo arreglado funciona |
 | [0089](0089-que-se-nota.md) | Quien avisa dice qué se nota, y no qué ha fallado |
 | [0090](0090-paradas-programadas.md) | Una parada programada tiene trabajos que dependen unos de otros y fechas acordadas que no cambian |
+| [0091](0091-semana-acordada.md) | La semana se acuerda, y lo acordado no cambia al mover órdenes |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |

@@ -673,6 +673,12 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1prioridad
   /api/ordenes/{id}/continuacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1continuacion
+  /api/ordenes/{id}/fechas:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1fechas
+  /api/ordenes/{id}/frenos:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1frenos
+  /api/ordenes/{id}/frenos/{freno}/resolver:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1frenos~1{freno}~1resolver
   /api/ordenes/{id}/planificacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
   /api/ordenes/{id}/tareas/{tarea}:
@@ -697,6 +703,8 @@ paths:
     $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}~1hecho
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
+  /api/plan/semana:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1semana
   /api/plan/ventanas:
     $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas
   /api/plan/ventanas/{id}:

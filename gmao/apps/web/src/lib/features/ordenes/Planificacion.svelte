@@ -7,6 +7,8 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { pideMotivo } from '#lib/features/plan/cambio.ts';
+  import MotivoCambio from '#lib/features/plan/MotivoCambio.svelte';
   import { PERMISOS_TRABAJO } from './etiquetas.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
@@ -21,6 +23,7 @@
   let permiso = $state(inicial.permiso);
   let ayudantes = $state<number[]>(inicial.ayudantes.map((a) => a.id));
   const form = new EstadoForm();
+  let cambio = $state<MotivoCambio>();
   const cuerpo = () => ({ fecha_programada: fecha_programada || null, horas_estimadas, permiso });
   /** Lo último guardado, para poder deshacer. */
   let antes = { plan: cuerpo(), ayudantes: inicial.ayudantes.map((a) => a.id) };
@@ -29,13 +32,19 @@
     e.preventDefault();
     const params = { id: orden.id };
     const recargar = alCambiar;
+    let dicho = { motivo: '', nota: '' };
     const poner = async (v: typeof antes) => {
-      await api('PUT', '/api/ordenes/{id}/planificacion', { params, body: v.plan });
+      await api('PUT', '/api/ordenes/{id}/planificacion', { params, body: { ...v.plan, ...dicho } });
       await api('PUT', '/api/ordenes/{id}/ayudantes', { params, body: { usuarios: v.ayudantes } });
       antes = v;
     };
     void form.run(async () => {
       const previo = antes;
+      const { acordadas } = await api('GET', '/api/ordenes/{id}/fechas', { params });
+      const [de, a] = [previo.plan.fecha_programada, cuerpo().fecha_programada];
+      const r = await cambio?.preguntar({ avisos: [], obligatorio: de !== a && pideMotivo(acordadas, de, a) });
+      if (!r) return;
+      dicho = r;
       await poner({ plan: cuerpo(), ayudantes: [...ayudantes] });
       avisos.hecho(
         'Planificación guardada',
@@ -55,6 +64,7 @@
     `${p.ordenes_abiertas} ${p.ordenes_abiertas === 1 ? 'orden' : 'órdenes'}${p.horas_pendientes ? `, ${numero(p.horas_pendientes)} h` : ''}`;
 </script>
 
+<MotivoCambio bind:this={cambio} />
 <details class="planificacion">
   <summary>Planificación{orden.fecha_programada ? '' : ' (sin programar)'}</summary>
   <form class="formulario" onsubmit={guardar}>

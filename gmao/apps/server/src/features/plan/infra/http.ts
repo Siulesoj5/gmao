@@ -6,6 +6,11 @@ import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { jornadas } from '../../turnos/infra/consultas.ts';
+import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
+import { semanasAcordadas } from '../../ordenes/infra/fechas.ts';
+import { queFalta } from '../domain/semana.ts';
+import { semana } from './semana.ts';
 import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
 
 /**
@@ -14,6 +19,8 @@ import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
  */
 export const plan = new Hono<AppEnv>();
 plan.use('*', conPermiso('ordenes.planificar'));
+
+plan.route('/semana', semana);
 
 plan.get('/', async (c) => {
   const db = c.env.DB;
@@ -32,15 +39,26 @@ plan.get('/', async (c) => {
     )
     .bind(org)
     .all<{ id: number; nombre: string; especialidad: string; horas_semana: number }>();
-  const { results: ordenes } = await db
+  const { results: filas } = await db
     .prepare(
       `SELECT o.id, o.titulo, o.tipo, o.modalidad, o.prioridad, o.estado, o.especialidad, o.activo_id,
          a.codigo AS activo_codigo, a.criticidad, o.asignado_id, o.fecha_programada, o.horas_estimadas,
-         o.maquina_parada, o.creada, o.permiso, o.permiso_autorizado
+         o.maquina_parada, o.creada, o.permiso, o.permiso_autorizado,
+         o.ejecucion, o.presupuesto_externo, o.gasto_aprobado,
+         substr(COALESCE((SELECT MIN(h.vence) FROM orden_plazos h WHERE h.orden_id = o.id AND h.hito = 'resolver'
+           AND h.sustituido IS NULL), o.plan_limite), 1, 10) AS limite,
+         (SELECT q.nombre FROM parada_trabajos t JOIN paradas q ON q.id = t.parada_id
+           WHERE t.orden_id = o.id AND q.estado = 'acordada') AS parada,
+         (SELECT COUNT(*) FROM orden_frenos f WHERE f.orden_id = o.id AND f.resuelto IS NULL) AS frenos,
+         (SELECT COUNT(*) FROM orden_reservas x WHERE x.orden_id = o.id
+           AND x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
+             WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)
+             > COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
+               WHERE e.repuesto_id = x.repuesto_id AND al.organizacion_id = a.organizacion_id), 0)) AS sin_material
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
        WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}
          AND (o.fecha_programada IS NULL OR o.fecha_programada < ? OR o.fecha_programada BETWEEN ? AND ?)
-       ORDER BY o.prioridad, o.creada`,
+       ORDER BY o.prioridad, limite IS NULL, limite, a.criticidad, o.creada, o.id`,
     )
     .bind(desde, desde, hasta)
     .all<{
@@ -61,7 +79,22 @@ plan.get('/', async (c) => {
       creada: string;
       permiso: string;
       permiso_autorizado: string | null;
+      ejecucion: 'interna' | 'externa' | 'mixta';
+      presupuesto_externo: number | null;
+      gasto_aprobado: string | null;
+      limite: string | null;
+      parada: string | null;
+      frenos: number;
+      sin_material: number;
     }>();
+  const umbral = Number((await ajustesDe(db, org)).umbral_aprobacion_gasto) || 0;
+  const ordenes = filas.map(({ ejecucion, presupuesto_externo, gasto_aprobado, frenos, sin_material, ...o }) => ({
+    ...o,
+    falta: queFalta({
+      ...{ ...o, frenos, sin_material },
+      sin_gasto: faltaAprobarGasto({ ejecucion, presupuesto_externo, gasto_aprobado }, umbral),
+    }),
+  }));
   const { results: ventanas } = await db
     .prepare(
       `SELECT v.id, v.activo_id, a.codigo AS activo_codigo, v.desde, v.hasta, v.motivo, v.parada_id FROM ventanas_parada v
@@ -95,6 +128,7 @@ plan.get('/', async (c) => {
       dias: dias.get(p.id)!.map(({ dia, horas, libres, motivo }) => ({ dia, horas, libres, motivo })),
     })),
     ordenes,
+    acordadas: await semanasAcordadas(db, org),
     ventanas,
     cartera: {
       ordenes: pendientes?.n ?? 0,
