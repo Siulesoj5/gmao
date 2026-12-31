@@ -62,6 +62,7 @@ import { documentos } from './features/documentos/infra/http.ts';
 import { atencion } from './features/atencion/infra/http.ts';
 import { entregas } from './features/entregas/infra/http.ts';
 import { competencias } from './features/competencias/infra/http.ts';
+import { paradas } from './features/paradas/infra/http.ts';
 import { turnos } from './features/turnos/infra/http.ts';
 import { ausencias } from './features/ausencias/infra/http.ts';
 import { calendario } from './features/calendario/infra/http.ts';
@@ -141,6 +142,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/almacen', almacen);
   app.route('/api', correctivo);
   app.route('/api/plan', plan);
+  app.route('/api/paradas', paradas);
   app.route('/api/gamas', gamas);
   app.route('/api/costes', costes);
   app.route('/api/notificaciones', notificaciones);

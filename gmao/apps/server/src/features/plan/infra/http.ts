@@ -64,7 +64,7 @@ plan.get('/', async (c) => {
     }>();
   const { results: ventanas } = await db
     .prepare(
-      `SELECT v.id, v.activo_id, a.codigo AS activo_codigo, v.desde, v.hasta, v.motivo FROM ventanas_parada v
+      `SELECT v.id, v.activo_id, a.codigo AS activo_codigo, v.desde, v.hasta, v.motivo, v.parada_id FROM ventanas_parada v
        LEFT JOIN activos a ON a.id = v.activo_id
        WHERE v.organizacion_id = ? AND substr(v.hasta, 1, 10) >= ? AND substr(v.desde, 1, 10) <= ? ORDER BY v.desde`,
     )
@@ -76,6 +76,7 @@ plan.get('/', async (c) => {
       desde: string;
       hasta: string;
       motivo: string;
+      parada_id: number | null;
     }>();
   const pendientes = await db
     .prepare(
@@ -128,7 +129,9 @@ plan.post('/ventanas', async (c) => {
 });
 
 plan.delete('/ventanas/:id', async (c) => {
-  const r = await c.env.DB.prepare('DELETE FROM ventanas_parada WHERE id = ? AND organizacion_id = ?')
+  const r = await c.env.DB.prepare(
+    'DELETE FROM ventanas_parada WHERE id = ? AND organizacion_id = ? AND parada_id IS NULL',
+  )
     .bind(param(c), orgDe(c.get('user')))
     .run();
   if (!r.meta.changes) fail(404, 'Esa ventana no existe');

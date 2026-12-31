@@ -105,6 +105,7 @@ describe('menú según los permisos', () => {
       'Mi resumen',
       'Rondas de medida',
       'Plan semanal',
+      'Paradas programadas',
       'Ausencias',
       'Turnos y guardias',
       'Competencias y formación',

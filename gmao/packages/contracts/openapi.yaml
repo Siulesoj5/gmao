@@ -102,6 +102,8 @@ tags:
     description: Turnos, cambios de un día y guardias de cada persona
   - name: competencias
     description: Lo que sabe hacer cada persona, lo que se pide y su formación
+  - name: paradas
+    description: Paradas programadas, sus trabajos y lo que se acordó
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -669,6 +671,22 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}
   /api/personas/{id}:
     $ref: ./paths/usuarios.yaml#/~1api~1personas~1{id}
+  /api/paradas:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas
+  /api/paradas/{id}:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}
+  /api/paradas/{id}/estado:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1estado
+  /api/paradas/{id}/bases:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1bases
+  /api/paradas/{id}/programar:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1programar
+  /api/paradas/{id}/trabajos:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos
+  /api/paradas/{id}/trabajos/{trabajo}:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}
+  /api/paradas/{id}/trabajos/{trabajo}/hecho:
+    $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}~1hecho
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
   /api/plan/ventanas:

@@ -48,6 +48,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Personal y recursos': 'People and resources',
   Personas: 'People',
   'Plan semanal': 'Weekly plan',
+  'Paradas programadas': 'Planned shutdowns',
   'Planes de mantenimiento': 'Maintenance plans',
   Planes: 'Plans',
   Planificación: 'Planning',

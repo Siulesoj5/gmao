@@ -89,4 +89,5 @@ export const MIGRACIONES = [
   '0151_competencias.sql',
   '0152_respuesta_a_los_avisos.sql',
   '0153_que_se_nota.sql',
+  '0154_paradas.sql',
 ] as const;

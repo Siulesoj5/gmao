@@ -5978,6 +5978,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/paradas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las paradas programadas */
+        get: operations["getParadas"];
+        put?: never;
+        /** Proponer una parada */
+        post: operations["postParadas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una parada con sus trabajos y cuándo toca cada uno */
+        get: operations["getParadasById"];
+        /** Cambiar una parada */
+        put: operations["putParadasById"];
+        post?: never;
+        /** Borrar una parada que no se llegó a acordar */
+        delete: operations["deleteParadasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/bases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guardar las fechas nuevas de una parada acordada */
+        post: operations["postParadasByIdBases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acordar, terminar o cancelar una parada */
+        post: operations["postParadasByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/programar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poner en cada orden el día que le toca */
+        post: operations["postParadasByIdProgramar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/trabajos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un trabajo a una parada */
+        post: operations["postParadasByIdTrabajos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/trabajos/{trabajo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un trabajo de una parada */
+        put: operations["putParadasByIdTrabajosByTrabajo"];
+        post?: never;
+        /** Quitar un trabajo de una parada */
+        delete: operations["deleteParadasByIdTrabajosByTrabajo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paradas/{id}/trabajos/{trabajo}/hecho": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por hecho un trabajo sin orden */
+        post: operations["postParadasByIdTrabajosByTrabajoHecho"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/personas/{id}": {
         parameters: {
             query?: never;
@@ -24999,6 +25139,471 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getParadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "propuesta" | "acordada" | "terminada" | "cancelada";
+                        hasta: string;
+                        hechos: number;
+                        id: number;
+                        maquinas: string | null;
+                        nombre: string;
+                        responsable: string | null;
+                        trabajos: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activos: number[];
+                    contingencia?: string;
+                    copiar_de?: number | null;
+                    desde: string;
+                    fines_de_semana?: boolean;
+                    hasta: string;
+                    hora?: string;
+                    horas_dia?: number;
+                    motivo?: string;
+                    nombre: string;
+                    objetivo?: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getParadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acordada: string | null;
+                        acordada_con: string;
+                        acordada_por: string | null;
+                        activos: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        bases: {
+                            creado: string;
+                            creado_por: string | null;
+                            id: number;
+                            motivo: string;
+                            trabajos: {
+                                fin: string;
+                                horas: number;
+                                inicio: string;
+                                nombre: string;
+                                trabajo_id: number | null;
+                            }[];
+                        }[];
+                        caben: number;
+                        candidatas: {
+                            activo_codigo: string;
+                            horas_estimadas: number | null;
+                            id: number;
+                            titulo: string;
+                        }[];
+                        conclusion: string;
+                        contingencia: string;
+                        desde: string;
+                        desviacion: number | null;
+                        /** @enum {string} */
+                        estado: "propuesta" | "acordada" | "terminada" | "cancelada";
+                        fines_de_semana: boolean;
+                        hasta: string;
+                        hora: string;
+                        horas: number;
+                        horas_dia: number;
+                        id: number;
+                        nombre: string;
+                        objetivo: string;
+                        real_desde: string | null;
+                        real_hasta: string | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        trabajos: {
+                            antes: {
+                                desfase: number;
+                                id: number;
+                                obligatoria: boolean;
+                                /** @enum {string} */
+                                tipo: "FC" | "CC" | "FF" | "CF";
+                            }[];
+                            asignado: string | null;
+                            asignado_id: number | null;
+                            critico: boolean;
+                            desde: string;
+                            /** @enum {string} */
+                            fase: "preparacion" | "intervencion" | "pruebas" | "retorno";
+                            fin: number;
+                            hasta: string;
+                            holgura: number;
+                            holgura_libre: number;
+                            horas: number;
+                            id: number;
+                            inicio: number;
+                            no_antes: number;
+                            nombre: string;
+                            optimista: number | null;
+                            orden_estado: string | null;
+                            orden_id: number | null;
+                            pesimista: number | null;
+                            real_fin: string | null;
+                            real_inicio: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putParadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activos: number[];
+                    contingencia?: string;
+                    copiar_de?: number | null;
+                    desde: string;
+                    fines_de_semana?: boolean;
+                    hasta: string;
+                    hora?: string;
+                    horas_dia?: number;
+                    motivo?: string;
+                    nombre: string;
+                    objetivo?: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteParadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadasByIdBases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadasByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "propuesta" | "acordada" | "terminada" | "cancelada";
+                    nota?: string;
+                    real_desde?: string | null;
+                    real_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadasByIdProgramar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordenes: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadasByIdTrabajos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    antes?: {
+                        desfase?: number;
+                        id: number;
+                        obligatoria?: boolean;
+                        /** @enum {string} */
+                        tipo?: "FC" | "CC" | "FF" | "CF";
+                    }[];
+                    /** @enum {string} */
+                    fase: "preparacion" | "intervencion" | "pruebas" | "retorno";
+                    horas: number;
+                    no_antes?: number;
+                    nombre: string;
+                    optimista?: number | null;
+                    orden_id?: number | null;
+                    pesimista?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putParadasByIdTrabajosByTrabajo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                trabajo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    antes?: {
+                        desfase?: number;
+                        id: number;
+                        obligatoria?: boolean;
+                        /** @enum {string} */
+                        tipo?: "FC" | "CC" | "FF" | "CF";
+                    }[];
+                    /** @enum {string} */
+                    fase: "preparacion" | "intervencion" | "pruebas" | "retorno";
+                    horas: number;
+                    no_antes?: number;
+                    nombre: string;
+                    optimista?: number | null;
+                    orden_id?: number | null;
+                    pesimista?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteParadasByIdTrabajosByTrabajo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                trabajo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postParadasByIdTrabajosByTrabajoHecho: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                trabajo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hecho: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getPersonasById: {
         parameters: {
             query?: never;
@@ -25113,6 +25718,7 @@ export interface operations {
                             hasta: string;
                             id: number;
                             motivo: string;
+                            parada_id: number | null;
                         }[];
                     };
                 };
