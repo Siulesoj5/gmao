@@ -5848,6 +5848,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer avisos de avería de una hoja */
+        post: operations["postOrdenesImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/sintomas/{activo}": {
         parameters: {
             query?: never;
@@ -26029,6 +26046,46 @@ export interface operations {
                         sintomas: string[];
                         titulo: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errores: {
+                            error: string;
+                            fila: number;
+                            /** @enum {string} */
+                            tipo: "dato" | "duplicado" | "referencia";
+                        }[];
+                        nuevas: number;
+                        puestas: number;
+                        total: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -2276,3 +2276,54 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/importar:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesImportar
+    summary: Traer avisos de avería de una hoja
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                nuevas:
+                  type: integer
+                puestas:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum: [dato, duplicado, referencia]
+                      error:
+                        type: string
+                    required: [fila, tipo, error]
+              required: [total, nuevas, puestas, errores]
+      default:
+        $ref: ../components/responses/Error.yaml

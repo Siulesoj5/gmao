@@ -61,6 +61,7 @@ import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
 import { etiquetas } from './etiquetas.ts';
+import { importarAvisos } from './importar.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
 import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
@@ -92,6 +93,7 @@ ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
 ordenes.route('/borradores', borradores);
+ordenes.route('/importar', importarAvisos);
 ordenes.route('/', etiquetas);
 
 const enlace = (id: number) => `/ordenes/${id}`;
