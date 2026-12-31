@@ -1,13 +1,20 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { orgDe, requirePermiso } from '../../../shared/acceso.ts';
+import type { SessionUser } from '../../../shared/user.ts';
+import { orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { optionalInteger, optionalText, param } from '../../../shared/http.ts';
 import { MATRIZ_INICIAL, matrizANumeros, pideMotivo, prioridadSugerida } from '../../atencion/domain/politica.ts';
 import { politicaDe } from '../../atencion/infra/http.ts';
-import { CUMPLIDO, sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
+import {
+  aplicarPausas,
+  CUMPLIDO,
+  EN_PAUSA,
+  sentenciasPlazos,
+  vencimientosLaborales,
+} from '../../atencion/infra/plazos.ts';
 import { puedeVer } from './acceso.ts';
 import { buscarOrden, type FilaOrden } from './d1-repo.ts';
 
@@ -20,19 +27,35 @@ const evaluacion = async (db: D1Database, id: number) =>
     .bind(id)
     .first<{ gravedad: number | null; urgencia: number | null }>())!;
 
+/** La prioridad que como poco lleva una avería de esa máquina, si es crítica y la organización lo ha puesto. */
+export async function topeDe(db: D1Database, activo: number, tope: number | null): Promise<number | null> {
+  if (tope === null) return null;
+  const a = await db.prepare("SELECT 1 FROM activos WHERE id = ? AND criticidad = 'A'").bind(activo).first();
+  return a ? tope : null;
+}
+
+/** Quién cambia la prioridad, para `sentenciasPrioridad`. */
+export const quien = (u: SessionUser) => ({
+  ...{ id: u.id, org: orgDe(u), quita_peligro: tiene(u, 'ordenes.quitar_peligro') },
+});
+
 /** Lo que cambia la prioridad: la orden, su apunte y sus plazos. Pide el motivo si hace falta. */
 export async function sentenciasPrioridad(
   db: D1Database,
   o: FilaOrden,
-  u: { id: number; org: number },
+  u: { id: number; org: number; quita_peligro: boolean },
   nueva: { prioridad: number; riesgo?: boolean; gravedad?: number | null; urgencia?: number | null; motivo: string },
 ): Promise<D1PreparedStatement[]> {
   const e = await evaluacion(db, o.id);
   const gravedad = nueva.gravedad === undefined ? e.gravedad : nueva.gravedad;
   const urgencia = nueva.urgencia === undefined ? e.urgencia : nueva.urgencia;
   const riesgo = nueva.riesgo ?? Boolean(o.riesgo);
-  const sugerida = prioridadSugerida((await politicaDe(db, u.org))?.matriz ?? MATRIZ_INICIAL, gravedad, urgencia);
+  const p = await politicaDe(db, u.org);
+  const tope = await topeDe(db, o.activo_id, p?.tope_a ?? null);
+  const sugerida = prioridadSugerida(p?.matriz ?? MATRIZ_INICIAL, gravedad, urgencia, tope);
   const antes = { prioridad: o.prioridad, riesgo: Boolean(o.riesgo) };
+  if (antes.riesgo && (!riesgo || nueva.prioridad > antes.prioridad) && !u.quita_peligro)
+    fail(403, 'No tienes permiso para quitar un peligro ni para bajar su prioridad');
   if (!nueva.motivo && pideMotivo(antes, { prioridad: nueva.prioridad, riesgo }, sugerida))
     fail(400, 'Explica por qué se cambia la prioridad. Se hace en la orden, en «Prioridad y plazos»');
   const cambia = nueva.prioridad !== o.prioridad || riesgo !== antes.riesgo;
@@ -62,13 +85,24 @@ prioridad.get('/:id/prioridad', async (c) => {
     politicaDe(db, orgDe(c.get('user'))),
     db
       .prepare(
-        `SELECT h.id, h.hito, h.prioridad, h.vence, h.sustituido, ${CUMPLIDO} AS cumplido,
+        `SELECT h.id, h.hito, h.prioridad, h.vence, h.sin_pausas, h.sustituido, ${CUMPLIDO} AS cumplido,
+           (h.sustituido IS NULL AND ${EN_PAUSA}) AS parado,
            COALESCE(h.sustituido, ${CUMPLIDO},
-             CASE WHEN o.estado = 'cancelada' THEN h.vence ELSE datetime('now') END) > h.vence AS tarde
+             CASE WHEN o.estado = 'cancelada' OR ${EN_PAUSA} THEN h.vence ELSE datetime('now') END) > h.vence AS tarde
          FROM orden_plazos h JOIN ordenes o ON o.id = h.orden_id WHERE o.id = ? ORDER BY h.id`,
       )
       .bind(o.id)
-      .all<R & { id: number; vence: string; sustituido: string | null; cumplido: string | null; tarde: 0 | 1 }>(),
+      .all<
+        R & {
+          id: number;
+          vence: string;
+          sin_pausas: string | null;
+          sustituido: string | null;
+          cumplido: string | null;
+          parado: 0 | 1;
+          tarde: 0 | 1;
+        }
+      >(),
     db
       .prepare(
         `SELECT x.id, x.de, x.a, x.motivo, x.creado, u.nombre AS usuario FROM orden_prioridades x
@@ -79,6 +113,8 @@ prioridad.get('/:id/prioridad', async (c) => {
   ]);
   return reply<'getOrdenesByIdPrioridad'>(c, {
     ...e,
+    tope: await topeDe(db, o.activo_id, politica?.tope_a ?? null),
+    puede_quitar_peligro: tiene(c.get('user'), 'ordenes.quitar_peligro'),
     matriz: matrizANumeros(politica?.matriz ?? MATRIZ_INICIAL),
     // Un plazo cambiado antes de pasarse no dice nada: solo se enseña el que se incumplió.
     plazos: plazos.results.filter((p) => p.sustituido === null || p.tarde),
@@ -96,18 +132,14 @@ prioridad.put('/:id/prioridad', async (c) => {
   const b = await readOpBody<'putOrdenesByIdPrioridad'>(c);
   const averia = o.tipo === 'correctiva';
   await db.batch(
-    await sentenciasPrioridad(
-      db,
-      o,
-      { id: u.id, org: orgDe(u) },
-      {
-        prioridad: optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? fail(400, 'Elige la prioridad'),
-        riesgo: averia && Boolean(b.riesgo),
-        gravedad: averia ? optionalInteger(b.gravedad, 'Gravedad', 1, 4) : null,
-        urgencia: averia ? optionalInteger(b.urgencia, 'Urgencia', 1, 4) : null,
-        motivo: optionalText(b.motivo, 300),
-      },
-    ),
+    await sentenciasPrioridad(db, o, quien(u), {
+      prioridad: optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? fail(400, 'Elige la prioridad'),
+      riesgo: averia && Boolean(b.riesgo),
+      gravedad: averia ? optionalInteger(b.gravedad, 'Gravedad', 1, 4) : null,
+      urgencia: averia ? optionalInteger(b.urgencia, 'Urgencia', 1, 4) : null,
+      motivo: optionalText(b.motivo, 300),
+    }),
   );
+  await aplicarPausas(db, o.id);
   return reply<'putOrdenesByIdPrioridad'>(c, { ok: true });
 });

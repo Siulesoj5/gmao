@@ -8984,7 +8984,7 @@ export interface components {
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
          */
-        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "documentos.ver" | "documentos.editar" | "documentos.aprobar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar" | "derechos.gestionar";
+        Permiso: "usuarios.gestionar" | "ajustes.gestionar" | "activos.ver" | "activos.editar" | "uso.registrar" | "ordenes.ver_todas" | "ordenes.avisar" | "ordenes.planificar" | "ordenes.quitar_peligro" | "ordenes.ejecutar" | "preventivo.ver" | "preventivo.gestionar" | "documentos.ver" | "documentos.editar" | "documentos.aprobar" | "taxonomia.ver" | "indicadores.ver" | "maestros.gestionar" | "proveedores.ver" | "almacen.ver" | "almacen.consumir" | "almacen.gestionar" | "preventivo.medir" | "costes.ver" | "costes.gestionar" | "produccion.registrar" | "sugerencias.enviar" | "sugerencias.gestionar" | "compras.aprobar" | "organizaciones.gestionar" | "auditoria.ver" | "panel.ver" | "catalogos.gestionar" | "derechos.gestionar";
         /** @description Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización. */
         Persona: {
             /** @enum {integer} */
@@ -23082,13 +23082,20 @@ export interface operations {
                             /** @enum {string} */
                             hito: "revisar" | "empezar" | "resolver";
                             id: number;
+                            /** @enum {integer} */
+                            parado: 0 | 1;
                             prioridad: number;
+                            /** @description Cuándo vencía sin contar las esperas que lo han parado */
+                            sin_pausas: string | null;
                             /** @description Cuándo dejó de valer por un cambio de prioridad */
                             sustituido: string | null;
                             /** @enum {integer} */
                             tarde: 0 | 1;
                             vence: string;
                         }[];
+                        puede_quitar_peligro: boolean;
+                        /** @description La prioridad que como poco lleva, por ser una máquina crítica */
+                        tope: number | null;
                         /** @description De 1 (ya) a 4 (cuando se pueda). Vacío si nadie la ha evaluado */
                         urgencia: number | null;
                     };
@@ -26821,7 +26828,11 @@ export interface operations {
                         /** @description Una fila por gravedad y una columna por urgencia, de más a menos */
                         matriz: number[][];
                         motivo: string;
+                        /** @description Los motivos de espera que paran el plazo de resolver */
+                        pausan: ("material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro")[];
                         plazos: {
+                            /** @description Vacía, para las que no tienen los suyos */
+                            especialidad: string;
                             /** @enum {string} */
                             hito: "revisar" | "empezar" | "resolver";
                             horas: number;
@@ -26830,6 +26841,8 @@ export interface operations {
                             prioridad: number;
                         }[];
                         puede_cambiar: boolean;
+                        /** @description La prioridad que como poco lleva una avería de una máquina de criticidad A */
+                        tope_a: number | null;
                         /** @description 0 si nadie ha puesto nada */
                         version: number;
                     };
@@ -26850,7 +26863,11 @@ export interface operations {
                 "application/json": {
                     matriz: number[][];
                     motivo: string;
+                    /** @description Los motivos de espera que paran el plazo de resolver */
+                    pausan?: ("material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro")[];
                     plazos: {
+                        /** @description Vacía, para las que no tienen los suyos */
+                        especialidad?: string;
                         /** @enum {string} */
                         hito: "revisar" | "empezar" | "resolver";
                         horas: number;
@@ -26858,6 +26875,8 @@ export interface operations {
                         laboral?: boolean;
                         prioridad: number;
                     }[];
+                    /** @description La prioridad que como poco lleva una avería de una máquina de criticidad A */
+                    tope_a?: number | null;
                     version: number;
                 };
             };

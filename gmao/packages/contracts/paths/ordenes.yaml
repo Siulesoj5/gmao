@@ -1692,6 +1692,11 @@
                     - integer
                     - 'null'
                   description: De 1 (ya) a 4 (cuando se pueda). Vacío si nadie la ha evaluado
+                tope:
+                  type: [integer, 'null']
+                  description: La prioridad que como poco lleva, por ser una máquina crítica
+                puede_quitar_peligro:
+                  type: boolean
                 matriz:
                   type: array
                   items:
@@ -1712,6 +1717,12 @@
                         type: integer
                       vence:
                         type: string
+                      sin_pausas:
+                        type: [string, 'null']
+                        description: Cuándo vencía sin contar las esperas que lo han parado
+                      parado:
+                        type: integer
+                        enum: [0, 1]
                       sustituido:
                         type:
                           - string
@@ -1724,7 +1735,7 @@
                       tarde:
                         type: integer
                         enum: [0, 1]
-                    required: [id, hito, prioridad, vence, sustituido, cumplido, tarde]
+                    required: [id, hito, prioridad, vence, sin_pausas, parado, sustituido, cumplido, tarde]
                 cambios:
                   type: array
                   items:
@@ -1745,7 +1756,7 @@
                           - string
                           - 'null'
                     required: [id, de, a, motivo, creado, usuario]
-              required: [gravedad, urgencia, matriz, plazos, cambios]
+              required: [gravedad, urgencia, tope, puede_quitar_peligro, matriz, plazos, cambios]
       default:
         $ref: ../components/responses/Error.yaml
   put:

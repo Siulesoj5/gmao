@@ -22,6 +22,7 @@
 
   /** Los permisos que se suelen dar o quitar a una persona concreta. */
   const PERMISOS: [Permiso, string][] = [
+    ['ordenes.quitar_peligro', 'Quitar un peligro declarado en una avería'],
     ['compras.aprobar', 'Aprobar gastos de proveedores'],
     ['costes.ver', 'Ver costes'],
     ['ordenes.planificar', 'Planificar órdenes'],

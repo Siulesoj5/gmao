@@ -52,7 +52,10 @@ import {
   RESULTADOS_INSPECCION,
   resultadoTarea,
 } from '../domain/trabajo.ts';
-import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
+import { prioridad as rutasPrioridad, quien, sentenciasPrioridad, topeDe } from './prioridad.ts';
+import { pausan, politicaDe } from '../../atencion/infra/http.ts';
+import { conTope } from '../../atencion/domain/politica.ts';
+import { aplicarPausas } from '../../atencion/infra/plazos.ts';
 import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
@@ -170,8 +173,11 @@ ordenes.post('/', async (c) => {
   const parada = tipo === 'correctiva' && Boolean(b.maquina_parada);
   const estado: Estado = !planifica ? 'aviso' : asignado ? 'asignada' : 'pendiente';
   const riesgo = tipo === 'correctiva' && Boolean(b.riesgo);
-  const prioridad =
+  const puesta =
     riesgo || (parada && !planifica) ? 1 : (optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? (parada ? 1 : 3));
+  const tope =
+    tipo === 'correctiva' ? await topeDe(db, activo.id, (await politicaDe(db, orgDe(u)))?.tope_a ?? null) : null;
+  const prioridad = conTope(puesta, tope);
   const gamaId = planifica ? optionalId(b.gama_id, 'Gama') : null;
   const gama = await comprobarGama(db, gamaId);
   const observado = tipo === 'correctiva' ? oneOf(b.estado_observado ?? '', ESTADOS_OBSERVADOS, 'Cómo está') : '';
@@ -314,10 +320,14 @@ ordenes.post('/:id/acciones', async (c) => {
     const motivo = oneOf(b.motivo_espera, MOTIVOS_ESPERA, 'Por qué se para');
     const detalle = optionalText(b.comentario, 1000);
     if (motivo === 'otro' && !detalle) fail(400, 'Explica en el comentario por qué se para');
+    // Con un peligro declarado el plazo corre siempre.
+    const para = !o.riesgo && pausan((await politicaDe(db, orgDe(u)))?.pausan).includes(motivo);
     stmts.push(
       db
-        .prepare('INSERT INTO orden_esperas (orden_id, motivo, detalle, desde, usuario_id) VALUES (?, ?, ?, ?, ?)')
-        .bind(o.id, motivo, detalle, ahora, u.id),
+        .prepare(
+          'INSERT INTO orden_esperas (orden_id, motivo, detalle, desde, usuario_id, pausa) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .bind(o.id, motivo, detalle, ahora, u.id, para ? 1 : 0),
     );
   }
   if (de === 'en_espera')
@@ -480,6 +490,7 @@ ordenes.post('/:id/acciones', async (c) => {
   stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));
   stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
   await db.batch(stmts);
+  if (de === 'en_espera') await aplicarPausas(db, o.id);
   return reply<'postOrdenesByIdAcciones'>(c, { ok: true, estado: a });
 });
 
@@ -533,6 +544,7 @@ ordenes.post('/:id/deshacer', async (c) => {
     apunteHistorial(db, o.id, u.id, estado, vuelve, 'Cambio deshecho'),
   );
   await db.batch(stmts);
+  await aplicarPausas(db, o.id);
   return reply<'postOrdenesByIdDeshacer'>(c, { ok: true, estado: vuelve });
 });
 
@@ -571,7 +583,7 @@ ordenes.put('/:id/planificacion', async (c) => {
   if (b.prioridad !== undefined) {
     const nueva = optionalInteger(b.prioridad, 'Prioridad', 1, 4) ?? 3;
     if (nueva !== o.prioridad)
-      stmts.push(...(await sentenciasPrioridad(db, o, { id: u.id, org: orgDe(u) }, { prioridad: nueva, motivo: '' })));
+      stmts.push(...(await sentenciasPrioridad(db, o, quien(u), { prioridad: nueva, motivo: '' })));
   }
   if (b.permiso !== undefined) {
     const permiso = b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '';
@@ -610,6 +622,7 @@ ordenes.put('/:id/planificacion', async (c) => {
   if (set.length) stmts.unshift(db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id));
   stmts.unshift(...(await sentenciasCambioFecha(c, o, { fecha, persona, ...leerMotivo(b) })));
   if (stmts.length) await db.batch(stmts);
+  await aplicarPausas(db, o.id);
   return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
 });
 
