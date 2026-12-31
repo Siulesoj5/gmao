@@ -50,4 +50,17 @@ properties:
         items:
           type: string
     required: [esperadas, encontradas, faltan]
-required: [total, validas, errores, resumen, creadas, importacion_id, conciliacion]
+  correspondencia:
+    type: [object, 'null']
+    description: La correspondencia que se ha aplicado, si se pidió una, y las columnas de la hoja que no se han usado
+    properties:
+      id:
+        type: integer
+      nombre:
+        type: string
+      sin_usar:
+        type: array
+        items:
+          type: string
+    required: [id, nombre, sin_usar]
+required: [total, validas, errores, resumen, creadas, importacion_id, conciliacion, correspondencia]

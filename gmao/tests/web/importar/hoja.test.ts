@@ -1,8 +1,10 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { claveColumna as claveDelServidor } from '../../../apps/server/src/features/importar/domain/correspondencia.ts';
 import {
   aObjetos,
   campoDeTitulo,
+  claveColumna,
   columnaDe,
   fechaDeExcel,
   filasDeHoja,
@@ -112,5 +114,14 @@ describe('leer hojas de cálculo', () => {
 
   it('un archivo que no es ZIP da un error claro', async () => {
     await expect(leerXlsx(new ArrayBuffer(40))).rejects.toThrow('no es un .xlsx válido');
+  });
+});
+
+describe('títulos de columna para las correspondencias', () => {
+  it('la pantalla los deja igual que los compara el servidor', () => {
+    for (const t of ['Nº Equipo', '  Denominación ', 'Año fab.', 'Coste/hora (€)', 'ÚLTIMA REVISIÓN']) {
+      expect(claveColumna(t)).toBe(claveDelServidor(t));
+    }
+    expect(claveColumna('Coste/hora (€)')).toBe('coste_hora');
   });
 });

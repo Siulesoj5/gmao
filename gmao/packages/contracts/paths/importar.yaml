@@ -6,7 +6,7 @@
       - importar
     operationId: postImportarActivos
     summary: Cargar máquinas
-    description: 'Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.'
+    description: 'Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
     requestBody:
       required: true
       content:
@@ -31,6 +31,9 @@
                 type: string
                 maxLength: 200
                 description: Nombre del archivo, para reconocer la carga en el historial
+              correspondencia_id:
+                type: integer
+                description: 'Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen'
             required:
               - filas
     responses:
@@ -48,7 +51,7 @@
       - importar
     operationId: postImportarRepuestos
     summary: Cargar repuestos
-    description: 'Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia.'
+    description: 'Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
     requestBody:
       required: true
       content:
@@ -73,6 +76,9 @@
                 type: string
                 maxLength: 200
                 description: Nombre del archivo, para reconocer la carga en el historial
+              correspondencia_id:
+                type: integer
+                description: 'Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen'
             required:
               - filas
     responses:
@@ -104,7 +110,9 @@
                     type: integer
                   tipo:
                     type: string
-                    enum: [activos, repuestos]
+                    enum:
+                      - activos
+                      - repuestos
                   archivo:
                     type: string
                   filas:
@@ -112,11 +120,257 @@
                   creadas:
                     type: integer
                   encontradas:
-                    type: [integer, 'null']
+                    type:
+                      - integer
+                      - 'null'
                   creada:
                     type: string
                   creada_por:
-                    type: [string, 'null']
-                required: [id, tipo, archivo, filas, creadas, encontradas, creada, creada_por]
+                    type:
+                      - string
+                      - 'null'
+                  correspondencia:
+                    type:
+                      - string
+                      - 'null'
+                    description: La correspondencia con la que se hizo, si se usó una
+                required:
+                  - id
+                  - tipo
+                  - archivo
+                  - filas
+                  - creadas
+                  - encontradas
+                  - creada
+                  - creada_por
+                  - correspondencia
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/importar/correspondencias:
+  get:
+    tags:
+      - importar
+    operationId: getImportarCorrespondencias
+    summary: Las correspondencias de la organización para migrar desde otro programa
+    description: Solo las de los tipos de carga que se pueden hacer.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum:
+                      - activos
+                      - repuestos
+                  nombre:
+                    type: string
+                    maxLength: 80
+                  origen:
+                    type: string
+                    maxLength: 80
+                    description: De dónde vienen los datos, para reconocerla
+                  columnas:
+                    type: object
+                    additionalProperties:
+                      type: string
+                    description: Columna de origen → campo de la carga
+                  valores:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      additionalProperties:
+                        type: string
+                    description: Campo → (valor de origen → valor de aquí)
+                  fijos:
+                    type: object
+                    additionalProperties:
+                      type: string
+                    description: Campo → valor cuando la fila no lo trae
+                  version:
+                    type: integer
+                  creada:
+                    type: string
+                  cambiada:
+                    type:
+                      - string
+                      - 'null'
+                  cambiada_por:
+                    type:
+                      - string
+                      - 'null'
+                  usada:
+                    type: integer
+                    description: Cuántas cargas se han hecho con ella
+                required:
+                  - id
+                  - tipo
+                  - nombre
+                  - origen
+                  - columnas
+                  - valores
+                  - fijos
+                  - version
+                  - creada
+                  - cambiada
+                  - cambiada_por
+                  - usada
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - importar
+    operationId: postImportarCorrespondencia
+    summary: Guardar una correspondencia nueva
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - activos
+                  - repuestos
+              nombre:
+                type: string
+                maxLength: 80
+              origen:
+                type: string
+                maxLength: 80
+                description: De dónde vienen los datos, para reconocerla
+              columnas:
+                type: object
+                additionalProperties:
+                  type: string
+                description: Columna de origen → campo de la carga
+              valores:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties:
+                    type: string
+                description: Campo → (valor de origen → valor de aquí)
+              fijos:
+                type: object
+                additionalProperties:
+                  type: string
+                description: Campo → valor cuando la fila no lo trae
+            required:
+              - tipo
+              - nombre
+              - columnas
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/importar/correspondencias/{id}:
+  put:
+    tags:
+      - importar
+    operationId: putImportarCorrespondencia
+    summary: Cambiar una correspondencia
+    description: 'Con la versión que se leyó: si otra persona la ha cambiado entretanto, da un conflicto en vez de pisar su cambio.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+                maxLength: 80
+              origen:
+                type: string
+                maxLength: 80
+                description: De dónde vienen los datos, para reconocerla
+              columnas:
+                type: object
+                additionalProperties:
+                  type: string
+                description: Columna de origen → campo de la carga
+              valores:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties:
+                    type: string
+                description: Campo → (valor de origen → valor de aquí)
+              fijos:
+                type: object
+                additionalProperties:
+                  type: string
+                description: Campo → valor cuando la fila no lo trae
+              version:
+                type: integer
+            required:
+              - nombre
+              - columnas
+              - version
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+              required:
+                - version
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/importar/correspondencias/{id}/retirar:
+  post:
+    tags:
+      - importar
+    operationId: postImportarCorrespondenciaRetirar
+    summary: Retirar una correspondencia
+    description: Deja de ofrecerse; se conserva para saber con qué se hizo cada carga.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
       default:
         $ref: ../components/responses/Error.yaml
