@@ -23,6 +23,7 @@ export const RUTAS_MENU = [
   '/rondas',
   '/procedimientos',
   '/documentos',
+  '/normas',
   '/mejora',
   '/instrumentos',
   '/calidad',
