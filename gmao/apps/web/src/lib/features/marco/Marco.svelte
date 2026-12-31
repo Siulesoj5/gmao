@@ -29,7 +29,14 @@
   // Los campos de número con los botones − y + de la aplicación (ver campos-numero.ts).
   $effect(() => vigilarNumeros());
   const yo = $derived(sesion.yo!);
-  const bloques = $derived(menuPara(yo.permisos, yo.modulos));
+  const bloques = $derived(menuPara(yo.permisos, yo.modulos, yo.interfaz.ocultas));
+  // La pantalla con la que se entra, si la organización ha elegido una: solo la primera vez en cada pestaña.
+  $effect(() => {
+    const inicio = yo.interfaz.inicio;
+    if (!inicio || ruta !== '/' || sessionStorage.getItem('gmao_inicio') === inicio) return;
+    sessionStorage.setItem('gmao_inicio', inicio);
+    void goto(resolve(inicio as '/'));
+  });
   // La dirección sin la base de la aplicación, para buscar en qué sección se está.
   const base = resolve('/').replace(/\/$/, '');
   const ruta = $derived(page.url.pathname.slice(base.length) || '/');

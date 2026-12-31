@@ -12,6 +12,7 @@ import { estadoDe } from '../../sesion/infra/sesion.ts';
 import { comprobarPreferencias, leerPreferencias } from '../../identidad/domain/reglas.ts';
 import { soloLectura } from '../../organizaciones/domain/estados.ts';
 import { NOMBRES_MODULOS } from '../../organizaciones/domain/herencia.ts';
+import { interfazPara } from '../../organizaciones/infra/interfaz.ts';
 import { cambiarContrasena, datosContrasena } from './d1-repo.ts';
 
 /** La propia cuenta: quién soy, qué puedo hacer y cambiar mi contraseña. Se monta en /api. */
@@ -22,6 +23,20 @@ yo.get('/yo', async (c) => {
   const fila = await c.env.DB.prepare('SELECT preferencias FROM usuarios WHERE id = ?')
     .bind(u.id)
     .first<{ preferencias: string }>();
+  // La personalización de la interfaz de su organización y de las de arriba, para su perfil (ADR 0202).
+  const cadenaIds = u.org
+    ? (
+        await c.env.DB.prepare(
+          `WITH RECURSIVE c (id, padre_id, n) AS (
+             SELECT id, padre_id, 0 FROM organizaciones WHERE id = ?
+             UNION ALL SELECT o.id, o.padre_id, c.n + 1 FROM organizaciones o JOIN c ON o.id = c.padre_id)
+           SELECT id FROM c ORDER BY n`,
+        )
+          .bind(u.org.id)
+          .all<{ id: number }>()
+      ).results.map((x) => x.id)
+    : [];
+  const interfaz = await interfazPara(c.env.DB, cadenaIds, u.rol_aqui);
   return reply<'getYo'>(c, {
     id: u.id,
     nombre: u.nombre,
@@ -47,6 +62,7 @@ yo.get('/yo', async (c) => {
     activos_limitados: u.activos !== null,
     rol_aqui: u.rol_aqui,
     preferencias: leerPreferencias(fila?.preferencias),
+    interfaz,
     derecho: {
       estado: u.derecho.estado,
       modalidad: u.derecho.modalidad,

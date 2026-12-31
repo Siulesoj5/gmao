@@ -1,0 +1,12 @@
+type: object
+description: >-
+  Qué pantallas no salen en el menú y cuál se abre al entrar. Solo presentación: ocultar una pantalla no quita ningún
+  permiso.
+properties:
+  ocultas:
+    type: array
+    items:
+      type: string
+  inicio:
+    type: [string, 'null']
+required: [ocultas, inicio]

@@ -118,6 +118,9 @@ properties:
     description: El rol de su relación con la organización en la que trabaja ahora (puede ser distinto en cada una).
   preferencias:
     $ref: ./Preferencias.yaml
+  interfaz:
+    $ref: ./Personalizacion.yaml
+    description: Lo que la organización (y las de arriba) ha personalizado para su perfil.
   derecho:
     type: object
     description: >-
@@ -172,5 +175,6 @@ required:
   - activos_limitados
   - rol_aqui
   - preferencias
+  - interfaz
   - derecho
 description: La persona que ha entrado, con la lista de lo que puede hacer.

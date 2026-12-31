@@ -18,6 +18,7 @@
   import Configuracion from '#lib/features/organizaciones/Configuracion.svelte';
   import DerechosUso from '#lib/features/organizaciones/DerechosUso.svelte';
   import PuestaEnMarcha from '#lib/features/organizaciones/PuestaEnMarcha.svelte';
+  import PersonalizarInterfaz from '#lib/features/organizaciones/PersonalizarInterfaz.svelte';
   import CierreOrganizacion from '#lib/features/organizaciones/CierreOrganizacion.svelte';
   import RetencionBloqueos from '#lib/features/organizaciones/RetencionBloqueos.svelte';
   import TransferenciasPrueba from '#lib/features/organizaciones/TransferenciasPrueba.svelte';
@@ -61,6 +62,7 @@
     | 'marcha'
     | 'datos'
     | 'configuracion'
+    | 'interfaz'
     | 'derechos'
     | 'administradores'
     | 'permisos'
@@ -264,6 +266,7 @@
     { valor: 'marcha', nombre: 'Puesta en marcha', icono: 'list-checks' },
     { valor: 'datos', nombre: 'Datos', icono: 'file-text' },
     { valor: 'configuracion', nombre: 'Módulos y ajustes', icono: 'toggle-right' },
+    { valor: 'interfaz', nombre: 'Menú e inicio', icono: 'list' },
     { valor: 'derechos', nombre: 'Derecho de uso', icono: 'key-round' },
     { valor: 'administradores', nombre: 'Administradores', icono: 'shield-check' },
     { valor: 'permisos', nombre: 'Simular permisos', icono: 'user-search' },
@@ -457,6 +460,8 @@
           {/if}
         {:else if pestana === 'configuracion'}
           <Configuracion id={org.id} />
+        {:else if pestana === 'interfaz'}
+          <PersonalizarInterfaz id={org.id} />
         {:else if pestana === 'derechos'}
           <DerechosUso id={org.id} />
         {:else if pestana === 'administradores'}

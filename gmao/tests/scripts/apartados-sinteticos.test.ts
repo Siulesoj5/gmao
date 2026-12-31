@@ -224,6 +224,8 @@ describe('apartados generados', () => {
       ...['metricas_peticiones', 'umbrales_observabilidad', 'alertas_observabilidad'],
       // Las llenan quien administra la instalación y la tarea que mira la versión en marcha.
       ...['ventanas_actualizacion', 'actualizaciones', 'versiones_instaladas'],
+      // La personaliza quien administra cada organización.
+      'personalizacion_interfaz',
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

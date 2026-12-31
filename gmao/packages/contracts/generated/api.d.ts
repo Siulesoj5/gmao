@@ -6285,6 +6285,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizaciones/{id}/interfaz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La personalización de la interfaz de la organización, para todos y por perfil
+         * @description Con lo que viene de las organizaciones de arriba (heredado) y lo que vale al final (efectivo).
+         */
+        get: operations["getOrganizacionesByIdInterfaz"];
+        /**
+         * Personalizar la interfaz de la organización, para todos o para un perfil
+         * @description Solo presentación: el servidor sigue decidiendo cada operación.
+         */
+        put: operations["putOrganizacionesByIdInterfaz"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizaciones/{id}/permisos": {
         parameters: {
             query?: never;
@@ -9452,6 +9476,11 @@ export interface components {
             /** @description La cuenta deja de valer en este momento (UTC). Obligatorio para el personal externo. */
             vigente_hasta: string | null;
         };
+        /** @description Qué pantallas no salen en el menú y cuál se abre al entrar. Solo presentación: ocultar una pantalla no quita ningún permiso. */
+        Personalizacion: {
+            inicio: string | null;
+            ocultas: string[];
+        };
         Plan: {
             /** @enum {integer} */
             activo: 0 | 1;
@@ -9797,6 +9826,8 @@ export interface components {
             };
             especialidad: components["schemas"]["Especialidad"];
             id: number;
+            /** @description Lo que la organización (y las de arriba) ha personalizado para su perfil. */
+            interfaz: components["schemas"]["Personalizacion"];
             /** @description Los módulos activados en la organización. */
             modulos: components["schemas"]["Modulo"][];
             nombre: string;
@@ -26612,6 +26643,75 @@ export interface operations {
                 content: {
                     "application/json": {
                         estado: components["schemas"]["EstadoOrganizacion"];
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrganizacionesByIdInterfaz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        efectivo: components["schemas"]["Personalizacion"];
+                        heredado: components["schemas"]["Personalizacion"];
+                        /**
+                         * @description Vacío: para todos los perfiles
+                         * @enum {string}
+                         */
+                        perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                        propio: components["schemas"]["Personalizacion"];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrganizacionesByIdInterfaz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    inicio?: string | null;
+                    ocultas: string[];
+                    /**
+                     * @description Vacío: para todos los perfiles
+                     * @enum {string}
+                     */
+                    perfil?: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
                         ok: boolean;
                     };
                 };

@@ -1,0 +1,101 @@
+# interfaz: Personalizar la interfaz por organización y perfil
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/organizaciones/{id}/interfaz:
+  get:
+    tags:
+      - interfaz
+    operationId: getOrganizacionesByIdInterfaz
+    summary: La personalización de la interfaz de la organización, para todos y por perfil
+    description: Con lo que viene de las organizaciones de arriba (heredado) y lo que vale al final (efectivo).
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  perfil:
+                    type: string
+                    enum:
+                      - ''
+                      - administrador
+                      - responsable
+                      - tecnico
+                      - operador
+                      - consulta
+                    description: 'Vacío: para todos los perfiles'
+                  propio:
+                    $ref: ../components/schemas/Personalizacion.yaml
+                  heredado:
+                    $ref: ../components/schemas/Personalizacion.yaml
+                  efectivo:
+                    $ref: ../components/schemas/Personalizacion.yaml
+                required:
+                  - perfil
+                  - propio
+                  - heredado
+                  - efectivo
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - interfaz
+    operationId: putOrganizacionesByIdInterfaz
+    summary: Personalizar la interfaz de la organización, para todos o para un perfil
+    description: 'Solo presentación: el servidor sigue decidiendo cada operación.'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              perfil:
+                type: string
+                enum:
+                  - ''
+                  - administrador
+                  - responsable
+                  - tecnico
+                  - operador
+                  - consulta
+                description: 'Vacío: para todos los perfiles'
+              ocultas:
+                type: array
+                items:
+                  type: string
+              inicio:
+                type:
+                  - string
+                  - 'null'
+            required:
+              - ocultas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required:
+                - ok
+      default:
+        $ref: ../components/responses/Error.yaml
