@@ -19,6 +19,7 @@ enum:
   - centros_coste
   - motivos_externalizacion
   - motivos_fecha
+  - etiquetas
   - habilitaciones
   - tipologias
   - niveles_organizacion

@@ -46,6 +46,16 @@ properties:
     type: string
   descripcion:
     type: string
+  etiquetas:
+    type: array
+    items:
+      type: object
+      properties:
+        codigo:
+          type: string
+        nombre:
+          type: string
+      required: [codigo, nombre]
   especialidad:
     type: string
   solicitante_id:
@@ -259,6 +269,7 @@ required:
   - estado
   - titulo
   - descripcion
+  - etiquetas
   - especialidad
   - solicitante_id
   - solicitante

@@ -35,11 +35,8 @@ const lista = (v: unknown, que: string): unknown[] => {
 };
 
 /** Los que se ofrecen a la persona: los del catálogo común y los de su organización, sin los dados de baja. */
-async function sintomasDe(db: D1Database, u: SessionUser) {
-  const [filas, ambito] = await Promise.all([
-    leerTabla(db, { ...LISTAS.sintomas, clave: 'sintomas' }),
-    ambitoDe(db, u),
-  ]);
+export async function codigosDe(db: D1Database, u: SessionUser, lista: 'sintomas' | 'etiquetas') {
+  const [filas, ambito] = await Promise.all([leerTabla(db, { ...LISTAS[lista], clave: lista }), ambitoDe(db, u)]);
   return visibles(filas, ambito).filter((f) => f.activo === 1);
 }
 
@@ -54,7 +51,7 @@ export async function leerAviso(
   const sintomas = lista(b.sintomas, 'Lo que se nota').map(String);
   const nuevos = sintomas.filter((s) => !ya.sintomas.includes(s));
   if (nuevos.length) {
-    const valen = new Set((await sintomasDe(db, c.get('user'))).map((f) => f.codigo));
+    const valen = new Set((await codigosDe(db, c.get('user'), 'sintomas')).map((f) => f.codigo));
     if (nuevos.some((s) => !valen.has(s))) fail(400, 'Lo que se nota no está en la lista');
   }
   const maquinas = lista(b.maquinas, 'Otras máquinas').map(Number);
@@ -105,7 +102,7 @@ queSeNota.get('/sintomas/:activo', async (c) => {
   const u = c.get('user');
   const activo = await buscarActivo(db, param(c, 'activo'), u);
   const [filas, usados] = await Promise.all([
-    sintomasDe(db, u),
+    codigosDe(db, u, 'sintomas'),
     db
       .prepare(
         `SELECT s.sintoma, COUNT(DISTINCT s.orden_id) AS n FROM orden_sintomas s

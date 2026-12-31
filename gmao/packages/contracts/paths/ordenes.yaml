@@ -56,6 +56,12 @@
         schema:
           type: string
         description: Texto en el título o la descripción
+      - name: etiqueta
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Código de una etiqueta
       - name: desde
         in: query
         required: false
@@ -168,6 +174,9 @@
                 format: date
               horas_estimadas:
                 type: number
+              borrador_id:
+                type: integer
+                description: El aviso a medias del que sale, que se borra al enviarlo
               permiso:
                 type: string
                 enum:
@@ -2127,6 +2136,137 @@
                   type: string
                   enum: [seguridad, ambiente, produccion, calidad, servicio, energia]
             required: [sintomas, maquinas, alarma, impacto]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/borradores:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesBorradores
+    summary: Mis avisos a medias, que nadie ha recibido
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  activo:
+                    type: [string, 'null']
+                  cambiado:
+                    type: string
+                  datos:
+                    $ref: ../components/schemas/BorradorAviso.yaml
+                required: [id, activo, cambiado, datos]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesBorradores
+    summary: Guardar un aviso a medias
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/BorradorAviso.yaml
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/borradores/{borrador}:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesBorradoresByBorrador
+    summary: Cambiar un aviso a medias
+    parameters:
+      - name: borrador
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/BorradorAviso.yaml
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - ordenes
+    operationId: deleteOrdenesBorradoresByBorrador
+    summary: Borrar un aviso a medias
+    parameters:
+      - name: borrador
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/etiquetas:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdEtiquetas
+    summary: Poner y quitar etiquetas a una orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              etiquetas:
+                type: array
+                items:
+                  type: string
+            required: [etiquetas]
     responses:
       '200':
         description: Correcto

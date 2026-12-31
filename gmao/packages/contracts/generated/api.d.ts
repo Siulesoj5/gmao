@@ -1690,6 +1690,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/busquedas-guardadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis búsquedas de órdenes y las que comparten conmigo */
+        get: operations["getBusquedasGuardadas"];
+        put?: never;
+        /** Guardar una búsqueda */
+        post: operations["postBusquedasGuardadas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/busquedas-guardadas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una búsqueda mía */
+        put: operations["putBusquedasGuardadasById"];
+        post?: never;
+        /** Borrar una búsqueda guardada */
+        delete: operations["deleteBusquedasGuardadasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendario": {
         parameters: {
             query?: never;
@@ -5237,6 +5273,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/etiquetas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner y quitar etiquetas a una orden */
+        put: operations["putOrdenesByIdEtiquetas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/externalizacion": {
         parameters: {
             query?: never;
@@ -5734,6 +5787,42 @@ export interface paths {
         /** Unir un aviso repetido a la avería que ya estaba */
         post: operations["postOrdenesByIdUnir"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/borradores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis avisos a medias, que nadie ha recibido */
+        get: operations["getOrdenesBorradores"];
+        put?: never;
+        /** Guardar un aviso a medias */
+        post: operations["postOrdenesBorradores"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/borradores/{borrador}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un aviso a medias */
+        put: operations["putOrdenesBorradoresByBorrador"];
+        post?: never;
+        /** Borrar un aviso a medias */
+        delete: operations["deleteOrdenesBorradoresByBorrador"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9010,6 +9099,30 @@ export interface components {
         ApiError: {
             error: string;
         };
+        BorradorAviso: {
+            activo_id?: number | null;
+            alarma?: string;
+            asignado_id?: number;
+            avisado_por?: number;
+            canal?: string;
+            descripcion?: string;
+            detectada?: string;
+            especialidad?: string;
+            estado?: string;
+            fecha_programada?: string;
+            gama_id?: number;
+            horas_estimadas?: number | null;
+            impacto?: string[];
+            modalidad?: string;
+            otras?: number[];
+            permiso?: string;
+            prioridad?: number;
+            quien?: string;
+            riesgo?: boolean;
+            sintomas?: string[];
+            tipo?: string;
+            titulo?: string;
+        };
         CambioAuditoria: {
             antes: string | null;
             campo: string;
@@ -9309,7 +9422,7 @@ export interface components {
             vence: string | null;
         };
         /** @enum {string} */
-        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "etiquetas" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
@@ -9435,6 +9548,10 @@ export interface components {
             especialidad: string;
             /** @enum {string} */
             estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+            etiquetas: {
+                codigo: string;
+                nombre: string;
+            }[];
             /** @description Día en que se hará, en el plan semanal */
             fecha_programada: string | null;
             fin: string | null;
@@ -14818,6 +14935,120 @@ export interface operations {
                         clave: "mis_ordenes" | "urgentes" | "paradas";
                         resultados: components["schemas"]["ResultadoBusqueda"][];
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getBusquedasGuardadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        consulta: string;
+                        de: string;
+                        id: number;
+                        mia: boolean;
+                        nombre: string;
+                        para: string;
+                        se_quita: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postBusquedasGuardadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    consulta: string;
+                    nombre: string;
+                    para?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putBusquedasGuardadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    consulta: string;
+                    nombre: string;
+                    para: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteBusquedasGuardadasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -24018,6 +24249,8 @@ export interface operations {
                 /** @description Con «hasta», solo las que no se terminaron antes de esta fecha */
                 desde?: string;
                 estado?: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada" | "abiertas";
+                /** @description Código de una etiqueta */
+                etiqueta?: string;
                 /** @description Solo las creadas hasta esta fecha */
                 hasta?: string;
                 /** @description Solo las mías */
@@ -24058,6 +24291,8 @@ export interface operations {
                     alarma?: string;
                     asignado_id?: number;
                     avisado_por?: number | null;
+                    /** @description El aviso a medias del que sale, que se borra al enviarlo */
+                    borrador_id?: number;
                     /** @enum {string} */
                     canal?: "" | "telefono" | "de_palabra" | "correo";
                     descripcion?: string;
@@ -24496,6 +24731,35 @@ export interface operations {
                         /** @constant */
                         ok: true;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdEtiquetas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    etiquetas: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -25551,6 +25815,109 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesBorradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string | null;
+                        cambiado: string;
+                        datos: components["schemas"]["BorradorAviso"];
+                        id: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesBorradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorradorAviso"];
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesBorradoresByBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrador: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorradorAviso"];
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteOrdenesBorradoresByBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrador: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

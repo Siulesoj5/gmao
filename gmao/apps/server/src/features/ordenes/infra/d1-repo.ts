@@ -9,8 +9,19 @@ import type { Estado } from '../domain/estados.ts';
 
 export type FilaOrden = OpResponse<'getOrdenes'>[number];
 
+/** Las etiquetas de la orden, por su nombre, en JSON. */
+const ETIQUETAS = `(SELECT json_group_array(json_object('codigo', codigo, 'nombre', nombre)) FROM (
+    SELECT e.codigo, e.nombre FROM orden_etiquetas x JOIN etiquetas_orden e ON e.codigo = x.etiqueta
+    WHERE x.orden_id = o.id ORDER BY e.nombre))`;
+type Leida = Omit<FilaOrden, 'etiquetas'> & { etiquetas: string };
+const conEtiquetas = (o: Leida): FilaOrden => ({
+  ...o,
+  etiquetas: JSON.parse(o.etiquetas) as FilaOrden['etiquetas'],
+});
+
 const COLUMNAS = `o.id, o.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, o.plan_id, o.tipo,
-  o.prioridad, o.riesgo, ${VENCE} AS vence, o.estado, o.titulo, o.descripcion, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
+  o.prioridad, o.riesgo, ${VENCE} AS vence, o.estado, o.titulo, o.descripcion,
+  ${ETIQUETAS} AS etiquetas, o.especialidad, o.solicitante_id, s.nombre AS solicitante,
   o.asignado_id, p.nombre AS asignado, o.creada, o.inicio, o.fin, o.trabajo_realizado, o.horas_trabajo,
   o.horas_parada, o.coste_materiales, o.elemento_id, o.modo, o.mecanismo, o.causa, o.deteccion,
   o.tipo_reparacion, tr.nombre AS tipo_reparacion_nombre, o.horas_uso_fallo,
@@ -39,6 +50,8 @@ export interface Filtro {
   asignadoId?: number;
   /** Texto en el título o la descripción. */
   q?: string;
+  /** El código de una etiqueta. */
+  etiqueta?: string;
   /** Solo las que han tenido vida en el periodo: creadas antes de «hasta» y no terminadas antes de «desde». */
   desde?: string;
   hasta?: string;
@@ -72,6 +85,7 @@ export async function listarOrdenes(db: D1Database, f: Filtro, u: Ambito): Promi
       f.de,
     );
   if (f.asignadoId) y('o.asignado_id = ?', f.asignadoId);
+  if (f.etiqueta) y('EXISTS (SELECT 1 FROM orden_etiquetas x WHERE x.orden_id = o.id AND x.etiqueta = ?)', f.etiqueta);
   if (f.hasta) y('substr(o.creada, 1, 10) <= ?', f.hasta);
   if (f.desde) y('(o.fin IS NULL OR substr(o.fin, 1, 10) >= ?)', f.desde);
   if (f.q) y("(o.titulo LIKE ? ESCAPE '\\' OR o.descripcion LIKE ? ESCAPE '\\')", `%${like(f.q)}%`, `%${like(f.q)}%`);
@@ -85,18 +99,17 @@ export async function listarOrdenes(db: D1Database, f: Filtro, u: Ambito): Promi
     await db
       .prepare(sql)
       .bind(...args)
-      .all<FilaOrden>()
-  ).results;
+      .all<Leida>()
+  ).results.map(conEtiquetas);
 }
 
 /** Una orden de una máquina que la persona puede ver; si no, como si no existiera. */
 export async function buscarOrden(db: D1Database, id: number, u: Ambito): Promise<FilaOrden> {
-  return (
-    (await db
-      .prepare(`SELECT ${COLUMNAS} ${DESDE} WHERE o.id = ? AND ${filtroActivos(u)}`)
-      .bind(id)
-      .first<FilaOrden>()) ?? fail(404, 'Esa orden no existe')
-  );
+  const o = await db
+    .prepare(`SELECT ${COLUMNAS} ${DESDE} WHERE o.id = ? AND ${filtroActivos(u)}`)
+    .bind(id)
+    .first<Leida>();
+  return o ? conEtiquetas(o) : fail(404, 'Esa orden no existe');
 }
 
 export async function historial(db: D1Database, id: number) {

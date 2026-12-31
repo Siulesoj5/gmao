@@ -1,0 +1,53 @@
+# Lo que se llevaba escrito de un aviso o una orden sin enviar.
+type: object
+properties:
+  activo_id:
+    type: [integer, 'null']
+  titulo:
+    type: string
+  descripcion:
+    type: string
+  detectada:
+    type: string
+  riesgo:
+    type: boolean
+  estado:
+    type: string
+  tipo:
+    type: string
+  prioridad:
+    type: integer
+  sintomas:
+    type: array
+    items:
+      type: string
+  impacto:
+    type: array
+    items:
+      type: string
+  alarma:
+    type: string
+  otras:
+    type: array
+    items:
+      type: integer
+  asignado_id:
+    type: integer
+  modalidad:
+    type: string
+  especialidad:
+    type: string
+  gama_id:
+    type: integer
+  fecha_programada:
+    type: string
+  horas_estimadas:
+    type: [number, 'null']
+  permiso:
+    type: string
+  canal:
+    type: string
+  avisado_por:
+    type: integer
+  quien:
+    type: string

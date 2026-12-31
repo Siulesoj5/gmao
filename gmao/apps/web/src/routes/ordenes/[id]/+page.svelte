@@ -14,6 +14,7 @@
   import Partes from '#lib/features/ordenes/Partes.svelte';
   import Frenos from '#lib/features/ordenes/Frenos.svelte';
   import Planificacion from '#lib/features/ordenes/Planificacion.svelte';
+  import Etiquetas from '#lib/features/ordenes/Etiquetas.svelte';
   import Prioridad from '#lib/features/ordenes/Prioridad.svelte';
   import ControlesDe from '#lib/features/calidad/ControlesDe.svelte';
   import CalidadOrden from '#lib/features/calidad/CalidadOrden.svelte';
@@ -176,6 +177,8 @@
         <a href={resolve('/preventivo/puntos/[id]', { id: String(o.punto_id) })}>Ver las medidas</a>
       {/if}
     </div>
+
+    <Etiquetas orden={o} {planifica} alCambiar={() => version++} />
 
     <div class="rejilla datos">
       <div class="panel">

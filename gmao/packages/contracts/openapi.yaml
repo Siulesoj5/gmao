@@ -569,6 +569,10 @@ paths:
     $ref: ./paths/ausencias.yaml#/~1api~1ausencias~1{id}
   /api/averias:
     $ref: ./paths/correctivo.yaml#/~1api~1averias
+  /api/busquedas-guardadas:
+    $ref: ./paths/busqueda.yaml#/~1api~1busquedas-guardadas
+  /api/busquedas-guardadas/{id}:
+    $ref: ./paths/busqueda.yaml#/~1api~1busquedas-guardadas~1{id}
   /api/busqueda:
     $ref: ./paths/busqueda.yaml#/~1api~1busqueda
   /api/busqueda/recomendaciones:
@@ -699,6 +703,12 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1sintomas~1{activo}
   /api/ordenes/en-maquina/{activo}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1en-maquina~1{activo}
+  /api/ordenes/borradores:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1borradores
+  /api/ordenes/borradores/{borrador}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1borradores~1{borrador}
+  /api/ordenes/{id}/etiquetas:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1etiquetas
   /api/ordenes/{id}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
   /api/ordenes/{id}/acciones:
