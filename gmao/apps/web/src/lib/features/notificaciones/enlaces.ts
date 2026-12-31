@@ -22,6 +22,7 @@ const FICHAS = [
   '/preventivo/planes/[id]',
   '/proveedores/[id]',
   '/proyectos/[id]',
+  '/soporte/[id]',
 ] as const;
 const PAGINAS = [
   ...[

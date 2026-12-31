@@ -2941,6 +2941,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/expedientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los expedientes que ve la persona */
+        get: operations["getExpedientes"];
+        put?: never;
+        /** Abrir un expediente de soporte o apuntar una intervención técnica */
+        post: operations["postExpedientes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un expediente con lo apuntado (las notas internas, solo para quien atiende) */
+        get: operations["getExpedientesById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/{id}/asignar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asignar a quien atiende */
+        post: operations["postExpedientesByIdAsignar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/{id}/entradas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escribir en un expediente: mensaje, evidencia o nota interna */
+        post: operations["postExpedientesByIdEntradas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/{id}/escalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subir de nivel, con el motivo y, si se sabe, el problema del que es parte */
+        post: operations["postExpedientesByIdEscalar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar el estado: resolver con la solución, cerrar o volver a abrir */
+        post: operations["postExpedientesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/expedientes/conocimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Soluciones que sirven a otros, sin decir de quién eran */
+        get: operations["getExpedientesConocimiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gamas": {
         parameters: {
             query?: never;
@@ -16995,6 +17115,326 @@ export interface operations {
                         nuevos: number;
                         saltados: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExpedientes: {
+        parameters: {
+            query?: {
+                estado?: "abierto" | "en_curso" | "en_espera" | "resuelto" | "cerrado";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        abierto_por: string;
+                        abierto_por_id: number;
+                        actualizado: string;
+                        ambito: string;
+                        asignado: string | null;
+                        asignado_id: number | null;
+                        cerrado: string | null;
+                        clase: string;
+                        creado: string;
+                        entorno: string;
+                        /** @enum {string} */
+                        estado: "abierto" | "en_curso" | "en_espera" | "resuelto" | "cerrado";
+                        fuera_de_plazo: boolean;
+                        id: number;
+                        modulo: string;
+                        nivel: number;
+                        organizacion: string;
+                        organizacion_id: number;
+                        prioridad: number;
+                        problema_id: number | null;
+                        respondido: string | null;
+                        resuelto: string | null;
+                        /** @enum {string} */
+                        tipo: "incidencia" | "problema" | "solicitud" | "consulta" | "mejora" | "seguridad" | "cambio" | "mantenimiento";
+                        titulo: string;
+                        vence_resolucion: string;
+                        vence_respuesta: string;
+                        version: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExpedientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ambito?: string;
+                    clase?: string;
+                    descripcion?: string;
+                    modulo?: string;
+                    prioridad: number;
+                    /** @enum {string} */
+                    tipo: "incidencia" | "problema" | "solicitud" | "consulta" | "mejora" | "seguridad" | "cambio" | "mantenimiento";
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Abierto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExpedientesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        abierto_por: string;
+                        abierto_por_id: number;
+                        actualizado: string;
+                        ambito: string;
+                        asignado: string | null;
+                        asignado_id: number | null;
+                        causa_raiz: string;
+                        cerrado: string | null;
+                        clase: string;
+                        conocimiento: boolean;
+                        correccion: string;
+                        creado: string;
+                        descripcion: string;
+                        entorno: string;
+                        entradas: {
+                            creado: string;
+                            id: number;
+                            texto: string;
+                            /** @enum {string} */
+                            tipo: "mensaje" | "interna" | "evidencia" | "estado" | "asignacion" | "escalado";
+                            usuario: string | null;
+                            usuario_id: number | null;
+                        }[];
+                        /** @enum {string} */
+                        estado: "abierto" | "en_curso" | "en_espera" | "resuelto" | "cerrado";
+                        fuera_de_plazo: boolean;
+                        id: number;
+                        modulo: string;
+                        nivel: number;
+                        organizacion: string;
+                        organizacion_id: number;
+                        prioridad: number;
+                        problema_id: number | null;
+                        respondido: string | null;
+                        resuelto: string | null;
+                        solucion: string;
+                        /** @enum {string} */
+                        tipo: "incidencia" | "problema" | "solicitud" | "consulta" | "mejora" | "seguridad" | "cambio" | "mantenimiento";
+                        titulo: string;
+                        vence_resolucion: string;
+                        vence_respuesta: string;
+                        version: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExpedientesByIdAsignar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    asignado_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExpedientesByIdEntradas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                    /** @enum {string} */
+                    tipo: "mensaje" | "interna" | "evidencia";
+                };
+            };
+        };
+        responses: {
+            /** @description Apuntado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExpedientesByIdEscalar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    problema_id?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        nivel: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExpedientesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    causa_raiz?: string;
+                    conocimiento?: boolean;
+                    correccion?: string;
+                    /** @enum {string} */
+                    estado: "abierto" | "en_curso" | "en_espera" | "resuelto" | "cerrado";
+                    motivo?: string;
+                    solucion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "abierto" | "en_curso" | "en_espera" | "resuelto" | "cerrado";
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExpedientesConocimiento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        causa_raiz: string;
+                        id: number;
+                        modulo: string;
+                        resuelto: string | null;
+                        solucion: string;
+                        /** @enum {string} */
+                        tipo: "incidencia" | "problema" | "solicitud" | "consulta" | "mejora" | "seguridad" | "cambio" | "mantenimiento";
+                        titulo: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

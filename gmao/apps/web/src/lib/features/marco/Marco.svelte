@@ -94,6 +94,12 @@
         hacer: () => cambiar(o.id),
       })),
     {
+      nombre: 'Soporte',
+      icono: 'life-buoy' as const,
+      sinonimos: 'soporte ayuda incidencia problema expediente consulta petición avería del programa',
+      hacer: () => irDesdeBusqueda(resolve('/soporte')),
+    },
+    {
       nombre: 'Versión y novedades',
       icono: 'info' as const,
       sinonimos: 'versión novedades notas publicación acerca de actualización',
