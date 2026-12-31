@@ -54,6 +54,7 @@ export const RUTAS_MENU = [
   '/turnos',
   '/competencias',
   '/entregas',
+  '/maletines',
   '/usuarios',
   '/importar',
   '/configuracion',
