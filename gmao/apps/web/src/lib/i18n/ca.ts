@@ -31,6 +31,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Cuentas técnicas': 'Comptes tècnics',
   Integraciones: 'Integracions',
   Documentos: 'Documents',
+  'Leyes y normas': 'Lleis i normes',
   'Gamas de trabajo': 'Gammes de treball',
   'Gestión de calidad': 'Gestió de qualitat',
   'Historial de averías': "Historial d'avaries",

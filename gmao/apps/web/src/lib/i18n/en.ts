@@ -31,6 +31,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Cuentas técnicas': 'Service accounts',
   Integraciones: 'Integrations',
   Documentos: 'Documents',
+  'Leyes y normas': 'Laws and standards',
   'Gamas de trabajo': 'Task lists',
   'Gestión de calidad': 'Quality management',
   'Historial de averías': 'Breakdown history',

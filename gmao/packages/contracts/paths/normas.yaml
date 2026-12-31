@@ -1,0 +1,515 @@
+/api/normas:
+  get:
+    tags:
+      - normas
+    operationId: getNormas
+    summary: Leyes, normas y requisitos que se aplican
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  origen:
+                    type: string
+                    enum: [ley, norma, cliente, fabricante, propio]
+                  codigo:
+                    type: string
+                  titulo:
+                    type: string
+                  ambito:
+                    type: string
+                  responsable:
+                    type: [string, 'null']
+                  mirada:
+                    type: [string, 'null']
+                  toca:
+                    type: string
+                  edicion:
+                    type: [string, 'null']
+                  situacion:
+                    type: string
+                    enum: [vale, por_empezar, sin_aprobar, retirada]
+                  por_aprobar:
+                    type: boolean
+                required: [id, origen, codigo, titulo, ambito, responsable, mirada, toca, edicion, situacion, por_aprobar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - normas
+    operationId: postNormas
+    summary: Apuntar una
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              origen:
+                type: string
+                enum: [ley, norma, cliente, fabricante, propio]
+              codigo:
+                type: string
+              titulo:
+                type: string
+              ambito:
+                type: string
+              aplica:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              cada_meses:
+                type: integer
+            required: [origen, codigo, titulo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}:
+  get:
+    tags:
+      - normas
+    operationId: getNormasById
+    summary: Una norma, con sus versiones y a qué afecta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                origen:
+                  type: string
+                  enum: [ley, norma, cliente, fabricante, propio]
+                codigo:
+                  type: string
+                titulo:
+                  type: string
+                ambito:
+                  type: string
+                aplica:
+                  type: string
+                responsable_id:
+                  type: [integer, 'null']
+                cada_meses:
+                  type: integer
+                id:
+                  type: integer
+                responsable:
+                  type: [string, 'null']
+                retirada:
+                  type: [string, 'null']
+                retirada_motivo:
+                  type: string
+                creado:
+                  type: string
+                mirada:
+                  type: [string, 'null']
+                toca:
+                  type: string
+                situacion:
+                  type: string
+                  enum: [vale, por_empezar, sin_aprobar, retirada]
+                vale:
+                  type: [integer, 'null']
+                no_puede_aprobar:
+                  type: string
+                versiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      edicion:
+                        type: string
+                      enlace:
+                        type: string
+                      apartados:
+                        type: string
+                      cambios:
+                        type: string
+                      impacto:
+                        type: string
+                      desde:
+                        type: string
+                      preparada_por:
+                        type: [string, 'null']
+                      aprobada:
+                        type: [string, 'null']
+                      aprobada_por:
+                        type: [string, 'null']
+                    required: [id, edicion, enlace, apartados, cambios, impacto, desde, preparada_por, aprobada, aprobada_por]
+                comprobaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      fecha:
+                        type: string
+                      nota:
+                        type: string
+                      quien:
+                        type: [string, 'null']
+                    required: [id, fecha, nota, quien]
+                alcance:
+                  type: object
+                  properties:
+                    activos:
+                      type: array
+                      items:
+                        type: integer
+                    clases:
+                      type: array
+                      items:
+                        type: integer
+                    documentos:
+                      type: array
+                      items:
+                        type: integer
+                    habilitaciones:
+                      type: array
+                      items:
+                        type: string
+                    inspecciones:
+                      type: array
+                      items:
+                        type: string
+                  required: [activos, clases, documentos, habilitaciones, inspecciones]
+                afecta:
+                  type: object
+                  properties:
+                    maquinas:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                        required: [id, nombre]
+                    planes:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                        required: [id, nombre]
+                    documentos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                        required: [id, nombre]
+                    habilitaciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                          personas:
+                            type: integer
+                        required: [codigo, nombre, personas]
+                    inspecciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          codigo:
+                            type: string
+                          nombre:
+                            type: string
+                        required: [codigo, nombre]
+                  required: [maquinas, planes, documentos, habilitaciones, inspecciones]
+              required: [origen, codigo, titulo, ambito, aplica, responsable_id, cada_meses, id, responsable, retirada, retirada_motivo, creado, mirada, toca, situacion, vale, no_puede_aprobar, versiones, comprobaciones, alcance, afecta]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - normas
+    operationId: putNormasById
+    summary: Cambiar sus datos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              origen:
+                type: string
+                enum: [ley, norma, cliente, fabricante, propio]
+              codigo:
+                type: string
+              titulo:
+                type: string
+              ambito:
+                type: string
+              aplica:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              cada_meses:
+                type: integer
+            required: [origen, codigo, titulo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}/alcance:
+  put:
+    tags:
+      - normas
+    operationId: putNormasByIdAlcance
+    summary: A qué afecta. Sustituye a lo que había
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activos:
+                type: array
+                items:
+                  type: integer
+              clases:
+                type: array
+                items:
+                  type: integer
+              documentos:
+                type: array
+                items:
+                  type: integer
+              habilitaciones:
+                type: array
+                items:
+                  type: string
+              inspecciones:
+                type: array
+                items:
+                  type: string
+            required: [activos, clases, documentos, habilitaciones, inspecciones]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}/version:
+  put:
+    tags:
+      - normas
+    operationId: putNormasByIdVersion
+    summary: Preparar una versión o cambiar la que se prepara
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              edicion:
+                type: string
+              enlace:
+                type: string
+              apartados:
+                type: string
+              cambios:
+                type: string
+              impacto:
+                type: string
+              desde:
+                type: string
+            required: [edicion, desde]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - normas
+    operationId: deleteNormasByIdVersion
+    summary: Descartar la que se prepara
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}/aprobar:
+  post:
+    tags:
+      - normas
+    operationId: postNormasByIdAprobar
+    summary: Aprobar la versión que se ha leído
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              desde:
+                type: string
+              impacto:
+                type: string
+            required: [version, desde, impacto]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}/comprobaciones:
+  post:
+    tags:
+      - normas
+    operationId: postNormasByIdComprobaciones
+    summary: Apuntar que se ha mirado si sigue igual
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nota:
+                type: string
+            required: [nota]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/normas/{id}/retirar:
+  post:
+    tags:
+      - normas
+    operationId: postNormasByIdRetirar
+    summary: Dejar de aplicarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+              desde:
+                type: [string, 'null']
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

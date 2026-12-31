@@ -4526,6 +4526,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/normas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leyes, normas y requisitos que se aplican */
+        get: operations["getNormas"];
+        put?: never;
+        /** Apuntar una */
+        post: operations["postNormas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una norma, con sus versiones y a qué afecta */
+        get: operations["getNormasById"];
+        /** Cambiar sus datos */
+        put: operations["putNormasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A qué afecta. Sustituye a lo que había */
+        put: operations["putNormasByIdAlcance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar la versión que se ha leído */
+        post: operations["postNormasByIdAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}/comprobaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que se ha mirado si sigue igual */
+        post: operations["postNormasByIdComprobaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejar de aplicarla */
+        post: operations["postNormasByIdRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/normas/{id}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Preparar una versión o cambiar la que se prepara */
+        put: operations["putNormasByIdVersion"];
+        post?: never;
+        /** Descartar la que se prepara */
+        delete: operations["deleteNormasByIdVersion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notificaciones": {
         parameters: {
             query?: never;
@@ -22110,6 +22232,384 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNormas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ambito: string;
+                        codigo: string;
+                        edicion: string | null;
+                        id: number;
+                        mirada: string | null;
+                        /** @enum {string} */
+                        origen: "ley" | "norma" | "cliente" | "fabricante" | "propio";
+                        por_aprobar: boolean;
+                        responsable: string | null;
+                        /** @enum {string} */
+                        situacion: "vale" | "por_empezar" | "sin_aprobar" | "retirada";
+                        titulo: string;
+                        toca: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNormas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ambito?: string;
+                    aplica?: string;
+                    cada_meses?: number;
+                    codigo: string;
+                    /** @enum {string} */
+                    origen: "ley" | "norma" | "cliente" | "fabricante" | "propio";
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNormasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        afecta: {
+                            documentos: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                            habilitaciones: {
+                                codigo: string;
+                                nombre: string;
+                                personas: number;
+                            }[];
+                            inspecciones: {
+                                codigo: string;
+                                nombre: string;
+                            }[];
+                            maquinas: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                            planes: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                        };
+                        alcance: {
+                            activos: number[];
+                            clases: number[];
+                            documentos: number[];
+                            habilitaciones: string[];
+                            inspecciones: string[];
+                        };
+                        ambito: string;
+                        aplica: string;
+                        cada_meses: number;
+                        codigo: string;
+                        comprobaciones: {
+                            fecha: string;
+                            id: number;
+                            nota: string;
+                            quien: string | null;
+                        }[];
+                        creado: string;
+                        id: number;
+                        mirada: string | null;
+                        no_puede_aprobar: string;
+                        /** @enum {string} */
+                        origen: "ley" | "norma" | "cliente" | "fabricante" | "propio";
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        retirada: string | null;
+                        retirada_motivo: string;
+                        /** @enum {string} */
+                        situacion: "vale" | "por_empezar" | "sin_aprobar" | "retirada";
+                        titulo: string;
+                        toca: string;
+                        vale: number | null;
+                        versiones: {
+                            apartados: string;
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            cambios: string;
+                            desde: string;
+                            edicion: string;
+                            enlace: string;
+                            id: number;
+                            impacto: string;
+                            preparada_por: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNormasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ambito?: string;
+                    aplica?: string;
+                    cada_meses?: number;
+                    codigo: string;
+                    /** @enum {string} */
+                    origen: "ley" | "norma" | "cliente" | "fabricante" | "propio";
+                    responsable_id?: number | null;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNormasByIdAlcance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activos: number[];
+                    clases: number[];
+                    documentos: number[];
+                    habilitaciones: string[];
+                    inspecciones: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNormasByIdAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    impacto: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNormasByIdComprobaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNormasByIdRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde?: string | null;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNormasByIdVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    apartados?: string;
+                    cambios?: string;
+                    desde: string;
+                    edicion: string;
+                    enlace?: string;
+                    impacto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteNormasByIdVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {
