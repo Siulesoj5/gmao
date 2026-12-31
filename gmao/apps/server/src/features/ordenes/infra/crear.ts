@@ -1,6 +1,7 @@
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
+import { type DatosAviso, sentenciasAviso } from './que-se-nota.ts';
 import type { Estado } from '../domain/estados.ts';
 
 /** Lo necesario para crear una orden. Los campos que faltan toman su valor por defecto de la tabla. */
@@ -29,6 +30,10 @@ export interface NuevaOrden {
   fecha_programada?: string | null;
   horas_estimadas?: number | null;
   permiso?: string;
+  /** Lo que se nota, a qué afecta y a qué otras máquinas. */
+  aviso?: DatosAviso;
+  /** Quien lo apunta, cuando no es quien avisó: cómo se lo dijeron y quién, si no tiene cuenta. */
+  apunta?: { usuario: number; canal: string; quien: string };
   /** Comentario del primer apunte del historial. */
   comentario?: string;
 }
@@ -105,9 +110,19 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden, laborales = 
     crear,
     db
       .prepare(`INSERT INTO ordenes_historial (orden_id, usuario_id, de, a, comentario) VALUES (${id}, ?, NULL, ?, ?)`)
-      .bind(o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
+      .bind(o.apunta?.usuario ?? o.solicitante_id ?? null, o.estado, o.comentario ?? ''),
   ];
   if (o.tipo === 'correctiva') stmts.push(...sentenciasPlazos(db, id, laborales));
+  if (o.aviso) {
+    const usuario = o.apunta?.usuario ?? o.solicitante_id ?? 0;
+    stmts.push(...sentenciasAviso(db, id, o.aviso, { de: 'aviso', usuario }));
+    if (o.apunta)
+      stmts.push(
+        db
+          .prepare(`UPDATE orden_avisos SET canal = ?, quien = ?, apuntado_por = ? WHERE orden_id = ${id}`)
+          .bind(o.apunta.canal, o.apunta.quien, usuario),
+      );
+  }
   if (o.gama_id) {
     stmts.push(
       db

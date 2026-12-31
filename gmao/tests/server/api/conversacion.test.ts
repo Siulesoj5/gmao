@@ -63,7 +63,10 @@ describe('hablar con quien avisa', () => {
     const { ana, avisar, accion, avisosDe } = await taller();
     const id = await avisar(ana);
     expect((await accion(id, { accion: 'rechazar' })).status).toBe(400);
-    expect((await accion(id, { accion: 'rechazar', comentario: 'Es normal en frío' })).status).toBe(200);
+    expect(
+      (await accion(id, { accion: 'rechazar', motivo_rechazo: 'no_es_averia', comentario: 'Es normal en frío' }))
+        .status,
+    ).toBe(200);
     expect((await avisosDe(ana))[0]!.texto).toContain('Es normal en frío');
   });
 });

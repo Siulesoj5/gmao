@@ -44,6 +44,12 @@ export const LISTAS = {
     detalle: { columna: 'unidad', nombre: 'Unidad' },
     usos: ['SELECT COUNT(*) FROM puntos_medida WHERE magnitud = ?'],
   },
+  sintomas: {
+    tabla: 'sintomas',
+    nombre: 'Lo que se nota',
+    detalle: { columna: 'grupo', nombre: 'Grupo' },
+    usos: ['SELECT COUNT(*) FROM orden_sintomas WHERE sintoma = ?'],
+  },
   modos: {
     tabla: 'tax_modos',
     nombre: 'Modos de fallo',

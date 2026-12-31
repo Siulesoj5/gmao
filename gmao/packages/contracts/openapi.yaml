@@ -621,6 +621,8 @@ paths:
     $ref: ./paths/produccion.yaml#/~1api~1oee
   /api/ordenes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes
+  /api/ordenes/sintomas/{activo}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1sintomas~1{activo}
   /api/ordenes/en-maquina/{activo}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1en-maquina~1{activo}
   /api/ordenes/{id}:
@@ -643,6 +645,16 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1conversacion
   /api/ordenes/{id}/mensajes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1mensajes
+  /api/ordenes/{id}/respuesta:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1respuesta
+  /api/ordenes/{id}/comprobacion:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1comprobacion
+  /api/ordenes/{id}/recibir:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1recibir
+  /api/ordenes/{id}/recuperar:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1recuperar
+  /api/ordenes/{id}/que-se-nota:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1que-se-nota
   /api/ordenes/{id}/unir:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1unir
   /api/ordenes/{id}/seguimiento:

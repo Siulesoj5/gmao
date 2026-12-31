@@ -19,6 +19,7 @@ export type TablaSimple =
   | 'tipologias'
   | 'niveles_organizacion'
   | 'modalidades_uso'
+  | 'sintomas'
   | 'modos'
   | 'mecanismos'
   | 'causas'
@@ -157,6 +158,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
   {
     grupo: GRUPO_CODIFICACION,
     tablas: [
+      {
+        clave: 'sintomas',
+        nombre: 'Lo que se nota',
+        icono: 'circle-alert',
+        uso: 'Lo que elige quien avisa de una avería.',
+      },
       { clave: 'modos', nombre: 'Modos de fallo', icono: 'tag', uso: 'Qué se nota cuando algo falla.' },
       { clave: 'mecanismos', nombre: 'Mecanismos', icono: 'tag', uso: 'Qué le ha pasado a la pieza.' },
       { clave: 'causas', nombre: 'Causas', icono: 'tag', uso: 'Por qué ha fallado.' },

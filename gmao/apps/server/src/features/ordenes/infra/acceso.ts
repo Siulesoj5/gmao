@@ -10,7 +10,13 @@ export async function puedeVer(c: Context<AppEnv>, o: FilaOrden): Promise<boolea
     tiene(u, 'ordenes.ver_todas') ||
     o.solicitante_id === u.id ||
     o.asignado_id === u.id ||
-    (await esAyudante(c.env.DB, o.id, u.id))
+    (await esAyudante(c.env.DB, o.id, u.id)) ||
+    // A quien se le pasó el aviso.
+    Boolean(
+      await c.env.DB.prepare('SELECT 1 FROM orden_rechazos WHERE orden_id = ? AND persona_id = ?')
+        .bind(o.id, u.id)
+        .first(),
+    )
   );
 }
 

@@ -10,6 +10,7 @@ export const QUE_ES: Record<ListaMaestra, string> = {
   especialidades: 'una especialidad',
   familias: 'una familia',
   magnitudes: 'una magnitud',
+  sintomas: 'algo que se nota',
   modos: 'un modo de fallo',
   mecanismos: 'un mecanismo',
   causas: 'una causa',
