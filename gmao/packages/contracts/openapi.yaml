@@ -100,6 +100,8 @@ tags:
     description: Herramientas y equipos de protección que tiene cada persona
   - name: turnos
     description: Turnos, cambios de un día y guardias de cada persona
+  - name: competencias
+    description: Lo que sabe hacer cada persona, lo que se pide y su formación
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -385,6 +387,32 @@ paths:
     $ref: ./paths/turnos.yaml#/~1api~1turnos~1guardias~1{id}
   /api/turnos/{id}:
     $ref: ./paths/turnos.yaml#/~1api~1turnos~1{id}
+  /api/competencias:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias
+  /api/competencias/mias:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1mias
+  /api/competencias/mias/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1mias~1{id}
+  /api/competencias/personas/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1personas~1{id}
+  /api/competencias/evaluaciones:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1evaluaciones
+  /api/competencias/evaluaciones/{id}/retirar:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1evaluaciones~1{id}~1retirar
+  /api/competencias/requisitos:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1requisitos
+  /api/competencias/requisitos/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1requisitos~1{id}
+  /api/competencias/perfiles:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1perfiles
+  /api/competencias/perfiles/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1perfiles~1{id}
+  /api/competencias/formaciones:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1formaciones
+  /api/competencias/formaciones/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1formaciones~1{id}
+  /api/competencias/{id}:
+    $ref: ./paths/competencias.yaml#/~1api~1competencias~1{id}
   /api/calendario:
     $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:

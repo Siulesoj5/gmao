@@ -1,0 +1,736 @@
+/api/competencias:
+  get:
+    tags:
+      - competencias
+    operationId: getCompetencias
+    summary: Qué sabe hacer cada persona, qué se pide y su formación
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                competencias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      familia:
+                        type: string
+                      nombre:
+                        type: string
+                      criterios:
+                        type: string
+                      fuente:
+                        type: string
+                      critica:
+                        type: boolean
+                      activa:
+                        type: boolean
+                    required: [id, familia, nombre, criterios, fuente, critica, activa]
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+                niveles:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      usuario_id:
+                        type: integer
+                      competencia_id:
+                        type: integer
+                      nivel:
+                        type: [integer, 'null']
+                      fecha:
+                        type: string
+                      revisar:
+                        type: [string, 'null']
+                    required: [id, usuario_id, competencia_id, nivel, fecha, revisar]
+                propias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      usuario_id:
+                        type: integer
+                      competencia_id:
+                        type: integer
+                      nivel:
+                        type: integer
+                    required: [usuario_id, competencia_id, nivel]
+                perfiles:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      clasificacion:
+                        type: string
+                      personas:
+                        type: array
+                        items:
+                          type: integer
+                    required: [id, nombre, clasificacion, personas]
+                requisitos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      competencia_id:
+                        type: integer
+                      nivel:
+                        type: integer
+                      obligatorio:
+                        type: boolean
+                      perfil_id:
+                        type: [integer, 'null']
+                      clase_id:
+                        type: [integer, 'null']
+                      activo_id:
+                        type: [integer, 'null']
+                      donde:
+                        type: string
+                    required: [id, competencia_id, nivel, obligatorio, perfil_id, clase_id, activo_id, donde]
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      persona:
+                        type: string
+                      falta:
+                        type: array
+                        items:
+                          type: string
+                    required: [id, titulo, persona, falta]
+                formaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      entidad:
+                        type: string
+                      modalidad:
+                        type: string
+                        enum: [presencial, en_linea, puesto]
+                      horas:
+                        type: [number, 'null']
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      personas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            usuario_id:
+                              type: integer
+                            nombre:
+                              type: string
+                            resultado:
+                              type: string
+                              enum: [apuntada, superada, no_superada, no_fue]
+                          required: [usuario_id, nombre, resultado]
+                      competencias:
+                        type: array
+                        items:
+                          type: integer
+                    required: [id, nombre, entidad, modalidad, horas, desde, hasta, personas, competencias]
+              required: [competencias, personas, niveles, propias, perfiles, requisitos, ordenes, formaciones]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - competencias
+    operationId: postCompetencias
+    summary: Añadir algo que hay que saber hacer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              familia:
+                type: string
+              nombre:
+                type: string
+              criterios:
+                type: string
+              fuente:
+                type: string
+              critica:
+                type: boolean
+              activa:
+                type: boolean
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/mias:
+  get:
+    tags:
+      - competencias
+    operationId: getCompetenciasMias
+    summary: Lo que sé hacer y mi formación
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                competencias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      familia:
+                        type: string
+                      nombre:
+                        type: string
+                      criterios:
+                        type: string
+                      nivel:
+                        type: [integer, 'null']
+                      propia:
+                        type: [integer, 'null']
+                      pide:
+                        type: [integer, 'null']
+                    required: [id, familia, nombre, criterios, nivel, propia, pide]
+                formaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      entidad:
+                        type: string
+                      modalidad:
+                        type: string
+                        enum: [presencial, en_linea, puesto]
+                      horas:
+                        type: [number, 'null']
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      resultado:
+                        type: string
+                        enum: [apuntada, superada, no_superada, no_fue]
+                    required: [id, nombre, entidad, modalidad, horas, desde, hasta, resultado]
+              required: [competencias, formaciones]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/mias/{id}:
+  put:
+    tags:
+      - competencias
+    operationId: putCompetenciasMiasById
+    summary: Decir cómo me veo yo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nivel:
+                type: integer
+            required: [nivel]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/personas/{id}:
+  get:
+    tags:
+      - competencias
+    operationId: getCompetenciasPersonasById
+    summary: Todas las evaluaciones de una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  competencia_id:
+                    type: integer
+                  nivel:
+                    type: integer
+                  metodo:
+                    type: string
+                    enum: [observacion, prueba, experiencia, formacion, propia]
+                  fecha:
+                    type: string
+                  revisar:
+                    type: [string, 'null']
+                  nota:
+                    type: string
+                  evaluador:
+                    type: [string, 'null']
+                  retirada:
+                    type: [string, 'null']
+                  retirada_motivo:
+                    type: string
+                required:
+                  [id, competencia_id, nivel, metodo, fecha, revisar, nota, evaluador, retirada, retirada_motivo]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/evaluaciones:
+  post:
+    tags:
+      - competencias
+    operationId: postCompetenciasEvaluaciones
+    summary: Poner el nivel de una persona
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+              competencia_id:
+                type: integer
+              nivel:
+                type: integer
+              metodo:
+                type: string
+                enum: [observacion, prueba, experiencia, formacion, propia]
+              fecha:
+                type: string
+              revisar:
+                type: [string, 'null']
+              nota:
+                type: string
+            required: [usuario_id, competencia_id, nivel, metodo, fecha]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/evaluaciones/{id}/retirar:
+  post:
+    tags:
+      - competencias
+    operationId: postCompetenciasEvaluacionesRetirarById
+    summary: Retirar el nivel de una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/requisitos:
+  post:
+    tags:
+      - competencias
+    operationId: postCompetenciasRequisitos
+    summary: Pedir un nivel en un perfil, un tipo de máquina o una máquina
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              competencia_id:
+                type: integer
+              nivel:
+                type: integer
+              obligatorio:
+                type: boolean
+              perfil_id:
+                type: [integer, 'null']
+              clase_id:
+                type: [integer, 'null']
+              activo_id:
+                type: [integer, 'null']
+            required: [competencia_id, nivel]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/requisitos/{id}:
+  delete:
+    tags:
+      - competencias
+    operationId: deleteCompetenciasRequisitosById
+    summary: Dejar de pedir un nivel
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/perfiles:
+  post:
+    tags:
+      - competencias
+    operationId: postCompetenciasPerfiles
+    summary: Añadir un perfil de trabajo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              clasificacion:
+                type: string
+              personas:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, personas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/perfiles/{id}:
+  put:
+    tags:
+      - competencias
+    operationId: putCompetenciasPerfilesById
+    summary: Cambiar un perfil de trabajo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              clasificacion:
+                type: string
+              personas:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, personas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - competencias
+    operationId: deleteCompetenciasPerfilesById
+    summary: Quitar un perfil de trabajo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/formaciones:
+  post:
+    tags:
+      - competencias
+    operationId: postCompetenciasFormaciones
+    summary: Añadir una formación
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              entidad:
+                type: string
+              modalidad:
+                type: string
+                enum: [presencial, en_linea, puesto]
+              horas:
+                type: [number, 'null']
+              desde:
+                type: string
+              hasta:
+                type: [string, 'null']
+              personas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usuario_id:
+                      type: integer
+                    resultado:
+                      type: string
+                      enum: [apuntada, superada, no_superada, no_fue]
+                  required: [usuario_id]
+              competencias:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, modalidad, desde, personas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/formaciones/{id}:
+  put:
+    tags:
+      - competencias
+    operationId: putCompetenciasFormacionesById
+    summary: Cambiar una formación o decir cómo acabó
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              entidad:
+                type: string
+              modalidad:
+                type: string
+                enum: [presencial, en_linea, puesto]
+              horas:
+                type: [number, 'null']
+              desde:
+                type: string
+              hasta:
+                type: [string, 'null']
+              personas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usuario_id:
+                      type: integer
+                    resultado:
+                      type: string
+                      enum: [apuntada, superada, no_superada, no_fue]
+                  required: [usuario_id]
+              competencias:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, modalidad, desde, personas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - competencias
+    operationId: deleteCompetenciasFormacionesById
+    summary: Quitar una formación
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/competencias/{id}:
+  put:
+    tags:
+      - competencias
+    operationId: putCompetenciasById
+    summary: Cambiar algo que hay que saber hacer
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              familia:
+                type: string
+              nombre:
+                type: string
+              criterios:
+                type: string
+              fuente:
+                type: string
+              critica:
+                type: boolean
+              activa:
+                type: boolean
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

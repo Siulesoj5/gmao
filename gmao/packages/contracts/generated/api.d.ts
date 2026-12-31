@@ -1738,6 +1738,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué sabe hacer cada persona, qué se pide y su formación */
+        get: operations["getCompetencias"];
+        put?: never;
+        /** Añadir algo que hay que saber hacer */
+        post: operations["postCompetencias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar algo que hay que saber hacer */
+        put: operations["putCompetenciasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/evaluaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poner el nivel de una persona */
+        post: operations["postCompetenciasEvaluaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/evaluaciones/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirar el nivel de una persona */
+        post: operations["postCompetenciasEvaluacionesRetirarById"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/formaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir una formación */
+        post: operations["postCompetenciasFormaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/formaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una formación o decir cómo acabó */
+        put: operations["putCompetenciasFormacionesById"];
+        post?: never;
+        /** Quitar una formación */
+        delete: operations["deleteCompetenciasFormacionesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/mias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que sé hacer y mi formación */
+        get: operations["getCompetenciasMias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/mias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir cómo me veo yo */
+        put: operations["putCompetenciasMiasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/perfiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un perfil de trabajo */
+        post: operations["postCompetenciasPerfiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/perfiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un perfil de trabajo */
+        put: operations["putCompetenciasPerfilesById"];
+        post?: never;
+        /** Quitar un perfil de trabajo */
+        delete: operations["deleteCompetenciasPerfilesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las evaluaciones de una persona */
+        get: operations["getCompetenciasPersonasById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir un nivel en un perfil, un tipo de máquina o una máquina */
+        post: operations["postCompetenciasRequisitos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competencias/requisitos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dejar de pedir un nivel */
+        delete: operations["deleteCompetenciasRequisitosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/componentes": {
         parameters: {
             query?: never;
@@ -13749,6 +13973,576 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCompetencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        competencias: {
+                            activa: boolean;
+                            criterios: string;
+                            critica: boolean;
+                            familia: string;
+                            fuente: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        formaciones: {
+                            competencias: number[];
+                            desde: string;
+                            entidad: string;
+                            hasta: string;
+                            horas: number | null;
+                            id: number;
+                            /** @enum {string} */
+                            modalidad: "presencial" | "en_linea" | "puesto";
+                            nombre: string;
+                            personas: {
+                                nombre: string;
+                                /** @enum {string} */
+                                resultado: "apuntada" | "superada" | "no_superada" | "no_fue";
+                                usuario_id: number;
+                            }[];
+                        }[];
+                        niveles: {
+                            competencia_id: number;
+                            fecha: string;
+                            id: number;
+                            nivel: number | null;
+                            revisar: string | null;
+                            usuario_id: number;
+                        }[];
+                        ordenes: {
+                            falta: string[];
+                            id: number;
+                            persona: string;
+                            titulo: string;
+                        }[];
+                        perfiles: {
+                            clasificacion: string;
+                            id: number;
+                            nombre: string;
+                            personas: number[];
+                        }[];
+                        personas: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        propias: {
+                            competencia_id: number;
+                            nivel: number;
+                            usuario_id: number;
+                        }[];
+                        requisitos: {
+                            activo_id: number | null;
+                            clase_id: number | null;
+                            competencia_id: number;
+                            donde: string;
+                            id: number;
+                            nivel: number;
+                            obligatorio: boolean;
+                            perfil_id: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activa?: boolean;
+                    criterios?: string;
+                    critica?: boolean;
+                    familia?: string;
+                    fuente?: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCompetenciasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activa?: boolean;
+                    criterios?: string;
+                    critica?: boolean;
+                    familia?: string;
+                    fuente?: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetenciasEvaluaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    competencia_id: number;
+                    fecha: string;
+                    /** @enum {string} */
+                    metodo: "observacion" | "prueba" | "experiencia" | "formacion" | "propia";
+                    nivel: number;
+                    nota?: string;
+                    revisar?: string | null;
+                    usuario_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetenciasEvaluacionesRetirarById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetenciasFormaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    competencias?: number[];
+                    desde: string;
+                    entidad?: string;
+                    hasta?: string | null;
+                    horas?: number | null;
+                    /** @enum {string} */
+                    modalidad: "presencial" | "en_linea" | "puesto";
+                    nombre: string;
+                    personas: {
+                        /** @enum {string} */
+                        resultado?: "apuntada" | "superada" | "no_superada" | "no_fue";
+                        usuario_id: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCompetenciasFormacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    competencias?: number[];
+                    desde: string;
+                    entidad?: string;
+                    hasta?: string | null;
+                    horas?: number | null;
+                    /** @enum {string} */
+                    modalidad: "presencial" | "en_linea" | "puesto";
+                    nombre: string;
+                    personas: {
+                        /** @enum {string} */
+                        resultado?: "apuntada" | "superada" | "no_superada" | "no_fue";
+                        usuario_id: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCompetenciasFormacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCompetenciasMias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        competencias: {
+                            criterios: string;
+                            familia: string;
+                            id: number;
+                            nivel: number | null;
+                            nombre: string;
+                            pide: number | null;
+                            propia: number | null;
+                        }[];
+                        formaciones: {
+                            desde: string;
+                            entidad: string;
+                            hasta: string;
+                            horas: number | null;
+                            id: number;
+                            /** @enum {string} */
+                            modalidad: "presencial" | "en_linea" | "puesto";
+                            nombre: string;
+                            /** @enum {string} */
+                            resultado: "apuntada" | "superada" | "no_superada" | "no_fue";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCompetenciasMiasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nivel: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetenciasPerfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clasificacion?: string;
+                    nombre: string;
+                    personas: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCompetenciasPerfilesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clasificacion?: string;
+                    nombre: string;
+                    personas: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCompetenciasPerfilesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCompetenciasPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        competencia_id: number;
+                        evaluador: string | null;
+                        fecha: string;
+                        id: number;
+                        /** @enum {string} */
+                        metodo: "observacion" | "prueba" | "experiencia" | "formacion" | "propia";
+                        nivel: number;
+                        nota: string;
+                        retirada: string | null;
+                        retirada_motivo: string;
+                        revisar: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCompetenciasRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    clase_id?: number | null;
+                    competencia_id: number;
+                    nivel: number;
+                    obligatorio?: boolean;
+                    perfil_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCompetenciasRequisitosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

@@ -1,6 +1,7 @@
 import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vigencia.ts';
 import { avisosDeCalidad } from '../../calidad/infra/avisos.ts';
+import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
 import { avisosDeEntregas } from '../../entregas/infra/avisos.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { DIAS_SIN_RESPUESTA } from '../../servicios/domain/reglas.ts';
@@ -245,7 +246,11 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       enlace: `/almacen/${x.repuesto_id}`,
       clave: `lote:${x.id}:${x.caduca}:${x.caduca < hoy ? 'pasado' : 'cerca'}`,
     });
-  ns.push(...(await avisosDeCalidad(db, hoy)), ...(await avisosDeEntregas(db, hoy)));
+  ns.push(
+    ...(await avisosDeCalidad(db, hoy)),
+    ...(await avisosDeEntregas(db, hoy)),
+    ...(await avisosDeCompetencias(db, hoy)),
+  );
   await notificar(db, ...ns);
   return ns.length;
 }
