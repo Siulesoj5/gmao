@@ -32,3 +32,38 @@ export const ESTADOS_SOPORTE = {
   denegado: 'Denegado',
   revocado: 'Revocado',
 } as const;
+
+/**
+ * Lo que el soporte puede pedir poder cambiar, y la organización autorizarle de forma expresa (lo mismo que el
+ * servidor: nunca dar acceso a otros, cambiar la organización, tocar lo común ni ver la auditoría).
+ */
+export const PERMISOS_SOPORTE_ESCRITURA = [
+  'activos.ver',
+  'activos.editar',
+  'uso.registrar',
+  'ordenes.ver_todas',
+  'ordenes.avisar',
+  'ordenes.planificar',
+  'ordenes.quitar_peligro',
+  'ordenes.ejecutar',
+  'preventivo.ver',
+  'preventivo.gestionar',
+  'documentos.ver',
+  'documentos.editar',
+  'documentos.aprobar',
+  'taxonomia.ver',
+  'indicadores.ver',
+  'maestros.gestionar',
+  'proveedores.ver',
+  'almacen.ver',
+  'almacen.consumir',
+  'almacen.gestionar',
+  'preventivo.medir',
+  'costes.ver',
+  'costes.gestionar',
+  'produccion.registrar',
+  'sugerencias.enviar',
+  'sugerencias.gestionar',
+  'compras.aprobar',
+  'panel.ver',
+] as const;

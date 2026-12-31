@@ -87,6 +87,7 @@ export const MIGRACIONES = [
   '0108_ambitos_de_entorno.sql',
   '0109_actualizaciones.sql',
   '0110_correspondencias_importacion.sql',
+  '0111_soporte_con_escritura.sql',
   '0150_turnos.sql',
   '0151_competencias.sql',
   '0152_respuesta_a_los_avisos.sql',

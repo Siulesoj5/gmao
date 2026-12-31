@@ -49,6 +49,16 @@
                     type: boolean
                   puede_resolver:
                     type: boolean
+                  escritura_pedida:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/Permiso.yaml
+                    description: 'Lo que pide poder cambiar (vacío: solo mirar)'
+                  escritura:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/Permiso.yaml
+                    description: 'Lo que la organización le ha autorizado a cambiar (vacío: solo mirar)'
                 required:
                   - id
                   - organizacion_id
@@ -63,6 +73,8 @@
                   - hasta
                   - vigente
                   - puede_resolver
+                  - escritura_pedida
+                  - escritura
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -70,7 +82,7 @@
       - soporte
     operationId: postSoporteSolicitudes
     summary: Pedir acceso a una organización
-    description: Solo el rol «soporte». Entre 1 y 72 horas.
+    description: Solo el rol «soporte». Entre 1 y 72 horas. Por defecto, solo lectura; la escritura se pide aquí y la autoriza la organización.
     requestBody:
       required: true
       content:
@@ -84,6 +96,11 @@
                 type: string
               horas:
                 type: integer
+              escritura:
+                type: array
+                items:
+                  $ref: ../components/schemas/Permiso.yaml
+                description: Si necesita cambiar algo, qué permisos; el motivo dice por qué. Sin él, solo mirar.
             required:
               - codigo
               - motivo
@@ -121,6 +138,11 @@
                   - autorizar
                   - denegar
                   - revocar
+              escritura:
+                type: array
+                items:
+                  $ref: ../components/schemas/Permiso.yaml
+                description: 'Al autorizar: lo que se deja cambiar, de lo que se pidió. Sin él, solo mirar.'
             required:
               - decision
     responses:

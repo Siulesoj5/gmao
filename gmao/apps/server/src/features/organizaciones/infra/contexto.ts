@@ -101,7 +101,8 @@ interface Datos {
   filas: FilaOrganizacion[];
   relaciones: Relacion[];
   alcances: { organizacion_id: number; permisos: string }[];
-  conSoporte: Set<number>;
+  /** Las organizaciones con un acceso de soporte vigente y lo que en cada una le han autorizado a cambiar. */
+  conSoporte: Map<number, Permiso[]>;
   propios: PropioEn[];
   /** Dónde está designada para una emergencia y, si lo tiene activado, hasta cuándo. */
   emergencias: { organizacion_id: number; hasta: string | null }[];
@@ -122,6 +123,17 @@ interface FilaDelegacion {
   otorgante_id: number;
   permisos: string;
   hasta: string;
+}
+
+/** Los accesos de soporte vigentes, por organización, con la escritura autorizada de todos ellos juntos. */
+function escrituraDeSoporte(filas: readonly { organizacion_id: number; escritura: string | null }[]) {
+  const m = new Map<number, Permiso[]>();
+  for (const f of filas) {
+    const antes = m.get(f.organizacion_id) ?? [];
+    const nuevos = f.escritura ? (JSON.parse(f.escritura) as unknown[]).filter(esPermiso) : [];
+    m.set(f.organizacion_id, [...new Set([...antes, ...nuevos])]);
+  }
+  return m;
 }
 
 /**
@@ -147,7 +159,7 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
       db.prepare('SELECT organizacion_id, permisos FROM administradores WHERE usuario_id = ?').bind(p.id),
       db
         .prepare(
-          "SELECT DISTINCT organizacion_id FROM accesos_soporte WHERE usuario_id = ? AND estado = 'autorizado' AND hasta > ?",
+          "SELECT organizacion_id, escritura FROM accesos_soporte WHERE usuario_id = ? AND estado = 'autorizado' AND hasta > ?",
         )
         .bind(p.id, ahora),
       db
@@ -187,7 +199,7 @@ async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaci
     filas: (orgs?.results ?? []) as FilaOrganizacion[],
     relaciones: ((relaciones?.results ?? []) as Relacion[]).filter((r) => esRol(r.rol)),
     alcances: (alcances?.results ?? []) as { organizacion_id: number; permisos: string }[],
-    conSoporte: new Set(((soporte?.results ?? []) as { organizacion_id: number }[]).map((s) => s.organizacion_id)),
+    conSoporte: escrituraDeSoporte((soporte?.results ?? []) as { organizacion_id: number; escritura: string | null }[]),
     propios: (
       (propios?.results ?? []) as {
         organizacion_id: number;
@@ -274,13 +286,19 @@ function evaluarEn(d: Datos, p: PersonaSesion, o: FilaOrganizacion, ahora: strin
     ahora,
   };
   const sinSoporte = evaluarPermisos({ ...base, soporte: false });
-  const evaluacion = evaluarPermisos({ ...base, soporte: d.conSoporte.has(o.id) });
+  const evaluacion = evaluarPermisos({
+    ...base,
+    soporte: d.conSoporte.has(o.id),
+    soporteEscritura: d.conSoporte.get(o.id) ?? [],
+  });
   return {
     evaluacion,
     permisos: evaluacion.permisos,
     relacion,
-    // El acceso de soporte le da algo que no tendría sin él: mientras dure, solo mira y todo queda en la auditoría.
+    // El acceso de soporte le da algo que no tendría sin él: mientras dure, solo mira (salvo lo que le autoricen a
+    // cambiar) y todo queda en la auditoría.
     soloSoporte: evaluacion.permisos.length > sinSoporte.permisos.length,
+    soporteEscribe: (d.conSoporte.get(o.id) ?? []).length > 0,
   };
 }
 
@@ -368,6 +386,7 @@ export async function cargarContexto(
     },
     activos: activa ? limitadosEn(d, activa.o, activa.relacion) : null,
     soporte: activa?.soloSoporte ?? false,
+    soporte_escritura: (activa?.soloSoporte ?? false) && (activa?.soporteEscribe ?? false),
     emergencia: {
       designada: aqui !== undefined && activa?.relacion != null,
       en_alguna: d.emergencias.length > 0,

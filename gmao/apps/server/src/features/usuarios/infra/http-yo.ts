@@ -34,7 +34,11 @@ yo.get('/yo', async (c) => {
     segundo_factor: segundoFactorDe(c),
     viendo_por: u.viendo_por ?? null,
     organizacion: u.org
-      ? { ...u.org, solo_lectura: soloLectura(u.org.estado) || u.soporte || soloLecturaPorDerecho(u.derecho) }
+      ? {
+          ...u.org,
+          solo_lectura:
+            soloLectura(u.org.estado) || (u.soporte && !u.soporte_escritura) || soloLecturaPorDerecho(u.derecho),
+        }
       : null,
     organizaciones: u.organizaciones,
     modulos: NOMBRES_MODULOS.filter((m) => u.modulos[m]),
