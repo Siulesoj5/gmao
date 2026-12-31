@@ -100,6 +100,12 @@
       hacer: () => irDesdeBusqueda(resolve('/soporte')),
     },
     {
+      nombre: 'Observabilidad',
+      icono: 'activity' as const,
+      sinonimos: 'observabilidad métricas monitorización alertas umbrales disponibilidad errores latencia',
+      hacer: () => irDesdeBusqueda(resolve('/observabilidad')),
+    },
+    {
       nombre: 'Versión y novedades',
       icono: 'info' as const,
       sinonimos: 'versión novedades notas publicación acerca de actualización',

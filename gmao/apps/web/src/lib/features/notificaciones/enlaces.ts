@@ -36,7 +36,17 @@ const PAGINAS = [
     '/cuenta',
     '/indicadores/cierres',
   ],
-  ...['/maestros', '/mejora', '/ordenes', '/plan', '/preventivo', '/roles', '/sugerencias', '/usuarios'],
+  ...[
+    '/maestros',
+    '/mejora',
+    '/observabilidad',
+    '/ordenes',
+    '/plan',
+    '/preventivo',
+    '/roles',
+    '/sugerencias',
+    '/usuarios',
+  ],
 ];
 
 /**

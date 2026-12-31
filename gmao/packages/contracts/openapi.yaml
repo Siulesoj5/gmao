@@ -156,6 +156,8 @@ tags:
     description: Versión instalada, compatibilidad y notas de publicación
   - name: expedientes
     description: Expedientes de soporte e intervenciones técnicas de la plataforma
+  - name: observabilidad
+    description: Métricas, umbrales y alertas de la instalación
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -957,6 +959,12 @@ paths:
     $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}
   /api/amfes/{id}/filas/{fila}/decidir:
     $ref: ./paths/amfe.yaml#/~1api~1amfes~1{id}~1filas~1{fila}~1decidir
+  /api/observabilidad:
+    $ref: ./paths/observabilidad.yaml#/~1api~1observabilidad
+  /api/observabilidad/umbrales/{metrica}:
+    $ref: ./paths/observabilidad.yaml#/~1api~1observabilidad~1umbrales~1{metrica}
+  /api/observabilidad/prueba:
+    $ref: ./paths/observabilidad.yaml#/~1api~1observabilidad~1prueba
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

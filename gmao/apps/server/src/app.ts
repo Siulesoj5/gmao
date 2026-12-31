@@ -83,6 +83,7 @@ import { copias } from './features/copias/infra/http.ts';
 import { continuidad } from './features/continuidad/infra/http.ts';
 import { avisoRetirada, version } from './features/version/infra/http.ts';
 import { expedientes } from './features/expedientes/infra/http.ts';
+import { medir, observabilidad } from './features/observabilidad/infra/http.ts';
 
 /**
  * La API entera. Cada funcionalidad vive en `features/<nombre>/` y se monta aquí.
@@ -97,7 +98,7 @@ export function createApp(): Hono<AppEnv> {
     versionada((r, env, ctx) => Promise.resolve(app.fetch(r, env, ctx))),
   );
   app.use('*', securityHeaders);
-  app.use('/api/*', correlacion, maintenance, sameOrigin, requireSession, sinRepetir);
+  app.use('/api/*', correlacion, medir, maintenance, sameOrigin, requireSession, sinRepetir);
   app.use('/api/*', avisoRetirada());
 
   app.route('/api/salud', salud);
@@ -178,6 +179,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/continuidad', continuidad);
   app.route('/api/version', version);
   app.route('/api/expedientes', expedientes);
+  app.route('/api/observabilidad', observabilidad);
   // Las operaciones en bloque cambian cada ficha con la misma API, como la persona que las pide.
   app.route(
     '/api/masivas',

@@ -194,6 +194,8 @@ describe('apartados generados', () => {
       ...['servicios_criticos', 'simulaciones_recuperacion'],
       // Los abre quien pide ayuda al soporte.
       ...['expedientes', 'expediente_entradas'],
+      // Las llenan el uso real y las alertas.
+      ...['metricas_peticiones', 'umbrales_observabilidad', 'alertas_observabilidad'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

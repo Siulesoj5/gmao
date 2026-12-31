@@ -1,0 +1,293 @@
+# observabilidad: Métricas, umbrales y alertas de la instalación
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/observabilidad:
+  get:
+    tags:
+      - observabilidad
+    operationId: getObservabilidad
+    summary: Métricas de la instalación, umbrales, últimas 24 horas y alertas enviadas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metricas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      metrica:
+                        type: string
+                        enum:
+                          - disponibilidad
+                          - errores
+                          - latencia
+                          - lentas
+                          - base_datos
+                          - tareas
+                          - integraciones
+                          - copias
+                          - credenciales
+                      nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      explicacion:
+                        type: string
+                      sentido:
+                        type: string
+                        enum:
+                          - mayor_peor
+                          - menor_peor
+                      valor:
+                        type:
+                          - number
+                          - 'null'
+                      nivel:
+                        type: string
+                        enum:
+                          - bien
+                          - aviso
+                          - critico
+                          - sin_datos
+                      aviso:
+                        type: number
+                      critico:
+                        type: number
+                      activo:
+                        type: boolean
+                      responsable_id:
+                        type:
+                          - integer
+                          - 'null'
+                      responsable:
+                        type:
+                          - string
+                          - 'null'
+                    required:
+                      - metrica
+                      - nombre
+                      - unidad
+                      - explicacion
+                      - sentido
+                      - valor
+                      - nivel
+                      - aviso
+                      - critico
+                      - activo
+                      - responsable_id
+                      - responsable
+                horas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      hora:
+                        type: string
+                      peticiones:
+                        type: integer
+                      errores:
+                        type: integer
+                      rechazadas:
+                        type: integer
+                      lentas:
+                        type: integer
+                      latencia:
+                        type: integer
+                    required:
+                      - hora
+                      - peticiones
+                      - errores
+                      - rechazadas
+                      - lentas
+                      - latencia
+                grupos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      grupo:
+                        type: string
+                      peticiones:
+                        type: integer
+                      errores:
+                        type: integer
+                      rechazadas:
+                        type: integer
+                      latencia:
+                        type: integer
+                      ms_max:
+                        type: integer
+                    required:
+                      - grupo
+                      - peticiones
+                      - errores
+                      - rechazadas
+                      - latencia
+                      - ms_max
+                alertas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      metrica:
+                        type: string
+                      nivel:
+                        type: string
+                        enum:
+                          - aviso
+                          - critico
+                          - prueba
+                      valor:
+                        type:
+                          - number
+                          - 'null'
+                      umbral:
+                        type:
+                          - number
+                          - 'null'
+                      texto:
+                        type: string
+                      avisados:
+                        type: integer
+                      creada:
+                        type: string
+                    required:
+                      - id
+                      - metrica
+                      - nivel
+                      - valor
+                      - umbral
+                      - texto
+                      - avisados
+                      - creada
+                puede_ajustar:
+                  type: boolean
+              required:
+                - metricas
+                - horas
+                - grupos
+                - alertas
+                - puede_ajustar
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/observabilidad/umbrales/{metrica}:
+  post:
+    tags:
+      - observabilidad
+    operationId: postObservabilidadUmbralesByMetrica
+    summary: Cambiar los umbrales, el responsable o apagar las alertas de una métrica
+    parameters:
+      - name: metrica
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+            - disponibilidad
+            - errores
+            - latencia
+            - lentas
+            - base_datos
+            - tareas
+            - integraciones
+            - copias
+            - credenciales
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              aviso:
+                type: number
+              critico:
+                type: number
+              activo:
+                type: boolean
+              responsable_id:
+                type:
+                  - integer
+                  - 'null'
+            required:
+              - aviso
+              - critico
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metrica:
+                  type: string
+                  enum:
+                    - disponibilidad
+                    - errores
+                    - latencia
+                    - lentas
+                    - base_datos
+                    - tareas
+                    - integraciones
+                    - copias
+                    - credenciales
+                aviso:
+                  type: number
+                critico:
+                  type: number
+                activo:
+                  type: boolean
+              required:
+                - metrica
+                - aviso
+                - critico
+                - activo
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/observabilidad/prueba:
+  post:
+    tags:
+      - observabilidad
+    operationId: postObservabilidadPrueba
+    summary: Mandar una alerta de prueba al responsable de una métrica
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              metrica:
+                type: string
+                enum:
+                  - disponibilidad
+                  - errores
+                  - latencia
+                  - lentas
+                  - base_datos
+                  - tareas
+                  - integraciones
+                  - copias
+                  - credenciales
+            required: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                avisados:
+                  type: integer
+              required:
+                - avisados
+      default:
+        $ref: ../components/responses/Error.yaml
