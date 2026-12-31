@@ -38,7 +38,8 @@
                     enum: [vale, por_empezar, sin_aprobar, retirada]
                   por_aprobar:
                     type: boolean
-                required: [id, origen, codigo, titulo, ambito, responsable, mirada, toca, edicion, situacion, por_aprobar]
+                required:
+                  [id, origen, codigo, titulo, ambito, responsable, mirada, toca, edicion, situacion, por_aprobar]
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -163,7 +164,8 @@
                         type: [string, 'null']
                       aprobada_por:
                         type: [string, 'null']
-                    required: [id, edicion, enlace, apartados, cambios, impacto, desde, preparada_por, aprobada, aprobada_por]
+                    required:
+                      [id, edicion, enlace, apartados, cambios, impacto, desde, preparada_por, aprobada, aprobada_por]
                 comprobaciones:
                   type: array
                   items:
@@ -258,7 +260,30 @@
                             type: string
                         required: [codigo, nombre]
                   required: [maquinas, planes, documentos, habilitaciones, inspecciones]
-              required: [origen, codigo, titulo, ambito, aplica, responsable_id, cada_meses, id, responsable, retirada, retirada_motivo, creado, mirada, toca, situacion, vale, no_puede_aprobar, versiones, comprobaciones, alcance, afecta]
+              required:
+                [
+                  origen,
+                  codigo,
+                  titulo,
+                  ambito,
+                  aplica,
+                  responsable_id,
+                  cada_meses,
+                  id,
+                  responsable,
+                  retirada,
+                  retirada_motivo,
+                  creado,
+                  mirada,
+                  toca,
+                  situacion,
+                  vale,
+                  no_puede_aprobar,
+                  versiones,
+                  comprobaciones,
+                  alcance,
+                  afecta,
+                ]
       default:
         $ref: ../components/responses/Error.yaml
   put:
