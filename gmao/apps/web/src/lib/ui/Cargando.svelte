@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
   import { mensajeDeError } from '#lib/api/client.ts';
+  import { usarT } from '#lib/i18n/usar.ts';
 
   /**
    * Enseña «Cargando…», el error o el contenido de una promesa. Si la promesa cambia (se ha guardado algo o se ha
@@ -14,6 +15,7 @@
     callado = false,
   }: { promesa: Promise<T>; children: Snippet<[T]>; callado?: boolean } = $props();
 
+  const t = usarT();
   let datos = $state.raw<{ valor: T } | null>(null);
   let error = $state('');
   let esperando = $state(true);
@@ -42,9 +44,9 @@
 {#if !callado}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if esperando && datos}
-    <div class="actualizando" role="progressbar" aria-label="Actualizando"></div>
+    <div class="actualizando" role="progressbar" aria-label={t('Actualizando')}></div>
   {:else if esperando && !error}
-    <p class="muted" role="status">Cargando…</p>
+    <p class="muted" role="status">{t('Cargando…')}</p>
   {/if}
 {/if}
 {#if datos}{@render children(datos.valor)}{/if}
