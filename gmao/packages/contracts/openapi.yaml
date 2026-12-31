@@ -106,6 +106,8 @@ tags:
     description: Paradas programadas, sus trabajos y lo que se acordó
   - name: habilitaciones
     description: Títulos, carnés y autorizaciones de cada persona
+  - name: normas
+    description: Leyes, normas y requisitos que se aplican
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -431,6 +433,20 @@ paths:
     $ref: ./paths/habilitaciones.yaml#/~1api~1habilitaciones~1{id}
   /api/habilitaciones/{id}/estado:
     $ref: ./paths/habilitaciones.yaml#/~1api~1habilitaciones~1{id}~1estado
+  /api/normas:
+    $ref: ./paths/normas.yaml#/~1api~1normas
+  /api/normas/{id}:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}
+  /api/normas/{id}/alcance:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1alcance
+  /api/normas/{id}/version:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1version
+  /api/normas/{id}/aprobar:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1aprobar
+  /api/normas/{id}/comprobaciones:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1comprobaciones
+  /api/normas/{id}/retirar:
+    $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1retirar
   /api/calendario:
     $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:

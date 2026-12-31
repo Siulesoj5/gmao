@@ -68,6 +68,7 @@ Las decisiones y su porqué están en `adr/`.
 | `panel`          | `/api/panel`                                                                                                                                                            | Panel de control con las cifras de la organización activa                                                                                                                                                                                           |
 | `busqueda`       | `/api/busqueda`                                                                                                                                                         | Búsqueda general (Ctrl+K) en lo que cada persona puede ver, y recomendaciones antes de escribir                                                                                                                                                     |
 | `habilitaciones` | `/api/habilitaciones`                                                                                                                                                   | Títulos y carnés de cada persona, y los que pide cada máquina                                                                                                                                                                                        |
+| `normas` | `/api/normas` | Leyes, normas y requisitos con sus versiones, a qué afectan y cuándo se miran |
 
 ## Seguridad
 
