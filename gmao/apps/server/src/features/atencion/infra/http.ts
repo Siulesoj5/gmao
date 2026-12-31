@@ -5,7 +5,9 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
-import { text } from '../../../shared/http.ts';
+import { oneOf, optionalInteger, text } from '../../../shared/http.ts';
+import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { MOTIVOS_ESPERA } from '../../ordenes/domain/trabajo.ts';
 import { calendarioDe } from '../../calendario/infra/http.ts';
 import { type Hito, leerMatriz, leerPlazos, MATRIZ_INICIAL, matrizANumeros } from '../domain/politica.ts';
 import { POLITICA } from './plazos.ts';
@@ -23,6 +25,8 @@ export async function politicaDe(db: D1Database, org: number) {
     .first<{
       id: number;
       matriz: string;
+      tope_a: number | null;
+      pausan: string;
       organizacion_id: number;
       organizacion: string;
       motivo: string;
@@ -32,19 +36,28 @@ export async function politicaDe(db: D1Database, org: number) {
   return p ?? null;
 }
 
+type Espera = (typeof MOTIVOS_ESPERA)[number];
+/** Los motivos de espera que paran el plazo. */
+export const pausan = (lista: string | undefined): Espera[] =>
+  MOTIVOS_ESPERA.filter((m) => lista?.split(',').includes(m));
+
 atencion.get('/', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const db = c.env.DB;
   const u = c.get('user');
   const p = await politicaDe(db, orgDe(u));
   const { results } = await db
-    .prepare('SELECT prioridad, hito, minutos / 60.0 AS horas, laboral FROM politica_plazos WHERE politica_id = ?')
+    .prepare(
+      'SELECT especialidad, prioridad, hito, minutos / 60.0 AS horas, laboral FROM politica_plazos WHERE politica_id = ?',
+    )
     .bind(p?.id ?? 0)
-    .all<{ prioridad: number; hito: Hito; horas: number; laboral: 0 | 1 }>();
+    .all<{ especialidad: string; prioridad: number; hito: Hito; horas: number; laboral: 0 | 1 }>();
   return reply<'getPlazosAtencion'>(c, {
     version: p?.id ?? 0,
     matriz: matrizANumeros(p?.matriz ?? MATRIZ_INICIAL),
     plazos: results.map((p) => ({ ...p, laboral: p.laboral === 1 })),
+    tope_a: p?.tope_a ?? null,
+    pausan: pausan(p?.pausan),
     con_horario: (await calendarioDe(db, orgDe(u))) !== null,
     heredada_de: p && p.organizacion_id !== orgDe(u) ? p.organizacion : null,
     cambiada: p?.creada ?? null,
@@ -62,6 +75,9 @@ atencion.put('/', async (c) => {
   const b = await readOpBody<'putPlazosAtencion'>(c);
   const matriz = leerMatriz(b.matriz);
   const plazos = leerPlazos(b.plazos);
+  for (const e of new Set(plazos.map((p) => p.especialidad))) if (e) await comprobarEspecialidad(db, e);
+  const tope = optionalInteger(b.tope_a, 'La prioridad de las máquinas críticas', 1, 4);
+  const paran = Array.isArray(b.pausan) ? b.pausan.map((m) => oneOf(m, MOTIVOS_ESPERA, 'Motivo de espera')) : [];
   const motivo = text(b.motivo, 'por qué se cambia', 300);
   if (plazos.some((p) => p.laboral) && !(await calendarioDe(db, org)))
     fail(409, 'Para contar solo el horario del taller, antes hay que ponerlo');
@@ -70,15 +86,17 @@ atencion.put('/', async (c) => {
   await db.batch([
     exigir(db, '(SELECT COALESCE(MAX(id), 0) FROM politicas_atencion WHERE organizacion_id = ?) <= ?', org, actual),
     db
-      .prepare('INSERT INTO politicas_atencion (organizacion_id, matriz, motivo, usuario_id) VALUES (?, ?, ?, ?)')
-      .bind(org, matriz, motivo, c.get('user').id),
+      .prepare(
+        'INSERT INTO politicas_atencion (organizacion_id, matriz, motivo, usuario_id, tope_a, pausan) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .bind(org, matriz, motivo, c.get('user').id, tope, pausan(paran.join(',')).join(',')),
     ...plazos.map((p) =>
       db
         .prepare(
-          `INSERT INTO politica_plazos (politica_id, prioridad, hito, minutos, laboral)
-           VALUES ((SELECT MAX(id) FROM politicas_atencion), ?, ?, ?, ?)`,
+          `INSERT INTO politica_plazos (politica_id, especialidad, prioridad, hito, minutos, laboral)
+           VALUES ((SELECT MAX(id) FROM politicas_atencion), ?, ?, ?, ?, ?)`,
         )
-        .bind(p.prioridad, p.hito, Math.round(p.horas * 60), p.laboral ? 1 : 0),
+        .bind(p.especialidad, p.prioridad, p.hito, Math.round(p.horas * 60), p.laboral ? 1 : 0),
     ),
     auditar(c, { organizacion_id: org, accion: 'plazos.cambio', detalle: motivo }),
   ]);

@@ -39,7 +39,19 @@
                       laboral:
                         type: boolean
                         description: Solo cuenta el horario del taller
-                    required: [prioridad, hito, horas, laboral]
+                      especialidad:
+                        type: string
+                        description: Vacía, para las que no tienen los suyos
+                    required: [prioridad, hito, horas, laboral, especialidad]
+                tope_a:
+                  type: [integer, 'null']
+                  description: La prioridad que como poco lleva una avería de una máquina de criticidad A
+                pausan:
+                  type: array
+                  description: Los motivos de espera que paran el plazo de resolver
+                  items:
+                    type: string
+                    enum: [material, produccion, personal, proveedor, autorizacion, seguridad, otro]
                 con_horario:
                   type: boolean
                   description: Hay un horario del taller puesto
@@ -60,7 +72,19 @@
                 puede_cambiar:
                   type: boolean
               required:
-                [version, matriz, plazos, con_horario, heredada_de, cambiada, cambiada_por, motivo, puede_cambiar]
+                [
+                  version,
+                  matriz,
+                  plazos,
+                  tope_a,
+                  pausan,
+                  con_horario,
+                  heredada_de,
+                  cambiada,
+                  cambiada_por,
+                  motivo,
+                  puede_cambiar,
+                ]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -99,7 +123,19 @@
                     laboral:
                       type: boolean
                       description: Solo cuenta el horario del taller
+                    especialidad:
+                      type: string
+                      description: Vacía, para las que no tienen los suyos
                   required: [prioridad, hito, horas]
+              tope_a:
+                type: [integer, 'null']
+                description: La prioridad que como poco lleva una avería de una máquina de criticidad A
+              pausan:
+                type: array
+                description: Los motivos de espera que paran el plazo de resolver
+                items:
+                  type: string
+                  enum: [material, produccion, personal, proveedor, autorizacion, seguridad, otro]
               motivo:
                 type: string
             required: [version, matriz, plazos, motivo]

@@ -104,6 +104,7 @@ export const PERMISOS: Record<string, { nombre: string; grupo: string }> = {
   'ordenes.ver_todas': { nombre: 'Ver todas las órdenes', grupo: 'Órdenes' },
   'ordenes.avisar': { nombre: 'Avisar de una avería', grupo: 'Órdenes' },
   'ordenes.planificar': { nombre: 'Planificar las órdenes', grupo: 'Órdenes' },
+  'ordenes.quitar_peligro': { nombre: 'Quitar un peligro declarado', grupo: 'Órdenes' },
   'ordenes.ejecutar': { nombre: 'Hacer y cerrar órdenes', grupo: 'Órdenes' },
   'activos.ver': { nombre: 'Ver las máquinas', grupo: 'Máquinas' },
   'activos.editar': { nombre: 'Cambiar las máquinas', grupo: 'Máquinas' },

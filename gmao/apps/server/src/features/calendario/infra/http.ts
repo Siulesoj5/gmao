@@ -42,6 +42,15 @@ export async function calendarioDe(db: D1Database, org: number): Promise<(Calend
   };
 }
 
+/** Una versión concreta del horario: con la que se calculó un plazo. */
+export async function calendarioPorId(db: D1Database, id: number): Promise<Calendario | null> {
+  const f = await db
+    .prepare('SELECT zona, semana, dias FROM calendarios WHERE id = ?')
+    .bind(id)
+    .first<{ zona: Calendario['zona']; semana: string; dias: string }>();
+  return f && { zona: f.zona, semana: JSON.parse(f.semana), dias: JSON.parse(f.dias) };
+}
+
 calendario.get('/', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const u = c.get('user');

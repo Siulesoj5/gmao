@@ -326,6 +326,13 @@ const MAQUINAS: Record<string, TablaDatos> = {
     filtro: (u) => `x.organizacion_id = ${orgDe(u)}`,
     columnas: [
       texto('Tabla', 'x.matriz'),
+      opcion('Máquinas críticas, como poco', 'CAST(x.tope_a AS TEXT)', {
+        1: 'Urgente',
+        2: 'Alta',
+        3: 'Normal',
+        4: 'Baja',
+      }),
+      texto('Esperas que paran el plazo', 'x.pausan'),
       texto('Por qué se cambió', 'x.motivo'),
       persona('Quién', 'x.usuario_id'),
       sello('Cuándo', 'x.creada'),
@@ -343,6 +350,7 @@ const MAQUINAS: Record<string, TablaDatos> = {
     filtro: (u) => `pa.organizacion_id = ${orgDe(u)}`,
     columnas: [
       sello('Desde', 'pa.creada'),
+      maestro('Especialidad', 'x.especialidad', 'especialidades'),
       opcion('Prioridad', 'CAST(x.prioridad AS TEXT)', { 1: 'Urgente', 2: 'Alta', 3: 'Normal', 4: 'Baja' }),
       opcion('Qué', 'x.hito', { revisar: 'Mirar el aviso', empezar: 'Empezar', resolver: 'Resolver' }),
       texto('Minutos', 'x.minutos'),
@@ -2413,6 +2421,7 @@ const ORDENES: Record<string, TablaDatos> = {
       opcion('Qué', 'x.hito', { revisar: 'Mirar el aviso', empezar: 'Empezar', resolver: 'Resolver' }),
       opcion('Prioridad', 'CAST(x.prioridad AS TEXT)', { 1: 'Urgente', 2: 'Alta', 3: 'Normal', 4: 'Baja' }),
       sello('Vence', 'x.vence'),
+      sello('Vencía sin las esperas', 'x.sin_pausas'),
       sello('Dejó de valer', 'x.sustituido'),
     ],
     orden: 'x.id DESC',
@@ -2459,6 +2468,7 @@ const ORDENES: Record<string, TablaDatos> = {
       texto('Explicación', 'x.detalle'),
       sello('Desde', 'x.desde'),
       sello('Hasta', 'x.hasta'),
+      siNo('Para el plazo', 'x.pausa'),
       persona('Quién la paró', 'x.usuario_id'),
     ],
     orden: 'x.id DESC',

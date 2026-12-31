@@ -1,7 +1,15 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
-  import { GRAVEDADES, HITOS, PRIORIDADES, URGENCIAS } from '#lib/features/ordenes/etiquetas.ts';
+  import { leerLista } from '#lib/features/maestros/listas.ts';
+  import {
+    GRAVEDADES,
+    HITOS,
+    type MotivoEspera,
+    MOTIVOS_ESPERA,
+    PRIORIDADES,
+    URGENCIAS,
+  } from '#lib/features/ordenes/etiquetas.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -12,17 +20,26 @@
   let politica = $state.raw<Politica | null>(null);
   let matriz = $state<number[][]>([]);
   let horas = $state<Record<string, number | null>>({});
-  let laboral = $state<Record<number, boolean>>({});
+  let laboral = $state<Record<string, boolean>>({});
+  /** Los de qué especialidad se ven. Vacía: los que valen para todas las que no tienen los suyos. */
+  let especialidad = $state('');
+  let tope_a = $state<number | null>(null);
+  let pausan = $state<MotivoEspera[]>([]);
+  const especialidades = leerLista('especialidades').then((l) => l.filas.filter((f) => f.activo));
   let motivo = $state('');
   let error = $state('');
+  /** Una especialidad cuenta las horas como los plazos generales mientras no se diga otra cosa. */
+  const laboralDe = (e: string, p: number) => laboral[`${e}|${p}`] ?? laboral[`|${p}`] ?? false;
   const form = new EstadoForm();
 
   async function leer() {
     try {
       const p = await api('GET', '/api/plazos-atencion');
       matriz = p.matriz.map((f) => [...f]);
-      horas = Object.fromEntries(p.plazos.map((x) => [`${x.prioridad}${x.hito}`, x.horas]));
-      laboral = Object.fromEntries([1, 2, 3, 4].map((x) => [x, p.plazos.some((y) => y.prioridad === x && y.laboral)]));
+      horas = Object.fromEntries(p.plazos.map((x) => [`${x.especialidad}|${x.prioridad}${x.hito}`, x.horas]));
+      laboral = Object.fromEntries(p.plazos.map((x) => [`${x.especialidad}|${x.prioridad}`, x.laboral]));
+      tope_a = p.tope_a;
+      pausan = [...p.pausan];
       motivo = '';
       politica = p;
     } catch (e) {
@@ -34,14 +51,24 @@
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
-      const plazos = [1, 2, 3, 4].flatMap((prioridad) =>
-        NOMBRES.flatMap((hito) => {
-          const h = horas[`${prioridad}${hito}`];
-          return h ? [{ prioridad, hito, horas: h, laboral: laboral[prioridad] ?? false }] : [];
-        }),
+      const de = [...new Set(Object.keys(horas).map((k) => k.split('|')[0]!))];
+      const plazos = de.flatMap((e) =>
+        [1, 2, 3, 4].flatMap((prioridad) =>
+          NOMBRES.flatMap((hito) => {
+            const h = horas[`${e}|${prioridad}${hito}`];
+            return h ? [{ especialidad: e, prioridad, hito, horas: h, laboral: laboralDe(e, prioridad) }] : [];
+          }),
+        ),
       );
       await api('PUT', '/api/plazos-atencion', {
-        body: { version: politica!.version, matriz: $state.snapshot(matriz), plazos, motivo: motivo.trim() },
+        body: {
+          version: politica!.version,
+          matriz: $state.snapshot(matriz),
+          plazos,
+          tope_a,
+          pausan: $state.snapshot(pausan),
+          motivo: motivo.trim(),
+        },
       });
       avisos.ok('Guardado. Vale para las averías que se avisen desde ahora');
       await leer();
@@ -62,7 +89,23 @@
   <form onsubmit={guardar}>
     <fieldset disabled={!politica.puede_cambiar}>
       <legend>Horas para cada prioridad</legend>
-      <p class="muted">Deja vacío lo que no tenga plazo.</p>
+      {#await especialidades then lista}
+        <label class="motivo">
+          Especialidad
+          <select bind:value={especialidad}>
+            <option value="">Todas las que no tienen los suyos</option>
+            {#each lista as e (e.codigo)}
+              {@const tiene = Object.entries(horas).some(([k, h]) => h && k.startsWith(`${e.codigo}|`))}
+              <option value={e.codigo}>{e.nombre}{tiene ? ' (tiene los suyos)' : ''}</option>
+            {/each}
+          </select>
+        </label>
+      {/await}
+      <p class="muted">
+        {especialidad
+          ? 'Lo que se deja vacío usa el plazo general, que se ve en gris.'
+          : 'Deja vacío lo que no tenga plazo.'}
+      </p>
       <div class="tabla">
         <table>
           <thead>
@@ -82,7 +125,8 @@
                       max="8760"
                       step="0.25"
                       aria-label="{HITOS[h]}, prioridad {PRIORIDADES[p]}"
-                      bind:value={horas[`${p}${h}`]}
+                      placeholder={especialidad ? String(horas[`|${p}${h}`] ?? '') : ''}
+                      bind:value={horas[`${especialidad}|${p}${h}`]}
                     />
                   </td>
                 {/each}
@@ -90,7 +134,7 @@
                   <select
                     aria-label="Cómo se cuentan, prioridad {PRIORIDADES[p]}"
                     disabled={!politica.con_horario}
-                    bind:value={laboral[p]}
+                    bind:value={() => laboralDe(especialidad, p), (v) => (laboral[`${especialidad}|${p}`] = v)}
                   >
                     <option value={false}>Seguidas, también de noche</option>
                     <option value={true}>Solo el horario del taller</option>
@@ -136,6 +180,28 @@
         </table>
       </div>
     </fieldset>
+    <fieldset disabled={!politica.puede_cambiar}>
+      <legend>Reglas</legend>
+      <label class="motivo">
+        Avería en una máquina de criticidad A
+        <select bind:value={tope_a}>
+          <option value={null}>Como en las demás</option>
+          {#each Object.entries(PRIORIDADES) as [v, n] (v)}
+            <option value={Number(v)}>Como poco, prioridad {n.toLowerCase()}</option>
+          {/each}
+        </select>
+      </label>
+      <p>Qué esperas paran el plazo de resolver</p>
+      <div class="casillas">
+        {#each Object.entries(MOTIVOS_ESPERA) as [v, n] (v)}
+          <label class="casilla">
+            <input type="checkbox" value={v} bind:group={pausan} />
+            {v === 'otro' ? 'Otro motivo' : n}
+          </label>
+        {/each}
+      </div>
+      <p class="muted">Si hay un peligro declarado, el plazo corre siempre.</p>
+    </fieldset>
     {#if politica.puede_cambiar}
       <label class="motivo">Por qué se cambia <input required maxlength="300" bind:value={motivo} /></label>
       {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -175,6 +241,16 @@
   }
   td input {
     width: 90px;
+  }
+  .casillas {
+    display: grid;
+    justify-items: start;
+  }
+  .casilla {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 3px 0;
   }
   .motivo {
     display: grid;
