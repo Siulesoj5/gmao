@@ -40,6 +40,7 @@
     <button class="btn" type="button" disabled={form.ocupado} onclick={() => void comprobar()}>
       Pedir a todos que miren si lo tienen
     </button>
+    <a class="btn" href={resolve('/entregas/recuentos')}>Recuentos</a>
   </div>
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
   <div class="tabla-ancha">

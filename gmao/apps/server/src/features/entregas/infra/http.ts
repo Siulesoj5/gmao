@@ -25,6 +25,7 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { cuandoCambiar, dotacionDe } from '../domain/dotacion.ts';
 import { enManos, ficha, loQuePiden } from './consultas.ts';
 import { dotaciones } from './dotaciones.ts';
+import { recuentos } from './recuentos.ts';
 
 /**
  * Herramientas, EPI y aparatos que se dan a cada persona. Los da y los recoge quien lleva el almacén; cada uno ve lo
@@ -32,6 +33,7 @@ import { dotaciones } from './dotaciones.ts';
  */
 export const entregas = new Hono<AppEnv>();
 entregas.route('/dotaciones', dotaciones);
+entregas.route('/recuentos', recuentos);
 
 const hoy = () => nowStamp().slice(0, 10);
 const redondo = (n: number) => Math.round(n * 10_000) / 10_000;

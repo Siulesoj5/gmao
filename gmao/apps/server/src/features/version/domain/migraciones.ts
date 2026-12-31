@@ -100,4 +100,5 @@ export const MIGRACIONES = [
   '0158_normas.sql',
   '0159_maletines.sql',
   '0160_descansos.sql',
+  '0161_recuentos_de_material.sql',
 ] as const;

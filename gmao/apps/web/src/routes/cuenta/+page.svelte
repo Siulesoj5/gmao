@@ -2,10 +2,11 @@
   import { resolve } from '$app/paths';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
-  import { api, mensajeDeError } from '#lib/api/client.ts';
+  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import Contar from '#lib/features/entregas/Contar.svelte';
   import Cosas from '#lib/features/entregas/Cosas.svelte';
-  import type { Ficha } from '#lib/features/entregas/vista.ts';
+  import { deQue, type Ficha } from '#lib/features/entregas/vista.ts';
   import { estadoDe, type Maletin } from '#lib/features/maletines/vista.ts';
   import MisCompetencias from '#lib/features/competencias/MisCompetencias.svelte';
   import Papeles from '#lib/features/habilitaciones/Papeles.svelte';
@@ -53,6 +54,12 @@
       .then((f) => (mias = f))
       .catch(() => undefined);
   void leerMias();
+  let porContar = $state.raw<Respuesta<'/api/entregas/recuentos/mios'>>([]);
+  const leerPorContar = () =>
+    api('GET', '/api/entregas/recuentos/mios')
+      .then((l) => (porContar = l))
+      .catch(() => undefined);
+  void leerPorContar();
   /** Los maletines que llevo. Quien lleva el almacén los recibe todos: aquí solo los suyos. */
   let maletines = $state.raw<Maletin[]>([]);
   void api('GET', '/api/maletines')
@@ -123,6 +130,18 @@
       </p>
     {/if}
     <Cosas ficha={mias} mias alCambiar={leerMias} />
+  </section>
+{/if}
+
+{#if porContar.length}
+  <section class="panel">
+    <h2>Cuenta lo que tienes</h2>
+    <p>Hay un recuento abierto. Di si sigues teniendo esto:</p>
+    <ul class="contar">
+      {#each porContar as l (l.id)}
+        <li><span>{deQue(l)}</span><Contar linea={l} alGuardar={leerPorContar} /></li>
+      {/each}
+    </ul>
   </section>
 {/if}
 
@@ -258,6 +277,18 @@
 </section>
 
 <style>
+  .contar {
+    list-style: none;
+    padding: 0;
+  }
+  .contar li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 0;
+  }
   .panel {
     display: grid;
     gap: 12px;
