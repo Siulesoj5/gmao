@@ -218,6 +218,13 @@ export const PERMISOS_EMERGENCIA: readonly Permiso[] = PERMISOS.filter(
 );
 
 /**
+ * Lo más que puede llegar a cambiar el soporte, y solo lo que la organización le autorice de forma expresa en cada
+ * acceso: lo mismo que una emergencia, sin dar acceso a otros, cambiar la organización, tocar lo común ni ver la
+ * auditoría (ADR 0201).
+ */
+export const PERMISOS_SOPORTE_ESCRITURA: readonly Permiso[] = PERMISOS_EMERGENCIA;
+
+/**
  * Permisos propios de una persona: además de los de su rol (concedido) o prohibidos (no concedido). Una concesión
  * puede caducar (`hasta`, en UTC con el formato de SQLite): a partir de ese momento deja de valer sin tocar el rol.
  */
@@ -312,7 +319,8 @@ export interface AlcanceAplicable {
  * 1. Los de su rol (o los de su rol propio, si tiene uno), si la organización es la suya o cuelga de ella
  *    (`enSuRama`), y sus permisos propios concedidos y vigentes.
  * 2. Los de cada alcance de administración que cubra esa organización.
- * 3. Los de consulta, si tiene un acceso de soporte autorizado y vigente para ella.
+ * 3. Los de consulta, si tiene un acceso de soporte autorizado y vigente para ella, y los que ese acceso le autorice
+ *    a cambiar de forma expresa.
  * 4. Los que otra persona le ha delegado allí, si sigue teniendo relación con la organización (`enSuRama`).
  * 5. Los de un acceso de emergencia en curso, si sigue teniendo relación con la organización.
  * 6. Una prohibición (permiso propio no concedido) prevalece sobre todo lo anterior, venga de donde venga.
@@ -329,6 +337,8 @@ export function evaluarPermisos(x: {
   rolCentral?: boolean;
   alcances: readonly AlcanceAplicable[];
   soporte: boolean;
+  /** Lo que la organización le ha autorizado a cambiar con ese acceso de soporte (por defecto, nada). */
+  soporteEscritura?: readonly Permiso[];
   /** Hasta cuándo tiene un acceso de emergencia en esta organización (ya comprobado). */
   emergencia?: string | null;
   propios: readonly PermisoPropio[];
@@ -368,7 +378,12 @@ export function evaluarPermisos(x: {
         anadir(d.permiso, { tipo: 'delegacion', otorgante_id: d.otorgante_id, hasta: d.hasta }, false);
   if (x.enSuRama && x.emergencia)
     for (const p of PERMISOS_EMERGENCIA) anadir(p, { tipo: 'emergencia', hasta: x.emergencia }, false);
-  if (x.soporte) for (const p of PERMISOS_SOPORTE) anadir(p, { tipo: 'soporte' }, true);
+  if (x.soporte) {
+    for (const p of PERMISOS_SOPORTE) anadir(p, { tipo: 'soporte' }, true);
+    // La escritura autorizada nunca da permisos centrales ni de administración, aunque se hubieran guardado.
+    for (const p of x.soporteEscritura ?? [])
+      if (PERMISOS_SOPORTE_ESCRITURA.includes(p)) anadir(p, { tipo: 'soporte' }, false);
+  }
   // Las prohibiciones valen también fuera de su rama (son de la persona en esa organización, no del rol).
   for (const p of x.propios) {
     if (p.concedido || !vigente(p)) continue;

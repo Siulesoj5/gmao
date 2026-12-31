@@ -53,7 +53,8 @@ const ADMINISTRACION = ['/api/organizaciones'];
 
 /**
  * ¿Se puede hacer esta petición que cambia datos? Devuelve el motivo si no:
- * - con un acceso de soporte solo se mira;
+ * - con un acceso de soporte solo se mira, salvo que la organización le haya autorizado a cambiar algo (y entonces
+ *   cada operación sigue pidiendo su permiso);
  * - en una organización suspendida, en baja o archivada solo se mira (salvo administrarla);
  * - con el derecho de uso caducado, suspendido o por empezar, solo se mira y se exporta (salvo administrarla, que es
  *   donde se arregla). `derecho` trae el motivo, o null si el derecho deja trabajar.
@@ -61,10 +62,10 @@ const ADMINISTRACION = ['/api/organizaciones'];
 export function bloqueoEscritura(
   method: string,
   path: string,
-  x: { soloLectura: boolean; soporte: boolean; derecho?: string | null },
+  x: { soloLectura: boolean; soporte: boolean; soporteEscribe?: boolean; derecho?: string | null },
 ): string | null {
   if (ES_LECTURA(method) || empiezaPor(path, SIEMPRE)) return null;
-  if (x.soporte) return 'Con el acceso de soporte solo se puede mirar';
+  if (x.soporte && !x.soporteEscribe) return 'Con el acceso de soporte solo se puede mirar';
   if (empiezaPor(path, ADMINISTRACION)) return null;
   if (x.soloLectura) return 'Esta organización está en solo lectura: no se puede cambiar nada';
   if (x.derecho) return x.derecho;

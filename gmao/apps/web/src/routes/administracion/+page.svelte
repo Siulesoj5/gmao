@@ -8,7 +8,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import { api, type Esquema, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import type { NombreIcono } from '#lib/features/marco/iconos.ts';
   import AccesoEmergencia from '#lib/features/organizaciones/AccesoEmergencia.svelte';
@@ -28,6 +28,7 @@
     COLUMNAS_ORG,
     filasOrganizaciones,
     iconoNivel,
+    PERMISOS,
     resumenOrganizaciones,
     TONO_ESTADO_ORG,
     VERBO_ESTADO,
@@ -244,9 +245,15 @@
 
   // ── Soporte ──
   let solicitudes = $state(api('GET', '/api/soporte/solicitudes'));
-  async function resolver(id: number, decision: 'autorizar' | 'denegar' | 'revocar') {
+  /** Lo que se deja cambiar al soporte en cada solicitud, de lo que ha pedido. Por defecto, nada: solo mirar. */
+  let cambiosSoporte = $state<Record<number, Esquema<'Permiso'>[]>>({});
+  async function resolver(id: number, decision: 'autorizar' | 'denegar' | 'revocar', conCambios = false) {
     try {
-      await api('POST', '/api/soporte/solicitudes/{id}/resolver', { params: { id }, body: { decision } });
+      const escritura = conCambios ? (cambiosSoporte[id] ?? []) : [];
+      await api('POST', '/api/soporte/solicitudes/{id}/resolver', {
+        params: { id },
+        body: { decision, ...(escritura.length ? { escritura } : {}) },
+      });
       solicitudes = api('GET', '/api/soporte/solicitudes');
     } catch (e) {
       avisos.error(mensajeDeError(e));
@@ -623,12 +630,42 @@
                           <span {...conFicha(s.usuario_id, s.usuario)}>{s.usuario}</span>
                         </div>
                       </td>
-                      <td>«{s.motivo}»</td>
+                      <td>
+                        «{s.motivo}»
+                        {#if s.escritura_pedida.length}
+                          <div class="pequeno">Pide poder cambiar (marca lo que autorizas):</div>
+                          {#each s.escritura_pedida as p (p)}
+                            <label class="casilla pequeno">
+                              <input
+                                type="checkbox"
+                                checked={(cambiosSoporte[s.id] ?? []).includes(p)}
+                                onchange={(e) =>
+                                  (cambiosSoporte[s.id] = e.currentTarget.checked
+                                    ? [...(cambiosSoporte[s.id] ?? []), p]
+                                    : (cambiosSoporte[s.id] ?? []).filter((x) => x !== p))}
+                              />
+                              {PERMISOS[p]?.nombre ?? p}
+                            </label>
+                          {/each}
+                        {/if}
+                      </td>
                       <td class="num">{s.horas} horas</td>
                       <td class="acciones">
                         <button class="btn primario" type="button" onclick={() => resolver(s.id, 'autorizar')}>
-                          <Icono nombre="check" tamano={15} />Autorizar
+                          <Icono nombre="check" tamano={15} />{s.escritura_pedida.length
+                            ? 'Autorizar solo mirar'
+                            : 'Autorizar'}
                         </button>
+                        {#if s.escritura_pedida.length}
+                          <button
+                            class="btn"
+                            type="button"
+                            disabled={!(cambiosSoporte[s.id] ?? []).length}
+                            onclick={() => resolver(s.id, 'autorizar', true)}
+                          >
+                            Autorizar con los cambios marcados
+                          </button>
+                        {/if}
                         <button class="btn" type="button" onclick={() => resolver(s.id, 'denegar')}>Denegar</button>
                       </td>
                     </tr>

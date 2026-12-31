@@ -75,6 +75,8 @@ export interface ContextoPersona {
   activos: number[] | null;
   /** Entra solo gracias a un acceso de soporte autorizado: solo lectura y todo queda en la auditoría. */
   soporte: boolean;
+  /** Con ese acceso de soporte, la organización le ha autorizado expresamente a cambiar algo (ADR 0201). */
+  soporte_escritura: boolean;
   /**
    * El acceso de emergencia: si la persona está designada en esta organización, si lo está en alguna y hasta cuándo
    * lo tiene activado aquí (null: no lo tiene).
