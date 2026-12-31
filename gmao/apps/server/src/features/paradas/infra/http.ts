@@ -275,6 +275,14 @@ paradas.post('/:id/programar', async (c) => {
   await db.batch([
     db
       .prepare(
+        `INSERT INTO orden_fechas (orden_id, de, a, de_persona_id, a_persona_id, motivo, nota, usuario_id)
+         SELECT o.id, o.fecha_programada, x.value ->> 'dia', o.asignado_id, o.asignado_id, 'PAR', ?2, ?3
+         FROM json_each(?1) x JOIN ordenes o ON o.id = x.value ->> 'id'
+         WHERE o.estado IN ('pendiente', 'asignada') AND o.fecha_programada IS NOT x.value ->> 'dia'`,
+      )
+      .bind(JSON.stringify(dias), p.nombre, c.get('user').id),
+    db
+      .prepare(
         `UPDATE ordenes SET fecha_programada = (SELECT value ->> 'dia' FROM json_each(?1) WHERE value ->> 'id' = ordenes.id)
          WHERE id IN (SELECT value ->> 'id' FROM json_each(?1)) AND estado IN ('pendiente', 'asignada')`,
       )
