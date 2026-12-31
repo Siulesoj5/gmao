@@ -201,7 +201,7 @@ describe('apartados generados', () => {
       'cierres',
       // Salen de activar conectores y de lo que mandan.
       ...['integraciones', 'integracion_eventos'],
-      ...['importaciones', 'importacion_altas'],
+      ...['importaciones', 'importacion_altas', 'correspondencias_importacion'],
       'transferencias',
       ...['politicas_retencion', 'bloqueos_retencion'],
       // Lo informa el programa de copias.
