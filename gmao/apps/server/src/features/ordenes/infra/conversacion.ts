@@ -129,7 +129,15 @@ conversacion.post('/:id/unir', async (c) => {
   if (otra.id === o.id) fail(400, 'No se puede unir un aviso a sí mismo');
   if (otra.tipo !== 'correctiva' || !ABIERTAS.includes(otra.estado as Estado) || otra.estado === 'terminada')
     fail(409, 'Solo se une a una avería que sigue abierta');
-  if (otra.activo_id !== o.activo_id) fail(409, 'Son de máquinas distintas');
+  if (otra.activo_id !== o.activo_id) {
+    const comun = await db
+      .prepare(
+        `SELECT 1 FROM orden_maquinas WHERE (orden_id = ?1 AND activo_id = ?2) OR (orden_id = ?3 AND activo_id = ?4)`,
+      )
+      .bind(otra.id, o.activo_id, o.id, otra.activo_id)
+      .first();
+    if (!comun) fail(409, 'Son de máquinas distintas');
+  }
   await db.batch([
     exigir(db, "(SELECT estado FROM ordenes WHERE id = ?) = 'aviso'", o.id),
     exigir(db, '(SELECT estado FROM ordenes WHERE id = ?) = ?', otra.id, otra.estado),

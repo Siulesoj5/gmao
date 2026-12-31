@@ -168,6 +168,7 @@
                       {#if o.activo_estado === 'parada'}<span class="chapa alerta sin-punto parada">
                           <Icono nombre="octagon-x" tamano={13} />Máquina parada
                         </span>{/if}
+                      {#if o.sigue_mal}<span class="chapa alerta sin-punto">Dicen que sigue mal</span>{/if}
                       {#if o.riesgo}<span class="chapa alerta sin-punto">Peligro</span>{/if}
                       {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
                       <span class="sub">
@@ -211,6 +212,27 @@
           No hay averías abiertas{buscar || activo || columnas.filtradas.length ? ' que coincidan' : ''}.
         </p>
       {/each}
+
+      {#if p.pasados.length}
+        <Grupo
+          nombre="Pasados a otra área, sin recoger"
+          n={p.pasados.length}
+          plegado={plegados.plegado('pasados')}
+          alternar={() => plegados.alternar('pasados')}
+        >
+          {#snippet cabeza()}<Icono nombre="arrow-right" tamano={16} /><span class="grupo-nombre">
+              Pasados a otra área, sin recoger
+            </span>{/snippet}
+          <ul>
+            {#each p.pasados as x (x.id)}
+              <li>
+                <a href={resolve('/ordenes/[id]', { id: String(x.id) })}>{x.activo_codigo} · {x.titulo}</a>. {x.area}, {x.persona ??
+                  'sin nadie'}, desde el {fecha(x.creado)}
+              </li>
+            {/each}
+          </ul>
+        </Grupo>
+      {/if}
 
       <Grupo
         nombre="Averías que se repiten"

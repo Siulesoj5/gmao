@@ -13,13 +13,15 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { ESTADOS, ESTADOS_MAQUINA, PERMISOS_TRABAJO, PRIORIDADES, SINTOMAS, TIPOS } from './etiquetas.ts';
+  import { ESTADOS, ESTADOS_MAQUINA, PERMISOS_TRABAJO, PRIORIDADES, TIPOS } from './etiquetas.ts';
+  import ElegirSintomas from './ElegirSintomas.svelte';
+  import { alternar, type Canal, CANALES, type Impacto, IMPACTOS, porParecido, tituloDe } from './sintomas.ts';
 
   /**
    * Avisar de una avería (operador, técnico) o crear una orden (responsable).
    *
    * Quien avisa no elige una prioridad: dice cómo está la máquina (parada, con fallos o bien), que es lo que sabe, y
-   * de ahí sale la prioridad. Puede escribir el aviso con un toque (síntomas frecuentes) y añadir fotos. Antes de
+   * de ahí sale la prioridad. Puede escribir el aviso con un toque (lo que se nota) y añadir fotos. Antes de
    * enviar ve si ya hay avisos abiertos de esa máquina, para no duplicarlos.
    *
    * Quien planifica elige además el tipo, la prioridad, la gama, el día, las horas, el permiso de trabajo y a quién
@@ -61,11 +63,26 @@
   let fecha_programada = $state('');
   let horas_estimadas = $state<number | null>(null);
   let permiso = $state<keyof typeof PERMISOS_TRABAJO>('');
+  let sintomas = $state<string[]>([]);
+  let impacto = $state<Impacto[]>([]);
+  let alarma = $state('');
+  let otras = $state<number[]>([]);
+  // Solo quien planifica: apuntar lo que le cuentan por teléfono o de palabra.
+  let canal = $state<Canal | ''>('');
+  let avisado_por = $state(0);
+  let quien = $state('');
   let fotos = $state<{ archivo: File; url: string }[]>([]);
   const form = new EstadoForm();
 
   const maquina = $derived(activoFijo ?? (activo_id || null));
   const asignables = $derived(planifica ? api('GET', '/api/asignables') : Promise.resolve([]));
+  const personas = $derived(
+    canal
+      ? api('GET', '/api/turnos')
+          .then((t) => t.personas)
+          .catch(() => [])
+      : Promise.resolve([]),
+  );
   const gamas = $derived(
     planifica
       ? api('GET', '/api/gamas')
@@ -80,8 +97,12 @@
       : Promise.resolve([]),
   );
 
-  function sintoma(s: string) {
-    titulo = titulo.trim() ? `${titulo.trim()}, ${s.toLowerCase()}` : s;
+  /** Mientras nadie escriba el título, sale de lo elegido. */
+  let tituloPuesto = '';
+  function elegirSintomas(codigos: string[], nombres: string[]) {
+    sintomas = codigos;
+    if (titulo.trim() && titulo !== tituloPuesto) return;
+    titulo = tituloPuesto = tituloDe(nombres);
   }
 
   function elegirFotos(e: Event) {
@@ -123,6 +144,10 @@
           descripcion: descripcion.trim(),
           prioridad: planifica ? prioridad : (estado?.prioridad ?? 3),
           ...(tipo === 'correctiva' ? { riesgo, estado_observado: estadoMaquina, detectada: detectada || null } : {}),
+          ...(tipo === 'correctiva' ? { sintomas, impacto, alarma: alarma.trim(), maquinas: otras } : {}),
+          ...(planifica && tipo === 'correctiva' && canal
+            ? { canal, ...(avisado_por ? { avisado_por } : { quien: quien.trim() }) }
+            : {}),
           ...(tipo === 'correctiva' && estadoMaquina === 'parada' ? { maquina_parada: true } : {}),
           ...(planifica
             ? {
@@ -145,6 +170,10 @@
       titulo = '';
       descripcion = '';
       riesgo = false;
+      sintomas = [];
+      impacto = [];
+      otras = [];
+      alarma = '';
       vaciarFotos();
       alCrear(id);
     });
@@ -193,6 +222,35 @@
       <input placeholder="Añadir" type="number" max="1000" min="0" step="0.25" bind:value={horas_estimadas} />
     </label>
   </div>
+  {#if tipo === 'correctiva'}
+    <h2 class="doc-seccion"><Icono nombre="message-square" tamano={17} />Quién ha avisado</h2>
+    <div class="hoja-campos">
+      <label class="campo">
+        <span><Icono nombre="message-square" tamano={16} />Cómo</span>
+        <select bind:value={canal}>
+          <option value="">Lo he visto yo</option>
+          {#each Object.entries(CANALES) as [v, n] (v)}<option value={v}>Me han avisado {n}</option>{/each}
+        </select>
+      </label>
+      {#if canal}
+        {#await personas then lista}
+          <label class="campo">
+            <span><Icono nombre="user" tamano={16} />Quién</span>
+            <select bind:value={avisado_por}>
+              <option value={0}>Alguien sin cuenta</option>
+              {#each lista as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+            </select>
+          </label>
+        {/await}
+        {#if !avisado_por}
+          <label class="campo">
+            <span><Icono nombre="user" tamano={16} />Su nombre</span>
+            <input required maxlength="120" placeholder="Obligatorio" bind:value={quien} />
+          </label>
+        {/if}
+      {/if}
+    </div>
+  {/if}
   <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Cómo</h2>
   <div class="hoja-campos">
     {#await gamas then lista}
@@ -254,6 +312,9 @@
       </select>
     </label>
   {/if}
+  {#if tipo === 'correctiva'}
+    {#if maquina}<ElegirSintomas activo={maquina} elegidos={sintomas} cambiar={elegirSintomas} />{/if}
+  {/if}
   <label class="campo">
     <span><Icono nombre="circle-alert" tamano={16} />Qué pasa</span><input
       placeholder="Obligatorio"
@@ -270,23 +331,17 @@
         </strong>
         Si es lo mismo, ábrelo y añade lo que sepas en vez de avisar otra vez:
         <ul>
-          {#each lista as o (o.id)}
+          {#each porParecido(lista, sintomas) as o (o.id)}
             <li>
               <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>OT {o.id} · {o.titulo}</a>
               <span class="muted">({ESTADOS[o.estado].toLowerCase()}{o.maquina_parada ? ', máquina parada' : ''})</span>
+              {#if o.iguales}<span class="chapa aviso sin-punto">Se nota lo mismo</span>{/if}
             </li>
           {/each}
         </ul>
       </div>
     {/if}
   {/await}
-  {#if tipo === 'correctiva'}
-    <div class="sintomas" aria-label="Síntomas frecuentes">
-      {#each SINTOMAS as s (s)}
-        <button type="button" class="btn sutil" onclick={() => sintoma(s)}>{s}</button>
-      {/each}
-    </div>
-  {/if}
   {#if tipo === 'correctiva'}
     <fieldset class="estado-maquina">
       <legend>¿Cómo está la máquina?</legend>
@@ -312,6 +367,35 @@
         <strong>Aléjate y avisa ahora mismo de palabra a la persona responsable.</strong>
         Sigue las normas de emergencia del centro: este aviso no las sustituye.
       </p>
+    {/if}
+    <fieldset class="afecta">
+      <legend>¿A qué afecta?</legend>
+      {#each Object.entries(IMPACTOS) as [v, n] (v)}
+        <label>
+          <input type="checkbox" value={v} bind:group={impacto} />
+          {n}
+        </label>
+      {/each}
+    </fieldset>
+    <label class="campo">
+      <span><Icono nombre="circle-alert" tamano={16} />Alarma que sale</span>
+      <input maxlength="200" placeholder="El número o el texto, si sale alguna" bind:value={alarma} />
+    </label>
+    {#if activos.length > 1}
+      <label class="campo">
+        <span><Icono nombre="activos" tamano={16} />Le pasa también a</span>
+        <select bind:value={() => 0, (v) => v && (otras = [...otras, v])} disabled={otras.length >= 10}>
+          <option value={0}>Añadir otra máquina…</option>
+          {#each activos.filter((a) => a.id !== maquina && !otras.includes(a.id)) as a (a.id)}
+            <option value={a.id}>{a.codigo} · {a.nombre}</option>
+          {/each}
+        </select>
+      </label>
+      {#each otras as id (id)}
+        <button class="btn sutil" type="button" onclick={() => (otras = alternar(otras, id))}>
+          Quitar {activos.find((a) => a.id === id)?.codigo ?? id}
+        </button>
+      {/each}
     {/if}
     <label class="campo">
       <span><Icono nombre="calendar" tamano={16} />Desde qué día</span><CampoFecha
@@ -386,16 +470,17 @@
   .peligro {
     color: var(--danger);
   }
-  .sintomas {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
+  .afecta {
+    border: 0;
+    padding: 0;
+    margin: 18px 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 6px 16px;
   }
-  .sintomas .btn {
-    font-size: 13px;
-    padding: 4px 10px;
+  .afecta legend {
+    font-weight: 600;
+    margin-bottom: 4px;
   }
   .fotos {
     list-style: none;

@@ -6,6 +6,8 @@
   import { api } from '#lib/api/client.ts';
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Conversacion from '#lib/features/ordenes/Conversacion.svelte';
+  import QueSeNota from '#lib/features/ordenes/QueSeNota.svelte';
+  import Respuesta from '#lib/features/ordenes/Respuesta.svelte';
   import Checklist from '#lib/features/ordenes/Checklist.svelte';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
@@ -23,6 +25,8 @@
   import {
     ACCIONES,
     MOTIVOS_ESPERA,
+    MOTIVOS_RECHAZO,
+    type MotivoRechazo,
     type MotivoEspera,
     accionPrincipal,
     ESTADOS,
@@ -60,6 +64,13 @@
   let asignado_id = $state(0);
   let comentario = $state('');
   let motivo_espera = $state<MotivoEspera | ''>('');
+  let motivo_rechazo = $state<MotivoRechazo | ''>('');
+  let area = $state('');
+  let encargado = $state(0);
+  // Un aviso se puede pasar a cualquiera de la organización, no solo a quien hace órdenes.
+  const personasTodas = $derived(
+    motivo_rechazo === 'otra_area' ? api('GET', '/api/turnos').then((t) => t.personas) : Promise.resolve([]),
+  );
   let cerrando = $state(false);
   // Antes de empezar en una máquina con riesgos o consignación, se confirma que está consignada y con los EPI.
   let confirmando = $state(false);
@@ -108,6 +119,14 @@
       confirmando = true;
       return;
     }
+    if (accion === 'rechazar' && !motivo_rechazo) {
+      form.error = 'Elige por qué no sigue el aviso';
+      return;
+    }
+    if (accion === 'rechazar' && motivo_rechazo === 'otra_area' && !(area.trim() && encargado)) {
+      form.error = 'Pon a qué área se pasa y quién se va a encargar';
+      return;
+    }
     if (accion === 'rechazar' && !comentario.trim()) {
       form.error = 'Explica en el comentario por qué se rechaza. Le llegará a quien avisó';
       return;
@@ -124,9 +143,16 @@
       form.error = 'Elige a quién asignarla';
       return;
     }
-    void form.run(() =>
-      hacer(accion, accion === 'asignar' ? { asignado_id } : accion === 'pausar' ? { motivo_espera } : {}),
-    );
+    const pasa = motivo_rechazo === 'otra_area' ? { area: area.trim(), persona_id: encargado } : {};
+    const extra =
+      accion === 'asignar'
+        ? { asignado_id }
+        : accion === 'pausar'
+          ? { motivo_espera }
+          : accion === 'rechazar'
+            ? { motivo_rechazo, ...pasa }
+            : {};
+    void form.run(() => hacer(accion, extra));
   }
 </script>
 
@@ -190,8 +216,12 @@
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
 
+    {#key o}<Respuesta orden={o} alCambiar={() => version++} />{/key}
+
     {#key o}<Cobertura orden={o} alCambiar={() => version++} />{/key}
     <Prioridad orden={o} {planifica} alCambiar={() => version++} />
+
+    {#if o.tipo === 'correctiva'}{#key o}<QueSeNota orden={o} alCambiar={() => version++} />{/key}{/if}
 
     <Conversacion orden={o} {planifica} alCambiar={() => version++} />
 
@@ -336,6 +366,30 @@
               {#each Object.entries(MOTIVOS_ESPERA) as [v, n] (v)}<option value={v}>{n}</option>{/each}
             </select>
           </label>
+        {/if}
+        {#if o.acciones.includes('rechazar')}
+          <label class="campo">
+            <span><Icono nombre="x" tamano={16} />Si no sigue, por qué</span>
+            <select bind:value={motivo_rechazo}>
+              <option value="">Elige…</option>
+              {#each Object.entries(MOTIVOS_RECHAZO) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+            </select>
+          </label>
+          {#if motivo_rechazo === 'otra_area'}
+            <label class="campo">
+              <span><Icono nombre="users" tamano={16} />A qué área</span>
+              <input maxlength="80" placeholder="Calidad, prevención, informática…" bind:value={area} />
+            </label>
+            {#await personasTodas then personas}
+              <label class="campo">
+                <span><Icono nombre="user" tamano={16} />Quién se va a encargar</span>
+                <select bind:value={encargado}>
+                  <option value={0}>Elige…</option>
+                  {#each personas as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+                </select>
+              </label>
+            {/await}
+          {/if}
         {/if}
         <label class="campo">
           <span><Icono nombre="message-square" tamano={16} />Comentario</span><input
