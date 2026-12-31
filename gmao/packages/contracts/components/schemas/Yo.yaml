@@ -50,6 +50,8 @@ properties:
             $ref: ./EstadoOrganizacion.yaml
           entorno:
             $ref: ./Entorno.yaml
+          ambito:
+            $ref: ./AmbitoEntorno.yaml
           solo_lectura:
             type: boolean
         required:
@@ -58,6 +60,7 @@ properties:
           - nombre
           - estado
           - entorno
+          - ambito
           - solo_lectura
       - type: 'null'
     description: La organización en la que trabaja ahora, o null si no puede entrar en ninguna.
@@ -77,12 +80,15 @@ properties:
           $ref: ./EstadoOrganizacion.yaml
         entorno:
           $ref: ./Entorno.yaml
+        ambito:
+          $ref: ./AmbitoEntorno.yaml
       required:
         - id
         - nombre
         - ruta
         - estado
         - entorno
+        - ambito
   modulos:
     type: array
     description: Los módulos activados en la organización.

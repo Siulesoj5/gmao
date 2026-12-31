@@ -1,3 +1,4 @@
+import type { AmbitoEntorno } from '../domain/ambitos.ts';
 import type { ContextoPersona, PersonaSesion } from '../../../shared/user.ts';
 import { derechoEfectivo, type FilaDerecho, moduloPermitido, SIN_DERECHO } from '../../derechos/domain/reglas.ts';
 import { sentenciaDerechos } from '../../derechos/infra/repo.ts';
@@ -32,6 +33,7 @@ export interface FilaOrganizacion {
   padre_id: number | null;
   estado: EstadoOrganizacion;
   entorno: 'produccion' | 'prueba';
+  ambito_entorno: AmbitoEntorno;
   origen_id: number | null;
 }
 
@@ -129,7 +131,9 @@ interface FilaDelegacion {
 async function leer(db: D1Database, p: PersonaSesion, ahora: string, conDelegaciones = true): Promise<Datos> {
   const [orgs, relaciones, alcances, soporte, propios, activos, modulos, delegaciones, derechos, ajustes, emergencias] =
     await db.batch([
-      db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones ORDER BY nombre'),
+      db.prepare(
+        'SELECT id, codigo, nombre, padre_id, estado, entorno, ambito_entorno, origen_id FROM organizaciones ORDER BY nombre',
+      ),
       db
         .prepare(
           `SELECT r.organizacion_id, r.rol, r.hasta, x.id AS rol_propio_id, x.nombre AS rol_propio,
@@ -341,6 +345,7 @@ export async function cargarContexto(
           nombre: activa.o.nombre,
           estado: activa.o.estado,
           entorno: activa.o.entorno,
+          ambito: activa.o.ambito_entorno,
         }
       : null,
     rol_aqui: activa?.relacion?.rol ?? p.rol,
@@ -376,6 +381,7 @@ export async function cargarContexto(
       ruta: ruta(d.filas, o.id),
       estado: o.estado,
       entorno: o.entorno,
+      ambito: o.ambito_entorno,
     })),
   };
 }

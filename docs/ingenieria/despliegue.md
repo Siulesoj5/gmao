@@ -121,3 +121,21 @@ npm run copia -- migrar --remote --confirmar gmao --carpeta ~/copias-gmao
 
 Si falla en el ensayo, no se ha tocado nada: corrige la migración. Si falla al aplicarla, restaura la copia que acaba
 de hacer (la dice el mensaje) como en «Si se pierde todo».
+
+## Entornos: de desarrollo a producción
+
+Cada instalación tiene un solo programa para todas sus organizaciones, así que el programa se promueve de instalación en
+instalación ([ADR 0068](adr/0068-ambitos-de-entorno.md)):
+
+1. **Desarrollo**: en local, con `npm run dev` y la base local.
+2. **Pruebas o preproducción**: otra instalación (otro Worker con su propia base D1), con la base marcada como de
+   pruebas (ajuste `entorno` = `prueba`, ver «Copias de seguridad»). Sus datos, si hacen falta, se restauran de una copia
+   de producción con `--entorno-destino prueba`.
+3. **Producción**.
+
+Se promueve siempre la misma versión: se despliega en pruebas, se aplican allí las migraciones con `npm run copia --
+migrar`, se comprueba en «Versión y novedades» que la versión es la nueva y la base está al día, y solo entonces se hace
+lo mismo en producción. Los datos solo bajan de producción a pruebas, nunca suben.
+
+Dentro de una instalación, los entornos de una organización (desarrollo, pruebas, preproducción, formación o simulación)
+se crean desde Administración. Todos tienen las mismas barreras: no cambian nada real.

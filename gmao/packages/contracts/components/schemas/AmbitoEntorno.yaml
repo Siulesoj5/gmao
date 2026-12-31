@@ -1,0 +1,9 @@
+type: string
+enum:
+  - produccion
+  - desarrollo
+  - pruebas
+  - preproduccion
+  - formacion
+  - simulacion
+description: Para qué es la organización. Una de producción es siempre «produccion»; las demás son entornos de prueba.

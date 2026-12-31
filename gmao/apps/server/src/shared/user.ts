@@ -1,3 +1,4 @@
+import type { AmbitoEntorno } from '../features/organizaciones/domain/ambitos.ts';
 import type { EstadoDerecho } from '../features/derechos/domain/reglas.ts';
 import type { Modulo } from '../features/organizaciones/domain/herencia.ts';
 import type { EstadoOrganizacion } from '../features/organizaciones/domain/estados.ts';
@@ -40,6 +41,8 @@ export interface OrganizacionActiva {
   nombre: string;
   estado: EstadoOrganizacion;
   entorno: 'produccion' | 'prueba';
+  /** Para qué es: producción, o el ámbito del entorno de prueba (ADR 0068). */
+  ambito: AmbitoEntorno;
 }
 
 /** Lo que la persona necesita saber del derecho de uso de su organización. */
@@ -88,6 +91,7 @@ export interface ContextoPersona {
     ruta: string;
     estado: EstadoOrganizacion;
     entorno: 'produccion' | 'prueba';
+    ambito: AmbitoEntorno;
   }[];
 }
 
