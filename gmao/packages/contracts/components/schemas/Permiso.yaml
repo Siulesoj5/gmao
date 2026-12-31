@@ -8,6 +8,7 @@ enum:
   - ordenes.ver_todas
   - ordenes.avisar
   - ordenes.planificar
+  - ordenes.quitar_peligro
   - ordenes.ejecutar
   - preventivo.ver
   - preventivo.gestionar

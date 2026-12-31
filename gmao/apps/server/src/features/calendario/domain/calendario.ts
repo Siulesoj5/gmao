@@ -80,6 +80,23 @@ export function sumarHorario(c: Calendario, desde: string, cuantos: number): str
   return sello(cursor);
 }
 
+/** Los minutos de horario del taller que hay entre dos momentos (`YYYY-MM-DD HH:MM:SS`, UTC). */
+export function minutosDeHorario(c: Calendario, desde: string, hasta: string): number {
+  const f = reloj(c.zona);
+  const aUtc = (local: number) => local - desfase(f, local - desfase(f, local));
+  const [ini, fin] = [desde, hasta].map((x) => Date.parse(`${x.replace(' ', 'T')}Z`)) as [number, number];
+  let total = 0;
+  const primero = Math.floor((ini + desfase(f, ini)) / DIA) * DIA - DIA;
+  for (let dia = primero; dia < fin + DIA && dia < primero + TOPE_DIAS * DIA; dia += DIA)
+    for (const t of tramosDe(c, iso(dia).slice(0, 10)))
+      total += Math.max(
+        0,
+        Math.min(fin, aUtc(dia + (minutos(t.de) + duracion(t)) * MINUTO)) -
+          Math.max(ini, aUtc(dia + minutos(t.de) * MINUTO)),
+      );
+  return Math.round(total / MINUTO);
+}
+
 const sello = (ms: number) => iso(ms).slice(0, 19).replace('T', ' ');
 
 export function leerTramos(v: unknown, donde: string): Tramo[] {

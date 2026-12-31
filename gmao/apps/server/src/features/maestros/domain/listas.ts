@@ -30,6 +30,7 @@ export const LISTAS = {
       'SELECT COUNT(*) FROM puntos_medida WHERE especialidad = ?',
       'SELECT COUNT(*) FROM gamas WHERE especialidad = ?',
       'SELECT COUNT(*) FROM modelo_planes WHERE especialidad = ?',
+      'SELECT COUNT(*) FROM politica_plazos WHERE especialidad = ?',
     ],
   },
   familias: {

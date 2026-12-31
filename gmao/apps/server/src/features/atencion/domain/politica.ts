@@ -1,4 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
+import { optionalText } from '../../../shared/http.ts';
 
 /**
  * Qué prioridad sale de la gravedad y la urgencia de una avería, y en cuánto tiempo hay que atenderla. Los plazos los
@@ -21,14 +22,34 @@ export interface Plazo {
   horas: number;
   /** Solo cuenta el horario del taller. */
   laboral: boolean;
+  /** De qué especialidad son. Vacía: de las que no tienen los suyos. */
+  especialidad: string;
 }
 
 export const matrizANumeros = (m: string): number[][] =>
   [0, 4, 8, 12].map((i) => [...m.slice(i, i + 4)].map((x) => Number(x)));
 
 /** La prioridad que sale de la tabla, o null si falta evaluar algo: lo que no se sabe no se toma por leve. */
-export const prioridadSugerida = (m: string, gravedad: number | null, urgencia: number | null): number | null =>
-  gravedad === null || urgencia === null ? null : Number(m[(gravedad - 1) * 4 + urgencia - 1]);
+export const prioridadSugerida = (
+  m: string,
+  gravedad: number | null,
+  urgencia: number | null,
+  tope: number | null = null,
+): number | null =>
+  gravedad === null || urgencia === null ? null : conTope(Number(m[(gravedad - 1) * 4 + urgencia - 1]), tope);
+
+/** Una máquina crítica puede subir la prioridad, nunca bajarla. */
+export const conTope = (prioridad: number, tope: number | null): number =>
+  tope === null ? prioridad : Math.min(prioridad, tope);
+
+/** Cuándo vence un plazo si no corre durante las esperas. Una espera que empieza ya fuera de plazo no lo arregla. */
+export function conPausas(
+  vence: string,
+  esperas: readonly { desde: string; hasta: string }[],
+  sumar: (vence: string, desde: string, hasta: string) => string,
+): string {
+  return esperas.reduce((v, e) => (e.desde < v ? sumar(v, e.desde, e.hasta) : v), vence);
+}
 
 /** Comprueba la tabla: algo más grave o más urgente no puede salir con menos prioridad. */
 export function leerMatriz(v: unknown): string {
@@ -44,18 +65,7 @@ export function leerMatriz(v: unknown): string {
   return m;
 }
 
-/** Comprueba los plazos: cada paso va después del anterior y lo más prioritario no espera más. */
-export function leerPlazos(v: unknown): Plazo[] {
-  const plazos: Plazo[] = (Array.isArray(v) ? v : []).map((x: Record<string, unknown>) => {
-    const prioridad = Number(x.prioridad);
-    const hito = HITOS.find((h) => h === x.hito) ?? fail(400, 'Ese plazo no existe');
-    const horas = Number(x.horas);
-    if (![1, 2, 3, 4].includes(prioridad)) fail(400, 'La prioridad de un plazo no es válida');
-    if (!(horas >= 0.25 && horas <= HORAS_MAXIMAS))
-      fail(400, `Un plazo va de un cuarto de hora a ${HORAS_MAXIMAS} horas`);
-    return { prioridad, hito, horas, laboral: x.laboral === true };
-  });
-  if (new Set(plazos.map((p) => `${p.prioridad}${p.hito}`)).size !== plazos.length) fail(400, 'Hay un plazo repetido');
+function comprobarOrden(plazos: Plazo[]): void {
   for (const a of plazos)
     for (const b of plazos) {
       if (a.prioridad === b.prioridad && HITOS.indexOf(a.hito) < HITOS.indexOf(b.hito) && a.horas > b.horas)
@@ -65,6 +75,30 @@ export function leerPlazos(v: unknown): Plazo[] {
       if (a.hito === b.hito && a.prioridad < b.prioridad && a.horas > b.horas)
         fail(400, 'Lo más prioritario no puede tener más tiempo que lo que lo es menos');
     }
+}
+
+/** Comprueba los plazos: cada paso va después del anterior y lo más prioritario no espera más. */
+export function leerPlazos(v: unknown): Plazo[] {
+  const plazos: Plazo[] = (Array.isArray(v) ? v : []).map((x: Record<string, unknown>) => {
+    const prioridad = Number(x.prioridad);
+    const hito = HITOS.find((h) => h === x.hito) ?? fail(400, 'Ese plazo no existe');
+    const horas = Number(x.horas);
+    if (![1, 2, 3, 4].includes(prioridad)) fail(400, 'La prioridad de un plazo no es válida');
+    if (!(horas >= 0.25 && horas <= HORAS_MAXIMAS))
+      fail(400, `Un plazo va de un cuarto de hora a ${HORAS_MAXIMAS} horas`);
+    return { prioridad, hito, horas, laboral: x.laboral === true, especialidad: optionalText(x.especialidad, 40) };
+  });
+  if (new Set(plazos.map((p) => `${p.especialidad} ${p.prioridad}${p.hito}`)).size !== plazos.length)
+    fail(400, 'Hay un plazo repetido');
+  // Cada especialidad se mira junto con los generales que le valen.
+  const generales = plazos.filter((p) => !p.especialidad);
+  comprobarOrden(generales);
+  for (const e of new Set(plazos.map((p) => p.especialidad))) {
+    if (!e) continue;
+    const suyos = plazos.filter((p) => p.especialidad === e);
+    const falta = (g: Plazo) => !suyos.some((p) => p.prioridad === g.prioridad && p.hito === g.hito);
+    comprobarOrden([...suyos, ...generales.filter(falta)]);
+  }
   return plazos;
 }
 

@@ -41,9 +41,15 @@
 
   const averia = $derived(orden.tipo === 'correctiva');
   const abierta = $derived(!['terminada', 'cerrada', 'cancelada'].includes(orden.estado));
-  const sugerida = $derived(gravedad && urgencia ? (datos?.matriz[gravedad - 1]?.[urgencia - 1] ?? null) : null);
+  const sugerida = $derived.by(() => {
+    const p = gravedad && urgencia ? datos?.matriz[gravedad - 1]?.[urgencia - 1] : null;
+    return p ? Math.min(p, datos?.tope ?? 4) : null;
+  });
+  /** Quien no puede quitar un peligro tampoco baja su prioridad. */
+  const fijo = $derived(Boolean(orden.riesgo) && !datos?.puede_quitar_peligro);
+  const bajaPeligro = $derived(Boolean(orden.riesgo) && (!riesgo || prioridad > orden.prioridad));
   const proponer = () => {
-    if (sugerida) prioridad = sugerida;
+    if (sugerida && !(fijo && sugerida > orden.prioridad)) prioridad = sugerida;
   };
 
   function guardar(e: SubmitEvent) {
@@ -67,6 +73,8 @@
         {#each datos.plazos as p (p.id)}
           <li>
             <strong>{HITOS[p.hito]}</strong> antes del {fechaCorta(p.vence)}
+            {#if p.parado}<span class="chapa gris">Parado mientras se espera</span>{/if}
+            {#if p.sin_pausas}<span class="muted">Sin las esperas, el {fechaCorta(p.sin_pausas)}</span>{/if}
             {#if p.tarde}<span class="chapa alerta">
                 {p.cumplido && !p.sustituido ? 'Se hizo tarde' : 'Fuera de plazo'}
               </span>
@@ -99,16 +107,28 @@
         <label>
           Prioridad
           <select bind:value={prioridad}>
-            {#each Object.entries(PRIORIDADES) as [v, n] (v)}<option value={Number(v)}>{n}</option>{/each}
+            {#each Object.entries(PRIORIDADES) as [v, n] (v)}<option
+                value={Number(v)}
+                disabled={fijo && Number(v) > orden.prioridad}
+              >
+                {n}
+              </option>{/each}
           </select>
           {#if sugerida}<small class="muted">Según tu tabla: {PRIORIDADES[sugerida]?.toLowerCase()}</small>{/if}
+          {#if datos.tope}<small class="muted">
+              Máquina crítica: como poco, {PRIORIDADES[datos.tope]?.toLowerCase()}
+            </small>{/if}
         </label>
-        <label class="ancho">Por qué <input maxlength="300" bind:value={motivo} /></label>
+        <label class="ancho">
+          {bajaPeligro ? 'Qué se ha comprobado para bajar el peligro' : 'Por qué'}
+          <input maxlength="300" required={bajaPeligro} bind:value={motivo} />
+        </label>
         {#if averia}
           <label class="ancho casilla">
-            <input type="checkbox" bind:checked={riesgo} />
+            <input type="checkbox" disabled={fijo} bind:checked={riesgo} />
             Hay peligro para alguien o para el medio ambiente
           </label>
+          {#if fijo}<p class="muted ancho">No tienes permiso para quitar este peligro.</p>{/if}
         {/if}
         {#if form.error}<p class="error ancho" role="alert">{form.error}</p>{/if}
         <div class="ancho"><button class="btn" disabled={form.ocupado}>Guardar prioridad</button></div>
