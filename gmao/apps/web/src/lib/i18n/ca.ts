@@ -48,6 +48,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Personal y recursos': 'Personal i recursos',
   Personas: 'Persones',
   'Plan semanal': 'Pla setmanal',
+  'Paradas programadas': 'Aturades programades',
   'Planes de mantenimiento': 'Plans de manteniment',
   Planes: 'Plans',
   Planificación: 'Planificació',

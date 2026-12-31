@@ -507,7 +507,11 @@
                 ? ` – ${fecha(v.hasta)}`
                 : ''}
               {#if v.motivo}<span class="muted">· {v.motivo}</span>{/if}
-              <button class="btn sutil" type="button" onclick={() => quitarVentana(v)}>Quitar</button>
+              {#if v.parada_id}
+                <a href={resolve('/paradas/[id]', { id: String(v.parada_id) })}>Ver la parada</a>
+              {:else}
+                <button class="btn sutil" type="button" onclick={() => quitarVentana(v)}>Quitar</button>
+              {/if}
             </li>
           {/each}
         </ul>

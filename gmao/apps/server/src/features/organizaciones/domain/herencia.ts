@@ -178,7 +178,7 @@ export const MODULOS = {
     rutas: ['/api/correctivo', '/api/averias'],
     requiere: [],
   },
-  plan: { nombre: 'Plan semanal', rutas: ['/api/plan'], requiere: [] },
+  plan: { nombre: 'Plan semanal', rutas: ['/api/plan', '/api/paradas'], requiere: [] },
   // Las rondas recorren los puntos de medida del mantenimiento basado en la condición.
   rondas: { nombre: 'Rondas de medida', rutas: ['/api/rondas'], requiere: ['preventivo'] },
   almacen: {

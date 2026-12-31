@@ -29,6 +29,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/contratos': 'contrato garantía mantenimiento servicio cuota vencimiento renovación',
   '/preventivo/prevision': 'carga de trabajo horas repuestos próximos meses anual',
   '/rondas': 'lecturas mediciones inspección',
+  '/paradas': 'gantt camino crítico ruta cpm pert campaña revisión general ventana fases hitos',
   '/plan': 'semana calendario carga programar reparto',
   '/procedimientos': 'instrucciones checklist pasos',
   '/inventarios': 'inventario físico recuento comprobar máquinas etiquetas qr',

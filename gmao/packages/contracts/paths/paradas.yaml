@@ -1,0 +1,680 @@
+/api/paradas:
+  get:
+    tags:
+      - paradas
+    operationId: getParadas
+    summary: Las paradas programadas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  desde:
+                    type: string
+                  hasta:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [propuesta, acordada, terminada, cancelada]
+                  responsable:
+                    type: [string, 'null']
+                  maquinas:
+                    type: [string, 'null']
+                  trabajos:
+                    type: integer
+                  hechos:
+                    type: integer
+                required: [id, nombre, desde, hasta, estado, responsable, maquinas, trabajos, hechos]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - paradas
+    operationId: postParadas
+    summary: Proponer una parada
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              objetivo:
+                type: string
+              contingencia:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              desde:
+                type: string
+              hasta:
+                type: string
+              hora:
+                type: string
+              horas_dia:
+                type: number
+              fines_de_semana:
+                type: boolean
+              activos:
+                type: array
+                items:
+                  type: integer
+              copiar_de:
+                type: [integer, 'null']
+              motivo:
+                type: string
+            required: [nombre, desde, hasta, activos]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}:
+  get:
+    tags:
+      - paradas
+    operationId: getParadasById
+    summary: Una parada con sus trabajos y cuándo toca cada uno
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                objetivo:
+                  type: string
+                contingencia:
+                  type: string
+                responsable_id:
+                  type: [integer, 'null']
+                responsable:
+                  type: [string, 'null']
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                hora:
+                  type: string
+                horas_dia:
+                  type: number
+                fines_de_semana:
+                  type: boolean
+                estado:
+                  type: string
+                  enum: [propuesta, acordada, terminada, cancelada]
+                acordada_con:
+                  type: string
+                acordada:
+                  type: [string, 'null']
+                acordada_por:
+                  type: [string, 'null']
+                real_desde:
+                  type: [string, 'null']
+                real_hasta:
+                  type: [string, 'null']
+                conclusion:
+                  type: string
+                activos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
+                horas:
+                  type: number
+                caben:
+                  type: number
+                desviacion:
+                  type: [number, 'null']
+                trabajos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      fase:
+                        type: string
+                        enum: [preparacion, intervencion, pruebas, retorno]
+                      nombre:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                      orden_estado:
+                        type: [string, 'null']
+                      asignado_id:
+                        type: [integer, 'null']
+                      asignado:
+                        type: [string, 'null']
+                      horas:
+                        type: number
+                      no_antes:
+                        type: number
+                      optimista:
+                        type: [number, 'null']
+                      pesimista:
+                        type: [number, 'null']
+                      inicio:
+                        type: number
+                      fin:
+                        type: number
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      holgura:
+                        type: number
+                      holgura_libre:
+                        type: number
+                      critico:
+                        type: boolean
+                      real_inicio:
+                        type: [string, 'null']
+                      real_fin:
+                        type: [string, 'null']
+                      antes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            tipo:
+                              type: string
+                              enum: [FC, CC, FF, CF]
+                            desfase:
+                              type: number
+                            obligatoria:
+                              type: boolean
+                          required: [id, tipo, desfase, obligatoria]
+                    required:
+                      [
+                        id,
+                        fase,
+                        nombre,
+                        orden_id,
+                        orden_estado,
+                        asignado_id,
+                        asignado,
+                        horas,
+                        no_antes,
+                        optimista,
+                        pesimista,
+                        inicio,
+                        fin,
+                        desde,
+                        hasta,
+                        holgura,
+                        holgura_libre,
+                        critico,
+                        real_inicio,
+                        real_fin,
+                        antes,
+                      ]
+                bases:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      trabajos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            trabajo_id:
+                              type: [integer, 'null']
+                            nombre:
+                              type: string
+                            inicio:
+                              type: string
+                            fin:
+                              type: string
+                            horas:
+                              type: number
+                          required: [trabajo_id, nombre, inicio, fin, horas]
+                    required: [id, motivo, creado, creado_por, trabajos]
+                candidatas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      horas_estimadas:
+                        type: [number, 'null']
+                    required: [id, titulo, activo_codigo, horas_estimadas]
+              required:
+                [
+                  id,
+                  nombre,
+                  objetivo,
+                  contingencia,
+                  responsable_id,
+                  responsable,
+                  desde,
+                  hasta,
+                  hora,
+                  horas_dia,
+                  fines_de_semana,
+                  estado,
+                  acordada_con,
+                  acordada,
+                  acordada_por,
+                  real_desde,
+                  real_hasta,
+                  conclusion,
+                  activos,
+                  horas,
+                  caben,
+                  desviacion,
+                  trabajos,
+                  bases,
+                  candidatas,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - paradas
+    operationId: putParadasById
+    summary: Cambiar una parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              objetivo:
+                type: string
+              contingencia:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              desde:
+                type: string
+              hasta:
+                type: string
+              hora:
+                type: string
+              horas_dia:
+                type: number
+              fines_de_semana:
+                type: boolean
+              activos:
+                type: array
+                items:
+                  type: integer
+              copiar_de:
+                type: [integer, 'null']
+              motivo:
+                type: string
+            required: [nombre, desde, hasta, activos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - paradas
+    operationId: deleteParadasById
+    summary: Borrar una parada que no se llegó a acordar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/estado:
+  post:
+    tags:
+      - paradas
+    operationId: postParadasByIdEstado
+    summary: Acordar, terminar o cancelar una parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [propuesta, acordada, terminada, cancelada]
+              nota:
+                type: string
+              real_desde:
+                type: [string, 'null']
+              real_hasta:
+                type: [string, 'null']
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/bases:
+  post:
+    tags:
+      - paradas
+    operationId: postParadasByIdBases
+    summary: Guardar las fechas nuevas de una parada acordada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/programar:
+  post:
+    tags:
+      - paradas
+    operationId: postParadasByIdProgramar
+    summary: Poner en cada orden el día que le toca
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: integer
+              required: [ordenes]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/trabajos:
+  post:
+    tags:
+      - paradas
+    operationId: postParadasByIdTrabajos
+    summary: Añadir un trabajo a una parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fase:
+                type: string
+                enum: [preparacion, intervencion, pruebas, retorno]
+              nombre:
+                type: string
+              orden_id:
+                type: [integer, 'null']
+              horas:
+                type: number
+              optimista:
+                type: [number, 'null']
+              pesimista:
+                type: [number, 'null']
+              no_antes:
+                type: number
+              antes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    tipo:
+                      type: string
+                      enum: [FC, CC, FF, CF]
+                    desfase:
+                      type: number
+                    obligatoria:
+                      type: boolean
+                  required: [id]
+            required: [fase, nombre, horas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/trabajos/{trabajo}:
+  put:
+    tags:
+      - paradas
+    operationId: putParadasByIdTrabajosByTrabajo
+    summary: Cambiar un trabajo de una parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: trabajo
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fase:
+                type: string
+                enum: [preparacion, intervencion, pruebas, retorno]
+              nombre:
+                type: string
+              orden_id:
+                type: [integer, 'null']
+              horas:
+                type: number
+              optimista:
+                type: [number, 'null']
+              pesimista:
+                type: [number, 'null']
+              no_antes:
+                type: number
+              antes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    tipo:
+                      type: string
+                      enum: [FC, CC, FF, CF]
+                    desfase:
+                      type: number
+                    obligatoria:
+                      type: boolean
+                  required: [id]
+            required: [fase, nombre, horas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - paradas
+    operationId: deleteParadasByIdTrabajosByTrabajo
+    summary: Quitar un trabajo de una parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: trabajo
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paradas/{id}/trabajos/{trabajo}/hecho:
+  post:
+    tags:
+      - paradas
+    operationId: postParadasByIdTrabajosByTrabajoHecho
+    summary: Dar por hecho un trabajo sin orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: trabajo
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              hecho:
+                type: boolean
+            required: [hecho]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

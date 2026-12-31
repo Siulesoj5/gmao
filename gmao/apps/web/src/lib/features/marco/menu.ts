@@ -8,6 +8,7 @@ export type Ruta =
   | '/panel'
   | '/ordenes'
   | '/plan'
+  | '/paradas'
   | '/correctivo'
   | '/preventivo'
   | '/contratos'
@@ -140,7 +141,10 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Planificación',
       icono: 'planificacion',
-      paginas: [{ ruta: '/plan', nombre: 'Plan semanal', permiso: 'ordenes.planificar', modulo: 'plan' }],
+      paginas: [
+        { ruta: '/plan', nombre: 'Plan semanal', permiso: 'ordenes.planificar', modulo: 'plan' },
+        { ruta: '/paradas', nombre: 'Paradas programadas', permiso: 'ordenes.planificar', modulo: 'plan' },
+      ],
     },
   ],
   [

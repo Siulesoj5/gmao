@@ -171,6 +171,8 @@
                         type: string
                       motivo:
                         type: string
+                      parada_id:
+                        type: [integer, 'null']
                     required:
                       - id
                       - activo_id
@@ -178,6 +180,7 @@
                       - desde
                       - hasta
                       - motivo
+                      - parada_id
                 cartera:
                   type: object
                   properties:
