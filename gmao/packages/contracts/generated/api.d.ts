@@ -2567,6 +2567,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/cierres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar un mes de gasto */
+        post: operations["postCostesCierres"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/cierres/{id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a abrir el último mes cerrado */
+        post: operations["postCostesCierresByIdReabrir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/presupuestos": {
         parameters: {
             query?: never;
@@ -2597,6 +2631,57 @@ export interface paths {
         post?: never;
         /** Quitar un presupuesto */
         delete: operations["deleteCostesPresupuestosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/presupuestos/aprobacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si el presupuesto está aprobado y qué ha cambiado después */
+        get: operations["getCostesPresupuestosAprobacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/presupuestos/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar el presupuesto de un año */
+        post: operations["postCostesPresupuestosAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/presupuestos/traspaso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasar presupuesto de una máquina a otra */
+        post: operations["postCostesPresupuestosTraspaso"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -17573,6 +17658,18 @@ export interface operations {
                 content: {
                     "application/json": {
                         anio: number;
+                        cierres: {
+                            ajuste: number;
+                            creado: string;
+                            creado_por: string | null;
+                            id: number;
+                            mes: string;
+                            motivo: string;
+                            reabierto: string | null;
+                            reabierto_motivo: string;
+                            reabierto_por: string | null;
+                            total: number;
+                        }[];
                         /** @description Lo que ya se ha decidido gastar ese año y no se ha gastado todavía */
                         comprometido: {
                             cuotas: number;
@@ -17580,6 +17677,8 @@ export interface operations {
                         };
                         /** @description Qué parte de lo gastado son cuotas de contratos */
                         cuotas: number;
+                        /** @description Lo que ha cambiado en un año con todos los meses cerrados */
+                        despues_de_cerrar: number;
                         /** @description Positiva si se gasta más de lo previsto; null sin presupuesto */
                         desviacion_pct: number | null;
                         /** @description El presupuesto menos lo gastado y lo comprometido, más lo recuperado. Null sin presupuesto */
@@ -17588,6 +17687,7 @@ export interface operations {
                         faltan_datos: {
                             activo_codigo: string;
                             id: number;
+                            mes: string;
                             sin_factura: boolean;
                             sin_tarifa: boolean;
                             titulo: string;
@@ -17604,6 +17704,9 @@ export interface operations {
                             total: number;
                         }[];
                         por_mes: {
+                            /** @description Lo que viene de cambios en meses ya cerrados */
+                            ajuste: number;
+                            cerrado: boolean;
                             externo: number;
                             mano_obra: number;
                             mes: string;
@@ -17643,6 +17746,8 @@ export interface operations {
                             };
                         };
                         presupuesto: number;
+                        /** @description El que se aprobó, sin los cambios de después */
+                        presupuesto_inicial: number;
                         real: number;
                         /** @description Lo que ha vuelto en abonos y garantías. No está restado de lo gastado */
                         recuperado: number;
@@ -17759,6 +17864,65 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postCostesCierres: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mes: string;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesCierresByIdReabrir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCostesPresupuestos: {
         parameters: {
             query?: {
@@ -17802,6 +17966,8 @@ export interface operations {
                     activo_id?: number | null;
                     anio: number;
                     importe: number;
+                    /** @description Por qué se cambia. Hace falta si ya está aprobado */
+                    motivo?: string;
                     notas?: string;
                 };
             };
@@ -17829,6 +17995,103 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesPresupuestosAprobacion: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aprobado: string | null;
+                        aprobado_por: string | null;
+                        cambios: {
+                            activo_codigo: string | null;
+                            activo_nombre: string | null;
+                            antes: number;
+                            creado: string;
+                            creado_por: string | null;
+                            despues: number;
+                            id: number;
+                            motivo: string;
+                            traspaso: number;
+                        }[];
+                        inicial: number;
+                        vigente: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesPresupuestosAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    anio: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesPresupuestosTraspaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a: number;
+                    anio: number;
+                    de: number;
+                    importe: number;
+                    motivo: string;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
