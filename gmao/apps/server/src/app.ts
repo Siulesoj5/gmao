@@ -64,6 +64,7 @@ import { atencion } from './features/atencion/infra/http.ts';
 import { entregas } from './features/entregas/infra/http.ts';
 import { habilitaciones } from './features/habilitaciones/infra/http.ts';
 import { normas } from './features/normas/infra/http.ts';
+import { maletines } from './features/maletines/infra/http.ts';
 import { competencias } from './features/competencias/infra/http.ts';
 import { paradas } from './features/paradas/infra/http.ts';
 import { turnos } from './features/turnos/infra/http.ts';
@@ -120,6 +121,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/normas', normas);
   app.route('/api/habilitaciones', habilitaciones);
   app.route('/api/entregas', entregas);
+  app.route('/api/maletines', maletines);
   app.route('/api/personas', personas);
   app.route('/api/ajustes', ajustes);
   app.route('/api/tareas-automaticas', tareas);

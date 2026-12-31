@@ -48,6 +48,7 @@ export type Ruta =
   | '/turnos'
   | '/competencias'
   | '/entregas'
+  | '/maletines'
   | '/usuarios'
   | '/importar'
   | '/configuracion'
@@ -168,6 +169,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/turnos', nombre: 'Turnos y guardias', permiso: 'ordenes.planificar' },
         { ruta: '/competencias', nombre: 'Competencias y formación', permiso: 'ordenes.planificar' },
         { ruta: '/entregas', nombre: 'Herramientas y EPI', permiso: 'almacen.gestionar', modulo: 'almacen' },
+        { ruta: '/maletines', nombre: 'Maletines', permiso: 'almacen.gestionar', modulo: 'almacen' },
         { ruta: '/invitaciones', nombre: 'Invitaciones', permiso: 'usuarios.gestionar' },
         { ruta: '/cuentas-tecnicas', nombre: 'Cuentas técnicas', permiso: 'usuarios.gestionar' },
         { ruta: '/integraciones', nombre: 'Integraciones', permiso: 'usuarios.gestionar' },

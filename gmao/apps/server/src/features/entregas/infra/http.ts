@@ -138,10 +138,11 @@ entregas.post('/', async (c) => {
     const a = aptitud(x, await actuacionesVivas(db, org, instrumento), dia);
     if (a.aptitud !== 'apto' && a.aptitud !== 'restringido')
       fail(409, `${x.codigo} no se puede entregar: ${a.motivo.toLowerCase()}`);
-    const libre = 'NOT EXISTS (SELECT 1 FROM material_entregas WHERE instrumento_id = ? AND quedan > 0)';
-    if (!(await db.prepare(`SELECT ${libre} AS si`).bind(instrumento).first<number>('si')))
-      fail(409, `${x.codigo} ya lo tiene alguien`);
-    antes.push(exigir(db, libre, instrumento));
+    const libre = `NOT EXISTS (SELECT 1 FROM material_entregas WHERE instrumento_id = ? AND quedan > 0)
+      AND NOT EXISTS (SELECT 1 FROM maletin_contenido WHERE instrumento_id = ?)`;
+    if (!(await db.prepare(`SELECT ${libre} AS si`).bind(instrumento, instrumento).first<number>('si')))
+      fail(409, `${x.codigo} ya lo tiene alguien o está en un maletín`);
+    antes.push(exigir(db, libre, instrumento, instrumento));
     f.nombre = x.nombre;
   } else {
     const id = optionalId(b.repuesto_id, 'Artículo') ?? fail(400, 'Elige qué le das');

@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import Apuntar from '#lib/features/turnos/Apuntar.svelte';
+  import Traer from '#lib/features/turnos/Traer.svelte';
   import FormTurno from '#lib/features/turnos/FormTurno.svelte';
   import { entre, GUARDIAS, horasDe, horasSemana, resumen, type Todo, type Turno } from '#lib/features/turnos/vista.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -11,7 +12,7 @@
   /** Los turnos que hay, quién tiene cada uno, los cambios de un día y las guardias. */
   let datos = $state.raw<Todo | null>(null);
   let abierto = $state.raw<
-    | { que: 'nuevo' }
+    | { que: 'nuevo' | 'traer' }
     | { que: 'editar'; turno: Turno }
     | { que: 'turno' | 'cambio' | 'guardia'; persona?: number }
     | null
@@ -124,6 +125,8 @@
     <h2>Cambios de un día</h2>
     {#if abierto?.que === 'cambio'}
       <Apuntar que="cambio" datos={d} alGuardar={guardado} alCancelar={cerrar} />
+    {:else if abierto?.que === 'traer'}
+      <Traer alGuardar={guardado} alCancelar={cerrar} />
     {:else}
       <ul>
         {#each d.cambios as x (x.id)}
@@ -143,9 +146,12 @@
           </li>
         {:else}<li class="muted">Ninguno desde hoy.</li>{/each}
       </ul>
-      <button class="btn" type="button" onclick={() => (abierto = { que: 'cambio' })}>
-        Cambiar las horas de un día
-      </button>
+      <div class="fila">
+        <button class="btn" type="button" onclick={() => (abierto = { que: 'cambio' })}>
+          Cambiar las horas de un día
+        </button>
+        <button class="btn" type="button" onclick={() => (abierto = { que: 'traer' })}>Traerlas de una hoja</button>
+      </div>
     {/if}
 
     <h2>Guardias</h2>
@@ -196,6 +202,7 @@
   }
   .fila {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 </style>

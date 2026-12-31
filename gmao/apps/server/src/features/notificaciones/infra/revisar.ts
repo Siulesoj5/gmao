@@ -3,6 +3,7 @@ import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vig
 import { avisosDeCalidad } from '../../calidad/infra/avisos.ts';
 import { avisosDeHabilitaciones } from '../../habilitaciones/infra/avisos.ts';
 import { avisosDeNormas } from '../../normas/infra/avisos.ts';
+import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
 import { avisosDeEntregas } from '../../entregas/infra/avisos.ts';
 import { nowStamp } from '../../../shared/http.ts';
@@ -254,6 +255,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeCompetencias(db, hoy)),
     ...(await avisosDeHabilitaciones(db, hoy)),
     ...(await avisosDeNormas(db, hoy)),
+    ...(await avisosDeMaletines(db, hoy)),
   );
   await notificar(db, ...ns);
   return ns.length;
