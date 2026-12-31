@@ -117,6 +117,7 @@ describe('apartados generados', () => {
         'orden_maquinas',
         'orden_avisos',
         'orden_comprobaciones',
+        'usuario_habilitaciones',
         'competencias',
         'competencia_evaluaciones',
         'perfiles',

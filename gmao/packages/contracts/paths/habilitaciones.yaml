@@ -1,0 +1,312 @@
+/api/habilitaciones/mias:
+  get:
+    tags:
+      - habilitaciones
+    operationId: getHabilitacionesMias
+    summary: Mis títulos, carnés y autorizaciones
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                  nombre:
+                    type: string
+                  norma:
+                    type: string
+                  clase:
+                    type: [string, 'null']
+                    enum: [titulo, norma, empresa, otra, null]
+                  numero:
+                    type: string
+                  emisor:
+                    type: string
+                  alcance:
+                    type: string
+                  emitida:
+                    type: [string, 'null']
+                  desde:
+                    type: [string, 'null']
+                  caduca:
+                    type: [string, 'null']
+                  estado:
+                    type: string
+                    enum: [pendiente, valida, suspendida, retirada]
+                  nota:
+                    type: string
+                  decidida:
+                    type: [string, 'null']
+                  decidida_por:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                  archivos:
+                    type: integer
+                required:
+                  [
+                    id,
+                    tipo,
+                    nombre,
+                    norma,
+                    clase,
+                    numero,
+                    emisor,
+                    alcance,
+                    emitida,
+                    desde,
+                    caduca,
+                    estado,
+                    nota,
+                    decidida,
+                    decidida_por,
+                    creado,
+                    archivos,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/habilitaciones/personas/{id}:
+  get:
+    tags:
+      - habilitaciones
+    operationId: getHabilitacionesPersonasById
+    summary: Los de una persona, para quien lleva a las personas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                  nombre:
+                    type: string
+                  norma:
+                    type: string
+                  clase:
+                    type: [string, 'null']
+                    enum: [titulo, norma, empresa, otra, null]
+                  numero:
+                    type: string
+                  emisor:
+                    type: string
+                  alcance:
+                    type: string
+                  emitida:
+                    type: [string, 'null']
+                  desde:
+                    type: [string, 'null']
+                  caduca:
+                    type: [string, 'null']
+                  estado:
+                    type: string
+                    enum: [pendiente, valida, suspendida, retirada]
+                  nota:
+                    type: string
+                  decidida:
+                    type: [string, 'null']
+                  decidida_por:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                  archivos:
+                    type: integer
+                required:
+                  [
+                    id,
+                    tipo,
+                    nombre,
+                    norma,
+                    clase,
+                    numero,
+                    emisor,
+                    alcance,
+                    emitida,
+                    desde,
+                    caduca,
+                    estado,
+                    nota,
+                    decidida,
+                    decidida_por,
+                    creado,
+                    archivos,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/habilitaciones:
+  post:
+    tags:
+      - habilitaciones
+    operationId: postHabilitaciones
+    summary: Apuntar uno, propio o de otra persona. No cuenta hasta que se comprueba
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              usuario_id:
+                type: integer
+              tipo:
+                type: string
+              clase:
+                type: string
+                enum: [titulo, norma, empresa, otra]
+              numero:
+                type: string
+              emisor:
+                type: string
+              alcance:
+                type: string
+              emitida:
+                type: [string, 'null']
+              desde:
+                type: [string, 'null']
+              caduca:
+                type: [string, 'null']
+            required: [tipo, clase]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/habilitaciones/{id}:
+  put:
+    tags:
+      - habilitaciones
+    operationId: putHabilitacionesById
+    summary: Corregirlo mientras no se ha comprobado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+              clase:
+                type: string
+                enum: [titulo, norma, empresa, otra]
+              numero:
+                type: string
+              emisor:
+                type: string
+              alcance:
+                type: string
+              emitida:
+                type: [string, 'null']
+              desde:
+                type: [string, 'null']
+              caduca:
+                type: [string, 'null']
+            required: [tipo, clase]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - habilitaciones
+    operationId: deleteHabilitacionesById
+    summary: Borrar uno sin comprobar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/habilitaciones/{id}/estado:
+  post:
+    tags:
+      - habilitaciones
+    operationId: postHabilitacionesByIdEstado
+    summary: Darlo por bueno, suspenderlo o retirarlo. Devuelve las órdenes que se quedan sin quien pueda hacerlas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [pendiente, valida, suspendida, retirada]
+              nota:
+                type: string
+            required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                    required: [id, titulo]
+              required: [ordenes]
+      default:
+        $ref: ../components/responses/Error.yaml

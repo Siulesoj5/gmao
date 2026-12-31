@@ -94,4 +94,5 @@ export const MIGRACIONES = [
   '0154_paradas.sql',
   '0155_plan_acordado.sql',
   '0156_reglas_de_atencion.sql',
+  '0157_papeles_de_las_personas.sql',
 ] as const;
