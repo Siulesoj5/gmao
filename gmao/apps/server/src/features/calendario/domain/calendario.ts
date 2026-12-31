@@ -35,7 +35,8 @@ const MINUTO = 60_000;
 const TOPE_DIAS = 3660;
 
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
-const duracion = (t: Tramo) => minutos(t.a) - minutos(t.de) + (minutos(t.a) <= minutos(t.de) ? 1440 : 0);
+/** Los minutos de un tramo. */
+export const duracion = (t: Tramo) => minutos(t.a) - minutos(t.de) + (minutos(t.a) <= minutos(t.de) ? 1440 : 0);
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** Lo que va adelantado el reloj de la zona en ese momento, en milisegundos. */
@@ -81,7 +82,7 @@ export function sumarHorario(c: Calendario, desde: string, cuantos: number): str
 
 const sello = (ms: number) => iso(ms).slice(0, 19).replace('T', ' ');
 
-function leerTramos(v: unknown, donde: string): Tramo[] {
+export function leerTramos(v: unknown, donde: string): Tramo[] {
   const lista = (Array.isArray(v) ? v : []) as Record<string, unknown>[];
   if (lista.length > 4) fail(400, `${donde}: como mucho cuatro tramos al día`);
   const tramos = lista

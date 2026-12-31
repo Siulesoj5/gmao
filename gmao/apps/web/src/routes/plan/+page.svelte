@@ -82,9 +82,18 @@
       (o) => deEspecialidad(o.especialidad) && (!o.fecha_programada || o.fecha_programada < desde || !o.asignado_id),
     );
   const personasDe = (p: Plan) => p.personas.filter((x) => deEspecialidad(x.especialidad));
-  /** Lunes a viernes, y sábado y domingo solo si hay algo programado. */
+  /** Lunes a viernes, y sábado y domingo solo si hay algo programado o alguien trabaja. */
   const diasVisibles = (p: Plan) =>
-    dias.filter((d, i) => i < 5 || p.ordenes.some((o) => o.fecha_programada === d && o.asignado_id));
+    dias.filter(
+      (d, i) =>
+        i < 5 ||
+        p.ordenes.some((o) => o.fecha_programada === d && o.asignado_id) ||
+        p.personas.some((x) => libres(x, d) > 0),
+    );
+  /** Las horas con las que se puede contar ese día: su turno, sin el descanso ni las ausencias. */
+  const deDia = (x: Pick<Plan['personas'][number], 'dias'>, d: string) => x.dias.find((y) => y.dia === d);
+  const libres = (x: Pick<Plan['personas'][number], 'dias'>, d: string) => deDia(x, d)?.libres ?? 0;
+  const MOTIVOS = { no_esta: 'No está', cerrado: 'Cerrado', libra: 'Libra' } as const;
   const TONO_TIPO: Record<string, string> = { correctiva: 'correctiva', preventiva: 'preventiva', mejora: 'mejora' };
   const enCasilla = (p: Plan, persona: number | null, dia: string) =>
     p.ordenes.filter((o) => o.fecha_programada === dia && o.asignado_id === persona);
@@ -215,7 +224,7 @@
     {@const programadas = p.ordenes.filter(
       (o) => o.asignado_id && o.fecha_programada && o.fecha_programada >= desde && o.fecha_programada <= hasta,
     )}
-    {@const capacidadSemana = personas.reduce((s, x) => s + x.horas_dia * 5, 0)}
+    {@const capacidadSemana = personas.reduce((s, x) => s + x.dias.reduce((t, d) => t + d.libres, 0), 0)}
     <p class="resumen">
       <span><b>{p.cartera.ordenes}</b> órdenes abiertas</span>
       <span>
@@ -311,7 +320,7 @@
                 </tr>
               </thead>
               <tbody>
-                {#each [...personas.map( (x) => ({ id: x.id as number | null, nombre: x.nombre, horas_dia: x.horas_dia, especialidad: x.especialidad }) ), { id: null, nombre: 'Sin asignar', horas_dia: 0, especialidad: '' }] as per (per.id ?? 0)}
+                {#each [...personas.map( (x) => ({ id: x.id as number | null, nombre: x.nombre, horas_dia: x.horas_dia, dias: x.dias, especialidad: x.especialidad }) ), { id: null, nombre: 'Sin asignar', horas_dia: 0, dias: [], especialidad: '' }] as per (per.id ?? 0)}
                   <tr>
                     <th class="persona">
                       <span class="quien">
@@ -329,10 +338,10 @@
                       </span>
                     </th>
                     {#each visibles as d (d)}
-                      {@const i = dias.indexOf(d)}
                       {@const lista = enCasilla(p, per.id, d)}
                       {@const horas = horasDe(lista)}
-                      {@const capacidad = i < 5 ? per.horas_dia : 0}
+                      {@const capacidad = libres(per, d)}
+                      {@const motivo = deDia(per, d)?.motivo}
                       <td
                         class="casilla"
                         class:sobre={sobre === `${per.id}-${d}`}
@@ -343,6 +352,9 @@
                         ondragleave={() => (sobre = '')}
                         ondrop={(e) => soltar(e, d, per.id)}
                       >
+                        {#if motivo}
+                          <div class={lista.length ? 'rojo' : 'muted'}>{MOTIVOS[motivo]}</div>
+                        {/if}
                         {#each lista as o (o.id)}
                           <a
                             title="{o.activo_codigo} · {o.titulo}"
@@ -371,15 +383,14 @@
             </table>
           </div>
         {:else}
-          {@const capacidadDia = personas.reduce((s, x) => s + x.horas_dia, 0)}
-          {@const jornada = Math.max(8, ...personas.map((x) => x.horas_dia))}
+          {@const jornada = Math.max(8, ...personas.map((x) => Math.ceil(libres(x, diaElegido))))}
           <div class="dias" role="group" aria-label="Día">
             {#each visibles as d (d)}
               {@const i = dias.indexOf(d)}
               {@const horas = horasDe(
                 p.ordenes.filter((o) => o.fecha_programada === d && personas.some((x) => x.id === o.asignado_id)),
               )}
-              {@const cap = i < 5 ? capacidadDia : 0}
+              {@const cap = personas.reduce((s, x) => s + libres(x, d), 0)}
               <button type="button" class="dia" aria-pressed={d === diaElegido} onclick={() => (diaElegido = d)}>
                 <b class:hoy={d === hoy}>{diaTexto(d, i)}</b>
                 <span class="muted">{numero(horas, 1)} de {numero(cap, 0)} h</span>
@@ -398,7 +409,8 @@
               </div>
             </div>
             {#each personas as per (per.id)}
-              {@const r = colocar(enCasilla(p, per.id, diaElegido), per.horas_dia || jornada)}
+              {@const r = colocar(enCasilla(p, per.id, diaElegido), libres(per, diaElegido) || jornada)}
+              {@const nada = deDia(per, diaElegido)?.motivo}
               <div
                 class="l-fila"
                 class:sobre={sobre === `${per.id}-${diaElegido}`}
@@ -417,10 +429,9 @@
                     <span>
                       <span {...conFicha(per.id, per.nombre)}>{per.nombre}</span>
                       <span class="sub">
-                        {per.especialidad ? `${especialidades[per.especialidad] ?? per.especialidad} · ` : ''}{numero(
-                          r.ocupadas,
-                          1,
-                        )} de {numero(per.horas_dia)} h
+                        {per.especialidad ? `${especialidades[per.especialidad] ?? per.especialidad} · ` : ''}{nada
+                          ? `${MOTIVOS[nada]} · ${numero(r.ocupadas, 1)} h`
+                          : `${numero(r.ocupadas, 1)} de ${numero(libres(per, diaElegido))} h`}
                       </span>
                     </span>
                   </span>
@@ -445,7 +456,7 @@
                       </span>
                     </a>
                   {/each}
-                  {#if r.libre > 0 && r.fin < jornada}
+                  {#if !nada && r.libre > 0 && r.fin < jornada}
                     <span
                       class="libre"
                       style:left="{(r.fin / jornada) * 100}%"

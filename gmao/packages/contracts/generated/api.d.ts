@@ -6968,6 +6968,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/turnos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los turnos, quién tiene cuál, los cambios y las guardias */
+        get: operations["getTurnos"];
+        put?: never;
+        /** Añadir un turno */
+        post: operations["postTurnos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un turno */
+        put: operations["putTurnosById"];
+        post?: never;
+        /** Quitar un turno */
+        delete: operations["deleteTurnosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/cambios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar las horas de una persona un día */
+        post: operations["postTurnosCambios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/cambios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar el cambio de un día */
+        delete: operations["deleteTurnosCambiosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/guardias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poner una guardia */
+        post: operations["postTurnosGuardias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/guardias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una guardia */
+        delete: operations["deleteTurnosGuardiasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/mio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis próximas dos semanas */
+        get: operations["getTurnosMio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner o quitar el turno de una persona */
+        put: operations["putTurnosPersonasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ubicaciones": {
         parameters: {
             query?: never;
@@ -23608,6 +23746,13 @@ export interface operations {
                             titulo: string;
                         }[];
                         personas: {
+                            dias: {
+                                dia: string;
+                                horas: number;
+                                libres: number;
+                                /** @enum {string|null} */
+                                motivo: "no_esta" | "cerrado" | "libra" | null;
+                            }[];
                             especialidad: string;
                             horas_dia: number;
                             horas_semana: number;
@@ -27173,6 +27318,340 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTurnos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambios: {
+                            dia: string;
+                            id: number;
+                            nota: string;
+                            persona: string;
+                            tramos: {
+                                a: string;
+                                de: string;
+                            }[];
+                            usuario_id: number;
+                        }[];
+                        guardias: {
+                            desde: string;
+                            hasta: string;
+                            id: number;
+                            persona: string;
+                            /** @enum {string} */
+                            tipo: "presencia" | "localizable";
+                            usuario_id: number;
+                        }[];
+                        personas: {
+                            desde: string | null;
+                            horas_semana: number;
+                            id: number;
+                            nombre: string;
+                            semana: number | null;
+                            semana_ahora: number | null;
+                            turno_id: number | null;
+                        }[];
+                        turnos: {
+                            festivos: boolean;
+                            id: number;
+                            nombre: string;
+                            pausa_min: number;
+                            semanas: {
+                                a: string;
+                                de: string;
+                            }[][][];
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTurnos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    festivos?: boolean;
+                    nombre: string;
+                    pausa_min?: number;
+                    semanas: {
+                        a: string;
+                        de: string;
+                    }[][][];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putTurnosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    festivos?: boolean;
+                    nombre: string;
+                    pausa_min?: number;
+                    semanas: {
+                        a: string;
+                        de: string;
+                    }[][][];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTurnosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTurnosCambios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dia: string;
+                    nota?: string;
+                    tramos: {
+                        a: string;
+                        de: string;
+                    }[];
+                    usuario_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTurnosCambiosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTurnosGuardias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    hasta: string;
+                    /** @enum {string} */
+                    tipo: "presencia" | "localizable";
+                    usuario_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTurnosGuardiasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTurnosMio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        dias: {
+                            dia: string;
+                            horas: number;
+                            libres: number;
+                            /** @enum {string|null} */
+                            motivo: "no_esta" | "cerrado" | "libra" | null;
+                            tramos: {
+                                a: string;
+                                de: string;
+                            }[];
+                        }[];
+                        guardias: {
+                            desde: string;
+                            hasta: string;
+                            /** @enum {string} */
+                            tipo: "presencia" | "localizable";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putTurnosPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    semana?: number;
+                    turno_id: number | null;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
