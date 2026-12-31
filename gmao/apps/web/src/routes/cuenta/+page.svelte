@@ -5,6 +5,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cosas from '#lib/features/entregas/Cosas.svelte';
   import type { Ficha } from '#lib/features/entregas/vista.ts';
+  import MisCompetencias from '#lib/features/competencias/MisCompetencias.svelte';
   import MisTurnos from '#lib/features/turnos/MisTurnos.svelte';
   import EmergenciaCuenta from '#lib/features/sesion/EmergenciaCuenta.svelte';
   import SeguridadCuenta from '#lib/features/sesion/SeguridadCuenta.svelte';
@@ -94,6 +95,7 @@
 <h1>{t('Mi cuenta')}</h1>
 
 <MisTurnos />
+<MisCompetencias />
 
 {#if mias?.entregas.length || mias?.dotacion.length}
   <section class="panel">

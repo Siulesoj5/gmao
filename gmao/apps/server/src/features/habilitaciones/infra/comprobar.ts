@@ -1,7 +1,11 @@
 import { fail } from '../../../shared/errors.ts';
+import { faltaSaber } from '../../competencias/infra/consultas.ts';
 import { FALTA_EN_MAQUINA, faltanHabilitaciones } from '../domain/habilitaciones.ts';
 
-/** Lo que le falta a cada persona para trabajar en una máquina (nombres para enseñar), por id de persona. */
+/**
+ * Lo que le falta a cada persona para trabajar en una máquina (nombres para enseñar), por id de persona:
+ * habilitaciones y lo que es obligatorio saber hacer (ADR 0087).
+ */
 export async function faltasEnMaquina(
   db: D1Database,
   activoId: number,
@@ -32,6 +36,7 @@ export async function faltasEnMaquina(
     codigo === FALTA_EN_MAQUINA
       ? 'habilitación para esta máquina'
       : (req.find((r) => r.codigo === codigo)?.nombre ?? codigo);
+  const saber = await faltaSaber(db, activoId, personas);
   for (const id of personas) {
     const falta = faltanHabilitaciones({
       requeridas: req.map((r) => r.codigo),
@@ -40,7 +45,7 @@ export async function faltasEnMaquina(
       usuarioId: id,
       hoy,
     });
-    out.set(id, falta.map(nombre));
+    out.set(id, [...falta.map(nombre), ...(saber.get(id) ?? [])]);
   }
   return out;
 }

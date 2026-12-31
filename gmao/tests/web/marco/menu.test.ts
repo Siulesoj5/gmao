@@ -107,6 +107,7 @@ describe('menú según los permisos', () => {
       'Plan semanal',
       'Ausencias',
       'Turnos y guardias',
+      'Competencias y formación',
     ]);
   });
 
