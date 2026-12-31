@@ -6,6 +6,7 @@
   import Cosas from '#lib/features/entregas/Cosas.svelte';
   import type { Ficha } from '#lib/features/entregas/vista.ts';
   import MisCompetencias from '#lib/features/competencias/MisCompetencias.svelte';
+  import Papeles from '#lib/features/habilitaciones/Papeles.svelte';
   import MisTurnos from '#lib/features/turnos/MisTurnos.svelte';
   import EmergenciaCuenta from '#lib/features/sesion/EmergenciaCuenta.svelte';
   import SeguridadCuenta from '#lib/features/sesion/SeguridadCuenta.svelte';
@@ -96,6 +97,12 @@
 
 <MisTurnos />
 <MisCompetencias />
+{#if sesion.yo}
+  <section class="panel">
+    <h2>Mis títulos, carnés y autorizaciones</h2>
+    <Papeles persona={sesion.yo.id} />
+  </section>
+{/if}
 
 {#if mias?.entregas.length || mias?.dotacion.length}
   <section class="panel">

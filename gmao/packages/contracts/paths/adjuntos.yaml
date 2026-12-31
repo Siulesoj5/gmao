@@ -21,6 +21,7 @@
             - auditoria
             - calibracion
             - proyecto
+            - habilitacion
       - name: id
         in: query
         required: false
@@ -110,6 +111,7 @@
                   - auditoria
                   - calibracion
                   - proyecto
+                  - habilitacion
               entidad_id:
                 type: integer
               nombre:

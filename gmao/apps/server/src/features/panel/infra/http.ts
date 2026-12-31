@@ -9,6 +9,7 @@ import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 import { faltaAprobarGasto, type Ejecucion } from '../../ordenes/domain/externos.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { calibracionesQueVencen } from '../../instrumentos/infra/consultas.ts';
+import { LO_QUE_VALE } from '../../habilitaciones/infra/consultas.ts';
 import { estadoCaducidad, limiteAviso } from '../domain/caducidades.ts';
 
 type Panel = OpResponse<'getPanel'>;
@@ -181,7 +182,7 @@ panel.get('/', async (c) => {
   const { results: habilitaciones } = await db
     .prepare(
       `SELECT h.usuario_id AS id, p.nombre || ': ' || t.nombre AS nombre, h.caduca AS fecha
-       FROM usuario_habilitaciones h JOIN usuarios p ON p.id = h.usuario_id JOIN tipos_habilitacion t ON t.codigo = h.tipo
+       FROM ${LO_QUE_VALE} h JOIN usuarios p ON p.id = h.usuario_id JOIN tipos_habilitacion t ON t.codigo = h.tipo
        WHERE p.organizacion_id = ? AND p.activo = 1 AND h.caduca IS NOT NULL AND h.caduca <= ?
        UNION ALL
        SELECT h.usuario_id, p.nombre || ': máquina ' || a.codigo, h.caduca

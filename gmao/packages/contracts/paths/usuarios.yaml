@@ -463,49 +463,6 @@
                 - activos
       default:
         $ref: ../components/responses/Error.yaml
-/api/usuarios/{id}/habilitaciones:
-  put:
-    tags:
-      - usuarios
-    operationId: putUsuariosByIdHabilitaciones
-    summary: Las habilitaciones de una persona, con su caducidad
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              habilitaciones:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    tipo:
-                      type: string
-                    caduca:
-                      type:
-                        - string
-                        - 'null'
-                  required:
-                    - tipo
-            required:
-              - habilitaciones
-    responses:
-      '200':
-        description: Correcto
-        content:
-          application/json:
-            schema:
-              $ref: ../components/schemas/Ok.yaml
-      default:
-        $ref: ../components/responses/Error.yaml
 /api/usuarios/{id}/permisos:
   put:
     tags:

@@ -5,11 +5,11 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import { ESTADOS, tonoEstado } from '#lib/features/ordenes/etiquetas.ts';
   import { acabada, diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
+  import Papeles from '#lib/features/habilitaciones/Papeles.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import FichaPersona from '#lib/features/usuarios/FichaPersona.svelte';
   import {
     conexionCorta,
-    estadoHabilitacion,
     llevaEspecialidad,
     ROLES,
     ROLES_PLURAL,
@@ -23,8 +23,8 @@
 
   /**
    * Ficha de una persona, que se lee como un documento: sus cifras, sus órdenes (las pendientes y las últimas
-   * terminadas) y sus habilitaciones a la izquierda; sus datos, las máquinas a su cargo y sus permisos propios a la
-   * derecha. «Editar» abre sus datos, su contraseña temporal, sus habilitaciones y sus permisos.
+   * terminadas) y sus títulos y carnés a la izquierda; sus datos, las máquinas a su cargo y sus permisos propios a la
+   * derecha. «Editar» abre sus datos, su contraseña temporal y sus permisos.
    */
   const sesion = leerSesion();
   const id = Number(page.params.id);
@@ -217,30 +217,12 @@
               </tbody>
             </table>
 
-            <h2 class="doc-seccion">
-              <Icono nombre="award" tamano={17} />Habilitaciones
-              <span class="n">{acc?.habilitaciones.length ?? 0}</span>
-            </h2>
-            <table class="lineas">
-              <tbody>
-                {#each acc?.habilitaciones ?? [] as h (h.tipo)}
-                  {@const e = estadoHabilitacion(h.caduca, hoy)}
-                  <tr>
-                    <td>{h.nombre}</td>
-                    <td class="muted derecha">
-                      {h.caduca
-                        ? `${e === 'caducada' ? 'caducó el' : 'caduca el'} ${diaCorto(h.caduca)}`
-                        : 'sin caducidad'}
-                    </td>
-                    <td class="derecha estado {e}">
-                      {e === 'caducada' ? 'caducada' : e === 'pronto' ? 'caduca pronto' : 'vigente'}
-                    </td>
-                  </tr>
-                {:else}
-                  <tr><td class="muted">Ninguna. Se añaden con «Editar».</td></tr>
-                {/each}
-              </tbody>
-            </table>
+            <h2 class="doc-seccion"><Icono nombre="award" tamano={17} />Títulos, carnés y autorizaciones</h2>
+            {#if p.principal}
+              <Papeles persona={p.id} />
+            {:else}
+              <p class="muted">Los lleva su organización principal.</p>
+            {/if}
           {/if}
         </article>
 
@@ -360,19 +342,6 @@
   .derecha {
     text-align: right;
     white-space: nowrap;
-  }
-  .estado {
-    font-size: 13px;
-    width: 120px;
-  }
-  .estado.vigente {
-    color: var(--ok);
-  }
-  .estado.pronto {
-    color: var(--warn);
-  }
-  .estado.caducada {
-    color: var(--danger);
   }
   .correo {
     overflow-wrap: anywhere;

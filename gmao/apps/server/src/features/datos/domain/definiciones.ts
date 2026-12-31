@@ -58,6 +58,18 @@ const ORIGENES_PLAN = {
 const FICHA_MODELO = "'/modelos/' || x.id";
 const FICHA_ORDEN = "'/ordenes/' || o.id";
 const FICHA_REPUESTO = "'/almacen/' || rp.id";
+const CLASES_PAPEL = {
+  titulo: 'Título o certificado',
+  norma: 'Lo pide una norma',
+  empresa: 'Lo autoriza la empresa',
+  otra: 'Otra cosa',
+};
+const ESTADOS_PAPEL = {
+  pendiente: 'Sin comprobar',
+  valida: 'Comprobado',
+  suspendida: 'Suspendido',
+  retirada: 'Retirado',
+};
 const FICHA_PERSONA = "'/usuarios/' || p.id";
 const DE_ORDEN = 'JOIN ordenes o ON o.id = x.orden_id JOIN activos a ON a.id = o.activo_id';
 
@@ -1573,9 +1585,21 @@ const PERSONAS: Record<string, TablaDatos> = {
     columnas: [
       { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
       maestro('Habilitación', 'x.tipo', 'tipos_habilitacion'),
+      opcion('De qué clase es', 'x.clase', CLASES_PAPEL),
+      texto('Número', 'x.numero'),
+      texto('Quién lo da', 'x.emisor'),
+      texto('Para qué vale', 'x.alcance'),
+      fecha('Fecha del papel', 'x.emitida'),
+      fecha('Vale desde', 'x.desde'),
       fecha('Caduca', 'x.caduca'),
+      opcion('Cómo está', 'x.estado', ESTADOS_PAPEL),
+      texto('Nota', 'x.nota'),
+      sello('Decidido', 'x.decidida'),
+      persona('Quién lo decidió', 'x.decidida_por'),
+      persona('Quién lo apuntó', 'x.creado_por'),
+      sello('Apuntado', 'x.creado'),
     ],
-    orden: 'p.nombre, x.tipo',
+    orden: 'p.nombre, x.tipo, x.id',
     pantalla: '/usuarios',
     enlace: FICHA_PERSONA,
   },
@@ -4538,6 +4562,13 @@ const EVENTOS_DOCUMENTO = {
   retirado: 'Retirado',
   descartada: 'Descartada',
 };
+const ORIGENES_NORMA = {
+  ley: 'Ley o reglamento',
+  norma: 'Norma técnica',
+  cliente: 'Lo pide un cliente',
+  fabricante: 'Lo pide el fabricante',
+  propio: 'Lo decidimos nosotros',
+};
 const DOCUMENTO = texto('Documento', "d.codigo || ' · ' || d.titulo");
 const FICHA_DOCUMENTO = "'/documentos/' || d.id";
 const deDocumento = (u: SessionUser) => filtroDocumentos(u, 'd');
@@ -4569,6 +4600,92 @@ const REGISTROS: Record<string, TablaDatos> = {
     orden: 'd.codigo',
     pantalla: '/documentos',
     enlace: FICHA_DOCUMENTO,
+  },
+  normas: {
+    nombre: 'Leyes, normas y requisitos',
+    uso: 'Lo que hay que cumplir, quién lo lleva y cada cuánto se mira si ha cambiado.',
+    cubre: ['normas'],
+    permiso: 'documentos.ver',
+    desde: 'normas x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Cómo se cita', 'x.codigo'),
+      texto('De qué trata', 'x.titulo'),
+      opcion('De dónde sale', 'x.origen', ORIGENES_NORMA),
+      texto('Dónde rige', 'x.ambito'),
+      texto('Por qué nos toca', 'x.aplica'),
+      persona('Responsable', 'x.responsable_id'),
+      num('Se mira cada (meses)', 'x.cada_meses'),
+      fecha('Deja de aplicarse', 'x.retirada'),
+      texto('Por qué', 'x.retirada_motivo'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.codigo',
+    pantalla: '/normas',
+    enlace: "'/normas/' || x.id",
+  },
+  norma_versiones: {
+    nombre: 'Versiones de las normas',
+    uso: 'Cada edición, qué cambia, qué hay que hacer y quién la aprobó.',
+    cubre: ['norma_versiones'],
+    permiso: 'documentos.ver',
+    desde: 'norma_versiones x JOIN normas n ON n.id = x.norma_id',
+    filtro: (u) => filtroOrg(u, 'n'),
+    columnas: [
+      texto('Norma', 'n.codigo'),
+      texto('Edición', 'x.edicion'),
+      texto('Enlace', 'x.enlace'),
+      texto('Apartados', 'x.apartados'),
+      texto('Qué cambia', 'x.cambios'),
+      texto('Qué hay que hacer', 'x.impacto'),
+      fecha('Se aplica desde', 'x.desde'),
+      persona('La preparó', 'x.preparada_por'),
+      sello('Aprobada', 'x.aprobada'),
+      persona('La aprobó', 'x.aprobada_por'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'n.codigo, x.desde DESC',
+    pantalla: '/normas',
+    enlace: "'/normas/' || n.id",
+  },
+  norma_comprobaciones: {
+    nombre: 'Cuándo se ha mirado cada norma',
+    uso: 'Las veces que alguien ha mirado en su fuente si una norma sigue igual.',
+    cubre: ['norma_comprobaciones'],
+    permiso: 'documentos.ver',
+    desde: 'norma_comprobaciones x JOIN normas n ON n.id = x.norma_id',
+    filtro: (u) => filtroOrg(u, 'n'),
+    columnas: [
+      texto('Norma', 'n.codigo'),
+      fecha('Fecha', 'x.fecha'),
+      texto('Qué se vio', 'x.nota'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Apuntado', 'x.creado'),
+    ],
+    orden: 'x.fecha DESC, x.id DESC',
+    pantalla: '/normas',
+    enlace: "'/normas/' || n.id",
+  },
+  norma_alcances: {
+    nombre: 'A qué afecta cada norma',
+    uso: 'Las máquinas, documentos, habilitaciones e inspecciones de cada norma.',
+    cubre: ['norma_alcances'],
+    permiso: 'documentos.ver',
+    desde: `norma_alcances x JOIN normas n ON n.id = x.norma_id LEFT JOIN activos a ON a.id = x.activo_id
+      LEFT JOIN tax_clases k ON k.id = x.clase_id LEFT JOIN documentos d ON d.id = x.documento_id`,
+    filtro: (u) =>
+      `(${filtroOrg(u, 'n')} AND (a.id IS NULL OR ${filtroActivos(u)}) AND (d.id IS NULL OR ${filtroDocumentos(u)}))`,
+    columnas: [
+      texto('Norma', 'n.codigo'),
+      MAQUINA,
+      texto('Clase', 'k.nombre'),
+      DOCUMENTO,
+      maestro('Habilitación', 'x.habilitacion', 'tipos_habilitacion'),
+      maestro('Inspección', 'x.inspeccion', 'tipos_inspeccion'),
+    ],
+    orden: 'n.codigo, x.id',
+    pantalla: '/normas',
+    enlace: "'/normas/' || n.id",
   },
   documento_ambitos: {
     nombre: 'Para qué vale cada documento',
@@ -4749,6 +4866,32 @@ const REGISTROS: Record<string, TablaDatos> = {
     enlace: `CASE y.entidad WHEN 'control' THEN '/controles/' || k.id WHEN 'auditoria' THEN '/auditorias/' || au.id
       WHEN 'proyecto' THEN '/proyectos/' || pm.id WHEN 'calibracion' THEN '/instrumentos/' || i.id
       ELSE '/no-conformidades/' || nc.id END`,
+  },
+  adjuntos_habilitaciones: {
+    nombre: 'Títulos y carnés guardados',
+    uso: 'Los archivos de los títulos, carnés y autorizaciones de cada persona.',
+    cubre: ['adjuntos'],
+    permiso: 'usuarios.gestionar',
+    desde: `adjuntos x JOIN usuario_habilitaciones h ON x.entidad = 'habilitacion' AND h.id = x.entidad_id
+      JOIN usuarios p ON p.id = h.usuario_id`,
+    filtro: (u) => `p.organizacion_id = ${orgDe(u)}`,
+    columnas: [
+      texto('Archivo', 'x.nombre'),
+      { ...texto('Persona', 'p.nombre'), persona: 'p.id' },
+      maestro('Habilitación', 'h.tipo', 'tipos_habilitacion'),
+      texto('Formato', 'x.tipo'),
+      num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
+      texto('Retenido', "CASE WHEN x.liberado IS NULL THEN COALESCE(x.retenido, '') ELSE '' END"),
+      texto('Huella SHA-256', 'x.huella'),
+      sello('Liberado', 'x.liberado'),
+      persona('Lo liberó', 'x.liberado_por'),
+      texto('Por qué', 'x.liberado_motivo'),
+      persona('Quién', 'x.subido_por'),
+      sello('Subido', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/usuarios',
+    enlace: FICHA_PERSONA,
   },
   adjuntos_calibraciones: {
     nombre: 'Certificados de calibración',

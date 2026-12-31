@@ -18,6 +18,7 @@ import {
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sumarMeses } from '../../instrumentos/domain/aptitud.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
+import { LO_QUE_VALE } from '../../habilitaciones/infra/consultas.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import {
@@ -180,7 +181,7 @@ async function auditores(db: D1Database, x: Guardada): Promise<Auditor[]> {
   const { results } = await db
     .prepare(
       `SELECT u.id, u.nombre, h.usuario_id IS NOT NULL AS tiene, h.caduca FROM usuarios u
-       LEFT JOIN usuario_habilitaciones h ON h.usuario_id = u.id AND h.tipo = ?1
+       LEFT JOIN ${LO_QUE_VALE} h ON h.usuario_id = u.id AND h.tipo = ?1
        WHERE u.id = ?2 OR u.id IN (SELECT usuario_id FROM calidad_auditoria_equipo WHERE auditoria_id = ?3)
        ORDER BY u.id <> ?2, u.nombre`,
     )

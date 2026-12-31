@@ -17,6 +17,7 @@ export type Ruta =
   | '/rondas'
   | '/procedimientos'
   | '/documentos'
+  | '/normas'
   | '/mejora'
   | '/instrumentos'
   | '/calidad'
@@ -153,6 +154,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
       icono: 'procedimientos',
       paginas: [
         { ruta: '/documentos', nombre: 'Documentos', permiso: 'documentos.ver' },
+        { ruta: '/normas', nombre: 'Leyes y normas', permiso: 'documentos.ver' },
         { ruta: '/procedimientos', nombre: 'Gamas de trabajo', permiso: 'preventivo.ver', modulo: 'preventivo' },
         { ruta: '/taxonomia', nombre: 'Codificación de averías', permiso: 'taxonomia.ver' },
       ],

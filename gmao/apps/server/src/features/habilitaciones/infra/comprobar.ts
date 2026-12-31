@@ -1,5 +1,6 @@
 import { fail } from '../../../shared/errors.ts';
 import { faltaSaber } from '../../competencias/infra/consultas.ts';
+import { LO_QUE_VALE } from './consultas.ts';
 import { FALTA_EN_MAQUINA, faltanHabilitaciones } from '../domain/habilitaciones.ts';
 
 /**
@@ -23,7 +24,7 @@ export async function faltasEnMaquina(
       .bind(activoId),
     db
       .prepare(
-        `SELECT usuario_id, tipo, caduca FROM usuario_habilitaciones
+        `SELECT usuario_id, tipo, caduca FROM ${LO_QUE_VALE}
          WHERE usuario_id IN (${personas.map(() => '?').join(', ')})`,
       )
       .bind(...personas),
@@ -50,7 +51,7 @@ export async function faltasEnMaquina(
   return out;
 }
 
-/** No se asigna una orden a quien no está habilitado para la máquina: 409 con lo que le falta. */
+/** Ni se asigna ni se empieza una orden si la persona no está habilitada para la máquina: 409 con lo que le falta. */
 export async function comprobarHabilitado(db: D1Database, activoId: number, usuarioId: number, hoy: string) {
   const falta = (await faltasEnMaquina(db, activoId, [usuarioId], hoy)).get(usuarioId) ?? [];
   if (falta.length) fail(409, `Esa persona no está habilitada para esta máquina: le falta ${falta.join(', ')}`);

@@ -1,13 +1,12 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
-  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
   import { contiene } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
-   * Lo que puede hacer una persona además de su rol: habilitaciones (con caducidad), permisos propios (por ejemplo,
+   * Lo que puede hacer una persona además de su rol: permisos propios (por ejemplo,
    * el económico de aprobar gastos sin más permisos técnicos) y las máquinas a las que está limitada.
    */
   let { id }: { id: number } = $props();
@@ -43,21 +42,6 @@
     }
   }
 
-  let nuevaTipo = $state('');
-  let nuevaCaduca = $state('');
-  const habs = () => acc?.habilitaciones.map((h) => ({ tipo: h.tipo, caduca: h.caduca })) ?? [];
-  type Habs = { tipo: string; caduca: string | null }[];
-  function guardarHabs(lista: Habs) {
-    const params = { id };
-    const antes = habs();
-    const poner = (habilitaciones: Habs) =>
-      api('PUT', '/api/usuarios/{id}/habilitaciones', { params, body: { habilitaciones } });
-    return hacer(
-      () => poner(lista),
-      () => poner(antes),
-    );
-  }
-
   // Un permiso concedido puede ser temporal: caduca solo, sin tocar el rol, y pide un motivo.
   let caduca = $state('');
   let motivo = $state('');
@@ -90,52 +74,6 @@
 
 {#if acc}
   <div class="accesos">
-    <section>
-      <h3>Habilitaciones</h3>
-      <ul>
-        {#each acc.habilitaciones as h (h.tipo)}
-          <li>
-            {h.nombre}
-            <span class="muted">{h.caduca ? `· caduca el ${h.caduca}` : '· sin caducidad'}</span>
-            <button
-              class="btn sutil"
-              type="button"
-              onclick={() => guardarHabs(habs().filter((x) => x.tipo !== h.tipo))}
-            >
-              Quitar
-            </button>
-          </li>
-        {:else}
-          <li class="muted">Ninguna.</li>
-        {/each}
-      </ul>
-      <div class="fila">
-        <SelectorMaestro
-          lista="habilitaciones"
-          etiqueta="Habilitación"
-          vacio="Añadir…"
-          quitar={acc.habilitaciones.map((h) => h.tipo)}
-          bind:valor={nuevaTipo}
-        />
-        <CampoFecha aria-label="Caduca" bind:value={nuevaCaduca} />
-        <button
-          class="btn"
-          type="button"
-          disabled={!nuevaTipo}
-          onclick={() => {
-            void guardarHabs([
-              ...habs().filter((x) => x.tipo !== nuevaTipo),
-              { tipo: nuevaTipo, caduca: nuevaCaduca || null },
-            ]);
-            nuevaTipo = '';
-            nuevaCaduca = '';
-          }}
-        >
-          Añadir
-        </button>
-      </div>
-    </section>
-
     <section>
       <h3>Permisos propios</h3>
       <p class="muted">

@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createTestServer } from '../support/server.ts';
 
+type Servidor = ReturnType<typeof createTestServer>;
+type Persona = Awaited<ReturnType<Servidor['persona']>>;
+
+/** Apunta algo a una persona y lo da por bueno. */
+async function papel(s: Servidor, as: Persona, usuario_id: number, tipo: string, caduca: string) {
+  const { data } = await s.api('POST', '/api/habilitaciones', {
+    as,
+    body: { usuario_id, tipo, clase: 'norma', caduca },
+  });
+  await s.api('POST', '/api/habilitaciones/{id}/estado', {
+    as,
+    params: { id: data.id },
+    body: { estado: 'valida', nota: 'El carné original' },
+  });
+}
+
 async function preparar() {
   const s = createTestServer();
   const admin = await s.persona({ rol: 'administrador' });
@@ -38,11 +54,7 @@ describe('habilitaciones por persona y máquina', () => {
     const quien = await s.api('GET', '/api/asignables', { as: jefe, query: { activo_id: trafo } });
     expect(quien.data.find((p) => p.id === tec.id)?.le_falta).toEqual(['Trabajador cualificado en riesgo eléctrico']);
 
-    await s.api('PUT', '/api/usuarios/{id}/habilitaciones', {
-      as: admin,
-      params: { id: tec.id },
-      body: { habilitaciones: [{ tipo: 'ELEC-CUA', caduca: '2099-01-01' }] },
-    });
+    await papel(s, admin, tec.id, 'ELEC-CUA', '2099-01-01');
     expect((await asignar()).status).toBe(200);
     expect((await s.api('GET', '/api/ordenes/{id}', { as: jefe, params })).data.asignado_id).toBe(tec.id);
 
@@ -389,11 +401,7 @@ describe('panel de control', () => {
       },
     });
     await nueva();
-    await s.api('PUT', '/api/usuarios/{id}/habilitaciones', {
-      as: admin,
-      params: { id: tec.id },
-      body: { habilitaciones: [{ tipo: 'ALTURA', caduca: '2020-01-01' }] },
-    });
+    await papel(s, admin, tec.id, 'ALTURA', '2020-01-01');
     const p = await s.api('GET', '/api/panel', { as: jefe });
     expect(p.status).toBe(200);
     expect(p.data.ordenes).toMatchObject({ abiertas: 2, por_ejecucion: { interna: 1, externa: 1, mixta: 0 } });

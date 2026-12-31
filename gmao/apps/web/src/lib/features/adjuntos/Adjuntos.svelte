@@ -109,7 +109,15 @@
 <section class="adjuntos" class:no-imprimir={lista.length === 0}>
   {#snippet contenido()}
     <div class="fila cabeza">
-      <h3>{entidad === 'revision' ? 'Archivos' : entidad === 'calibracion' ? 'Certificado' : 'Fotos y documentos'}</h3>
+      <h3>
+        {entidad === 'revision'
+          ? 'Archivos'
+          : entidad === 'calibracion'
+            ? 'Certificado'
+            : entidad === 'habilitacion'
+              ? 'Foto o PDF'
+              : 'Fotos y documentos'}
+      </h3>
       {#if puedeSubir}
         <label class="btn">
           {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}

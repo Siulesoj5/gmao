@@ -118,7 +118,10 @@ export const LISTAS = {
     nombre: 'Inspecciones obligatorias',
     detalle: { columna: 'normativa', nombre: 'Norma' },
     numero: { columna: 'meses', nombre: 'Cada (meses)', min: 1, max: 240 },
-    usos: ['SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?'],
+    usos: [
+      'SELECT COUNT(*) FROM planes WHERE tipo_inspeccion = ?',
+      'SELECT COUNT(*) FROM norma_alcances WHERE inspeccion = ?',
+    ],
   },
   monedas: {
     tabla: 'monedas',
@@ -163,6 +166,7 @@ export const LISTAS = {
       'SELECT COUNT(*) FROM usuario_habilitaciones WHERE tipo = ?',
       'SELECT COUNT(*) FROM activo_habilitaciones WHERE tipo = ?',
       'SELECT COUNT(*) FROM calidad_auditorias WHERE habilitacion = ?',
+      'SELECT COUNT(*) FROM norma_alcances WHERE habilitacion = ?',
     ],
   },
   tipologias: {
