@@ -267,12 +267,20 @@ const puedeVer = (p: Pagina, permisos: readonly string[], modulos?: readonly str
 
 /**
  * Los bloques del menú que ve alguien con estos permisos y estos módulos activados (sin `modulos`, todos): en cada
- * sección solo las pantallas que puede ver, sin secciones vacías ni bloques vacíos.
+ * sección solo las pantallas que puede ver, sin secciones vacías ni bloques vacíos. `ocultas` son las que su
+ * organización ha quitado del menú (ADR 0202): solo dejan de salir, el servidor sigue decidiendo lo que se puede hacer.
  */
-export function menuPara(permisos: readonly string[], modulos?: readonly string[]): Seccion[][] {
+export function menuPara(
+  permisos: readonly string[],
+  modulos?: readonly string[],
+  ocultas: readonly string[] = [],
+): Seccion[][] {
   return BLOQUES.map((bloque) =>
     bloque
-      .map((s) => ({ ...s, paginas: s.paginas.filter((p) => puedeVer(p, permisos, modulos)) }))
+      .map((s) => ({
+        ...s,
+        paginas: s.paginas.filter((p) => puedeVer(p, permisos, modulos) && !ocultas.includes(p.ruta)),
+      }))
       .filter((s) => s.paginas.length > 0),
   ).filter((b) => b.length > 0);
 }

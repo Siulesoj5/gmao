@@ -162,6 +162,8 @@ tags:
     description: Métricas, umbrales y alertas de la instalación
   - name: actualizaciones
     description: Actualizaciones anunciadas, ventanas por organización y versiones instaladas
+  - name: interfaz
+    description: Personalizar el menú y la pantalla de inicio por organización, unidad y perfil
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -1017,6 +1019,8 @@ paths:
     $ref: ./paths/actualizaciones.yaml#/~1api~1actualizaciones~1ventana
   /api/actualizaciones/{id}/cancelar:
     $ref: ./paths/actualizaciones.yaml#/~1api~1actualizaciones~1{id}~1cancelar
+  /api/organizaciones/{id}/interfaz:
+    $ref: ./paths/interfaz.yaml#/~1api~1organizaciones~1{id}~1interfaz
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:
