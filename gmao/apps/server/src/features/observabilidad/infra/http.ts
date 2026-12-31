@@ -38,7 +38,7 @@ const central = (u: SessionUser) => orgDe(u) === ORGANIZACION_CENTRAL && tiene(u
 /** Quien ve las métricas. */
 export const vigila = (u: SessionUser): boolean => atiende(u) || central(u);
 /** Quien cambia los umbrales y manda alertas de prueba. */
-const ajusta = (u: SessionUser): boolean => !u.tecnica && !u.soporte && (u.rol === 'plataforma' || central(u));
+export const ajusta = (u: SessionUser): boolean => !u.tecnica && !u.soporte && (u.rol === 'plataforma' || central(u));
 
 const HORA_MS = 3_600_000;
 const sello = (d: Date) => nowStamp(d);

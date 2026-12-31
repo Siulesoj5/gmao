@@ -211,6 +211,8 @@ describe('apartados generados', () => {
       ...['expedientes', 'expediente_entradas'],
       // Las llenan el uso real y las alertas.
       ...['metricas_peticiones', 'umbrales_observabilidad', 'alertas_observabilidad'],
+      // Las llenan quien administra la instalación y la tarea que mira la versión en marcha.
+      ...['ventanas_actualizacion', 'actualizaciones', 'versiones_instaladas'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

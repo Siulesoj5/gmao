@@ -1,5 +1,7 @@
 <script lang="ts">
   import { api } from '#lib/api/client.ts';
+  import Actualizaciones from '#lib/features/version/Actualizaciones.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
 
   /**
@@ -7,6 +9,10 @@
    * de datos le falta alguna migración (solo quien gestiona los ajustes) y lo que trae cada publicación.
    */
   const estado = api('GET', '/api/version');
+  const sesion = leerSesion();
+  const administra = $derived(
+    sesion.puede('usuarios.gestionar') || sesion.yo?.rol === 'plataforma' || sesion.yo?.rol === 'soporte',
+  );
   const TIPOS = {
     correctiva: 'Corrige errores',
     seguridad: 'Seguridad',
@@ -66,3 +72,5 @@
     {/each}
   {/snippet}
 </Cargando>
+
+{#if administra}<Actualizaciones />{/if}

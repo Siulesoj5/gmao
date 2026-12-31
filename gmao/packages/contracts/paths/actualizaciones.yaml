@@ -1,0 +1,313 @@
+# actualizaciones: Actualizaciones anunciadas, ventanas por organización y versiones instaladas
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/actualizaciones:
+  get:
+    tags:
+      - actualizaciones
+    operationId: getActualizaciones
+    summary: Actualizaciones anunciadas, ventanas y versiones que se han instalado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                zona:
+                  type: string
+                instalada:
+                  type: string
+                historial:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      despliegue:
+                        type: string
+                      vista:
+                        type: string
+                    required:
+                      - version
+                      - despliegue
+                      - vista
+                anuncios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      version:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                          - correctiva
+                          - seguridad
+                          - evolutiva
+                          - adaptativa
+                          - perfectiva
+                          - emergencia
+                      resumen:
+                        type: string
+                      previsto:
+                        type: string
+                      prevalidacion:
+                        type: string
+                      emergencia:
+                        type: boolean
+                      motivo_emergencia:
+                        type: string
+                      estado:
+                        type: string
+                        enum:
+                          - anunciada
+                          - instalada
+                          - cancelada
+                      instalada:
+                        type:
+                          - string
+                          - 'null'
+                      motivo_cancelacion:
+                        type: string
+                      creada:
+                        type: string
+                      en_mi_ventana:
+                        type:
+                          - boolean
+                          - 'null'
+                    required:
+                      - id
+                      - version
+                      - tipo
+                      - resumen
+                      - previsto
+                      - prevalidacion
+                      - emergencia
+                      - motivo_emergencia
+                      - estado
+                      - instalada
+                      - motivo_cancelacion
+                      - creada
+                      - en_mi_ventana
+                limite:
+                  oneOf:
+                    - type: object
+                      properties:
+                        dias:
+                          type: array
+                          items:
+                            type: integer
+                            minimum: 1
+                            maximum: 7
+                        desde:
+                          type: string
+                        hasta:
+                          type: string
+                      required:
+                        - dias
+                        - desde
+                        - hasta
+                    - type: 'null'
+                ventana:
+                  oneOf:
+                    - type: object
+                      properties:
+                        dias:
+                          type: array
+                          items:
+                            type: integer
+                            minimum: 1
+                            maximum: 7
+                        desde:
+                          type: string
+                        hasta:
+                          type: string
+                      required:
+                        - dias
+                        - desde
+                        - hasta
+                    - type: 'null'
+                ventana_cabe:
+                  type: boolean
+                puede_anunciar:
+                  type: boolean
+                puede_cambiar_ventana:
+                  type: boolean
+              required:
+                - zona
+                - instalada
+                - historial
+                - anuncios
+                - limite
+                - ventana
+                - ventana_cabe
+                - puede_anunciar
+                - puede_cambiar_ventana
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - actualizaciones
+    operationId: postActualizaciones
+    summary: Anunciar una actualización a las organizaciones
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - correctiva
+                  - seguridad
+                  - evolutiva
+                  - adaptativa
+                  - perfectiva
+                  - emergencia
+              resumen:
+                type: string
+                maxLength: 500
+              previsto:
+                type: string
+                description: 'En la hora de la instalación: AAAA-MM-DD HH:MM'
+              prevalidacion:
+                type: string
+                maxLength: 1000
+              emergencia:
+                type: boolean
+              motivo_emergencia:
+                type: string
+                maxLength: 1000
+            required:
+              - version
+              - tipo
+              - resumen
+    responses:
+      '201':
+        description: Anunciada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                fuera_de_ventana:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    required:
+                      - id
+                      - nombre
+              required:
+                - id
+                - fuera_de_ventana
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/actualizaciones/ventana:
+  post:
+    tags:
+      - actualizaciones
+    operationId: postActualizacionesVentana
+    summary: Cambiar la ventana de actualización de la organización (en la central, el límite de todas)
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dias:
+                type: array
+                items:
+                  type: integer
+                  minimum: 1
+                  maximum: 7
+              desde:
+                type: string
+              hasta:
+                type: string
+            required:
+              - dias
+              - desde
+              - hasta
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dias:
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                desde:
+                  type: string
+                hasta:
+                  type: string
+              required:
+                - dias
+                - desde
+                - hasta
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/actualizaciones/{id}/cancelar:
+  post:
+    tags:
+      - actualizaciones
+    operationId: postActualizacionesByIdCancelar
+    summary: Cancelar una actualización anunciada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                maxLength: 1000
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                estado:
+                  type: string
+                  enum:
+                    - cancelada
+              required:
+                - id
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
