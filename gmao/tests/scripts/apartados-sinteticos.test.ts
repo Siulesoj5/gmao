@@ -102,6 +102,8 @@ describe('apartados generados', () => {
         'turno_personas',
         'turno_cambios',
         'guardias',
+        'guardia_llamadas',
+        'jornada_reglas',
         'orden_rechazos',
         'orden_fechas',
         'orden_frenos',

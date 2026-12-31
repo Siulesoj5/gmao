@@ -387,6 +387,14 @@ paths:
     $ref: ./paths/turnos.yaml#/~1api~1turnos
   /api/turnos/importar:
     $ref: ./paths/turnos.yaml#/~1api~1turnos~1importar
+  /api/turnos/descansos:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1descansos
+  /api/turnos/reglas:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1reglas
+  /api/turnos/guardias/{id}/llamadas:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1guardias~1{id}~1llamadas
+  /api/turnos/llamadas/{id}:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1llamadas~1{id}
   /api/turnos/mio:
     $ref: ./paths/turnos.yaml#/~1api~1turnos~1mio
   /api/turnos/personas/{id}:

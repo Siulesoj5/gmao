@@ -41,3 +41,14 @@ export const entre = (desde: string, hasta: string): string =>
 /** Lo que hace alguien un día. */
 export const loDelDia = (d: Dia): string =>
   d.motivo ? MOTIVOS[d.motivo] : d.tramos.length ? horasDe(d.tramos) : `${numero(d.horas)} h`;
+
+/** «El 05/01/2027 empieza con 8 h de descanso, y tienen que ser 12». */
+export function pegaEnTexto(x: Omit<Respuesta<'/api/turnos/descansos'>['avisos'][number], 'persona_id' | 'persona'>) {
+  const [h, tope] = [`${numero(x.horas)} h`, numero(x.limite)];
+  return {
+    descanso: `el ${fecha(x.dia)} empieza con ${h} de descanso, y tienen que ser ${tope}`,
+    dia: `el ${fecha(x.dia)} trabaja ${h}, más de ${tope}`,
+    semana: `la semana del ${fecha(x.dia)} trabaja ${h}, más de ${tope}`,
+    descanso_semana: `la semana del ${fecha(x.dia)} descansa ${h} seguidas, y tienen que ser ${tope}`,
+  }[x.que];
+}

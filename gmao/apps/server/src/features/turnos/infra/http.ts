@@ -12,11 +12,13 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { leerSemanas, semanaDelTurno } from '../domain/jornada.ts';
 import { jornadas } from './consultas.ts';
+import { descansos, leerLlamadas } from './descansos.ts';
 import { importarTurnos } from './importar.ts';
 
 /** Los turnos, quién tiene cuál, los cambios de un día y las guardias. Se monta en /api/turnos. */
 export const turnos = new Hono<AppEnv>();
 turnos.route('/importar', importarTurnos);
+turnos.route('/', descansos);
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 type R = OpResponse<'getTurnos'>;
@@ -101,13 +103,26 @@ turnos.get('/mio', async (c) => {
     .first<{ horas_semana: number; tiene: 0 | 1 }>())!;
   const { results: guardias } = await db
     .prepare(
-      `SELECT desde, hasta, tipo FROM guardias WHERE usuario_id = ? AND organizacion_id = ? AND hasta >= ?
+      `SELECT id, desde, hasta, tipo FROM guardias WHERE usuario_id = ? AND organizacion_id = ? AND hasta >= ?
        ORDER BY desde LIMIT 50`,
     )
-    .bind(u.id, org, dia)
-    .all<OpResponse<'getTurnosMio'>['guardias'][number]>();
+    // Las de la última semana también, para poder apuntar cuándo le llamaron.
+    .bind(u.id, org, sumarDias(dia, -7))
+    .all<Omit<OpResponse<'getTurnosMio'>['guardias'][number], 'llamadas'>>();
+  const llamadas = guardias.length
+    ? await leerLlamadas(
+        db,
+        'g.usuario_id = ? AND g.organizacion_id = ? AND g.hasta >= ?',
+        u.id,
+        org,
+        sumarDias(dia, -7),
+      )
+    : [];
   const dias = p.tiene ? (await jornadas(db, org, [{ id: u.id, ...p }], dia, hasta)).get(u.id)! : [];
-  return reply<'getTurnosMio'>(c, { dias, guardias });
+  return reply<'getTurnosMio'>(c, {
+    dias,
+    guardias: guardias.map((g) => ({ ...g, llamadas: llamadas.filter((l) => l.guardia_id === g.id) })),
+  });
 });
 
 async function campos(c: Context<AppEnv>) {
