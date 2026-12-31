@@ -54,6 +54,7 @@ import {
 } from '../domain/trabajo.ts';
 import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
+import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
@@ -76,6 +77,7 @@ import {
 /** Órdenes de trabajo: avisos, planificación, ejecución y cierre. Se monta en /api/ordenes. */
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
+ordenes.route('/', respuesta);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
 
@@ -265,6 +267,7 @@ ordenes.post('/:id/acciones', async (c) => {
   }
   if (accion === 'rechazar') {
     const motivo = optionalText(b.comentario, 1000) || fail(400, 'Explica en el comentario por qué se rechaza');
+    stmts.push(...(await sentenciasRechazar(c, o, b)));
     if (o.solicitante_id !== null)
       stmts.push(
         ...sentenciasNotificar(db, {
@@ -297,6 +300,23 @@ ordenes.post('/:id/acciones', async (c) => {
       .first();
     if (trabajo || o.asignado_id === u.id || (await esAyudante(db, o.id, u.id)))
       fail(403, 'Has trabajado en esta orden: la valida otra persona');
+  }
+  if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
+    const mal = await db
+      .prepare(`SELECT ${SIGUE_MAL('?')} AS mal`)
+      .bind(o.id)
+      .first<{ mal: 0 | 1 }>();
+    if (mal?.mal) fail(409, 'Quien avisó dice que sigue mal: devuélvela o explica en el comentario por qué se cierra');
+  }
+  if (accion === 'terminar' && o.tipo === 'correctiva') {
+    stmts.push(db.prepare('UPDATE orden_comprobaciones SET vale = 0 WHERE orden_id = ?').bind(o.id));
+    for (const x of await quienesAvisaron(db, o))
+      stmts.push(
+        ...sentenciasNotificar(db, {
+          ...{ para: [x.usuario], tipo: 'conversacion', salvo: u.id, enlace: enlace(x.orden) },
+          texto: `Han reparado lo que avisaste en ${o.activo_codigo}: ${o.titulo}. ¿Funciona?`,
+        }),
+      );
   }
   if (accion === 'cerrar' && o.tipo === 'correctiva') {
     for (const x of await quienesAvisaron(db, o))
@@ -479,6 +499,7 @@ ordenes.post('/:id/deshacer', async (c) => {
     );
   }
   stmts.push(
+    db.prepare('DELETE FROM orden_rechazos WHERE orden_id = ?').bind(o.id),
     db.prepare('UPDATE ordenes SET estado = ?, duplicada_de = NULL WHERE id = ?').bind(vuelve, o.id),
     apunteHistorial(db, o.id, u.id, estado, vuelve, 'Cambio deshecho'),
   );

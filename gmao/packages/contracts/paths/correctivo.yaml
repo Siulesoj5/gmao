@@ -271,6 +271,24 @@
                   type: object
                   additionalProperties:
                     type: integer
+                pasados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      area:
+                        type: string
+                      persona:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, titulo, activo_codigo, area, persona, creado]
                 abiertas:
                   type: array
                   items:
@@ -315,6 +333,8 @@
                           - 'null'
                       dias_abierta:
                         type: number
+                      sigue_mal:
+                        type: boolean
                     required:
                       - id
                       - creada
@@ -332,6 +352,7 @@
                       - asignado
                       - asignado_id
                       - dias_abierta
+                      - sigue_mal
                 ultimos_12_meses:
                   type: object
                   properties:
@@ -389,6 +410,7 @@
               required:
                 - por_estado
                 - abiertas
+                - pasados
                 - ultimos_12_meses
                 - repetitivas
       default: *a1

@@ -160,3 +160,14 @@ export function horasDesde(s: string, ahora = new Date()): number {
   const t = new Date(`${s.replace(' ', 'T')}Z`).getTime();
   return Number.isNaN(t) ? 0 : Math.max(0, Math.round(((ahora.getTime() - t) / 3_600_000) * 4) / 4);
 }
+
+/** Por qué no sigue un aviso. Es lo que le llega a quien avisó, junto con la explicación. */
+export const MOTIVOS_RECHAZO = {
+  no_es_averia: 'No es una avería',
+  falsa_alarma: 'Falsa alarma, comprobada',
+  aclarado: 'Resuelto sin tener que hacer una orden',
+  no_se_hace: 'No se va a hacer',
+  error: 'Aviso equivocado',
+  otra_area: 'Lo lleva otra área',
+} as const;
+export type MotivoRechazo = keyof typeof MOTIVOS_RECHAZO;

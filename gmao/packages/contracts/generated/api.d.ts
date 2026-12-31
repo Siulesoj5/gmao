@@ -4582,7 +4582,7 @@ export interface paths {
         put?: never;
         /**
          * Cambiar el estado de una orden
-         * @description «asignar» necesita asignado_id y «aprobar» lo admite. «iniciar» necesita seguridad: true si la máquina tiene riesgos o consignación, y el permiso de trabajo autorizado si lo pide. «terminar» necesita el cierre (en las correctivas, con los códigos de la taxonomía), todas las tareas marcadas y, en las inspecciones obligatorias, el resultado.
+         * @description «asignar» necesita asignado_id y «aprobar» lo admite. «rechazar» necesita motivo_rechazo y comentario y, si se pasa a otra área, area y persona_id. «iniciar» necesita seguridad: true si la máquina tiene riesgos o consignación, y el permiso de trabajo autorizado si lo pide. «terminar» necesita el cierre (en las correctivas, con los códigos de la taxonomía), todas las tareas marcadas y, en las inspecciones obligatorias, el resultado.
          */
         post: operations["postOrdenesByIdAcciones"];
         delete?: never;
@@ -4642,6 +4642,23 @@ export interface paths {
          */
         put: operations["putOrdenesByIdCobertura"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/comprobacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si lo arreglado funciona */
+        post: operations["postOrdenesByIdComprobacion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4931,6 +4948,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/recibir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Encargarse de un aviso que te han pasado */
+        post: operations["postOrdenesByIdRecibir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/reclamaciones": {
         parameters: {
             query?: never;
@@ -4959,6 +4993,23 @@ export interface paths {
         put?: never;
         /** Apuntar la respuesta a una reclamación o cómo ha acabado */
         post: operations["postOrdenesByIdReclamacionesByReclamacionPaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/recuperar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a mirar un aviso rechazado */
+        post: operations["postOrdenesByIdRecuperar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4997,6 +5048,23 @@ export interface paths {
         post?: never;
         /** Quitar una reserva */
         delete: operations["deleteOrdenesByIdReservasByRepuesto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Por qué no siguió un aviso y si lo arreglado funciona */
+        get: operations["getOrdenesByIdRespuesta"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -15804,8 +15872,17 @@ export interface operations {
                             prioridad: number;
                             /** @enum {integer} */
                             riesgo: 0 | 1;
+                            sigue_mal: boolean;
                             titulo: string;
                             vence: string | null;
+                        }[];
+                        pasados: {
+                            activo_codigo: string;
+                            area: string;
+                            creado: string;
+                            id: number;
+                            persona: string | null;
+                            titulo: string;
                         }[];
                         por_estado: {
                             [key: string]: number;
@@ -21785,6 +21862,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     accion: "aprobar" | "rechazar" | "asignar" | "iniciar" | "pausar" | "reanudar" | "terminar" | "cerrar" | "reabrir" | "cancelar";
+                    area?: string;
                     asignado_id?: number;
                     causa?: string;
                     /** @description Obligatorio al rechazar y al cancelar */
@@ -21807,6 +21885,9 @@ export interface operations {
                      * @enum {string}
                      */
                     motivo_espera?: "material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro";
+                    /** @enum {string} */
+                    motivo_rechazo?: "no_es_averia" | "falsa_alarma" | "aclarado" | "no_se_hace" | "error" | "otra_area";
+                    persona_id?: number;
                     proveedor_id?: number;
                     /** @enum {string} */
                     resultado_inspeccion?: "favorable" | "condicionada" | "desfavorable";
@@ -21921,6 +22002,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdComprobacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    funciona: boolean;
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nueva: number | null;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -22454,6 +22567,29 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdRecibir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdReclamaciones: {
         parameters: {
             query?: never;
@@ -22521,6 +22657,35 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdRecuperar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comentario: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdReservas: {
         parameters: {
             query?: never;
@@ -22570,6 +22735,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdRespuesta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comprobaciones: {
+                            creado: string;
+                            funciona: boolean;
+                            id: number;
+                            texto: string;
+                            usuario: string | null;
+                            usuario_id: number | null;
+                            vale: boolean;
+                        }[];
+                        puede_comprobar: boolean;
+                        puede_recibir: boolean;
+                        puede_recuperar: boolean;
+                        rechazo: {
+                            area: string;
+                            /** @enum {string} */
+                            motivo: "no_es_averia" | "falsa_alarma" | "aclarado" | "no_se_hace" | "error" | "otra_area";
+                            persona: string | null;
+                            persona_id: number | null;
+                            recibido: string | null;
+                        } | null;
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -102,6 +102,8 @@ describe('apartados generados', () => {
         'turno_personas',
         'turno_cambios',
         'guardias',
+        'orden_rechazos',
+        'orden_comprobaciones',
         'competencias',
         'competencia_evaluaciones',
         'perfiles',

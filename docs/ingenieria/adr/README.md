@@ -90,3 +90,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0085](0085-entregas-a-personas.md) | Las herramientas y los EPI se entregan a una persona, y se sabe qué tiene y qué le falta |
 | [0086](0086-turnos-y-horas-libres.md) | Cada persona tiene su turno, y el plan cuenta con las horas que le quedan de verdad |
 | [0087](0087-competencias-y-formacion.md) | Se apunta qué sabe hacer cada persona, y lo obligatorio de una máquina se comprueba al asignar |
+| [0088](0088-respuesta-a-los-avisos.md) | A quien avisa se le dice por qué no sigue su aviso, y dice si lo arreglado funciona |

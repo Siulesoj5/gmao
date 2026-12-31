@@ -74,7 +74,7 @@ describe('plazos de atención', () => {
     expect((await orden()).vence! > primero).toBe(true);
     await s.api('POST', '/api/ordenes/{id}/deshacer', { as: jefe, params: { id } });
     expect((await revisar()).cumplido).toBeNull();
-    await accion(id, 'rechazar', jefe, { comentario: 'No es nada' });
+    await accion(id, 'rechazar', jefe, { comentario: 'No es nada', motivo_rechazo: 'falsa_alarma' });
     expect((await orden()).vence).toBeNull();
   });
 

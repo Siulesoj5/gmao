@@ -643,6 +643,14 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1conversacion
   /api/ordenes/{id}/mensajes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1mensajes
+  /api/ordenes/{id}/respuesta:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1respuesta
+  /api/ordenes/{id}/comprobacion:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1comprobacion
+  /api/ordenes/{id}/recibir:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1recibir
+  /api/ordenes/{id}/recuperar:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1recuperar
   /api/ordenes/{id}/unir:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1unir
   /api/ordenes/{id}/seguimiento:

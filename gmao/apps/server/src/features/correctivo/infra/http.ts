@@ -1,3 +1,4 @@
+import { SIGUE_MAL } from '../../ordenes/infra/respuesta.ts';
 import { Hono } from 'hono';
 import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { AppEnv } from '../../../env.ts';
@@ -99,17 +100,17 @@ correctivo.get('/averias', async (c) => {
 correctivo.get('/correctivo', async (c) => {
   const db = c.env.DB;
   const visibles = filtroActivos(c.get('user'));
-  const [abiertas, cerradas, repetitivas] = await Promise.all([
+  const [abiertas, cerradas, repetitivas, pasados] = await Promise.all([
     db
       .prepare(
         `SELECT o.id, o.creada, o.estado, o.prioridad, o.riesgo, ${VENCE} AS vence, o.modalidad, o.activo_id, a.codigo AS activo_codigo,
            a.nombre AS activo_nombre, a.criticidad, a.estado AS activo_estado, o.titulo, p.nombre AS asignado, o.asignado_id,
-           round(julianday('now') - julianday(o.creada), 1) AS dias_abierta
+           round(julianday('now') - julianday(o.creada), 1) AS dias_abierta, ${SIGUE_MAL('o.id')} AS sigue_mal
          FROM ordenes o JOIN activos a ON a.id = o.activo_id LEFT JOIN usuarios p ON p.id = o.asignado_id
          WHERE o.tipo = 'correctiva' AND o.estado NOT IN ('cerrada', 'cancelada') AND ${visibles}
          ORDER BY o.prioridad, o.creada`,
       )
-      .all<OpResponse<'getCorrectivo'>['abiertas'][number]>(),
+      .all<Omit<OpResponse<'getCorrectivo'>['abiertas'][number], 'sigue_mal'> & { sigue_mal: 0 | 1 }>(),
     db
       .prepare(
         `SELECT o.creada, o.inicio, o.modalidad, o.horas_parada, o.coste_materiales, o.coste_externo FROM ordenes o
@@ -136,13 +137,23 @@ correctivo.get('/correctivo', async (c) => {
          GROUP BY o.activo_id, o.elemento_id HAVING COUNT(*) >= 2 ORDER BY averias DESC, ultima DESC LIMIT 10`,
       )
       .all<OpResponse<'getCorrectivo'>['repetitivas'][number]>(),
+    db
+      .prepare(
+        `SELECT o.id, o.titulo, a.codigo AS activo_codigo, r.area, p.nombre AS persona, r.creado FROM orden_rechazos r
+         JOIN ordenes o ON o.id = r.orden_id JOIN activos a ON a.id = o.activo_id
+         LEFT JOIN usuarios p ON p.id = r.persona_id
+         WHERE r.motivo = 'otra_area' AND r.recibido IS NULL AND o.estado = 'cancelada' AND ${visibles}
+         ORDER BY r.creado LIMIT 200`,
+      )
+      .all<OpResponse<'getCorrectivo'>['pasados'][number]>(),
   ]);
   const por_estado: Record<string, number> = {};
   for (const o of abiertas.results) por_estado[o.estado] = (por_estado[o.estado] ?? 0) + 1;
   const r = cerradas.results;
   return reply<'getCorrectivo'>(c, {
     por_estado,
-    abiertas: abiertas.results,
+    abiertas: abiertas.results.map((o) => ({ ...o, sigue_mal: o.sigue_mal === 1 })),
+    pasados: pasados.results,
     ultimos_12_meses: {
       averias: r.length,
       inmediatas: r.filter((o) => o.modalidad === 'inmediato').length,

@@ -25,7 +25,7 @@ describe('deshacer el cambio de estado de una orden', () => {
   it('un aviso rechazado vuelve a «aviso» y su máquina, a «parada»; queda en el historial', async () => {
     const { jefe, accion, deshacer, orden, maquina } = await escenario();
     expect(await maquina()).toBe('parada');
-    await accion(jefe, { accion: 'rechazar', comentario: 'No es una avería' });
+    await accion(jefe, { accion: 'rechazar', motivo_rechazo: 'no_es_averia', comentario: 'No es una avería' });
     expect(await maquina()).toBe('servicio');
     expect((await deshacer(jefe)).data).toEqual({ ok: true, estado: 'aviso' });
     expect(await maquina()).toBe('parada');
