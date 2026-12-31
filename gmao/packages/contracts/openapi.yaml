@@ -98,6 +98,8 @@ tags:
     description: Qué abarca el sistema de calidad, sus procesos, requisitos y riesgos
   - name: entregas
     description: Herramientas y equipos de protección que tiene cada persona
+  - name: turnos
+    description: Turnos, cambios de un día y guardias de cada persona
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -369,6 +371,22 @@ paths:
     $ref: ./paths/entregas.yaml#/~1api~1entregas~1{id}~1respuesta
   /api/entregas/{id}/sucesos:
     $ref: ./paths/entregas.yaml#/~1api~1entregas~1{id}~1sucesos
+  /api/turnos:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos
+  /api/turnos/mio:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1mio
+  /api/turnos/personas/{id}:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1personas~1{id}
+  /api/turnos/cambios:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1cambios
+  /api/turnos/cambios/{id}:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1cambios~1{id}
+  /api/turnos/guardias:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1guardias
+  /api/turnos/guardias/{id}:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1guardias~1{id}
+  /api/turnos/{id}:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1{id}
   /api/calendario:
     $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:

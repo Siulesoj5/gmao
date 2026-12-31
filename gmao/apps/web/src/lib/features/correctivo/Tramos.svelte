@@ -1,6 +1,10 @@
 <script lang="ts">
   /** Las horas en las que está abierto un día. Sin ninguna, cerrado. */
-  let { tramos = $bindable(), nombre }: { tramos: { de: string; a: string }[]; nombre: string } = $props();
+  let {
+    tramos = $bindable(),
+    nombre,
+    vacio = 'Cerrado',
+  }: { tramos: { de: string; a: string }[]; nombre: string; vacio?: string } = $props();
 </script>
 
 <div class="tramos">
@@ -13,7 +17,7 @@
         Quitar
       </button>
     </span>
-  {:else}<span class="muted">Cerrado</span>{/each}
+  {:else}<span class="muted">{vacio}</span>{/each}
   {#if tramos.length < 4}
     <button
       type="button"

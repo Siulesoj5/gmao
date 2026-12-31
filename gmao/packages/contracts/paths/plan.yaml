@@ -47,12 +47,28 @@
                         type: number
                       horas_dia:
                         type: number
+                      dias:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            dia:
+                              type: string
+                            horas:
+                              type: number
+                            libres:
+                              type: number
+                            motivo:
+                              type: [string, 'null']
+                              enum: [no_esta, cerrado, libra, null]
+                          required: [dia, horas, libres, motivo]
                     required:
                       - id
                       - nombre
                       - especialidad
                       - horas_semana
                       - horas_dia
+                      - dias
                 ordenes:
                   type: array
                   items:
