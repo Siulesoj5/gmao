@@ -36,6 +36,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/normas': 'normativa real decreto reglamento iso une requisitos legislación cumplimiento versión',
   '/documentos': 'manuales planos esquemas certificados documentación instrucciones',
   '/taxonomia': 'iso 14224 taxonomía modos causas mecanismos códigos fallos',
+  '/maletines': 'maleta caja kit herramientas juego brocas furgoneta falta reponer contar',
   '/entregas': 'epi equipos proteccion prestamo entregar devolver dotacion casco guantes botas talla quien tiene',
   '/competencias': 'nivel sabe hacer matriz polivalencia curso evaluar perfil puesto brecha aprender',
   '/turnos': 'horario jornada noche rotativo guardia localizable descanso libra cuadrante',

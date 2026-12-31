@@ -12,9 +12,11 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { leerSemanas, semanaDelTurno } from '../domain/jornada.ts';
 import { jornadas } from './consultas.ts';
+import { importarTurnos } from './importar.ts';
 
 /** Los turnos, quién tiene cuál, los cambios de un día y las guardias. Se monta en /api/turnos. */
 export const turnos = new Hono<AppEnv>();
+turnos.route('/importar', importarTurnos);
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 type R = OpResponse<'getTurnos'>;

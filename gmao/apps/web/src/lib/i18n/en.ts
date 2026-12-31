@@ -28,6 +28,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Turnos y guardias': 'Shifts and on-call',
   'Competencias y formación': 'Skills and training',
   'Herramientas y EPI': 'Tools and PPE',
+  Maletines: 'Tool kits',
   'Cuentas técnicas': 'Service accounts',
   Integraciones: 'Integrations',
   Documentos: 'Documents',

@@ -28,6 +28,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Turnos y guardias': 'Torns i guàrdies',
   'Competencias y formación': 'Competències i formació',
   'Herramientas y EPI': 'Eines i EPI',
+  Maletines: 'Maletes d’eines',
   'Cuentas técnicas': 'Comptes tècnics',
   Integraciones: 'Integracions',
   Documentos: 'Documents',

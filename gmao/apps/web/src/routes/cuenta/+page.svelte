@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cosas from '#lib/features/entregas/Cosas.svelte';
   import type { Ficha } from '#lib/features/entregas/vista.ts';
+  import { estadoDe, type Maletin } from '#lib/features/maletines/vista.ts';
   import MisCompetencias from '#lib/features/competencias/MisCompetencias.svelte';
   import Papeles from '#lib/features/habilitaciones/Papeles.svelte';
   import MisTurnos from '#lib/features/turnos/MisTurnos.svelte';
@@ -15,7 +17,7 @@
   import { IDIOMAS, type Idioma } from '#lib/i18n/idiomas.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fechaHora } from '#lib/ui/formato.ts';
+  import { fechaHora, fechaLocal } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
@@ -51,6 +53,11 @@
       .then((f) => (mias = f))
       .catch(() => undefined);
   void leerMias();
+  /** Los maletines que llevo. Quien lleva el almacén los recibe todos: aquí solo los suyos. */
+  let maletines = $state.raw<Maletin[]>([]);
+  void api('GET', '/api/maletines')
+    .then((l) => (maletines = l.filter((m) => m.persona_id === sesion.yo?.id)))
+    .catch(() => undefined);
 
   let version = $state(0);
   const delegaciones = $derived.by(() => {
@@ -116,6 +123,20 @@
       </p>
     {/if}
     <Cosas ficha={mias} mias alCambiar={leerMias} />
+  </section>
+{/if}
+
+{#if maletines.length}
+  <section class="panel">
+    <h2>Los maletines que llevo</h2>
+    <ul>
+      {#each maletines as m (m.id)}
+        <li>
+          <a href={resolve('/maletines/[id]', { id: String(m.id) })}>{m.nombre}</a>
+          {#each estadoDe(m, fechaLocal()) as c (c.texto)}<div class="muted">{c.texto}</div>{/each}
+        </li>
+      {/each}
+    </ul>
   </section>
 {/if}
 

@@ -4447,6 +4447,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maletines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los maletines y lo que le falta a cada uno */
+        get: operations["getMaletines"];
+        put?: never;
+        /** Preparar uno */
+        post: operations["postMaletines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maletines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un maletín, con lo que lleva y sus revisiones */
+        get: operations["getMaletinesById"];
+        /** Cambiar sus datos y lo que tiene que llevar */
+        put: operations["putMaletinesById"];
+        post?: never;
+        /** Dejar de usarlo */
+        delete: operations["deleteMaletinesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maletines/{id}/meter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Meter algo que le falta */
+        post: operations["postMaletinesByIdMeter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maletines/{id}/revisiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contar lo que hay */
+        post: operations["postMaletinesByIdRevisiones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maletines/{id}/sacar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sacar algo que lleva */
+        post: operations["postMaletinesByIdSacar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/masivas": {
         parameters: {
             query?: never;
@@ -7975,6 +8063,23 @@ export interface paths {
         post?: never;
         /** Quitar una guardia */
         delete: operations["deleteTurnosGuardiasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/turnos/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer los turnos de una hoja */
+        post: operations["postTurnosImportar"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -21958,6 +22063,292 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getMaletines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        donde: string;
+                        falta: string;
+                        id: number;
+                        nombre: string;
+                        persona: string | null;
+                        persona_id: number | null;
+                        revisado: string | null;
+                        toca: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaletines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cada_meses?: number;
+                    donde?: string;
+                    lineas: {
+                        cantidad?: number;
+                        instrumento_id?: number | null;
+                        repuesto_id?: number | null;
+                    }[];
+                    nombre: string;
+                    persona_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaletinesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cada_meses: number;
+                        contenido: {
+                            caduca: string | null;
+                            cantidad: number;
+                            id: number;
+                            instrumento_id: number | null;
+                            lote: string | null;
+                            nombre: string;
+                            repuesto_id: number | null;
+                            unidad: string;
+                        }[];
+                        donde: string;
+                        falta: string;
+                        id: number;
+                        lineas: {
+                            cantidad: number;
+                            falta: number;
+                            hay: number;
+                            id: number;
+                            instrumento_id: number | null;
+                            nombre: string;
+                            repuesto_id: number | null;
+                            unidad: string;
+                        }[];
+                        nombre: string;
+                        persona: string | null;
+                        persona_id: number | null;
+                        revisado: string | null;
+                        revisiones: {
+                            creado: string;
+                            falta: string;
+                            id: number;
+                            no_estaba: string;
+                            nota: string;
+                            quien: string | null;
+                        }[];
+                        toca: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMaletinesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cada_meses?: number;
+                    donde?: string;
+                    lineas: {
+                        cantidad?: number;
+                        instrumento_id?: number | null;
+                        repuesto_id?: number | null;
+                    }[];
+                    nombre: string;
+                    persona_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMaletinesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaletinesByIdMeter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id?: number | null;
+                    cantidad?: number;
+                    linea_id: number;
+                    lote_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaletinesByIdRevisiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cuenta: {
+                        contenido_id: number;
+                        hay: number;
+                    }[];
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        falta: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMaletinesByIdSacar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id?: number | null;
+                    cantidad?: number;
+                    contenido_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postMasivas: {
         parameters: {
             query?: never;
@@ -31096,6 +31487,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTurnosImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cambiar?: boolean;
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiadas: number;
+                        errores: {
+                            error: string;
+                            fila: number;
+                            /** @enum {string} */
+                            tipo: "dato" | "duplicado" | "referencia";
+                        }[];
+                        iguales: number;
+                        nuevas: number;
+                        puestas: number;
+                        total: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

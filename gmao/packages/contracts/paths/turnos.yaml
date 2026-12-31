@@ -426,3 +426,60 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/turnos/importar:
+  post:
+    tags:
+      - turnos
+    operationId: postTurnosImportar
+    summary: Traer los turnos de una hoja
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+              cambiar:
+                type: boolean
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                nuevas:
+                  type: integer
+                cambiadas:
+                  type: integer
+                iguales:
+                  type: integer
+                puestas:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum: [dato, duplicado, referencia]
+                      error:
+                        type: string
+                    required: [fila, tipo, error]
+              required: [total, nuevas, cambiadas, iguales, puestas, errores]
+      default:
+        $ref: ../components/responses/Error.yaml
