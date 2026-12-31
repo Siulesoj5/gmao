@@ -180,6 +180,8 @@ describe('apartados generados', () => {
       'copias_registro',
       // Las rellena quien gestiona el plan de continuidad.
       ...['servicios_criticos', 'simulaciones_recuperacion'],
+      // Los abre quien pide ayuda al soporte.
+      ...['expedientes', 'expediente_entradas'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

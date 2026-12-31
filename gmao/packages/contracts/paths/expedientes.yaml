@@ -1,0 +1,616 @@
+# expedientes: Expedientes de soporte e intervenciones técnicas de la plataforma
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/expedientes:
+  get:
+    tags:
+      - expedientes
+    operationId: getExpedientes
+    summary: Los expedientes que ve la persona
+    parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - abierto
+            - en_curso
+            - en_espera
+            - resuelto
+            - cerrado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  organizacion_id:
+                    type: integer
+                  organizacion:
+                    type: string
+                  tipo:
+                    type: string
+                    enum:
+                      - incidencia
+                      - problema
+                      - solicitud
+                      - consulta
+                      - mejora
+                      - seguridad
+                      - cambio
+                      - mantenimiento
+                  titulo:
+                    type: string
+                  prioridad:
+                    type: integer
+                  estado:
+                    type: string
+                    enum:
+                      - abierto
+                      - en_curso
+                      - en_espera
+                      - resuelto
+                      - cerrado
+                  modulo:
+                    type: string
+                  version:
+                    type: string
+                  entorno:
+                    type: string
+                  ambito:
+                    type: string
+                  clase:
+                    type: string
+                  abierto_por_id:
+                    type: integer
+                  abierto_por:
+                    type: string
+                  asignado_id:
+                    type:
+                      - integer
+                      - 'null'
+                  asignado:
+                    type:
+                      - string
+                      - 'null'
+                  nivel:
+                    type: integer
+                  problema_id:
+                    type:
+                      - integer
+                      - 'null'
+                  vence_respuesta:
+                    type: string
+                  vence_resolucion:
+                    type: string
+                  respondido:
+                    type:
+                      - string
+                      - 'null'
+                  resuelto:
+                    type:
+                      - string
+                      - 'null'
+                  cerrado:
+                    type:
+                      - string
+                      - 'null'
+                  creado:
+                    type: string
+                  actualizado:
+                    type: string
+                  fuera_de_plazo:
+                    type: boolean
+                required:
+                  - id
+                  - organizacion_id
+                  - organizacion
+                  - tipo
+                  - titulo
+                  - prioridad
+                  - estado
+                  - modulo
+                  - version
+                  - entorno
+                  - ambito
+                  - clase
+                  - abierto_por_id
+                  - abierto_por
+                  - asignado_id
+                  - asignado
+                  - nivel
+                  - problema_id
+                  - vence_respuesta
+                  - vence_resolucion
+                  - respondido
+                  - resuelto
+                  - cerrado
+                  - creado
+                  - actualizado
+                  - fuera_de_plazo
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - expedientes
+    operationId: postExpedientes
+    summary: Abrir un expediente de soporte o apuntar una intervención técnica
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - incidencia
+                  - problema
+                  - solicitud
+                  - consulta
+                  - mejora
+                  - seguridad
+                  - cambio
+                  - mantenimiento
+              titulo:
+                type: string
+                maxLength: 200
+              descripcion:
+                type: string
+                maxLength: 4000
+              prioridad:
+                type: integer
+                minimum: 1
+                maximum: 4
+              modulo:
+                type: string
+              ambito:
+                type: string
+              clase:
+                type: string
+            required:
+              - tipo
+              - titulo
+              - prioridad
+    responses:
+      '201':
+        description: Abierto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/conocimiento:
+  get:
+    tags:
+      - expedientes
+    operationId: getExpedientesConocimiento
+    summary: Soluciones que sirven a otros, sin decir de quién eran
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum:
+                      - incidencia
+                      - problema
+                      - solicitud
+                      - consulta
+                      - mejora
+                      - seguridad
+                      - cambio
+                      - mantenimiento
+                  titulo:
+                    type: string
+                  modulo:
+                    type: string
+                  solucion:
+                    type: string
+                  causa_raiz:
+                    type: string
+                  resuelto:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - id
+                  - tipo
+                  - titulo
+                  - modulo
+                  - solucion
+                  - causa_raiz
+                  - resuelto
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/{id}:
+  get:
+    tags:
+      - expedientes
+    operationId: getExpedientesById
+    summary: Un expediente con lo apuntado (las notas internas, solo para quien atiende)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                organizacion_id:
+                  type: integer
+                organizacion:
+                  type: string
+                tipo:
+                  type: string
+                  enum:
+                    - incidencia
+                    - problema
+                    - solicitud
+                    - consulta
+                    - mejora
+                    - seguridad
+                    - cambio
+                    - mantenimiento
+                titulo:
+                  type: string
+                prioridad:
+                  type: integer
+                estado:
+                  type: string
+                  enum:
+                    - abierto
+                    - en_curso
+                    - en_espera
+                    - resuelto
+                    - cerrado
+                modulo:
+                  type: string
+                version:
+                  type: string
+                entorno:
+                  type: string
+                ambito:
+                  type: string
+                clase:
+                  type: string
+                abierto_por_id:
+                  type: integer
+                abierto_por:
+                  type: string
+                asignado_id:
+                  type:
+                    - integer
+                    - 'null'
+                asignado:
+                  type:
+                    - string
+                    - 'null'
+                nivel:
+                  type: integer
+                problema_id:
+                  type:
+                    - integer
+                    - 'null'
+                vence_respuesta:
+                  type: string
+                vence_resolucion:
+                  type: string
+                respondido:
+                  type:
+                    - string
+                    - 'null'
+                resuelto:
+                  type:
+                    - string
+                    - 'null'
+                cerrado:
+                  type:
+                    - string
+                    - 'null'
+                creado:
+                  type: string
+                actualizado:
+                  type: string
+                fuera_de_plazo:
+                  type: boolean
+                descripcion:
+                  type: string
+                causa_raiz:
+                  type: string
+                solucion:
+                  type: string
+                correccion:
+                  type: string
+                conocimiento:
+                  type: boolean
+                entradas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum:
+                          - mensaje
+                          - interna
+                          - evidencia
+                          - estado
+                          - asignacion
+                          - escalado
+                      texto:
+                        type: string
+                      usuario_id:
+                        type:
+                          - integer
+                          - 'null'
+                      usuario:
+                        type:
+                          - string
+                          - 'null'
+                      creado:
+                        type: string
+                    required:
+                      - id
+                      - tipo
+                      - texto
+                      - usuario_id
+                      - usuario
+                      - creado
+              required:
+                - id
+                - organizacion_id
+                - organizacion
+                - tipo
+                - titulo
+                - prioridad
+                - estado
+                - modulo
+                - version
+                - entorno
+                - ambito
+                - clase
+                - abierto_por_id
+                - abierto_por
+                - asignado_id
+                - asignado
+                - nivel
+                - problema_id
+                - vence_respuesta
+                - vence_resolucion
+                - respondido
+                - resuelto
+                - cerrado
+                - creado
+                - actualizado
+                - fuera_de_plazo
+                - descripcion
+                - causa_raiz
+                - solucion
+                - correccion
+                - conocimiento
+                - entradas
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/{id}/entradas:
+  post:
+    tags:
+      - expedientes
+    operationId: postExpedientesByIdEntradas
+    summary: 'Escribir en un expediente: mensaje, evidencia o nota interna'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - mensaje
+                  - interna
+                  - evidencia
+              texto:
+                type: string
+                maxLength: 4000
+            required:
+              - tipo
+              - texto
+    responses:
+      '201':
+        description: Apuntado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/{id}/estado:
+  post:
+    tags:
+      - expedientes
+    operationId: postExpedientesByIdEstado
+    summary: 'Cambiar el estado: resolver con la solución, cerrar o volver a abrir'
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum:
+                  - abierto
+                  - en_curso
+                  - en_espera
+                  - resuelto
+                  - cerrado
+              motivo:
+                type: string
+                maxLength: 1000
+              solucion:
+                type: string
+                maxLength: 4000
+              causa_raiz:
+                type: string
+                maxLength: 2000
+              correccion:
+                type: string
+                maxLength: 300
+              conocimiento:
+                type: boolean
+            required:
+              - estado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                estado:
+                  type: string
+                  enum:
+                    - abierto
+                    - en_curso
+                    - en_espera
+                    - resuelto
+                    - cerrado
+              required:
+                - id
+                - estado
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/{id}/asignar:
+  post:
+    tags:
+      - expedientes
+    operationId: postExpedientesByIdAsignar
+    summary: Asignar a quien atiende
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              asignado_id:
+                type: integer
+            required:
+              - asignado_id
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required:
+                - id
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/expedientes/{id}/escalar:
+  post:
+    tags:
+      - expedientes
+    operationId: postExpedientesByIdEscalar
+    summary: Subir de nivel, con el motivo y, si se sabe, el problema del que es parte
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                maxLength: 1000
+              problema_id:
+                type: integer
+            required:
+              - motivo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nivel:
+                  type: integer
+              required:
+                - id
+                - nivel
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -150,6 +150,8 @@ tags:
     description: Plan de continuidad, servicios críticos y simulaciones de recuperación
   - name: version
     description: Versión instalada, compatibilidad y notas de publicación
+  - name: expedientes
+    description: Expedientes de soporte e intervenciones técnicas de la plataforma
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -839,6 +841,20 @@ paths:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1administradores
   /api/organizaciones/{id}/entornos-prueba:
     $ref: ./paths/organizaciones.yaml#/~1api~1organizaciones~1{id}~1entornos-prueba
+  /api/expedientes:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes
+  /api/expedientes/conocimiento:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1conocimiento
+  /api/expedientes/{id}:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}
+  /api/expedientes/{id}/entradas:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1entradas
+  /api/expedientes/{id}/estado:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1estado
+  /api/expedientes/{id}/asignar:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1asignar
+  /api/expedientes/{id}/escalar:
+    $ref: ./paths/expedientes.yaml#/~1api~1expedientes~1{id}~1escalar
   /api/valoraciones:
     $ref: ./paths/valoraciones.yaml#/~1api~1valoraciones
   /api/valoraciones/modelos:

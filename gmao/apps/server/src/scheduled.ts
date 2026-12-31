@@ -1,6 +1,7 @@
 import type { Env } from './env.ts';
 import { revisarPlazos } from './features/atencion/infra/plazos.ts';
 import { revisarCopias } from './features/copias/infra/http.ts';
+import { revisarExpedientes } from './features/expedientes/infra/http.ts';
 import { apuntarCuotas } from './features/costes/infra/cargos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
 import { cerrarMeses } from './features/indicadores/infra/cierres.ts';
@@ -43,6 +44,11 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
     { id: 'indicadores', nombre: 'Cerrar los indicadores del mes', run: (env) => cerrarMeses(env.DB, hoy) },
     { id: 'consumos', nombre: 'Medir el consumo de las cuotas', run: (env) => medirConsumos(env.DB, hoy) },
     { id: 'copias', nombre: 'Revisar las copias de seguridad', run: (env) => revisarCopias(env.DB, ahora) },
+    {
+      id: 'expedientes',
+      nombre: 'Avisar de los expedientes fuera de plazo',
+      run: (env) => revisarExpedientes(env.DB, ahora),
+    },
     {
       id: 'limpieza',
       nombre: 'Borrar registros temporales',
