@@ -37,23 +37,23 @@ export function porPersona(filas: readonly Nivel[]): Map<number, Map<number, num
   return m;
 }
 
-/** Lo que es obligatorio saber para trabajar en una máquina y cada persona no tiene. */
+/** Lo que es obligatorio saber para trabajar en cada máquina y cada persona no tiene. */
 export async function faltaSaber(
   db: D1Database,
-  activoId: number,
+  activos: readonly number[],
   personas: readonly number[],
-): Promise<Map<number, string[]>> {
+): Promise<(activo: number, persona: number) => string[]> {
   const { results: pide } = await db
     .prepare(
-      `SELECT q.competencia_id, k.nombre, q.nivel FROM activos a
+      `SELECT a.id AS activo_id, q.competencia_id, k.nombre, q.nivel FROM activos a
        JOIN competencias k ON k.organizacion_id = a.organizacion_id AND k.activa = 1
        JOIN competencia_requisitos q ON q.competencia_id = k.id AND q.obligatorio = 1
          AND (q.activo_id = a.id OR q.clase_id = a.clase_id)
-       WHERE a.id = ?`,
+       WHERE a.id IN (SELECT value FROM json_each(?))`,
     )
-    .bind(activoId)
-    .all<Pide>();
-  if (!pide.length) return new Map();
+    .bind(JSON.stringify(activos))
+    .all<Pide & { activo_id: number }>();
+  if (!pide.length) return () => [];
   const { results } = await db
     .prepare(
       `SELECT e.usuario_id, e.competencia_id, e.nivel FROM competencia_evaluaciones e
@@ -63,7 +63,11 @@ export async function faltaSaber(
     .bind(JSON.stringify([...new Set(pide.map((p) => p.competencia_id))]), JSON.stringify(personas))
     .all<Nivel>();
   const tiene = porPersona(results);
-  return new Map(personas.map((id) => [id, noLlega(pide, tiene.get(id) ?? new Map()).map(enPalabras)]));
+  return (activo, persona) =>
+    noLlega(
+      pide.filter((p) => p.activo_id === activo),
+      tiene.get(persona) ?? new Map(),
+    ).map(enPalabras);
 }
 
 /** Órdenes sin acabar que tiene alguien que ya no llega a lo obligatorio de esa máquina. */

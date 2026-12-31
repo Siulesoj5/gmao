@@ -2,6 +2,7 @@ type: string
 enum:
   - moneda
   - dias_aviso_caducidad
+  - hueco_urgencias
   - umbral_aprobacion_gasto
   - umbral_aprobacion_compra
   - validar_otra_persona

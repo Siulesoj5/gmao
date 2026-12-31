@@ -1,11 +1,12 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
-  import { api } from '#lib/api/client.ts';
+  import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { PRIORIDADES, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
   import { consecuencias, FALTA, pideMotivo } from '#lib/features/plan/cambio.ts';
   import MotivoCambio from '#lib/features/plan/MotivoCambio.svelte';
+  import Borradores from '#lib/features/plan/Borradores.svelte';
   import Semana from '#lib/features/plan/Semana.svelte';
   import { page } from '$app/state';
   import { colocar, posicionAhora, reloj } from '#lib/features/plan/dia.ts';
@@ -72,6 +73,25 @@
     void version;
     return cargar(desde, hasta);
   });
+  // Los planes en borrador. Dentro de uno, lo que se mueve no cambia nada de verdad.
+  let borrador = $state(0);
+  let borradores = $state.raw<Respuesta<'/api/plan/borradores'> | null>(null);
+  $effect(() => {
+    void version;
+    const lunes = desde;
+    api('GET', '/api/plan/borradores', { query: { dia: lunes } }).then(
+      (r) => {
+        if (lunes === desde) borradores = r;
+      },
+      () => (borradores = null),
+    );
+  });
+  const enBorrador = $derived(borradores?.borradores.find((b) => b.id === borrador));
+  function irASemana(lunes: string) {
+    desde = lunes;
+    borrador = 0;
+    borradores = null;
+  }
   const activos = api('GET', '/api/activos');
   // Nombres de las especialidades (en las órdenes va el código).
   let especialidades = $state<Record<string, string>>({});
@@ -108,13 +128,41 @@
   // Lo que se acaba de mover sale ya en su sitio nuevo; si el servidor lo rechaza, vuelve a donde estaba.
   type Movida = { id: number; fecha_programada: string | null; asignado_id: number | null };
   let movidas = $state.raw<Movida[]>([]);
-  const conMovidas = (p: Plan): Plan =>
-    movidas.length ? { ...p, ordenes: p.ordenes.map((o) => ({ ...o, ...movidas.findLast((m) => m.id === o.id) })) } : p;
+  const conMovidas = (p: Plan): Plan => {
+    const puestas = [
+      ...(enBorrador?.cambios.map((x) => ({ ...x, id: x.orden_id })) ?? []).filter((x) => !x.viejo),
+      ...movidas,
+    ];
+    if (!puestas.length) return p;
+    const de = new Map(puestas.map((x) => [x.id, x]));
+    return {
+      ...p,
+      ordenes: p.ordenes.map((o) => {
+        const x = de.get(o.id);
+        if (!x) return o;
+        const falta = o.falta.filter((f) => f !== 'persona');
+        return {
+          ...o,
+          fecha_programada: x.fecha_programada,
+          asignado_id: x.asignado_id,
+          falta: x.asignado_id ? falta : ['persona' as const, ...falta],
+        };
+      }),
+    };
+  };
 
   let cambio = $state<MotivoCambio>();
   function programar(p: Plan, o: OrdenPlan, dia: string | null, persona: number | null) {
     if (dia === o.fecha_programada && persona === o.asignado_id) return;
     void form.run(async () => {
+      if (borrador) {
+        await api('PUT', '/api/plan/borradores/{id}/ordenes/{orden}', {
+          params: { id: borrador, orden: o.id },
+          body: { fecha_programada: dia, asignado_id: persona },
+        });
+        version++;
+        return;
+      }
       const dicho = await cambio?.preguntar({
         avisos: consecuencias(o, dia, persona, p),
         obligatorio: pideMotivo(p.acordadas, o.fecha_programada, dia),
@@ -206,8 +254,17 @@
       version++;
     });
   }
-  const tonoCarga = (horas: number, capacidad: number) =>
-    capacidad <= 0 ? '' : horas > capacidad ? 'exceso' : horas >= capacidad * 0.8 ? 'lleno' : '';
+  /** `reserva`: la parte de la jornada que se deja para urgencias. Sin ella, avisa al 80 %. */
+  const tonoCarga = (horas: number, capacidad: number, reserva: number) =>
+    capacidad <= 0
+      ? ''
+      : horas > capacidad
+        ? 'exceso'
+        : (reserva ? sinHueco(horas, capacidad, reserva) : horas >= capacidad * 0.8)
+          ? 'lleno'
+          : '';
+  const sinHueco = (horas: number, capacidad: number, reserva: number) =>
+    reserva > 0 && horas <= capacidad && horas > capacidad * (1 - reserva / 100) + 0.001;
   const ancho = (horas: number, capacidad: number) => `${Math.min(100, capacidad ? (horas / capacidad) * 100 : 0)}%`;
   const diaTexto = (d: string, i: number) => `${DIAS[i]} ${Number(d.slice(8))}`;
 </script>
@@ -217,11 +274,11 @@
   <h1>Planificación</h1>
   <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
   <span class="semana">
-    <button class="btn" type="button" aria-label="Semana anterior" onclick={() => (desde = sumarDias(desde, -7))}>
+    <button class="btn" type="button" aria-label="Semana anterior" onclick={() => irASemana(sumarDias(desde, -7))}>
       <Icono nombre="arrow-left" tamano={15} />
     </button>
-    <button class="btn" type="button" onclick={() => (desde = lunesDe(fechaLocal()))}>Esta semana</button>
-    <button class="btn" type="button" aria-label="Semana siguiente" onclick={() => (desde = sumarDias(desde, 7))}>
+    <button class="btn" type="button" onclick={() => irASemana(lunesDe(fechaLocal()))}>Esta semana</button>
+    <button class="btn" type="button" aria-label="Semana siguiente" onclick={() => irASemana(sumarDias(desde, 7))}>
       <Icono nombre="chevron-right" tamano={15} />
     </button>
     <b>{rango}</b>
@@ -256,6 +313,17 @@
       </span>
     </p>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    {#if borradores}
+      <Borradores
+        lunes={desde}
+        pasada={hasta < hoy}
+        datos={borradores}
+        plan={recibido}
+        elegido={enBorrador ? borrador : 0}
+        elegir={(id) => (borrador = id)}
+        alCambiar={() => version++}
+      />
+    {/if}
     {#key recibido}<Semana lunes={desde} alCambiar={() => version++} />{/key}
 
     <div class="plano">
@@ -406,9 +474,14 @@
                         {/each}
                         {#if lista.length && capacidad}
                           <div class="barra">
-                            <span class={tonoCarga(horas, capacidad)} style:width={ancho(horas, capacidad)}></span>
+                            <span class={tonoCarga(horas, capacidad, p.reserva)} style:width={ancho(horas, capacidad)}
+                            ></span>
                           </div>
-                          <div class="carga">{numero(horas)} de {numero(capacidad)} h</div>
+                          <div class="carga">
+                            {numero(horas)} de {numero(capacidad)} h{sinHueco(horas, capacidad, p.reserva)
+                              ? ', sin hueco para urgencias'
+                              : ''}
+                          </div>
                         {/if}
                       </td>
                     {/each}
@@ -429,7 +502,9 @@
               <button type="button" class="dia" aria-pressed={d === diaElegido} onclick={() => (diaElegido = d)}>
                 <b class:hoy={d === hoy}>{diaTexto(d, i)}</b>
                 <span class="muted">{numero(horas, 1)} de {numero(cap, 0)} h</span>
-                <span class="barra"><span class={tonoCarga(horas, cap)} style:width={ancho(horas, cap)}></span></span>
+                <span class="barra">
+                  <span class={tonoCarga(horas, cap, p.reserva)} style:width={ancho(horas, cap)}></span>
+                </span>
               </button>
             {/each}
           </div>

@@ -11,6 +11,8 @@
   /** Antes de mover una orden: lo que pasa si se mueve y, si la semana está acordada, por qué se cambia. */
   let dialogo = $state<HTMLDialogElement>();
   let abierto = $state(false);
+  let titulo = $state('');
+  let varias = $state(false);
   let avisos = $state<string[]>([]);
   let obligatorio = $state(false);
   let motivos = $state<FilaMaestra[]>([]);
@@ -19,10 +21,17 @@
   let resolver: ((r: Respuesta | null) => void) | null = null;
 
   /** Devuelve lo que se ha puesto, o null si al final no se mueve. */
-  export async function preguntar(que: { avisos: string[]; obligatorio: boolean }): Promise<Respuesta | null> {
+  export async function preguntar(que: {
+    avisos: string[];
+    obligatorio: boolean;
+    /** Cuando no se mueve una sola orden sino un plan entero: cómo se pregunta. */
+    titulo?: string;
+  }): Promise<Respuesta | null> {
     if (!que.avisos.length && !que.obligatorio) return { motivo: '', nota: '' };
     if (que.obligatorio) motivos = (await leerLista('motivos_fecha')).filas.filter((f) => f.activo);
     ({ avisos, obligatorio } = que);
+    varias = que.titulo !== undefined;
+    titulo = que.titulo ?? (obligatorio ? 'Esa semana ya está acordada' : '¿La mueves igualmente?');
     motivo = nota = '';
     abierto = true;
     dialogo?.showModal();
@@ -45,7 +54,7 @@
         terminar({ motivo, nota: nota.trim() });
       }}
     >
-      <h2 id="cambio-titulo">{obligatorio ? 'Esa semana ya está acordada' : '¿La mueves igualmente?'}</h2>
+      <h2 id="cambio-titulo">{titulo}</h2>
       {#if avisos.length}
         <ul>
           {#each avisos as a (a)}<li>{a}</li>{/each}
@@ -65,8 +74,10 @@
         </label>
       {/if}
       <div class="fila">
-        <button class="btn primario">Mover</button>
-        <button class="btn" type="button" onclick={() => terminar(null)}>Dejarla donde estaba</button>
+        <button class="btn primario">{varias ? 'Llevarlo al plan' : 'Mover'}</button>
+        <button class="btn" type="button" onclick={() => terminar(null)}>
+          {varias ? 'Todavía no' : 'Dejarla donde estaba'}
+        </button>
       </div>
     </form>
   {/if}

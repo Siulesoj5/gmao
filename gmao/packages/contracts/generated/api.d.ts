@@ -6834,6 +6834,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/borradores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los planes en borrador de una semana, comparados con el de ahora */
+        get: operations["getPlanBorradores"];
+        put?: never;
+        /** Empezar un plan en borrador, vacío o con un reparto propuesto */
+        post: operations["postPlanBorradores"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/borradores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar un plan en borrador */
+        delete: operations["deletePlanBorradoresById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/borradores/{id}/ordenes/{orden}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mover una orden solo en el borrador */
+        put: operations["putPlanBorradoresByIdOrdenesByOrden"];
+        post?: never;
+        /** Dejar una orden del borrador como está ahora */
+        delete: operations["deletePlanBorradoresByIdOrdenesByOrden"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/borradores/{id}/publicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Llevar un borrador al plan de verdad */
+        post: operations["postPlanBorradoresByIdPublicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/semana": {
         parameters: {
             query?: never;
@@ -9143,7 +9213,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -28444,6 +28514,8 @@ export interface operations {
                             id: number;
                             nombre: string;
                         }[];
+                        /** @description Tanto por ciento de cada jornada que se deja libre para urgencias */
+                        reserva: number;
                         ventanas: {
                             activo_codigo: string | null;
                             activo_id: number | null;
@@ -28453,6 +28525,214 @@ export interface operations {
                             motivo: string;
                             parada_id: number | null;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanBorradores: {
+        parameters: {
+            query: {
+                dia: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        actual: {
+                            horas: number;
+                            horas_de_mas: number;
+                            jornadas_llenas: number;
+                            puestas: number;
+                            sin_hueco: number;
+                            sin_poner: number;
+                            tarde: number;
+                            urgentes_sin_poner: number;
+                        };
+                        borradores: {
+                            cambios: {
+                                activo_codigo: string;
+                                asignado_id: number | null;
+                                fecha_programada: string | null;
+                                orden_id: number;
+                                titulo: string;
+                                viejo: boolean;
+                            }[];
+                            creado: string;
+                            creado_por: string | null;
+                            id: number;
+                            medida: {
+                                horas: number;
+                                horas_de_mas: number;
+                                jornadas_llenas: number;
+                                puestas: number;
+                                sin_hueco: number;
+                                sin_poner: number;
+                                tarde: number;
+                                urgentes_sin_poner: number;
+                            };
+                            nombre: string;
+                        }[];
+                        reserva: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanBorradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dia: string;
+                    mover?: boolean;
+                    nombre: string;
+                    proponer?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambios: number;
+                        id: number;
+                        sin_sitio: {
+                            /** @enum {string} */
+                            motivo: "horas" | "material" | "freno" | "gasto" | "nadie" | "larga" | "sitio";
+                            orden_id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePlanBorradoresById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPlanBorradoresByIdOrdenesByOrden: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                orden: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    asignado_id: number | null;
+                    fecha_programada: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePlanBorradoresByIdOrdenesByOrden: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                orden: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanBorradoresByIdPublicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordenes: number;
                     };
                 };
             };

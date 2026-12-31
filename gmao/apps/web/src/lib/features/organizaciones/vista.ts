@@ -477,6 +477,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'competencia.retirada': 'Retiró el nivel de una persona',
   'competencia.requisito': 'Cambió lo que hay que saber para un trabajo',
   'perfil.cambio': 'Cambió un perfil de trabajo',
+  'plan.publicar_borrador': 'Llevó un borrador al plan',
   'plan.acordar_semana': 'Acordó el plan de una semana',
   'parada.cambio': 'Cambió una parada programada',
   'formacion.cambio': 'Cambió una formación',

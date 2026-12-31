@@ -63,6 +63,17 @@ export const AJUSTES = {
     max: 365,
     unidad: 'días',
   },
+  hueco_urgencias: {
+    nombre: 'Parte de cada jornada que se deja libre para urgencias',
+    ayuda: '0: no se deja ningún hueco. El plan avisa cuando se llena, y el reparto propuesto no lo ocupa.',
+    tipo: 'entero',
+    categoria: 'funcional',
+    riesgo: 'normal',
+    defecto: '0',
+    min: 0,
+    max: 80,
+    unidad: '%',
+  },
   umbral_aprobacion_gasto: {
     nombre: 'Presupuesto externo por debajo del cual no hace falta aprobar el gasto',
     ayuda: '0: siempre hace falta aprobarlo.',

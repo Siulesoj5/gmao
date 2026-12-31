@@ -29,6 +29,21 @@ export async function semanasAcordadas(db: D1Database, org: number): Promise<str
   return results.map((f) => f.lunes);
 }
 
+/** Si alguno de esos días cae en una semana acordada, hace falta un motivo. Devuelve si es así. */
+export async function exigirMotivo(
+  db: D1Database,
+  org: number,
+  dias: readonly (string | null)[],
+  motivo: string,
+): Promise<boolean> {
+  const acordadas = await semanasAcordadas(db, org);
+  const fija = dias.some((f) => f !== null && acordadas.includes(lunesDe(f)));
+  if (fija && !motivo) fail(400, 'Esa semana ya está acordada: elige por qué se cambia');
+  if (motivo && !(await db.prepare('SELECT 1 FROM motivos_fecha WHERE codigo = ? AND activo = 1').bind(motivo).first()))
+    fail(400, 'Ese motivo no existe');
+  return fija;
+}
+
 /**
  * Lo que acompaña a un cambio de día o de persona: el apunte y, si la semana está acordada, el aviso a quien la tiene.
  * En una semana acordada pide el motivo.
@@ -41,14 +56,7 @@ export async function sentenciasCambioFecha(
   if (nuevo.fecha === o.fecha_programada && nuevo.persona === o.asignado_id) return [];
   const db = c.env.DB;
   const u = c.get('user');
-  const acordadas = await semanasAcordadas(db, orgDe(u));
-  const fija = [o.fecha_programada, nuevo.fecha].some((f) => f !== null && acordadas.includes(lunesDe(f)));
-  if (fija && !nuevo.motivo) fail(400, 'Esa semana ya está acordada: elige por qué se cambia');
-  if (
-    nuevo.motivo &&
-    !(await db.prepare('SELECT 1 FROM motivos_fecha WHERE codigo = ? AND activo = 1').bind(nuevo.motivo).first())
-  )
-    fail(400, 'Ese motivo no existe');
+  const fija = await exigirMotivo(db, orgDe(u), [o.fecha_programada, nuevo.fecha], nuevo.motivo);
   const dia = (f: string | null) => (f ? `el ${f.split('-').reverse().join('/')}` : 'sin día');
   return [
     exigir(
