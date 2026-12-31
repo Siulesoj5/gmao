@@ -158,6 +158,8 @@ tags:
     description: Expedientes de soporte e intervenciones técnicas de la plataforma
   - name: observabilidad
     description: Métricas, umbrales y alertas de la instalación
+  - name: actualizaciones
+    description: Actualizaciones anunciadas, ventanas por organización y versiones instaladas
   - name: organizaciones
     description: Organizaciones en árbol, estados, módulos, ajustes, administradores, entornos de prueba y auditoría
   - name: emergencia
@@ -965,6 +967,12 @@ paths:
     $ref: ./paths/observabilidad.yaml#/~1api~1observabilidad~1umbrales~1{metrica}
   /api/observabilidad/prueba:
     $ref: ./paths/observabilidad.yaml#/~1api~1observabilidad~1prueba
+  /api/actualizaciones:
+    $ref: ./paths/actualizaciones.yaml#/~1api~1actualizaciones
+  /api/actualizaciones/ventana:
+    $ref: ./paths/actualizaciones.yaml#/~1api~1actualizaciones~1ventana
+  /api/actualizaciones/{id}/cancelar:
+    $ref: ./paths/actualizaciones.yaml#/~1api~1actualizaciones~1{id}~1cancelar
   /api/version:
     $ref: ./paths/version.yaml#/~1api~1version
   /api/continuidad:

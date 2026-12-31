@@ -122,6 +122,10 @@ npm run copia -- migrar --remote --confirmar gmao --carpeta ~/copias-gmao
 Si falla en el ensayo, no se ha tocado nada: corrige la migración. Si falla al aplicarla, restaura la copia que acaba
 de hacer (la dice el mensaje) como en «Si se pierde todo».
 
+Antes de una actualización que no sea urgente, anúnciala en «Versión y novedades» con 24 horas de aviso, dentro de la
+ventana de la instalación y diciendo cómo se comprobó ([ADR 0069](adr/0069-actualizaciones-anunciadas.md)). No hace
+falta marcarla como hecha: la tarea de cada hora ve la versión nueva en marcha y lo hace.
+
 ## Entornos: de desarrollo a producción
 
 Cada instalación tiene un solo programa para todas sus organizaciones, así que el programa se promueve de instalación en

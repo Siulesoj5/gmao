@@ -398,6 +398,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actualizaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Actualizaciones anunciadas, ventanas y versiones que se han instalado */
+        get: operations["getActualizaciones"];
+        put?: never;
+        /** Anunciar una actualización a las organizaciones */
+        post: operations["postActualizaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actualizaciones/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar una actualización anunciada */
+        post: operations["postActualizacionesByIdCancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actualizaciones/ventana": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cambiar la ventana de actualización de la organización (en la central, el límite de todas) */
+        post: operations["postActualizacionesVentana"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/adjuntos": {
         parameters: {
             query?: never;
@@ -9929,6 +9981,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Activo"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActualizaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anuncios: {
+                            creada: string;
+                            emergencia: boolean;
+                            en_mi_ventana: boolean | null;
+                            /** @enum {string} */
+                            estado: "anunciada" | "instalada" | "cancelada";
+                            id: number;
+                            instalada: string | null;
+                            motivo_cancelacion: string;
+                            motivo_emergencia: string;
+                            prevalidacion: string;
+                            previsto: string;
+                            resumen: string;
+                            /** @enum {string} */
+                            tipo: "correctiva" | "seguridad" | "evolutiva" | "adaptativa" | "perfectiva" | "emergencia";
+                            version: string;
+                        }[];
+                        historial: {
+                            despliegue: string;
+                            version: string;
+                            vista: string;
+                        }[];
+                        instalada: string;
+                        limite: {
+                            desde: string;
+                            dias: number[];
+                            hasta: string;
+                        } | null;
+                        puede_anunciar: boolean;
+                        puede_cambiar_ventana: boolean;
+                        ventana: {
+                            desde: string;
+                            dias: number[];
+                            hasta: string;
+                        } | null;
+                        ventana_cabe: boolean;
+                        zona: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActualizaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    emergencia?: boolean;
+                    motivo_emergencia?: string;
+                    prevalidacion?: string;
+                    /** @description En la hora de la instalación: AAAA-MM-DD HH:MM */
+                    previsto?: string;
+                    resumen: string;
+                    /** @enum {string} */
+                    tipo: "correctiva" | "seguridad" | "evolutiva" | "adaptativa" | "perfectiva" | "emergencia";
+                    version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Anunciada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fuera_de_ventana: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActualizacionesByIdCancelar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "cancelada";
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActualizacionesVentana: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    dias: number[];
+                    hasta: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        dias: number[];
+                        hasta: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];
