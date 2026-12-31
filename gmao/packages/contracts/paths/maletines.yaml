@@ -1,0 +1,381 @@
+/api/maletines:
+  get:
+    tags:
+      - maletines
+    operationId: getMaletines
+    summary: Los maletines y lo que le falta a cada uno
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  donde:
+                    type: string
+                  persona_id:
+                    type: [integer, 'null']
+                  persona:
+                    type: [string, 'null']
+                  revisado:
+                    type: [string, 'null']
+                  toca:
+                    type: string
+                  falta:
+                    type: string
+                required: [id, nombre, donde, persona_id, persona, revisado, toca, falta]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - maletines
+    operationId: postMaletines
+    summary: Preparar uno
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              donde:
+                type: string
+              persona_id:
+                type: [integer, 'null']
+              cada_meses:
+                type: integer
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: [integer, 'null']
+                    instrumento_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+            required: [nombre, lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maletines/{id}:
+  get:
+    tags:
+      - maletines
+    operationId: getMaletinesById
+    summary: Un maletín, con lo que lleva y sus revisiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                donde:
+                  type: string
+                persona_id:
+                  type: [integer, 'null']
+                persona:
+                  type: [string, 'null']
+                revisado:
+                  type: [string, 'null']
+                toca:
+                  type: string
+                falta:
+                  type: string
+                cada_meses:
+                  type: integer
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      hay:
+                        type: number
+                      falta:
+                        type: number
+                    required: [id, repuesto_id, instrumento_id, nombre, unidad, cantidad, hay, falta]
+                contenido:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      instrumento_id:
+                        type: [integer, 'null']
+                      nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      lote:
+                        type: [string, 'null']
+                      caduca:
+                        type: [string, 'null']
+                    required: [id, repuesto_id, instrumento_id, nombre, unidad, cantidad, lote, caduca]
+                revisiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      creado:
+                        type: string
+                      quien:
+                        type: [string, 'null']
+                      no_estaba:
+                        type: string
+                      falta:
+                        type: string
+                      nota:
+                        type: string
+                    required: [id, creado, quien, no_estaba, falta, nota]
+              required:
+                [
+                  id,
+                  nombre,
+                  donde,
+                  persona_id,
+                  persona,
+                  revisado,
+                  toca,
+                  falta,
+                  cada_meses,
+                  lineas,
+                  contenido,
+                  revisiones,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - maletines
+    operationId: putMaletinesById
+    summary: Cambiar sus datos y lo que tiene que llevar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              donde:
+                type: string
+              persona_id:
+                type: [integer, 'null']
+              cada_meses:
+                type: integer
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: [integer, 'null']
+                    instrumento_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+            required: [nombre, lineas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - maletines
+    operationId: deleteMaletinesById
+    summary: Dejar de usarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maletines/{id}/meter:
+  post:
+    tags:
+      - maletines
+    operationId: postMaletinesByIdMeter
+    summary: Meter algo que le falta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              linea_id:
+                type: integer
+              almacen_id:
+                type: [integer, 'null']
+              lote_id:
+                type: [integer, 'null']
+              cantidad:
+                type: number
+            required: [linea_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maletines/{id}/sacar:
+  post:
+    tags:
+      - maletines
+    operationId: postMaletinesByIdSacar
+    summary: Sacar algo que lleva
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              contenido_id:
+                type: integer
+              almacen_id:
+                type: [integer, 'null']
+              cantidad:
+                type: number
+            required: [contenido_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/maletines/{id}/revisiones:
+  post:
+    tags:
+      - maletines
+    operationId: postMaletinesByIdRevisiones
+    summary: Contar lo que hay
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              cuenta:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    contenido_id:
+                      type: integer
+                    hay:
+                      type: number
+                  required: [contenido_id, hay]
+              nota:
+                type: string
+            required: [cuenta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                falta:
+                  type: string
+              required: [falta]
+      default:
+        $ref: ../components/responses/Error.yaml

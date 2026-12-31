@@ -108,6 +108,8 @@ tags:
     description: Títulos, carnés y autorizaciones de cada persona
   - name: normas
     description: Leyes, normas y requisitos que se aplican
+  - name: maletines
+    description: Maletines de herramientas, aparatos y material
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -383,6 +385,8 @@ paths:
     $ref: ./paths/entregas.yaml#/~1api~1entregas~1{id}~1sucesos
   /api/turnos:
     $ref: ./paths/turnos.yaml#/~1api~1turnos
+  /api/turnos/importar:
+    $ref: ./paths/turnos.yaml#/~1api~1turnos~1importar
   /api/turnos/mio:
     $ref: ./paths/turnos.yaml#/~1api~1turnos~1mio
   /api/turnos/personas/{id}:
@@ -447,6 +451,16 @@ paths:
     $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1comprobaciones
   /api/normas/{id}/retirar:
     $ref: ./paths/normas.yaml#/~1api~1normas~1{id}~1retirar
+  /api/maletines:
+    $ref: ./paths/maletines.yaml#/~1api~1maletines
+  /api/maletines/{id}:
+    $ref: ./paths/maletines.yaml#/~1api~1maletines~1{id}
+  /api/maletines/{id}/meter:
+    $ref: ./paths/maletines.yaml#/~1api~1maletines~1{id}~1meter
+  /api/maletines/{id}/sacar:
+    $ref: ./paths/maletines.yaml#/~1api~1maletines~1{id}~1sacar
+  /api/maletines/{id}/revisiones:
+    $ref: ./paths/maletines.yaml#/~1api~1maletines~1{id}~1revisiones
   /api/calendario:
     $ref: ./paths/calendario.yaml#/~1api~1calendario
   /api/plazos-atencion:
