@@ -7404,7 +7404,7 @@ export interface paths {
         put?: never;
         /**
          * Pedir acceso a una organización
-         * @description Solo el rol «soporte». Entre 1 y 72 horas.
+         * @description Solo el rol «soporte». Entre 1 y 72 horas. Por defecto, solo lectura; la escritura se pide aquí y la autoriza la organización.
          */
         post: operations["postSoporteSolicitudes"];
         delete?: never;
@@ -29442,6 +29442,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Lo que la organización le ha autorizado a cambiar (vacío: solo mirar) */
+                        escritura: components["schemas"]["Permiso"][];
+                        /** @description Lo que pide poder cambiar (vacío: solo mirar) */
+                        escritura_pedida: components["schemas"]["Permiso"][];
                         /** @enum {string} */
                         estado: "solicitado" | "autorizado" | "denegado" | "revocado";
                         hasta: string | null;
@@ -29473,6 +29477,8 @@ export interface operations {
             content: {
                 "application/json": {
                     codigo: string;
+                    /** @description Si necesita cambiar algo, qué permisos; el motivo dice por qué. Sin él, solo mirar. */
+                    escritura?: components["schemas"]["Permiso"][];
                     horas?: number;
                     motivo: string;
                 };
@@ -29505,6 +29511,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     decision: "autorizar" | "denegar" | "revocar";
+                    /** @description Al autorizar: lo que se deja cambiar, de lo que se pidió. Sin él, solo mirar. */
+                    escritura?: components["schemas"]["Permiso"][];
                 };
             };
         };

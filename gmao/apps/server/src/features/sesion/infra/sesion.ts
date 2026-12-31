@@ -192,6 +192,7 @@ function comprobarOrganizacion(c: C): void {
   const motivo = bloqueoEscritura(c.req.method, c.req.path, {
     soloLectura: u.org ? soloLectura(u.org.estado) : false,
     soporte: u.soporte,
+    soporteEscribe: u.soporte_escritura,
     derecho: u.org && soloLecturaPorDerecho(u.derecho) ? motivoSoloLectura(u.derecho) : null,
   });
   if (motivo) fail(403, motivo);
@@ -204,7 +205,7 @@ function comprobarOrganizacion(c: C): void {
   }
   if (u.soporte && u.org) {
     const apunte = auditar(c, {
-      accion: 'soporte.consulta',
+      accion: ['GET', 'HEAD'].includes(c.req.method) ? 'soporte.consulta' : 'soporte.escritura',
       modulo: 'soporte',
       detalle: `${c.req.method} ${c.req.path}`,
     })

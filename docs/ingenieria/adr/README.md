@@ -98,3 +98,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0091](0091-semana-acordada.md) | La semana se acuerda, y lo acordado no cambia al mover órdenes |
 | [0092](0092-reglas-de-atencion.md) | Los plazos de una avería cambian con la especialidad, la máquina y lo que se espera |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
+| [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |

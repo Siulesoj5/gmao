@@ -124,7 +124,10 @@
 {/if}
 {#if yo.soporte}
   <div class="aviso-org" role="status">
-    Acceso de soporte a <strong>{org?.nombre}</strong>: solo consulta, y todo lo que mires queda registrado.
+    Acceso de soporte a <strong>{org?.nombre}</strong>:
+    {org?.solo_lectura === false
+      ? 'puedes cambiar solo lo que te han autorizado, y todo lo que hagas queda registrado.'
+      : 'solo consulta, y todo lo que mires queda registrado.'}
   </div>
 {:else if org?.entorno === 'prueba'}
   <div class="aviso-org prueba" role="status">

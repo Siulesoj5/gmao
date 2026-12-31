@@ -5175,6 +5175,14 @@ const REGISTROS: Record<string, TablaDatos> = {
       sello('Resuelto', 'x.resuelto'),
       persona('Lo resolvió', 'x.resuelto_por'),
       sello('Hasta', 'x.hasta'),
+      texto(
+        'Pidió poder cambiar',
+        "(SELECT group_concat(value, ', ') FROM json_each(COALESCE(x.escritura_pedida, '[]')))",
+      ),
+      texto(
+        'Se le autorizó a cambiar',
+        "(SELECT group_concat(value, ', ') FROM json_each(COALESCE(x.escritura, '[]')))",
+      ),
     ],
     orden: 'x.id DESC',
     pantalla: '/administracion',
