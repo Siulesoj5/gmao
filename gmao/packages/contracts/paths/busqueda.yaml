@@ -90,3 +90,123 @@
                   - resultados
       default:
         $ref: ../components/responses/Error.yaml
+/api/busquedas-guardadas:
+  get:
+    tags:
+      - busqueda
+    operationId: getBusquedasGuardadas
+    summary: Mis búsquedas de órdenes y las que comparten conmigo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  consulta:
+                    type: string
+                  para:
+                    type: string
+                  mia:
+                    type: boolean
+                  de:
+                    type: string
+                  se_quita:
+                    type: boolean
+                required: [id, nombre, consulta, para, mia, de, se_quita]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - busqueda
+    operationId: postBusquedasGuardadas
+    summary: Guardar una búsqueda
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              consulta:
+                type: string
+              para:
+                type: string
+            required: [nombre, consulta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/busquedas-guardadas/{id}:
+  put:
+    tags:
+      - busqueda
+    operationId: putBusquedasGuardadasById
+    summary: Cambiar una búsqueda mía
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              consulta:
+                type: string
+              para:
+                type: string
+            required: [nombre, consulta, para]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - busqueda
+    operationId: deleteBusquedasGuardadasById
+    summary: Borrar una búsqueda guardada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -102,6 +102,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0095](0095-maletines-y-hojas-de-turnos.md) | Lo que va en un maletín sale del almacén, y al contarlo se sabe qué falta; los turnos se traen de una hoja |
 | [0096](0096-descansos-y-llamadas-de-guardia.md) | El programa avisa de los descansos cortos y del exceso de horas, y no los impide |
 | [0097](0097-recuento-de-lo-entregado.md) | Cada persona cuenta lo suyo, y lo que no cuadra lo decide quien lleva el almacén |
+| [0098](0098-borradores-etiquetas-y-busquedas.md) | Un aviso a medias es solo de quien lo escribe, las etiquetas no demuestran nada y compartir una búsqueda no da acceso |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

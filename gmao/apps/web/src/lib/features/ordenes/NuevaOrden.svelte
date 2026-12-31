@@ -5,7 +5,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { resolve } from '$app/paths';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
   import { MAX_FOTOS, separar } from '#lib/features/adjuntos/elegidos.ts';
   import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
@@ -13,7 +13,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { ESTADOS, ESTADOS_MAQUINA, PERMISOS_TRABAJO, PRIORIDADES, TIPOS } from './etiquetas.ts';
+  import { ESTADOS, ESTADOS_MAQUINA, fechaCorta, PERMISOS_TRABAJO, PRIORIDADES, TIPOS } from './etiquetas.ts';
   import ElegirSintomas from './ElegirSintomas.svelte';
   import { alternar, type Canal, CANALES, type Impacto, IMPACTOS, porParecido, tituloDe } from './sintomas.ts';
 
@@ -73,6 +73,67 @@
   let quien = $state('');
   let fotos = $state<{ archivo: File; url: string }[]>([]);
   const form = new EstadoForm();
+
+  // Avisos a medias: lo escrito se puede dejar guardado y seguir otro día o en otro aparato. Las fotos no.
+  type Borradores = Respuesta<'/api/ordenes/borradores'>;
+  let borradores = $state.raw<Borradores>([]);
+  let borrador = $state(0);
+  const cargarBorradores = () =>
+    api('GET', '/api/ordenes/borradores').then(
+      (l) => (borradores = l.filter((b) => activoFijo === null || b.datos.activo_id === activoFijo)),
+      () => undefined,
+    );
+  void cargarBorradores();
+  const otros = $derived(borradores.filter((b) => b.id !== borrador));
+
+  function seguir(b: Borradores[number]) {
+    const d = b.datos;
+    borrador = b.id;
+    activo_id = activos.some((a) => a.id === d.activo_id) ? d.activo_id! : '';
+    titulo = d.titulo ?? '';
+    descripcion = d.descripcion ?? '';
+    detectada = d.detectada ?? '';
+    riesgo = d.riesgo ?? false;
+    estadoMaquina = ESTADOS_MAQUINA.find((e) => e.valor === d.estado)?.valor ?? '';
+    tipo = planifica && d.tipo && d.tipo in TIPOS ? (d.tipo as typeof tipo) : 'correctiva';
+    prioridad = d.prioridad ?? 3;
+    asignado_id = d.asignado_id ?? 0;
+    modalidad = d.modalidad === 'inmediato' || d.modalidad === 'diferido' ? d.modalidad : '';
+    especialidad = d.especialidad ?? '';
+    gama_id = d.gama_id ?? 0;
+    fecha_programada = d.fecha_programada ?? '';
+    horas_estimadas = d.horas_estimadas ?? null;
+    permiso = d.permiso && d.permiso in PERMISOS_TRABAJO ? (d.permiso as typeof permiso) : '';
+    sintomas = d.sintomas ?? [];
+    impacto = (d.impacto ?? []).filter((x): x is Impacto => x in IMPACTOS);
+    alarma = d.alarma ?? '';
+    otras = (d.otras ?? []).filter((x) => activos.some((a) => a.id === x));
+    canal = d.canal && d.canal in CANALES ? (d.canal as Canal) : '';
+    avisado_por = d.avisado_por ?? 0;
+    quien = d.quien ?? '';
+  }
+
+  function guardarBorrador() {
+    void form.run(async () => {
+      const body = {
+        ...{ activo_id: maquina ? Number(maquina) : null, titulo, descripcion, detectada, riesgo, tipo, prioridad },
+        ...{ estado: estadoMaquina, sintomas, impacto, alarma, otras, asignado_id, modalidad, especialidad, gama_id },
+        ...{ fecha_programada, horas_estimadas, permiso, canal, avisado_por, quien },
+      };
+      if (borrador) await api('PUT', '/api/ordenes/borradores/{borrador}', { params: { borrador }, body });
+      else borrador = (await api('POST', '/api/ordenes/borradores', { body })).id;
+      avisos.ok('Guardado a medias. Todavía no lo ha recibido nadie');
+      await cargarBorradores();
+    });
+  }
+
+  function borrarBorrador(id: number) {
+    void form.run(async () => {
+      await api('DELETE', '/api/ordenes/borradores/{borrador}', { params: { borrador: id } });
+      if (borrador === id) borrador = 0;
+      await cargarBorradores();
+    });
+  }
 
   const maquina = $derived(activoFijo ?? (activo_id || null));
   const asignables = $derived(planifica ? api('GET', '/api/asignables') : Promise.resolve([]));
@@ -140,6 +201,7 @@
       const { id } = await api('POST', '/api/ordenes', {
         body: {
           activo_id: Number(maquina),
+          ...(borrador ? { borrador_id: borrador } : {}),
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
           prioridad: planifica ? prioridad : (estado?.prioridad ?? 3),
@@ -283,6 +345,10 @@
   </div>
 {/snippet}
 
+{#snippet guardarAMedias()}
+  <button class="btn" type="button" disabled={form.ocupado} onclick={guardarBorrador}>Guardar a medias</button>
+{/snippet}
+
 <PaginaFormulario
   icono="ordenes"
   seccion={activoFijo === null ? seccion : undefined}
@@ -294,7 +360,37 @@
   error={form.error}
   onsubmit={enviar}
   {alCancelar}
+  otra={guardarAMedias}
 >
+  {#if borrador}
+    <p class="ya-avisado" role="status">
+      <strong>Esto está guardado a medias: nadie lo ha recibido todavía.</strong>
+      Cuando lo termines, pulsa «{planifica ? 'Crear orden' : 'Enviar aviso'}».
+      {#if fotos.length}Las fotos no se guardan: añádelas al enviarlo.{/if}
+      {#if riesgo}Si hay peligro, avisa ahora mismo de palabra.{/if}
+    </p>
+  {/if}
+  {#if otros.length}
+    <div class="ya-avisado" role="status">
+      <strong>
+        Tienes {otros.length === 1 ? 'un aviso a medias' : `${otros.length} avisos a medias`} sin enviar.
+      </strong>
+      <ul>
+        {#each otros as b (b.id)}
+          <li class="a-medias">
+            <span>
+              {b.datos.titulo || 'Sin título'}
+              <span class="muted">{b.activo ?? 'Sin máquina'} · {fechaCorta(b.cambiado)}</span>
+            </span>
+            <button class="btn" type="button" disabled={form.ocupado} onclick={() => seguir(b)}>Seguir</button>
+            <button class="btn sutil" type="button" disabled={form.ocupado} onclick={() => borrarBorrador(b.id)}>
+              Borrar
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
   {#if activoFijo === null}
     <label class="campo">
       <span><Icono nombre="activos" tamano={16} />Máquina</span>
@@ -507,6 +603,15 @@
     background: var(--accent-soft);
     padding: 10px 14px;
     border-radius: var(--radius);
+  }
+  .a-medias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  .a-medias > span {
+    flex: 1 1 220px;
   }
   .ya-avisado ul {
     margin: 6px 0 0;

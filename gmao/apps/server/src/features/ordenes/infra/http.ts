@@ -59,6 +59,8 @@ import { conTope } from '../../atencion/domain/politica.ts';
 import { aplicarPausas } from '../../atencion/infra/plazos.ts';
 import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
+import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
+import { etiquetas } from './etiquetas.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
 import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
@@ -89,6 +91,8 @@ ordenes.route('/', fechas);
 ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
+ordenes.route('/borradores', borradores);
+ordenes.route('/', etiquetas);
 
 const enlace = (id: number) => `/ordenes/${id}`;
 
@@ -112,6 +116,7 @@ ordenes.get('/', async (c) => {
         tipo,
         activoId: Number(c.req.query('activo_id')) || undefined,
         asignadoId: Number(c.req.query('asignado_id')) || undefined,
+        etiqueta: c.req.query('etiqueta')?.slice(0, 40) || undefined,
         q: c.req.query('q')?.trim().slice(0, 100) || undefined,
         desde: optionalDate(c.req.query('desde'), 'desde') ?? undefined,
         hasta: optionalDate(c.req.query('hasta'), 'hasta') ?? undefined,
@@ -191,6 +196,7 @@ ordenes.post('/', async (c) => {
   const avisador = canal ? optionalId(b.avisado_por, 'Quién avisó') : null;
   await comprobarPersona(db, avisador, orgDe(u));
   const quien = canal && avisador === null ? text(b.quien, 'quién avisó', 120) : '';
+  const borrador = optionalId(b.borrador_id, 'Borrador');
   const id = await crearOrden(db, {
     activo_id: activo.id,
     tipo,
@@ -218,6 +224,7 @@ ordenes.post('/', async (c) => {
     permiso: planifica && b.permiso ? oneOf(b.permiso, PERMISOS_TRABAJO, 'Permiso de trabajo') : '',
   });
   const avisos = [
+    ...(borrador ? [sentenciaQuitarBorrador(db, u.id, borrador)] : []),
     ...(prioridad === 1 && tipo === 'correctiva'
       ? sentenciasNotificar(db, {
           para: 'ordenes.planificar',

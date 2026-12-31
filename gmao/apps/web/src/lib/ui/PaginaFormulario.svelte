@@ -20,6 +20,7 @@
     cabeza,
     children,
     lado,
+    otra,
   }: {
     icono: NombreIcono;
     /** De dónde se viene, para las migas. Sin ella no salen (la página ya enseña las suyas). */
@@ -37,12 +38,15 @@
     cabeza?: Snippet;
     children: Snippet;
     lado?: Snippet;
+    /** Otro botón, entre cancelar y el principal. */
+    otra?: Snippet;
   } = $props();
 </script>
 
 {#snippet acciones()}
   <div class="acciones" class:dentro>
     {#if alCancelar}<button class="btn" type="button" onclick={alCancelar}>Cancelar</button>{/if}
+    {@render otra?.()}
     <button class="btn primario" disabled={ocupado}>{accion}</button>
   </div>
 {/snippet}

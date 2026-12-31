@@ -158,6 +158,12 @@ export const LISTAS = {
     fijos: ['PAR'],
     usos: ['SELECT COUNT(*) FROM orden_fechas WHERE motivo = ?'],
   },
+  etiquetas: {
+    tabla: 'etiquetas_orden',
+    nombre: 'Etiquetas de las órdenes',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM orden_etiquetas WHERE etiqueta = ?'],
+  },
   habilitaciones: {
     tabla: 'tipos_habilitacion',
     nombre: 'Habilitaciones del personal',

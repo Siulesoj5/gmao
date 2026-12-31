@@ -16,6 +16,8 @@
     vencida,
     type Criterio,
   } from '#lib/features/ordenes/lista.ts';
+  import Busquedas from '#lib/features/ordenes/Busquedas.svelte';
+  import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
   import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
   import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
@@ -68,6 +70,7 @@
   );
   let activo_id = $state(Number(q.get('activo_id')) || 0);
   let asignado_id = $state(Number(q.get('asignado_id')) || 0);
+  let etiqueta = $state(q.get('etiqueta') ?? '');
   let texto = $state(q.get('q') ?? '');
   // El texto se busca cuando se deja de escribir un momento, no con cada letra.
   let buscado = $state((q.get('q') ?? '').trim());
@@ -81,6 +84,7 @@
     mias: mias ? ('1' as const) : undefined,
     activo_id: activo_id || undefined,
     asignado_id: asignado_id || undefined,
+    etiqueta: etiqueta || undefined,
     q: buscado || undefined,
   });
   // El tipo se filtra aquí, para poder decir cuántas hay de cada uno en las pestañas.
@@ -91,20 +95,37 @@
     return api('GET', '/api/ordenes', { query: consulta });
   });
   // Los filtros quedan en la dirección: al abrir una orden y volver atrás siguen puestos, y se puede compartir.
-  $effect(() => {
-    const partes = Object.entries({
+  const filtros = $derived(
+    Object.entries({
       ...consulta,
       estado: estado || (verAcabadas ? 'todas' : undefined),
       tipo: tipo || undefined,
     })
       .filter(([, v]) => v)
-      .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
-    const busqueda = partes.length ? `?${partes.join('&')}` : '';
+      .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+      .join('&'),
+  );
+  $effect(() => {
+    const busqueda = filtros ? `?${filtros}` : '';
     // Se sustituye la entrada del historial (no se añade otra), sin mover el foco ni el scroll.
     if (busqueda !== page.url.search)
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- es la misma página: solo cambia la consulta.
       void goto(`${resolve('/ordenes')}${busqueda}`, { replace: true, reset: false });
   });
+  /** Pone los filtros de una búsqueda guardada. */
+  function aplicar(guardada: string) {
+    const p = new URLSearchParams(guardada);
+    const e = p.get('estado') ?? '';
+    estado = e in ESTADOS ? (e as Estado) : '';
+    verAcabadas = e === 'todas';
+    const t = p.get('tipo') ?? '';
+    tipo = t in TIPOS ? (t as keyof typeof TIPOS) : '';
+    mias = !veTodas || p.get('mias') === '1';
+    activo_id = Number(p.get('activo_id')) || 0;
+    asignado_id = Number(p.get('asignado_id')) || 0;
+    etiqueta = p.get('etiqueta') ?? '';
+    texto = buscado = p.get('q') ?? '';
+  }
   const activos = api('GET', '/api/activos');
   const personas = sesion.puede('ordenes.planificar') ? api('GET', '/api/asignables') : Promise.resolve([]);
   const hoy = hoyTexto();
@@ -173,6 +194,7 @@
         </select>
       {/if}
     {/await}
+    <SelectorMaestro lista="etiquetas" vacio="Todas las etiquetas" etiqueta="Etiqueta" fijo bind:valor={etiqueta} />
     {#if veTodas}<Interruptor bind:marcado={mias} texto="Solo las mías" borde />{/if}
     <Interruptor bind:marcado={verAcabadas} texto="Ver cerradas" borde />
     {#if vista.valor !== 'calendario'}
@@ -196,6 +218,12 @@
         Solo «{ESTADOS[estado]}» <Icono nombre="x" tamano={14} />
       </button>
     {/if}
+    <Busquedas
+      {filtros}
+      {aplicar}
+      guarda={sesion.puede('ordenes.avisar')}
+      comparte={sesion.puede('ordenes.planificar')}
+    />
   </div>
 
   <Cargando promesa={ordenes}>
@@ -268,6 +296,13 @@
                         {#if o.riesgo}<span class="chapa alerta sin-punto">Peligro</span>{/if}
                         {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
                         <span class="sub">{o.activo_codigo} · {o.activo_nombre} · {TIPOS[o.tipo]}</span>
+                        {#if o.etiquetas.length}
+                          <div class="etiquetas">
+                            {#each o.etiquetas as e (e.codigo)}
+                              <span class="chapa gris sin-punto">{e.nombre}</span>
+                            {/each}
+                          </div>
+                        {/if}
                       </td>
                       <td class="ancho" class:urgente={o.prioridad === 1}>{prioridadCorta(o.prioridad)}</td>
                       <td>
@@ -352,6 +387,12 @@
   .titulo a {
     color: var(--text);
     font-weight: 550;
+  }
+  .etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
   }
   .numero {
     color: var(--muted);
