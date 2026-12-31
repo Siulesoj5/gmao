@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AMBITOS_ENTORNO, type AmbitoNoProductivo } from '#lib/features/organizaciones/ambitos.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { PaginaAlta } from '#lib/ui/pagina-alta.svelte.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
@@ -196,11 +197,17 @@
     baja: 'log-out',
     eliminada: 'trash-2',
   };
+  let ambitoNuevo = $state<AmbitoNoProductivo>('pruebas');
   async function entornoPrueba() {
     if (!org) return;
     try {
-      const r = await api('POST', '/api/organizaciones/{id}/entornos-prueba', { params: { id: org.id }, body: {} });
-      avisos.ok(`Entorno de prueba creado con ${r.copiado.activos} máquinas y ${r.copiado.planes} planes`);
+      const r = await api('POST', '/api/organizaciones/{id}/entornos-prueba', {
+        params: { id: org.id },
+        body: { ambito: ambitoNuevo },
+      });
+      avisos.ok(
+        `Entorno de ${AMBITOS_ENTORNO[ambitoNuevo].toLowerCase()} creado con ${r.copiado.activos} máquinas y ${r.copiado.planes} planes`,
+      );
       await cargar();
       await sesion.cargar();
       void abrir(r.id);
@@ -423,8 +430,17 @@
             <p class="muted">
               Crea una organización aparte con una copia de sus ubicaciones, máquinas, almacenes, existencias, planes y
               puntos de medida, para probar sin tocar los datos reales. No se copian personas ni órdenes. Los datos van
-              siempre de la real a la de prueba, nunca al revés.
+              siempre de la real a la de prueba, nunca al revés. Todos los entornos que no son de producción tienen las
+              mismas barreras; el ámbito dice para qué es.
             </p>
+            <label>
+              Para qué es
+              <select bind:value={ambitoNuevo}>
+                {#each Object.entries(AMBITOS_ENTORNO).filter(([k]) => k !== 'produccion') as [k, v] (k)}
+                  <option value={k}>{v}</option>
+                {/each}
+              </select>
+            </label>
             <button class="btn" type="button" onclick={entornoPrueba}>
               <Icono nombre="plus" tamano={15} />Crear entorno de prueba con sus datos
             </button>

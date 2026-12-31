@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AMBITOS_ENTORNO, sufijoAmbito } from '#lib/features/organizaciones/ambitos.ts';
   import { resolve } from '$app/paths';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -88,7 +89,7 @@
     ...yo.organizaciones
       .filter((o) => o.id !== org?.id)
       .map((o) => ({
-        nombre: `Cambiar a ${o.nombre}${o.entorno === 'prueba' ? ' (prueba)' : ''}`,
+        nombre: `Cambiar a ${o.nombre}${sufijoAmbito(o.ambito)}`,
         icono: 'building-2' as const,
         sinonimos: `organización empresa planta ${o.ruta}`,
         hacer: () => cambiar(o.id),
@@ -127,7 +128,7 @@
   </div>
 {:else if org?.entorno === 'prueba'}
   <div class="aviso-org prueba" role="status">
-    Entorno de prueba: los cambios que hagas aquí no afectan a los datos reales.
+    Entorno de {AMBITOS_ENTORNO[org.ambito].toLowerCase()}: los cambios que hagas aquí no afectan a los datos reales.
   </div>
 {/if}
 {#if yo.emergencia?.hasta && !yo.viendo_por}
@@ -184,7 +185,7 @@
             <span class="muted">{t('Organización')}</span>
             <select value={org?.id} onchange={(e) => cambiar(Number(e.currentTarget.value))}>
               {#each yo.organizaciones as o (o.id)}
-                <option value={o.id}>{o.ruta}{o.entorno === 'prueba' ? ' (prueba)' : ''}</option>
+                <option value={o.id}>{o.ruta}{sufijoAmbito(o.ambito)}</option>
               {/each}
             </select>
           </label>

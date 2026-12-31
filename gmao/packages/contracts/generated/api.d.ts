@@ -8085,6 +8085,11 @@ export interface components {
             /** @description Al cambiar: la versión que se estaba viendo. Si ya no es esa, no se guarda */
             version?: number;
         };
+        /**
+         * @description Para qué es la organización. Una de producción es siempre «produccion»; las demás son entornos de prueba.
+         * @enum {string}
+         */
+        AmbitoEntorno: "produccion" | "desarrollo" | "pruebas" | "preproduccion" | "formacion" | "simulacion";
         /** @description Respuesta de cualquier ruta cuando algo falla (shared/errors.ts). */
         ApiError: {
             error: string;
@@ -9002,6 +9007,7 @@ export interface components {
             nombre: string;
             /** @description La organización en la que trabaja ahora, o null si no puede entrar en ninguna. */
             organizacion: {
+                ambito: components["schemas"]["AmbitoEntorno"];
                 codigo: string;
                 entorno: components["schemas"]["Entorno"];
                 estado: components["schemas"]["EstadoOrganizacion"];
@@ -9011,6 +9017,7 @@ export interface components {
             } | null;
             /** @description Las organizaciones en las que puede trabajar, para cambiar de una a otra. */
             organizaciones: {
+                ambito: components["schemas"]["AmbitoEntorno"];
                 entorno: components["schemas"]["Entorno"];
                 estado: components["schemas"]["EstadoOrganizacion"];
                 id: number;
@@ -24154,6 +24161,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * @description Para qué es el entorno. Si no se dice, «pruebas».
+                     * @enum {string}
+                     */
+                    ambito?: "desarrollo" | "pruebas" | "preproduccion" | "formacion" | "simulacion";
                     nombre?: string;
                 };
             };

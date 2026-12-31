@@ -1,3 +1,4 @@
+import { AMBITOS_ENTORNO, AMBITOS_NO_PRODUCTIVOS } from '../domain/ambitos.ts';
 import { comparar, diferencias, leerCambios, sinValores } from '../../../shared/cambios.ts';
 import { limites } from '../../restricciones/infra/http.ts';
 import { Hono } from 'hono';
@@ -357,16 +358,18 @@ organizaciones.post('/:id/entornos-prueba', async (c) => {
   if (!propios?.permisos.includes('activos.ver'))
     fail(403, 'Para copiar sus datos a un entorno de prueba tienes que poder ver las máquinas de la organización');
   const b = await readOpBody<'postOrganizacionesByIdEntornosPrueba'>(c);
+  const ambito = b.ambito === undefined ? 'pruebas' : oneOf(b.ambito, AMBITOS_NO_PRODUCTIVOS, 'Ámbito');
   const nueva = await db
     .prepare(
-      `INSERT INTO organizaciones (codigo, nombre, nivel, padre_id, estado, entorno, origen_id)
-       VALUES (?, ?, ?, ?, 'prueba', 'prueba', ?) RETURNING id`,
+      `INSERT INTO organizaciones (codigo, nombre, nivel, padre_id, estado, entorno, ambito_entorno, origen_id)
+       VALUES (?, ?, ?, ?, 'prueba', 'prueba', ?, ?) RETURNING id`,
     )
     .bind(
       `TMP-${crypto.randomUUID()}`,
-      optionalText(b.nombre, 120) || `${org.nombre} (pruebas)`,
+      optionalText(b.nombre, 120) || `${org.nombre} (${AMBITOS_ENTORNO[ambito].toLowerCase()})`,
       org.nivel,
       org.padre_id,
+      ambito,
       org.id,
     )
     .first<{ id: number }>();
@@ -377,7 +380,12 @@ organizaciones.post('/:id/entornos-prueba', async (c) => {
     .run();
   const copiado = await copiarAPrueba(db, org, { id, entorno: 'prueba', origen_id: org.id });
   await db.batch([
-    auditar(c, org, 'entorno_prueba.copia', `A la organización ${id}: ${JSON.stringify(copiado)}`),
+    auditar(
+      c,
+      org,
+      'entorno_prueba.copia',
+      `A la organización ${id} (${AMBITOS_ENTORNO[ambito]}): ${JSON.stringify(copiado)}`,
+    ),
     auditar(c, { id, entorno: 'prueba' }, 'entorno_prueba.copia', `Desde la organización ${org.id}`),
   ]);
   return reply<'postOrganizacionesByIdEntornosPrueba'>(c, { id, copiado }, 201);

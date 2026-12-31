@@ -1444,6 +1444,10 @@
             properties:
               nombre:
                 type: string
+              ambito:
+                type: string
+                enum: [desarrollo, pruebas, preproduccion, formacion, simulacion]
+                description: Para qué es el entorno. Si no se dice, «pruebas».
     responses:
       '201':
         description: Creado

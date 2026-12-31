@@ -7,7 +7,7 @@ export async function lectorDeAjustes(
   db: D1Database,
 ): Promise<(organizacionId: number) => Record<ClaveAjuste, string>> {
   const [orgs, ajustes] = await db.batch([
-    db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, origen_id FROM organizaciones'),
+    db.prepare('SELECT id, codigo, nombre, padre_id, estado, entorno, ambito_entorno, origen_id FROM organizaciones'),
     db.prepare('SELECT organizacion_id, clave, valor, obligatorio FROM organizacion_ajustes'),
   ]);
   const filas = (orgs?.results ?? []) as FilaOrganizacion[];
