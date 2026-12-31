@@ -709,6 +709,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1borradores~1{borrador}
   /api/ordenes/{id}/etiquetas:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1etiquetas
+  /api/ordenes/importar:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1importar
   /api/ordenes/{id}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
   /api/ordenes/{id}/acciones:

@@ -5,6 +5,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import { ESTADOS, pasado, tonoEstado, type Estado } from '#lib/features/ordenes/etiquetas.ts';
   import { porEstado } from '#lib/features/ordenes/lista.ts';
+  import TraerAvisos from '#lib/features/ordenes/TraerAvisos.svelte';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -33,6 +34,7 @@
     return api('GET', '/api/correctivo');
   });
   const aviso = new PaginaAlta('aviso');
+  let trayendo = $state(false);
   let buscar = $state('');
   let activo = $state('');
   const activos = $derived(aviso.abierta ? api('GET', '/api/activos') : Promise.resolve([]));
@@ -88,6 +90,9 @@
     <h1>Avisos de avería</h1>
     <div class="herramientas">
       <input type="search" placeholder="Buscar" aria-label="Buscar avería" bind:value={buscar} />
+      {#if planifica && !trayendo}
+        <button class="btn" type="button" onclick={() => (trayendo = true)}>Traer de una hoja</button>
+      {/if}
       {#if planifica}<a class="btn" href={resolve('/correctivo/plazos')}>Plazos</a>{/if}
       {#if sesion.puede('ordenes.avisar')}
         <button class="btn primario" type="button" onclick={() => aviso.abrir()}>
@@ -96,6 +101,16 @@
       {/if}
     </div>
   </div>
+
+  {#if trayendo}
+    <TraerAvisos
+      alCancelar={() => (trayendo = false)}
+      alGuardar={() => {
+        trayendo = false;
+        version++;
+      }}
+    />
+  {/if}
 
   <Cargando promesa={panel}>
     {#snippet children(p)}
