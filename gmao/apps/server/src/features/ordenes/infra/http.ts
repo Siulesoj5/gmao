@@ -53,6 +53,7 @@ import {
   resultadoTarea,
 } from '../domain/trabajo.ts';
 import { prioridad as rutasPrioridad, sentenciasPrioridad } from './prioridad.ts';
+import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
@@ -80,6 +81,7 @@ import {
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
+ordenes.route('/', fechas);
 ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
@@ -553,11 +555,17 @@ ordenes.put('/:id/planificacion', async (c) => {
     set.push(`${col} = ?`);
     args.push(v);
   };
-  if (b.fecha_programada !== undefined)
-    poner(
-      'fecha_programada',
-      b.fecha_programada === null ? null : (isoDate(b.fecha_programada) ?? fail(400, 'Fecha no válida')),
-    );
+  // Quien arrastra una orden dice dónde la veía, por si otra persona la ha movido antes.
+  if (b.vista && (b.vista.fecha_programada !== o.fecha_programada || b.vista.asignado_id !== o.asignado_id))
+    fail(409, 'Otra persona ha movido esta orden mientras tanto. Vuelve a cargar la página');
+  const fecha =
+    b.fecha_programada === undefined
+      ? o.fecha_programada
+      : b.fecha_programada === null
+        ? null
+        : (isoDate(b.fecha_programada) ?? fail(400, 'Fecha no válida'));
+  const persona = b.asignado_id === undefined ? o.asignado_id : optionalId(b.asignado_id, 'Persona asignada');
+  if (fecha !== o.fecha_programada) poner('fecha_programada', fecha);
   if (b.horas_estimadas !== undefined)
     poner('horas_estimadas', optionalNumber(b.horas_estimadas, 'Horas estimadas', 0, 1000));
   if (b.prioridad !== undefined) {
@@ -573,8 +581,8 @@ ordenes.put('/:id/planificacion', async (c) => {
       poner('permiso_autorizado_por', null);
     }
   }
-  if (b.asignado_id !== undefined && b.asignado_id !== o.asignado_id) {
-    const quien = optionalId(b.asignado_id, 'Persona asignada');
+  if (persona !== o.asignado_id) {
+    const quien = persona;
     if (quien === null) {
       if (o.estado !== 'asignada') fail(409, 'Solo se quita la persona de una orden asignada sin empezar');
       poner('asignado_id', null);
@@ -600,6 +608,7 @@ ordenes.put('/:id/planificacion', async (c) => {
     }
   }
   if (set.length) stmts.unshift(db.prepare(`UPDATE ordenes SET ${set.join(', ')} WHERE id = ?`).bind(...args, o.id));
+  stmts.unshift(...(await sentenciasCambioFecha(c, o, { fecha, persona, ...leerMotivo(b) })));
   if (stmts.length) await db.batch(stmts);
   return reply<'putOrdenesByIdPlanificacion'>(c, { ok: true });
 });

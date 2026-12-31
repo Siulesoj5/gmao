@@ -4,6 +4,10 @@
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { PRIORIDADES, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
+  import { consecuencias, FALTA, pideMotivo } from '#lib/features/plan/cambio.ts';
+  import MotivoCambio from '#lib/features/plan/MotivoCambio.svelte';
+  import Semana from '#lib/features/plan/Semana.svelte';
+  import { page } from '$app/state';
   import { colocar, posicionAhora, reloj } from '#lib/features/plan/dia.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Grupo from '#lib/ui/Grupo.svelte';
@@ -48,7 +52,7 @@
     const d = new Date(`${f}T12:00:00Z`);
     return sumarDias(f, -((d.getUTCDay() + 6) % 7));
   };
-  let desde = $state(lunesDe(fechaLocal()));
+  let desde = $state(lunesDe(page.url.searchParams.get('dia') ?? fechaLocal()));
   const hasta = $derived(sumarDias(desde, 6));
   const dias = $derived(Array.from({ length: 7 }, (_, i) => sumarDias(desde, i)));
   const hoy = fechaLocal();
@@ -107,11 +111,20 @@
   const conMovidas = (p: Plan): Plan =>
     movidas.length ? { ...p, ordenes: p.ordenes.map((o) => ({ ...o, ...movidas.findLast((m) => m.id === o.id) })) } : p;
 
-  function programar(o: OrdenPlan, dia: string | null, persona: number | null) {
+  let cambio = $state<MotivoCambio>();
+  function programar(p: Plan, o: OrdenPlan, dia: string | null, persona: number | null) {
+    if (dia === o.fecha_programada && persona === o.asignado_id) return;
     void form.run(async () => {
+      const dicho = await cambio?.preguntar({
+        avisos: consecuencias(o, dia, persona, p),
+        obligatorio: pideMotivo(p.acordadas, o.fecha_programada, dia),
+      });
+      if (!dicho) return;
+      const vista = { fecha_programada: o.fecha_programada, asignado_id: o.asignado_id };
       const antes = {
         fecha_programada: o.fecha_programada,
         ...(persona !== o.asignado_id ? { asignado_id: o.asignado_id } : {}),
+        ...dicho,
       };
       const movida: Movida = { id: o.id, fecha_programada: dia, asignado_id: persona };
       const olvidar = () => (movidas = movidas.filter((m) => m !== movida));
@@ -119,7 +132,12 @@
       try {
         await api('PUT', '/api/ordenes/{id}/planificacion', {
           params: { id: o.id },
-          body: { fecha_programada: dia, ...(persona !== o.asignado_id ? { asignado_id: persona } : {}) },
+          body: {
+            fecha_programada: dia,
+            ...(persona !== o.asignado_id ? { asignado_id: persona } : {}),
+            ...dicho,
+            vista,
+          },
         });
       } catch (e) {
         olvidar();
@@ -139,10 +157,10 @@
   // Arrastrar y soltar (en pantallas grandes).
   let arrastrando = $state<OrdenPlan | null>(null);
   let sobre = $state('');
-  function soltar(e: DragEvent, dia: string, persona: number | null) {
+  function soltar(p: Plan, e: DragEvent, dia: string, persona: number | null) {
     e.preventDefault();
     sobre = '';
-    if (arrastrando) programar(arrastrando, dia, persona);
+    if (arrastrando) programar(p, arrastrando, dia, persona);
     arrastrando = null;
   }
 
@@ -194,6 +212,7 @@
   const diaTexto = (d: string, i: number) => `${DIAS[i]} ${Number(d.slice(8))}`;
 </script>
 
+<MotivoCambio bind:this={cambio} />
 <div class="cabecera">
   <h1>Planificación</h1>
   <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
@@ -237,12 +256,14 @@
       </span>
     </p>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    {#key recibido}<Semana lunes={desde} alCambiar={() => version++} />{/key}
 
     <div class="plano">
       <aside class="pendientes" aria-label="Por programar">
         <div class="pend-cabeza"><b>Por programar</b><span class="muted">{pendientes.length}</span></div>
         {#each pendientes as o (o.id)}
           {@const e = elegido(o)}
+          {@const falta = o.falta.filter((f) => f !== 'persona' && f !== 'horas' && f !== 'permiso')}
           <div
             class="tarjeta {TONO_TIPO[o.tipo]}"
             role="group"
@@ -267,6 +288,12 @@
                 {#if o.permiso && !o.permiso_autorizado}<span class="muted">permiso sin autorizar</span>{/if}
               </div>
             {/if}
+            {#if falta.length || o.limite}
+              <div class="t-avisos">
+                {#if o.limite}<span class={o.limite < hoy ? 'rojo' : 'muted'}>hasta el {fecha(o.limite)}</span>{/if}
+                {#if falta.length}<span class="rojo">{falta.map((f) => FALTA[f]).join(', ')}</span>{/if}
+              </div>
+            {/if}
             {#if abierta === o.id}
               <div class="programar">
                 <select
@@ -282,7 +309,7 @@
                   class="btn primario peq"
                   type="button"
                   disabled={form.ocupado}
-                  onclick={() => programar(o, e.dia, e.persona || null)}
+                  onclick={() => programar(p, o, e.dia, e.persona || null)}
                 >
                   Programar
                 </button>
@@ -350,7 +377,7 @@
                           sobre = `${per.id}-${d}`;
                         }}
                         ondragleave={() => (sobre = '')}
-                        ondrop={(e) => soltar(e, d, per.id)}
+                        ondrop={(e) => soltar(p, e, d, per.id)}
                       >
                         {#if motivo}
                           <div class={lista.length ? 'rojo' : 'muted'}>{MOTIVOS[motivo]}</div>
@@ -367,6 +394,14 @@
                             <span class="f-horas">
                               {o.horas_estimadas === null ? 'sin estimar' : `${numero(o.horas_estimadas)} h`}
                             </span>
+                            {#if per.id && o.falta.some((f) => f !== 'horas')}
+                              <span class="f-horas rojo">
+                                {o.falta
+                                  .filter((f) => f !== 'horas')
+                                  .map((f) => FALTA[f])
+                                  .join(', ')}
+                              </span>
+                            {/if}
                           </a>
                         {/each}
                         {#if lista.length && capacidad}
@@ -421,7 +456,7 @@
                   sobre = `${per.id}-${diaElegido}`;
                 }}
                 ondragleave={() => (sobre = '')}
-                ondrop={(e) => soltar(e, diaElegido, per.id)}
+                ondrop={(e) => soltar(p, e, diaElegido, per.id)}
               >
                 <div class="l-quien">
                   <span class="quien">

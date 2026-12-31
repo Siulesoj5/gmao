@@ -146,6 +146,14 @@ export const LISTAS = {
     detalle: null,
     usos: ['SELECT COUNT(*) FROM ordenes WHERE motivo_externalizacion = ?'],
   },
+  motivos_fecha: {
+    tabla: 'motivos_fecha',
+    nombre: 'Motivos para cambiar una fecha',
+    detalle: null,
+    // El que se pone al llevar los días de una parada a sus órdenes.
+    fijos: ['PAR'],
+    usos: ['SELECT COUNT(*) FROM orden_fechas WHERE motivo = ?'],
+  },
   habilitaciones: {
     tabla: 'tipos_habilitacion',
     nombre: 'Habilitaciones del personal',

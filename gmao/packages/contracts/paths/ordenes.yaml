@@ -748,6 +748,154 @@
                   - maquina_parada
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/fechas:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdFechas
+    summary: Los cambios de día de una orden y lo que la frena
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      de:
+                        type: [string, 'null']
+                      a:
+                        type: [string, 'null']
+                      de_persona:
+                        type: [string, 'null']
+                      a_persona:
+                        type: [string, 'null']
+                      motivo:
+                        type: [string, 'null']
+                      nota:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, de, a, de_persona, a_persona, motivo, nota, usuario, creado]
+                frenos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      que:
+                        type: string
+                        enum: [material, gente, maquina, externo, documentos, seguridad, otro]
+                      detalle:
+                        type: string
+                      responsable:
+                        type: [string, 'null']
+                      previsto:
+                        type: [string, 'null']
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      resuelto:
+                        type: [string, 'null']
+                    required: [id, que, detalle, responsable, previsto, usuario, creado, resuelto]
+                acordadas:
+                  type: array
+                  items:
+                    type: string
+                puede_frenar:
+                  type: boolean
+              required: [cambios, frenos, acordadas, puede_frenar]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/frenos:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdFrenos
+    summary: Decir qué impide hacer una orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum: [material, gente, maquina, externo, documentos, seguridad, otro]
+              detalle:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+              previsto:
+                type: [string, 'null']
+            required: [que, detalle]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/frenos/{freno}/resolver:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdFrenosByFrenoResolver
+    summary: Lo que impedía hacer la orden ya está
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: freno
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/planificacion:
   put:
     tags:
@@ -790,6 +938,20 @@
                 type:
                   - integer
                   - 'null'
+              motivo:
+                type: string
+                description: Código de la tabla de motivos. Obligatorio si la semana está acordada.
+              nota:
+                type: string
+              vista:
+                type: object
+                description: Dónde estaba la orden en la pantalla de quien la mueve. Si ya no está ahí, no se mueve.
+                properties:
+                  fecha_programada:
+                    type: [string, 'null']
+                  asignado_id:
+                    type: [integer, 'null']
+                required: [fecha_programada, asignado_id]
     responses:
       '200':
         description: Correcto

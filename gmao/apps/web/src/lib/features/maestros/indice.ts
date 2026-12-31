@@ -11,6 +11,7 @@ export type TablaSimple =
   | 'centros_coste'
   | 'monedas'
   | 'motivos_externalizacion'
+  | 'motivos_fecha'
   | 'habilitaciones'
   | 'riesgos'
   | 'epis'
@@ -88,6 +89,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Tipologías de usuario',
         icono: 'users',
         uso: 'Clasifican a las personas (internas, externas, formación…). No dan ningún permiso.',
+      },
+      {
+        clave: 'motivos_fecha',
+        nombre: 'Motivos para cambiar una fecha',
+        icono: 'calendar',
+        uso: 'Por qué se mueve una orden de una semana ya acordada.',
       },
     ],
   },
