@@ -28,5 +28,5 @@ qué va antes de qué, si cabe todo y qué no se puede retrasar.
 
 ## Consecuencias
 
-- Migración 0154: siete tablas nuevas y una columna en las ventanas de parada.
+- Migración 0154: seis tablas nuevas y una columna en las ventanas de parada.
 - Las fechas de la parada son del reloj del centro. Las reales las pone el servidor en hora universal y la pantalla las convierte.
