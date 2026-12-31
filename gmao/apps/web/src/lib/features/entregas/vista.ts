@@ -78,3 +78,16 @@ export function pendientesDe(p: Persona): Chapa[] {
     ...n(p.sin_comprobar, 'sin comprobar desde hace un año', 'sin comprobar desde hace un año', 'aviso'),
   ];
 }
+
+/** «Casco, talla M, serie 12». */
+export const deQue = (l: { nombre: string; talla: string; lote: string | null }): string =>
+  [l.nombre, l.talla && `talla ${l.talla}`, l.lote].filter(Boolean).join(', ');
+
+/** Cómo va un recuento. */
+export function vaRecuento(k: Pick<Respuesta<'/api/entregas/recuentos'>[number], 'cerrado' | 'resumen'>): Chapa {
+  const r = k.resumen;
+  if (k.cerrado) return { texto: 'Cerrado', tono: '' };
+  if (r.no_cuadran) return { texto: `${r.no_cuadran} sin cuadrar`, tono: 'alerta' };
+  if (r.faltan) return { texto: `Faltan ${r.faltan} de ${r.total}`, tono: 'aviso' };
+  return { texto: 'Todo contado', tono: 'bien' };
+}

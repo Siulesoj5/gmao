@@ -595,3 +595,378 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasRecuentos
+    summary: Los recuentos de lo que tiene cada persona
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  alcance:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type: [string, 'null']
+                  cerrado:
+                    type: [string, 'null']
+                  cerrado_por:
+                    type: [string, 'null']
+                  justificacion:
+                    type: string
+                  resumen:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                      faltan:
+                        type: integer
+                      no_cuadran:
+                        type: integer
+                    required: [total, faltan, no_cuadran]
+                required: [id, nombre, alcance, creado, creado_por, cerrado, cerrado_por, justificacion, resumen]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasRecuentos
+    summary: Empezar un recuento
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              clase:
+                type: [string, 'null']
+                enum: [herramienta, epi, aparato, null]
+              persona_id:
+                type: [integer, 'null']
+              dotacion_id:
+                type: [integer, 'null']
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos/mios:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasRecuentosMios
+    summary: Lo que tengo que contar
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  recuento_id:
+                    type: integer
+                  persona_id:
+                    type: integer
+                  persona:
+                    type: string
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  talla:
+                    type: string
+                  unidad:
+                    type: string
+                  lote:
+                    type: [string, 'null']
+                  esperada:
+                    type: number
+                  quedan:
+                    type: number
+                  contada:
+                    type: [number, 'null']
+                  nota:
+                    type: string
+                  contada_por:
+                    type: [string, 'null']
+                  contada_el:
+                    type: [string, 'null']
+                  resolucion:
+                    type: [string, 'null']
+                    enum: [perdido, desechado, correcta, null]
+                  resolucion_nota:
+                    type: string
+                  resuelta_por:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    recuento_id,
+                    persona_id,
+                    persona,
+                    codigo,
+                    nombre,
+                    talla,
+                    unidad,
+                    lote,
+                    esperada,
+                    quedan,
+                    contada,
+                    nota,
+                    contada_por,
+                    contada_el,
+                    resolucion,
+                    resolucion_nota,
+                    resuelta_por,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos/{id}:
+  get:
+    tags:
+      - entregas
+    operationId: getEntregasRecuentosById
+    summary: Un recuento, persona a persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                alcance:
+                  type: string
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                cerrado:
+                  type: [string, 'null']
+                cerrado_por:
+                  type: [string, 'null']
+                justificacion:
+                  type: string
+                resumen:
+                  type: object
+                  properties:
+                    total:
+                      type: integer
+                    faltan:
+                      type: integer
+                    no_cuadran:
+                      type: integer
+                  required: [total, faltan, no_cuadran]
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      recuento_id:
+                        type: integer
+                      persona_id:
+                        type: integer
+                      persona:
+                        type: string
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      talla:
+                        type: string
+                      unidad:
+                        type: string
+                      lote:
+                        type: [string, 'null']
+                      esperada:
+                        type: number
+                      quedan:
+                        type: number
+                      contada:
+                        type: [number, 'null']
+                      nota:
+                        type: string
+                      contada_por:
+                        type: [string, 'null']
+                      contada_el:
+                        type: [string, 'null']
+                      resolucion:
+                        type: [string, 'null']
+                        enum: [perdido, desechado, correcta, null]
+                      resolucion_nota:
+                        type: string
+                      resuelta_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        recuento_id,
+                        persona_id,
+                        persona,
+                        codigo,
+                        nombre,
+                        talla,
+                        unidad,
+                        lote,
+                        esperada,
+                        quedan,
+                        contada,
+                        nota,
+                        contada_por,
+                        contada_el,
+                        resolucion,
+                        resolucion_nota,
+                        resuelta_por,
+                      ]
+              required: [id, nombre, alcance, creado, creado_por, cerrado, cerrado_por, justificacion, resumen, lineas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos/{id}/lineas/{linea}/contar:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasRecuentosByIdLineasByLineaContar
+    summary: Decir cuántos hay
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: linea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              hay:
+                type: number
+              nota:
+                type: string
+            required: [hay]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos/{id}/lineas/{linea}/resolver:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasRecuentosByIdLineasByLineaResolver
+    summary: Decidir qué pasó con lo que no cuadra
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: linea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum: [perdido, desechado, correcta]
+              nota:
+                type: string
+            required: [que, nota]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/entregas/recuentos/{id}/cerrar:
+  post:
+    tags:
+      - entregas
+    operationId: postEntregasRecuentosByIdCerrar
+    summary: Cerrar el recuento
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              justificacion:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

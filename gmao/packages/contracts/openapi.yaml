@@ -369,6 +369,18 @@ paths:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1movimientos~1{id}~1corregir
   /api/entregas:
     $ref: ./paths/entregas.yaml#/~1api~1entregas
+  /api/entregas/recuentos:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos
+  /api/entregas/recuentos/mios:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos~1mios
+  /api/entregas/recuentos/{id}:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos~1{id}
+  /api/entregas/recuentos/{id}/lineas/{linea}/contar:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos~1{id}~1lineas~1{linea}~1contar
+  /api/entregas/recuentos/{id}/lineas/{linea}/resolver:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos~1{id}~1lineas~1{linea}~1resolver
+  /api/entregas/recuentos/{id}/cerrar:
+    $ref: ./paths/entregas.yaml#/~1api~1entregas~1recuentos~1{id}~1cerrar
   /api/entregas/mias:
     $ref: ./paths/entregas.yaml#/~1api~1entregas~1mias
   /api/entregas/comprobar:

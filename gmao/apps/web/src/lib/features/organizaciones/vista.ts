@@ -450,6 +450,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'material.entrega': 'Entregó una herramienta, un EPI o un aparato',
   'material.respuesta': 'Dijo si había recibido bien lo entregado',
   'material.suceso': 'Apuntó qué pasó con algo entregado',
+  'material.recuento': 'Hizo un recuento de lo entregado',
   'material.comprobar': 'Pidió comprobar lo entregado',
   'dotacion.cambio': 'Cambió lo que hace falta en un trabajo',
   'maletin.cambio': 'Cambió un maletín',

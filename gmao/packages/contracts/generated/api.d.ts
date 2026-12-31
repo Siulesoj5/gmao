@@ -3062,6 +3062,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entregas/recuentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los recuentos de lo que tiene cada persona */
+        get: operations["getEntregasRecuentos"];
+        put?: never;
+        /** Empezar un recuento */
+        post: operations["postEntregasRecuentos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/recuentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un recuento, persona a persona */
+        get: operations["getEntregasRecuentosById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/recuentos/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el recuento */
+        post: operations["postEntregasRecuentosByIdCerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/recuentos/{id}/lineas/{linea}/contar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir cuántos hay */
+        post: operations["postEntregasRecuentosByIdLineasByLineaContar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/recuentos/{id}/lineas/{linea}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué pasó con lo que no cuadra */
+        post: operations["postEntregasRecuentosByIdLineasByLineaResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entregas/recuentos/mios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que tengo que contar */
+        get: operations["getEntregasRecuentosMios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estado-inicial": {
         parameters: {
             query?: never;
@@ -18513,6 +18616,265 @@ export interface operations {
                         }[];
                         nombre: string;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasRecuentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        creado: string;
+                        creado_por: string | null;
+                        id: number;
+                        justificacion: string;
+                        nombre: string;
+                        resumen: {
+                            faltan: number;
+                            no_cuadran: number;
+                            total: number;
+                        };
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasRecuentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string|null} */
+                    clase?: "herramienta" | "epi" | "aparato" | null;
+                    dotacion_id?: number | null;
+                    nombre: string;
+                    persona_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasRecuentosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        alcance: string;
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        creado: string;
+                        creado_por: string | null;
+                        id: number;
+                        justificacion: string;
+                        lineas: {
+                            codigo: string;
+                            contada: number | null;
+                            contada_el: string | null;
+                            contada_por: string | null;
+                            esperada: number;
+                            id: number;
+                            lote: string | null;
+                            nombre: string;
+                            nota: string;
+                            persona: string;
+                            persona_id: number;
+                            quedan: number;
+                            recuento_id: number;
+                            /** @enum {string|null} */
+                            resolucion: "perdido" | "desechado" | "correcta" | null;
+                            resolucion_nota: string;
+                            resuelta_por: string | null;
+                            talla: string;
+                            unidad: string;
+                        }[];
+                        nombre: string;
+                        resumen: {
+                            faltan: number;
+                            no_cuadran: number;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasRecuentosByIdCerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    justificacion?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasRecuentosByIdLineasByLineaContar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                linea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hay: number;
+                    nota?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postEntregasRecuentosByIdLineasByLineaResolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                linea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota: string;
+                    /** @enum {string} */
+                    que: "perdido" | "desechado" | "correcta";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getEntregasRecuentosMios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        contada: number | null;
+                        contada_el: string | null;
+                        contada_por: string | null;
+                        esperada: number;
+                        id: number;
+                        lote: string | null;
+                        nombre: string;
+                        nota: string;
+                        persona: string;
+                        persona_id: number;
+                        quedan: number;
+                        recuento_id: number;
+                        /** @enum {string|null} */
+                        resolucion: "perdido" | "desechado" | "correcta" | null;
+                        resolucion_nota: string;
+                        resuelta_por: string | null;
+                        talla: string;
+                        unidad: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

@@ -134,6 +134,8 @@ describe('apartados generados', () => {
         'formacion_competencias',
         'material_entregas',
         'material_sucesos',
+        'material_recuentos',
+        'material_recuento_lineas',
         'dotaciones',
         'dotacion_lineas',
         'dotacion_personas',
