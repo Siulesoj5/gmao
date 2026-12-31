@@ -99,3 +99,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0092](0092-reglas-de-atencion.md) | Los plazos de una avería cambian con la especialidad, la máquina y lo que se espera |
 | [0093](0093-papeles-de-las-personas.md) | Un título o un carné no cuenta hasta que otra persona lo comprueba |
 | [0094](0094-normas-y-requisitos.md) | Una versión nueva de una ley no vale hasta que alguien la aprueba, y el programa no busca los cambios |
+| [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
