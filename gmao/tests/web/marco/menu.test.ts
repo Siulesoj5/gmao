@@ -82,6 +82,7 @@ describe('menú según los permisos', () => {
       'Solicitudes de compra',
       'Material por revisar',
       'Recuentos',
+      'Gasto y sobrantes',
       'Proveedores',
       'Contratos y garantías',
       'Costes y presupuesto',

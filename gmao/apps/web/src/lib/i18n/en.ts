@@ -69,6 +69,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Solicitudes de compra': 'Purchase requests',
   'Material por revisar': 'Goods to inspect',
   Recuentos: 'Stock counts',
+  'Gasto y sobrantes': 'Spending and surplus',
   'Contratos y garantías': 'Contracts and warranties',
   // Marco
   Organización: 'Organisation',

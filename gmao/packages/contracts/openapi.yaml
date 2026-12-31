@@ -110,6 +110,8 @@ tags:
     description: Leyes, normas y requisitos que se aplican
   - name: maletines
     description: Maletines de herramientas, aparatos y material
+  - name: analisis-almacen
+    description: En qué repuestos se va el dinero, cuáles no se usan y qué se hace con lo que sobra
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -357,6 +359,14 @@ paths:
     $ref: ./paths/revisiones.yaml#/~1api~1almacen~1revisiones~1{id}~1decision
   /api/almacen/pedidos/{id}/devolucion:
     $ref: ./paths/revisiones.yaml#/~1api~1almacen~1pedidos~1{id}~1devolucion
+  /api/almacen/analisis:
+    $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1analisis
+  /api/almacen/analisis/{id}:
+    $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1analisis~1{id}
+  /api/almacen/analisis/{id}/articulos/{articulo}:
+    $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1analisis~1{id}~1articulos~1{articulo}
+  /api/almacen/repuestos/{id}/sobrante:
+    $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1sobrante
   /api/almacen/recuentos:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos
   /api/almacen/recuentos/{id}:
