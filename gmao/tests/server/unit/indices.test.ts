@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { handleError } from '../../../apps/server/src/shared/errors.ts';
 import { createTestDb } from '../support/d1.ts';
-import { recorridosRepetidos, TABLAS_PEQUENAS } from '../support/lecturas.ts';
+import { recorridosRepetidos, selectUnidos, TABLAS_PEQUENAS } from '../support/lecturas.ts';
 
 /** De lo que cuelgan muchas filas: se busca por ello a todas horas. */
 const PADRES = ['ordenes', 'pedidos', 'repuestos', 'planes', 'puntos_medida', 'activos', 'proveedores', 'analisis'];
@@ -55,5 +55,13 @@ describe('lecturas de la base de datos', () => {
     } finally {
       console.error = callar;
     }
+  });
+});
+
+describe('selectUnidos', () => {
+  it('cuenta cada paréntesis por separado y no mira los textos', () => {
+    expect(selectUnidos('SELECT 1')).toBe(1);
+    expect(selectUnidos('SELECT 1 UNION ALL SELECT 2 EXCEPT SELECT 3')).toBe(3);
+    expect(selectUnidos("SELECT ' union ' UNION SELECT * FROM (SELECT 1 UNION SELECT 2 UNION SELECT 3)")).toBe(3);
   });
 });
