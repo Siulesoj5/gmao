@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import ProveedoresDe from '#lib/features/proveedores/ProveedoresDe.svelte';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -158,6 +159,11 @@
               <input placeholder="Añadir" type="number" max="10000000" min="0" step="0.01" bind:value={presupuesto} />
             </label>
           </div>
+          <ProveedoresDe
+            activo={o.activo_id}
+            especialidad={o.especialidad ?? ''}
+            alElegir={(id) => (proveedor_id = id)}
+          />
           <p class="muted">Cambiar el presupuesto anula la aprobación del gasto.</p>
         {/if}
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}

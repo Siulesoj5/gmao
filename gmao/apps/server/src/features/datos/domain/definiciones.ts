@@ -2075,6 +2075,33 @@ const PREVENTIVO: Record<string, TablaDatos> = {
     pantalla: '/ordenes',
     enlace: FICHA_ORDEN,
   },
+  proveedor_alcance: {
+    nombre: 'Máquinas que puede atender cada proveedor',
+    uso: 'Si un proveedor es preferente, alternativo o está excluido para una máquina, una clase o un fabricante.',
+    cubre: ['proveedor_alcance'],
+    permiso: 'proveedores.ver',
+    modulo: 'proveedores',
+    desde: `proveedor_alcance x JOIN proveedores pv ON pv.id = x.proveedor_id LEFT JOIN activos a ON a.id = x.activo_id
+      LEFT JOIN tax_clases tc ON tc.id = x.clase_id`,
+    filtro: (u) => `${filtroOrg(u, 'x')} AND (x.activo_id IS NULL OR (${filtroActivos(u)}))`,
+    columnas: [
+      texto('Proveedor', 'pv.nombre'),
+      opcion('Qué se dice', 'x.trato', {
+        ...{ preferente: 'Preferente', alternativo: 'Alternativo', excluido: 'No puede atenderlas' },
+      }),
+      texto('Máquina', 'a.codigo'),
+      texto('Clase', 'tc.nombre'),
+      texto('Fabricante', 'x.fabricante'),
+      texto('Modelo', 'x.modelo'),
+      texto('Especialidad', 'x.especialidad'),
+      texto('Nota', 'x.nota'),
+      persona('Quién lo puso', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/proveedores',
+    enlace: "'/proveedores/' || x.proveedor_id",
+  },
   papeles_tipos: {
     nombre: 'Papeles que se piden a los proveedores',
     uso: 'Qué tiene que tener en regla un proveedor o su gente para venir.',

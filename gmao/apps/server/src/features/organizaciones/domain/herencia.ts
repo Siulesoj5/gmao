@@ -199,7 +199,7 @@ export const MODULOS = {
   },
   proveedores: {
     nombre: 'Proveedores',
-    rutas: ['/api/proveedores', '/api/valoraciones', '/api/papeles'],
+    rutas: ['/api/proveedores', '/api/valoraciones', '/api/papeles', '/api/alcance'],
     requiere: [],
   },
   // Una orden externa o mixta lleva un proveedor homologado.

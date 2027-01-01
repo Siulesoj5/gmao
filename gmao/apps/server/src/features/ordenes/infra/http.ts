@@ -22,6 +22,7 @@ import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { coberturaDeOrden } from '../../coberturas/infra/orden.ts';
+import { exigirNoExcluido } from '../../proveedores/infra/alcance.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
   aprobacionesNecesarias,
@@ -836,7 +837,10 @@ ordenes.put('/:id/externalizacion', async (c) => {
   const proveedor = interna ? null : optionalId(b.proveedor_id, 'Proveedor');
   const motivo = interna ? null : optionalText(b.motivo_externalizacion, 20) || null;
   comprobarEjecucion(ejecucion, proveedor, motivo);
-  if (proveedor !== null) await comprobarHomologado(db, proveedor, nowStamp().slice(0, 10));
+  if (proveedor !== null) {
+    await comprobarHomologado(db, proveedor, nowStamp().slice(0, 10));
+    await exigirNoExcluido(db, o.id, [proveedor]);
+  }
   if (
     motivo &&
     !(await db.prepare('SELECT 1 FROM motivos_externalizacion WHERE codigo = ? AND activo = 1').bind(motivo).first())
