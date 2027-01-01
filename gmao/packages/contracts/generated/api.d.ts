@@ -121,6 +121,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/completa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué le falta a la ficha de una máquina */
+        get: operations["getActivosByIdCompleta"];
+        /** Decir que un dato de la ficha no se sabe o no hace falta */
+        put: operations["putActivosByIdCompleta"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/completa/revisada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por revisada la ficha de una máquina */
+        post: operations["postActivosByIdCompletaRevisada"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/contador": {
         parameters: {
             query?: never;
@@ -319,6 +354,23 @@ export interface paths {
         post?: never;
         /** Quitar un número que tiene en otro sitio */
         delete: operations["deleteActivosByIdExternosByExterno"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Elegir la foto principal de una máquina */
+        put: operations["putActivosByIdFoto"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12271,6 +12323,8 @@ export interface components {
             fecha_compra: string | null;
             /** Format: date */
             fecha_puesta_servicio: string | null;
+            /** @description El adjunto que es su foto principal */
+            foto_id: number | null;
             /** Format: date */
             garantia_hasta: string | null;
             /** @description Horas de funcionamiento acumuladas */
@@ -12299,6 +12353,13 @@ export interface components {
             serie_motivo: string;
             /** @enum {string} */
             titularidad: "" | "propia" | "alquilada" | "leasing" | "cedida";
+            /**
+             * Format: date
+             * @description Hasta cuándo se tiene, si no es de la empresa
+             */
+            titularidad_hasta: string | null;
+            /** @description Quién la tiene que mantener y lo que se haya acordado, si no es de la empresa */
+            titularidad_notas: string;
             /** @description Ruta completa de la ubicación («Nave 1 › Torneado») */
             ubicacion: string;
             ubicacion_id: number | null;
@@ -12360,6 +12421,13 @@ export interface components {
             serie_motivo?: string;
             /** @enum {string} */
             titularidad?: "" | "propia" | "alquilada" | "leasing" | "cedida";
+            /**
+             * Format: date
+             * @description Hasta cuándo se tiene, si no es de la empresa
+             */
+            titularidad_hasta?: string | null;
+            /** @description Quién la tiene que mantener y lo que se haya acordado, si no es de la empresa */
+            titularidad_notas?: string;
             ubicacion_id?: number | null;
             /** @description Euros que costaría una nueva equivalente */
             valor_reposicion?: number | null;
@@ -13711,6 +13779,94 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getActivosByIdCompleta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campos: {
+                            /** @enum {string} */
+                            clave: "clase_id" | "ubicacion_id" | "fabricante" | "modelo" | "anio" | "numero_serie" | "fecha_puesta_servicio" | "titularidad" | "responsable_id" | "operativo_id" | "foto_id";
+                            /** @enum {string} */
+                            estado: "relleno" | "pendiente" | "desconocido" | "no_aplica";
+                            nombre: string;
+                        }[];
+                        revisada: string | null;
+                        revisada_por: string | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdCompleta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    campo: "clase_id" | "ubicacion_id" | "fabricante" | "modelo" | "anio" | "numero_serie" | "fecha_puesta_servicio" | "titularidad" | "responsable_id" | "operativo_id" | "foto_id";
+                    /** @enum {string} */
+                    estado: "pendiente" | "desconocido" | "no_aplica";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdCompletaRevisada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postActivosByIdContador: {
         parameters: {
             query?: never;
@@ -14208,6 +14364,35 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdFoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    adjunto_id: number | null;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {

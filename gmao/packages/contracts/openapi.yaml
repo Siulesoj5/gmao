@@ -385,6 +385,12 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores~1{contador}~1lecturas~1{lectura}
   /api/activos/{id}/contadores/{contador}/retirar:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores~1{contador}~1retirar
+  /api/activos/{id}/completa:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1completa
+  /api/activos/{id}/completa/revisada:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1completa~1revisada
+  /api/activos/{id}/foto:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1foto
   /api/activos/{id}/salidas:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas
   /api/activos/{id}/salidas/{salida}:
