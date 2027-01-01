@@ -159,6 +159,7 @@ describe('apartados generados', () => {
         'presupuesto_cambios',
         'presupuesto_meses',
         'gasto_excesos',
+        'orden_facturas',
         'parada_tarifas',
         'parada_recuperadas',
         'unidades_obra',

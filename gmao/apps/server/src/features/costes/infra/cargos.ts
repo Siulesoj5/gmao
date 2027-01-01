@@ -5,6 +5,7 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
+  flag,
   isoDate,
   nowStamp,
   oneOf,
@@ -33,29 +34,74 @@ cargos.get('/cargos', async (c) => {
   const anio = Number(c.req.query('anio')) || new Date().getUTCFullYear();
   const { results } = await c.env.DB.prepare(
     `SELECT x.id, x.fecha, x.clase, x.partida, x.concepto, x.importe, x.activo_id, a.codigo AS activo_codigo, x.orden_id,
-       x.cobertura_id, x.documento, p.nombre AS creado_por, x.anulado, x.anulado_motivo
+       x.cobertura_id, x.documento, p.nombre AS creado_por, x.anulado, x.anulado_motivo, x.estimado, x.importe_estimado,
+       x.de_cargo_id, d.concepto AS de_cargo,
+       COALESCE((SELECT SUM(y.importe) FROM cargos y WHERE y.de_cargo_id = x.id AND y.anulado IS NULL), 0) AS devuelto
      FROM cargos x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios p ON p.id = x.creado_por
+     LEFT JOIN cargos d ON d.id = x.de_cargo_id
      WHERE substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(c.get('user'))} ORDER BY x.fecha DESC, x.id DESC LIMIT 1000`,
   )
     .bind(String(anio))
-    .all<OpResponse<'getCostesCargos'>[number]>();
-  return reply<'getCostesCargos'>(c, results);
+    .all<Omit<OpResponse<'getCostesCargos'>[number], 'estimado'> & { estimado: number }>();
+  return reply<'getCostesCargos'>(
+    c,
+    results.map((x) => ({ ...x, estimado: Boolean(x.estimado) })),
+  );
 });
+
+/** Lo que ya ha vuelto de un gasto, sin contar lo anulado. */
+const DEVUELTO = '(SELECT COALESCE(SUM(importe), 0) FROM cargos WHERE de_cargo_id = ? AND anulado IS NULL)';
+
+const buscarCargo = async (db: D1Database, id: number, u: SessionUser) =>
+  (await db
+    .prepare(
+      `SELECT x.id, x.fecha, x.clase, x.partida, x.concepto, x.importe, x.activo_id, x.orden_id, x.cobertura_id, x.estimado,
+         x.anulado FROM cargos x WHERE x.id = ? AND ${cargosVisibles(u)}`,
+    )
+    .bind(id)
+    .first<{
+      id: number;
+      fecha: string;
+      clase: 'gasto' | 'cuota' | 'recuperacion';
+      partida: 'materiales' | 'externo';
+      concepto: string;
+      importe: number;
+      activo_id: number | null;
+      orden_id: number | null;
+      cobertura_id: number | null;
+      estimado: number;
+      anulado: string | null;
+    }>()) ?? fail(404, 'Ese gasto no existe');
+
+const noDelFuturo = (v: unknown): string => {
+  const fecha = isoDate(v) ?? fail(400, 'Falta la fecha');
+  if (fecha > nowStamp().slice(0, 10)) fail(400, 'La fecha no puede ser de un día que no ha llegado');
+  return fecha;
+};
 
 cargos.post('/cargos', async (c) => {
   requirePermiso(c, 'costes.gestionar');
   const db = c.env.DB;
   const u = c.get('user');
   const b = await readOpBody<'postCostesCargos'>(c);
-  const fecha = isoDate(b.fecha) ?? fail(400, 'Falta la fecha');
-  if (fecha > nowStamp().slice(0, 10)) fail(400, 'La fecha no puede ser de un día que no ha llegado');
+  const fecha = noDelFuturo(b.fecha);
   const clase = oneOf(b.clase, ['gasto', 'recuperacion'] as const, 'Qué es');
-  const partida = oneOf(b.partida, ['materiales', 'externo'] as const, 'En qué se ha gastado');
+  const estimado = flag(b.estimado, false);
+  if (estimado && clase !== 'gasto') fail(400, 'Solo un gasto se apunta con un importe estimado');
+  const importe =
+    Math.round((optionalNumber(b.importe, 'Importe', 0.01, 100_000_000) ?? fail(400, 'Falta el importe')) * 100) / 100;
+  const de = optionalId(b.de_cargo_id, 'Gasto del que vuelve');
+  if (de !== null && clase !== 'recuperacion') fail(400, 'Solo el dinero que vuelve es de otro gasto');
+  const origen = de === null ? null : await buscarCargo(db, de, u);
+  if (origen) {
+    if (origen.clase === 'recuperacion' || origen.anulado) fail(409, 'De eso no puede volver dinero');
+    if (fecha < origen.fecha) fail(400, 'El dinero no puede volver antes de haberse gastado');
+  }
+  const partida = origen?.partida ?? oneOf(b.partida, ['materiales', 'externo'] as const, 'En qué se ha gastado');
   const concepto = text(b.concepto, 'qué es', 200);
-  const importe = optionalNumber(b.importe, 'Importe', 0.01, 100_000_000) ?? fail(400, 'Falta el importe');
-  const orden = optionalId(b.orden_id, 'Orden');
-  let activo = optionalId(b.activo_id, 'Máquina');
-  if (orden !== null) {
+  const orden = origen ? origen.orden_id : optionalId(b.orden_id, 'Orden');
+  let activo = origen ? origen.activo_id : optionalId(b.activo_id, 'Máquina');
+  if (!origen && orden !== null) {
     const o =
       (await db
         .prepare(
@@ -64,7 +110,7 @@ cargos.post('/cargos', async (c) => {
         .bind(orden)
         .first<{ activo_id: number }>()) ?? fail(400, 'Esa orden no existe');
     activo = o.activo_id;
-  } else if (activo !== null) {
+  } else if (!origen && activo !== null) {
     if (
       !(await db
         .prepare(`SELECT 1 FROM activos a WHERE a.id = ? AND ${filtroActivos(u)}`)
@@ -72,20 +118,69 @@ cargos.post('/cargos', async (c) => {
         .first())
     )
       fail(400, 'Esa máquina no existe');
-  } else if (u.activos) fail(400, 'Elige la máquina');
-  const r = await db
-    .prepare(
-      `INSERT INTO cargos (organizacion_id, fecha, clase, partida, concepto, importe, activo_id, orden_id, documento,
-         creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      ...[orgDe(u), fecha, clase, partida, concepto, Math.round(importe * 100) / 100, activo, orden],
-      ...[optionalText(b.documento, 80), u.id],
-    )
-    .run();
-  const id = r.meta.last_row_id;
+  } else if (!origen && u.activos) fail(400, 'Elige la máquina');
+  if (origen) {
+    const vuelto = await db.prepare(`SELECT ${DEVUELTO} AS n`).bind(origen.id).first<{ n: number }>();
+    if (vuelto!.n + importe > origen.importe + 0.001) fail(400, 'No puede volver más dinero del que se gastó');
+  }
+  const r = await db.batch([
+    // Lo mismo otra vez al guardar: dos personas pueden apuntar el mismo abono a la vez.
+    ...(origen
+      ? [
+          exigir(
+            db,
+            `(SELECT importe FROM cargos WHERE id = ? AND anulado IS NULL) + 0.001 >= ${DEVUELTO} + ?`,
+            ...[origen.id, origen.id, importe],
+          ),
+        ]
+      : []),
+    db
+      .prepare(
+        `INSERT INTO cargos (organizacion_id, fecha, clase, partida, concepto, importe, activo_id, orden_id, documento,
+           creado_por, estimado, de_cargo_id, cobertura_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        ...[orgDe(u), fecha, clase, partida, concepto, importe, activo, orden],
+        ...[optionalText(b.documento, 80), u.id, estimado, de, origen?.cobertura_id ?? null],
+      ),
+  ]);
+  const id = r.at(-1)!.meta.last_row_id;
   await auditar(c, { accion: 'cargos.crear', modulo: 'costes', objeto: `cargo:${id}`, detalle: concepto }).run();
   return reply<'postCostesCargos'>(c, { id }, 201);
+});
+
+/**
+ * Ha llegado la factura de un gasto estimado. Se queda con lo que dice la factura y se recuerda lo estimado. Si su mes
+ * está cerrado, la diferencia cuenta en el primer mes abierto (ver conCierres).
+ */
+cargos.post('/cargos/:id/factura', async (c) => {
+  requirePermiso(c, 'costes.gestionar');
+  const db = c.env.DB;
+  const u = c.get('user');
+  const x = await buscarCargo(db, param(c), u);
+  const b = await readOpBody<'postCostesCargosByIdFactura'>(c);
+  if (x.anulado) fail(409, 'Ese gasto está anulado');
+  if (!x.estimado) fail(409, 'Ese gasto ya tiene su importe definitivo');
+  const importe =
+    Math.round((optionalNumber(b.importe, 'Importe', 0.01, 100_000_000) ?? fail(400, 'Falta el importe')) * 100) / 100;
+  const documento = text(b.documento, 'el número de la factura', 80);
+  const vuelto = await db.prepare(`SELECT ${DEVUELTO} AS n`).bind(x.id).first<{ n: number }>();
+  if (vuelto!.n > importe + 0.001) fail(409, 'Ha vuelto más dinero del que dice la factura. Anula antes ese abono');
+  await db.batch([
+    exigir(
+      db,
+      `EXISTS (SELECT 1 FROM cargos WHERE id = ? AND estimado = 1 AND anulado IS NULL) AND ${DEVUELTO} <= ? + 0.001`,
+      ...[x.id, x.id, importe],
+    ),
+    db
+      .prepare(
+        `UPDATE cargos SET importe_estimado = importe, importe = ?, documento = ?, estimado = 0, confirmado = ?,
+           confirmado_por = ? WHERE id = ?`,
+      )
+      .bind(importe, documento, nowStamp(), u.id, x.id),
+    auditar(c, { accion: 'cargos.factura', modulo: 'costes', objeto: `cargo:${x.id}`, detalle: x.concepto }),
+  ]);
+  return reply<'postCostesCargosByIdFactura'>(c, { ok: true });
 });
 
 /** Un gasto no se borra ni se cambia: se anula diciendo por qué, y si hace falta se apunta otro. */
@@ -93,16 +188,15 @@ cargos.post('/cargos/:id/anular', async (c) => {
   requirePermiso(c, 'costes.gestionar');
   const db = c.env.DB;
   const u = c.get('user');
-  const x =
-    (await db
-      .prepare(`SELECT x.id, x.concepto, x.anulado FROM cargos x WHERE x.id = ? AND ${cargosVisibles(u)}`)
-      .bind(param(c))
-      .first<{ id: number; concepto: string; anulado: string | null }>()) ?? fail(404, 'Ese gasto no existe');
+  const x = await buscarCargo(db, param(c), u);
   if (x.anulado) fail(409, 'Ya está anulado');
   const { motivo: m } = await readOpBody<'postCostesCargosByIdAnular'>(c);
   const motivo = text(m, 'el motivo', 300);
+  const CON_ABONOS = 'EXISTS (SELECT 1 FROM cargos WHERE de_cargo_id = ? AND anulado IS NULL)';
+  if ((await db.prepare(`SELECT ${CON_ABONOS} AS hay`).bind(x.id).first<{ hay: number }>())!.hay)
+    fail(409, 'De este gasto ha vuelto dinero. Anula antes ese abono');
   await db.batch([
-    exigir(db, '(SELECT anulado FROM cargos WHERE id = ?) IS NULL', x.id),
+    exigir(db, `(SELECT anulado FROM cargos WHERE id = ?) IS NULL AND NOT ${CON_ABONOS}`, x.id, x.id),
     db
       .prepare('UPDATE cargos SET anulado = ?, anulado_por = ?, anulado_motivo = ? WHERE id = ?')
       .bind(nowStamp(), u.id, motivo, x.id),
@@ -240,8 +334,8 @@ export async function faltanDatos(c: Context<AppEnv>, anio: number): Promise<OpR
              WHERE p.orden_id = o.id AND COALESCE(p.coste_hora, q.coste_hora, 0) = 0)
            ELSE COALESCE(o.horas_trabajo, 0) > 0 AND COALESCE(o.coste_hora,
              (SELECT q.coste_hora FROM usuarios q WHERE q.id = o.asignado_id), 0) = 0 END AS sin_tarifa,
-         o.ejecucion <> 'interna' AND o.coste_externo IS NULL AND COALESCE(o.cobertura_alcance, '') <> 'total'
-           AS sin_factura
+         o.factura_pendiente = 1 OR (o.ejecucion <> 'interna' AND o.coste_externo IS NULL
+           AND COALESCE(o.cobertura_alcance, '') <> 'total') AS sin_factura
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
        WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ? AND ${filtroActivos(c.get('user'))})
      WHERE sin_tarifa OR sin_factura ORDER BY fin DESC LIMIT 100`,

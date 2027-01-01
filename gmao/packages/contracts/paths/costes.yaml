@@ -36,6 +36,9 @@
                 recuperado:
                   type: number
                   description: Lo que ha vuelto en abonos y garantías. No está restado de lo gastado
+                por_confirmar:
+                  type: number
+                  description: Qué parte de lo gastado es una estimación, porque la factura no ha llegado
                 sin_maquina:
                   type: number
                   description: Lo gastado que no es de ninguna máquina concreta
@@ -292,6 +295,7 @@
                 - desviacion_pct
                 - cuotas
                 - recuperado
+                - por_confirmar
                 - sin_maquina
                 - comprometido
                 - disponible
@@ -470,6 +474,20 @@
                       - 'null'
                   anulado_motivo:
                     type: string
+                  estimado:
+                    type: boolean
+                    description: El importe es una estimación, porque la factura no ha llegado
+                  importe_estimado:
+                    type: [number, 'null']
+                    description: Lo que se había estimado antes de la factura
+                  de_cargo_id:
+                    type: [integer, 'null']
+                    description: El gasto del que vuelve este dinero
+                  de_cargo:
+                    type: [string, 'null']
+                  devuelto:
+                    type: number
+                    description: Lo que ya ha vuelto de este gasto
                 required:
                   [
                     id,
@@ -486,6 +504,11 @@
                     creado_por,
                     anulado,
                     anulado_motivo,
+                    estimado,
+                    importe_estimado,
+                    de_cargo_id,
+                    de_cargo,
+                    devuelto,
                   ]
       default:
         $ref: ../components/responses/Error.yaml
@@ -523,7 +546,136 @@
                   - 'null'
               documento:
                 type: string
+              estimado:
+                type: boolean
+              de_cargo_id:
+                type: [integer, 'null']
+                description: De qué gasto vuelve el dinero. La máquina y la partida salen de él
             required: [fecha, clase, partida, concepto, importe]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/cargos/{id}/factura:
+  post:
+    tags:
+      - costes
+    operationId: postCostesCargosByIdFactura
+    summary: Poner el importe de la factura en un gasto estimado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              importe:
+                type: number
+              documento:
+                type: string
+            required: [importe, documento]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/ordenes/{id}/facturas:
+  get:
+    tags:
+      - costes
+    operationId: getCostesOrdenesByIdFacturas
+    summary: Lo que ha cobrado el proveedor por una orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                externa:
+                  type: boolean
+                proveedor:
+                  type: [string, 'null']
+                importe:
+                  type: [number, 'null']
+                pendiente:
+                  type: boolean
+                puede:
+                  type: boolean
+                facturas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      documento:
+                        type: string
+                      fecha:
+                        type: string
+                      importe:
+                        type: number
+                      antes:
+                        type: [number, 'null']
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required: [id, documento, fecha, importe, antes, motivo, creado, creado_por]
+              required: [externa, proveedor, importe, pendiente, puede, facturas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesOrdenesByIdFacturas
+    summary: Apuntar la factura del proveedor de una orden terminada, o corregirla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              importe:
+                type: number
+              documento:
+                type: string
+              fecha:
+                type: string
+              motivo:
+                type: string
+            required: [importe, documento, fecha]
     responses:
       '201':
         description: Creado

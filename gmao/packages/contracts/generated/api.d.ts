@@ -3370,6 +3370,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/cargos/{id}/factura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poner el importe de la factura en un gasto estimado */
+        post: operations["postCostesCargosByIdFactura"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/cierres": {
         parameters: {
             query?: never;
@@ -3432,6 +3449,24 @@ export interface paths {
         put?: never;
         /** Apuntar cómo se ha arreglado un encargo sin presupuesto */
         post: operations["postCostesExcesosByIdResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/ordenes/{id}/facturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que ha cobrado el proveedor por una orden */
+        get: operations["getCostesOrdenesByIdFacturas"];
+        put?: never;
+        /** Apuntar la factura del proveedor de una orden terminada, o corregirla */
+        post: operations["postCostesOrdenesByIdFacturas"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23241,6 +23276,8 @@ export interface operations {
                             nombre: string | null;
                             total: number;
                         }[];
+                        /** @description Qué parte de lo gastado es una estimación, porque la factura no ha llegado */
+                        por_confirmar: number;
                         por_maquina: {
                             activo_id: number;
                             codigo: string;
@@ -23335,10 +23372,19 @@ export interface operations {
                         cobertura_id: number | null;
                         concepto: string;
                         creado_por: string | null;
+                        de_cargo: string | null;
+                        /** @description El gasto del que vuelve este dinero */
+                        de_cargo_id: number | null;
+                        /** @description Lo que ya ha vuelto de este gasto */
+                        devuelto: number;
                         documento: string;
+                        /** @description El importe es una estimación, porque la factura no ha llegado */
+                        estimado: boolean;
                         fecha: string;
                         id: number;
                         importe: number;
+                        /** @description Lo que se había estimado antes de la factura */
+                        importe_estimado: number | null;
                         orden_id: number | null;
                         /** @enum {string} */
                         partida: "materiales" | "externo";
@@ -23362,7 +23408,10 @@ export interface operations {
                     /** @enum {string} */
                     clase: "gasto" | "recuperacion";
                     concepto: string;
+                    /** @description De qué gasto vuelve el dinero. La máquina y la partida salen de él */
+                    de_cargo_id?: number | null;
                     documento?: string;
+                    estimado?: boolean;
                     fecha: string;
                     importe: number;
                     orden_id?: number | null;
@@ -23397,6 +23446,36 @@ export interface operations {
             content: {
                 "application/json": {
                     motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesCargosByIdFactura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    documento: string;
+                    importe: number;
                 };
             };
         };
@@ -23533,6 +23612,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesOrdenesByIdFacturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        externa: boolean;
+                        facturas: {
+                            antes: number | null;
+                            creado: string;
+                            creado_por: string | null;
+                            documento: string;
+                            fecha: string;
+                            id: number;
+                            importe: number;
+                            motivo: string;
+                        }[];
+                        importe: number | null;
+                        pendiente: boolean;
+                        proveedor: string | null;
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesOrdenesByIdFacturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    documento: string;
+                    fecha: string;
+                    importe: number;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
                 };
             };
             default: components["responses"]["Error"];
@@ -34455,6 +34605,8 @@ export interface operations {
                     coste_materiales?: number;
                     deteccion?: string;
                     elemento_id?: number;
+                    /** @description El importe del proveedor es una estimación, porque su factura no ha llegado */
+                    factura_pendiente?: boolean;
                     /**
                      * Format: date
                      * @description Al rechazar una propuesta del preventivo, cuándo se vuelve a proponer
