@@ -61,6 +61,16 @@
                 type: [integer, 'null']
               tipo_id:
                 type: [integer, 'null']
+              datos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    campo_id:
+                      type: integer
+                    valor:
+                      type: string
+                  required: [campo_id, valor]
               area_id:
                 type: [integer, 'null']
             required: [titulo, origen, detectada, descripcion, requisito]
@@ -309,6 +319,21 @@
                           linea:
                             type: [integer, 'null']
                         required: [id, referencia, titulo, estado, detectada, relacion, linea]
+                    datos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          campo_id:
+                            type: integer
+                          nombre:
+                            type: string
+                          clase:
+                            type: string
+                            enum: [texto, numero, fecha, lista, si_no]
+                          valor:
+                            type: string
+                        required: [campo_id, nombre, clase, valor]
                     puede_cambiar:
                       type: boolean
                     acciones:
@@ -407,6 +432,7 @@
                       autorizada,
                       reclamaciones,
                       peticiones,
+                      datos,
                       lista,
                       otras,
                       puede_cambiar,
@@ -444,6 +470,16 @@
                 type: string
               tipo_id:
                 type: [integer, 'null']
+              datos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    campo_id:
+                      type: integer
+                    valor:
+                      type: string
+                  required: [campo_id, valor]
               area_id:
                 type: [integer, 'null']
               fecha_clase:
@@ -1181,6 +1217,125 @@
                 type: [string, 'null']
               hasta:
                 type: [string, 'null']
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/campos-calidad:
+  get:
+    tags:
+      - calidad
+    operationId: getCamposCalidad
+    summary: Los datos propios de las no conformidades
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  clase:
+                    type: string
+                    enum: [texto, numero, fecha, lista, si_no]
+                  opciones:
+                    type: array
+                    items:
+                      type: string
+                  tipo_id:
+                    type: [integer, 'null']
+                  cuando:
+                    type: string
+                    enum: [nunca, apuntar, cerrar]
+                  version:
+                    type: integer
+                  retirado:
+                    type: boolean
+                required: [id, nombre, clase, opciones, tipo_id, cuando, version, retirado]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - calidad
+    operationId: postCamposCalidad
+    summary: Pedir un dato más
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              clase:
+                type: string
+                enum: [texto, numero, fecha, lista, si_no]
+              opciones:
+                type: array
+                items:
+                  type: string
+              tipo_id:
+                type: [integer, 'null']
+              cuando:
+                type: string
+                enum: [nunca, apuntar, cerrar]
+            required: [nombre, clase]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/campos-calidad/{id}:
+  put:
+    tags:
+      - calidad
+    operationId: putCamposCalidadById
+    summary: Cambiar un dato o dejar de pedirlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              opciones:
+                type: array
+                items:
+                  type: string
+              cuando:
+                type: string
+                enum: [nunca, apuntar, cerrar]
+              retirado:
+                type: boolean
             required: [nombre]
     responses:
       '200':

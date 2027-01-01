@@ -9,7 +9,8 @@
   import { fechaLocal } from '#lib/ui/formato.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { type NoConformidad, ORIGENES, tiposDeHoy } from './vista.ts';
+  import DatosPropios from './DatosPropios.svelte';
+  import { camposDelTipo, type NoConformidad, ORIGENES, tiposDeHoy } from './vista.ts';
 
   /** Apuntar algo que no ha salido como debía. Lo demás se decide después, en su ficha. */
   let {
@@ -38,6 +39,8 @@
   const maquinas = untrack(() => orden) ? null : api('GET', '/api/activos');
   let tipo_id = $state(0);
   const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
+  const campos = api('GET', '/api/campos-calidad').catch(() => []);
+  let valores = $state<Record<number, string>>({});
   let area_id = $state(0);
   const areas = api('GET', '/api/areas-calidad').then(
     (l) => l.filter((x) => x.vigente),
@@ -48,6 +51,7 @@
   function enviar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
+      const suyos = camposDelTipo(await campos, tipo_id);
       const { id } = await api('POST', '/api/no-conformidades', {
         body: {
           ...{ titulo: titulo.trim(), origen, detectada, descripcion: descripcion.trim(), requisito: requisito.trim() },
@@ -55,6 +59,7 @@
           proveedor_id: proveedor_id || null,
           instrumento_id: instrumento || null,
           tipo_id: tipo_id || null,
+          datos: suyos.map((k) => ({ campo_id: k.id, valor: valores[k.id] ?? '' })),
           area_id: area_id || null,
         },
       });
@@ -107,6 +112,7 @@
     <textarea maxlength="2000" placeholder="Apartar las piezas, parar la máquina, avisar" bind:value={contencion}
     ></textarea>
   </label>
+  {#await campos then l}<DatosPropios campos={camposDelTipo(l, tipo_id)} bind:valores nueva />{/await}
   {#snippet lado()}
     <div class="hoja-campos">
       {#await tipos then l}

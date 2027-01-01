@@ -17,7 +17,7 @@ export interface Campo {
 }
 
 /** Cómo se guarda lo que se ha escrito, o vacío si no se ha escrito nada. `antes`: lo que había, que sigue valiendo. */
-export function leerDato(k: Campo, v: unknown, antes: string): string {
+export function leerDato(k: Pick<Campo, 'nombre' | 'clase' | 'opciones'>, v: unknown, antes: string): string {
   const s = typeof v === 'string' ? v.trim() : '';
   if (s === '' || s === antes) return s;
   const mal = (que: string): never => fail(400, `${k.nombre}: ${que}`);

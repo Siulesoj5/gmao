@@ -2422,6 +2422,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campos-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los datos propios de las no conformidades */
+        get: operations["getCamposCalidad"];
+        put?: never;
+        /** Pedir un dato más */
+        post: operations["postCamposCalidad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campos-calidad/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un dato o dejar de pedirlo */
+        put: operations["putCamposCalidadById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coberturas": {
         parameters: {
             query?: never;
@@ -20298,6 +20333,106 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCamposCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        clase: "texto" | "numero" | "fecha" | "lista" | "si_no";
+                        /** @enum {string} */
+                        cuando: "nunca" | "apuntar" | "cerrar";
+                        id: number;
+                        nombre: string;
+                        opciones: string[];
+                        retirado: boolean;
+                        tipo_id: number | null;
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCamposCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    clase: "texto" | "numero" | "fecha" | "lista" | "si_no";
+                    /** @enum {string} */
+                    cuando?: "nunca" | "apuntar" | "cerrar";
+                    nombre: string;
+                    opciones?: string[];
+                    tipo_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCamposCalidadById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    cuando?: "nunca" | "apuntar" | "cerrar";
+                    nombre: string;
+                    opciones?: string[];
+                    retirado?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCoberturas: {
         parameters: {
             query?: {
@@ -31889,6 +32024,10 @@ export interface operations {
                     activo_id?: number | null;
                     area_id?: number | null;
                     contencion?: string;
+                    datos?: {
+                        campo_id: number;
+                        valor: string;
+                    }[];
                     descripcion: string;
                     detectada: string;
                     evidencia?: string;
@@ -31964,6 +32103,13 @@ export interface operations {
                             usuario: string | null;
                         }[];
                         contencion: string;
+                        datos: {
+                            campo_id: number;
+                            /** @enum {string} */
+                            clase: "texto" | "numero" | "fecha" | "lista" | "si_no";
+                            nombre: string;
+                            valor: string;
+                        }[];
                         descripcion: string;
                         /** @enum {string|null} */
                         disposicion: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;
@@ -32079,6 +32225,10 @@ export interface operations {
                     analisis_id?: number | null;
                     area_id?: number | null;
                     contencion?: string;
+                    datos?: {
+                        campo_id: number;
+                        valor: string;
+                    }[];
                     descripcion: string;
                     /** @enum {string|null} */
                     disposicion?: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;

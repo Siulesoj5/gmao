@@ -15,6 +15,7 @@ import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from '.
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
 import { fechaDelTipo, fechaQueQueda, pocoGrave, CLASES_FECHA } from '../domain/tipos.ts';
 import { areaDeMaquina, areaVigente } from './areas.ts';
+import { datosDe, datosQueFaltan, guardarDatos, leerDatos } from './campos.ts';
 import { tipoDeVersion, tipoVigente } from './tipos.ts';
 import { leerReclamaciones, rutasReclamaciones, sinResolver } from './reclamaciones.ts';
 
@@ -52,7 +53,7 @@ noConformidades.get('/', async (c) => {
 
 type Guardada = Omit<
   Ficha,
-  'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'reclamaciones' | 'puede_cambiar'
+  'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'reclamaciones' | 'datos' | 'puede_cambiar'
 > & {
   analisis_estado: string | null;
   tipo_version_id: number | null;
@@ -98,13 +99,14 @@ noConformidades.get('/:id', async (c) => {
   const { analisis_estado, tipo_version_id, ...x } = await buscar(c);
   void tipo_version_id;
   const u = c.get('user');
-  const [acciones, lista, otras, sin_mirar, peticiones, reclamaciones, cambios] = await Promise.all([
+  const [acciones, lista, otras, sin_mirar, peticiones, reclamaciones, datos, cambios] = await Promise.all([
     accionesDe(db, x.id),
     leerAlcance(db, u, x.id),
     leerOtras(db, noConformidadesVisibles(u), x.id),
     sinMirar(db, x.id),
     leerPeticiones(db, u, x.id),
     leerReclamaciones(db, x.id),
+    datosDe(db, x.id),
     db
       .prepare(
         `SELECT z.que, z.detalle, u.nombre AS usuario, z.creado FROM no_conformidad_cambios z
@@ -115,16 +117,19 @@ noConformidades.get('/:id', async (c) => {
   ]);
   return reply<'getNoConformidadesById'>(c, {
     ...x,
-    ...{ acciones, lista, otras, peticiones, reclamaciones },
+    ...{ acciones, lista, otras, peticiones, reclamaciones, datos },
     cambios: cambios.results,
     falta:
       x.estado === 'abierta'
-        ? faltaParaCerrar({
-            ...{ ...x, acciones, sin_mirar, sin_autorizar: sinAutorizar(x) },
-            sin_contestar: peticiones.filter((p) => p.estado === 'pendiente').length,
-            sin_resolver: reclamaciones.filter((p) => p.estado === 'pendiente').length,
-            analisis_abierto: analisis_estado === 'abierto',
-          })
+        ? [
+            ...faltaParaCerrar({
+              ...{ ...x, acciones, sin_mirar, sin_autorizar: sinAutorizar(x) },
+              sin_contestar: peticiones.filter((p) => p.estado === 'pendiente').length,
+              sin_resolver: reclamaciones.filter((p) => p.estado === 'pendiente').length,
+              analisis_abierto: analisis_estado === 'abierto',
+            }),
+            ...(await datosQueFaltan(db, orgDe(u), x.tipo_id, datos)),
+          ]
         : [],
     puede_cambiar: tiene(u, 'ordenes.planificar'),
   });
@@ -189,6 +194,7 @@ noConformidades.post('/', async (c) => {
   // Sin decir el área, la de la máquina. La lleva quien diga el tipo y, si no dice, quien responde del área.
   const elegida = optionalId(b.area_id, 'Área');
   const area = elegida ? await areaVigente(db, orgDe(u), elegida) : await areaDeMaquina(db, orgDe(u), activo_id);
+  const datos = await leerDatos(db, orgDe(u), tipo?.tipo_id ?? null, b.datos, null);
   const responsable_id = tipo?.responsable_id ?? area?.responsable_id ?? null;
   const f = {
     ...{ tipo_version_id: tipo?.id ?? null, area_id: area?.id ?? null, responsable_id },
@@ -211,6 +217,7 @@ noConformidades.post('/', async (c) => {
       )
       .bind(...Object.values(f)),
     apuntar(db, null, 'creada', '', u.id),
+    ...guardarDatos(db, null, datos),
   ]);
   const id = r!.meta.last_row_id;
   await db.batch(
@@ -320,7 +327,8 @@ noConformidades.put('/:id', async (c) => {
   )
     fail(400, 'Ese análisis no existe');
   const cambia = Object.entries(f).filter(([k, v]) => x[k as keyof Guardada] !== v);
-  if (!cambia.length) return reply<'putNoConformidadesById'>(c, { ok: true });
+  const datos = await leerDatos(db, orgDe(u), tipo?.tipo_id ?? null, b.datos, await datosDe(db, x.id));
+  if (!cambia.length && !datos.length) return reply<'putNoConformidadesById'>(c, { ok: true });
   // Si cambia lo que se acepta, lo autorizado antes ya no vale.
   const concesion = cambia.some(([k]) => k === 'disposicion' || k === 'disposicion_detalle');
   const propone = concesion && f.disposicion === 'concesion';
@@ -341,10 +349,15 @@ noConformidades.put('/:id', async (c) => {
           ...{ enlace: `/no-conformidades/${x.id}`, texto: `Hay que autorizar que se acepte así: «${f.titulo}»` },
         })
       : []),
-    db
-      .prepare(`UPDATE no_conformidades SET ${cambia.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
-      .bind(...cambia.map(([, v]) => v), x.id),
-    apuntar(db, x.id, 'cambiada', cambia.map(([k]) => NOMBRES[k]).join(', '), u.id),
+    ...(cambia.length
+      ? [
+          db
+            .prepare(`UPDATE no_conformidades SET ${cambia.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+            .bind(...cambia.map(([, v]) => v), x.id),
+        ]
+      : []),
+    ...guardarDatos(db, x.id, datos),
+    apuntar(db, x.id, 'cambiada', [...cambia.map(([k]) => NOMBRES[k]), ...datos.map((k) => k.nombre)].join(', '), u.id),
     ...(f.responsable_id && f.responsable_id !== x.responsable_id && f.responsable_id !== u.id
       ? sentenciasNotificar(db, {
           ...{ para: [f.responsable_id], tipo: 'accion', enlace: `/no-conformidades/${x.id}` },
@@ -383,6 +396,7 @@ noConformidades.post('/:id/estado', async (c) => {
       sin_contestar: await sinContestar(db, x.id),
       sin_resolver: await sinResolver(db, x.id),
     });
+    falta.push(...(await datosQueFaltan(db, orgDe(u), x.tipo_id, await datosDe(db, x.id))));
     if (falta.length) fail(409, `Para cerrarla falta ${falta.join(', ')}`);
     detalle = optionalText(b.texto, 1000);
   } else if (a === 'abierta') detalle = text(b.texto, 'por qué se vuelve a abrir', 1000);

@@ -4,7 +4,18 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { CUANTO, DISPOSICIONES, FECHAS, type Ficha, GRAVEDADES, IMPACTOS, plazosDe, tiposDeHoy } from './vista.ts';
+  import DatosPropios from './DatosPropios.svelte';
+  import {
+    camposDelTipo,
+    CUANTO,
+    DISPOSICIONES,
+    FECHAS,
+    type Ficha,
+    GRAVEDADES,
+    IMPACTOS,
+    plazosDe,
+    tiposDeHoy,
+  } from './vista.ts';
 
   /** Lo que se decide sobre una no conformidad. Se puede guardar a medias. */
   let { ficha, alGuardar, alCancelar }: { ficha: Ficha; alGuardar: () => void; alCancelar: () => void } = $props();
@@ -36,6 +47,8 @@
   let tipo_id = $state(x.tipo_id ?? 0);
   let fecha_clase = $state(x.fecha_clase);
   const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
+  const campos = api('GET', '/api/campos-calidad').catch(() => []);
+  let valores = $state<Record<number, string>>(Object.fromEntries(x.datos.map((k) => [k.campo_id, k.valor])));
   let area_id = $state(x.area_id ?? 0);
   const areas = api('GET', '/api/areas-calidad').then(
     (l) => l.filter((a) => a.vigente || a.id === x.area_id),
@@ -46,11 +59,13 @@
   function guardar(e: SubmitEvent) {
     e.preventDefault();
     void form.run(async () => {
+      const suyos = camposDelTipo(await campos, tipo_id);
       await api('PUT', '/api/no-conformidades/{id}', {
         params: { id: x.id },
         body: {
           ...{ titulo, descripcion, requisito, evidencia, contencion, alcance, disposicion_detalle, necesita_motivo },
           gravedad: gravedad || null,
+          datos: suyos.map((k) => ({ campo_id: k.id, valor: valores[k.id] ?? '' })),
           ...{ tipo_id: tipo_id || null, area_id: area_id || null, fecha_clase },
           impacto_seguridad: impacto.seguridad || null,
           impacto_ambiente: impacto.ambiente || null,
@@ -95,6 +110,7 @@
       </label>
     {/if}
   {/await}
+  {#await campos then l}<DatosPropios campos={camposDelTipo(l, tipo_id)} bind:valores />{/await}
   {#await areas then l}
     {#if l.length}
       <label>
