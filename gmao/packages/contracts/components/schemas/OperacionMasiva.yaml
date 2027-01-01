@@ -5,3 +5,4 @@ enum:
   - personas.reactivar
   - activos.criticidad
   - activos.trasladar
+  - ordenes.planificar

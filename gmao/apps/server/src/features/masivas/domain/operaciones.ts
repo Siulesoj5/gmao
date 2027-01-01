@@ -30,9 +30,15 @@ export const OPERACIONES = {
     recurso: 'activos',
     motivo: true,
   },
+  'ordenes.planificar': {
+    nombre: 'Poner día y persona a órdenes',
+    permiso: 'ordenes.planificar',
+    recurso: 'ordenes',
+    motivo: false,
+  },
 } as const satisfies Record<
   string,
-  { nombre: string; permiso: Permiso; recurso: 'personas' | 'activos'; motivo: boolean }
+  { nombre: string; permiso: Permiso; recurso: 'personas' | 'activos' | 'ordenes'; motivo: boolean }
 >;
 export type Operacion = keyof typeof OPERACIONES;
 export const NOMBRES_OPERACIONES = Object.keys(OPERACIONES) as Operacion[];
@@ -40,6 +46,12 @@ export const esOperacion = (v: unknown): v is Operacion => typeof v === 'string'
 
 /** Cuántas fichas, como mucho, en una operación. */
 export const MAX_FICHAS = 200;
+
+/**
+ * Cuántas órdenes se cambian en cada petición. Cada una mira muchas cosas y la base de datos tiene un tope de consultas
+ * por petición: la pantalla las manda de dos en dos. Simular no tiene ese límite.
+ */
+export const MAX_ORDENES_POR_VEZ = 2;
 
 /** Los ids pedidos: enteros positivos, sin repetir, entre 1 y 200. */
 export function leerIds(v: unknown): number[] {

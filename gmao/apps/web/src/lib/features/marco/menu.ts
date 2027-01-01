@@ -276,7 +276,10 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/consola', nombre: 'Consola', permiso: 'organizaciones.gestionar', tambien: 'usuarios.gestionar' },
         { ruta: '/administracion', nombre: 'Organizaciones', permiso: 'organizaciones.gestionar' },
         { ruta: '/restricciones', nombre: 'Restricciones por campo', permiso: 'organizaciones.gestionar' },
-        { ruta: '/masivas', nombre: 'Cambios en bloque', permiso: 'usuarios.gestionar', tambien: 'activos.editar' },
+        {
+          ...{ ruta: '/masivas', nombre: 'Cambios en bloque', permiso: 'usuarios.gestionar' },
+          tambien: ['activos.editar', 'ordenes.planificar'],
+        },
         { ruta: '/configuracion', nombre: 'Configuración', permiso: 'ajustes.gestionar' },
       ],
     },

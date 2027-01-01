@@ -7,7 +7,7 @@
     summary: Simular o hacer una operación en bloque, con el resultado de cada ficha
     description: >-
       Con `simular` (por defecto) no se cambia nada. Cada ficha se cambia con la misma ruta que se usa para cambiarla
-      sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas.
+      sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas al simular. Al hacerlo con órdenes, 2 en cada petición.
     requestBody:
       required: true
       content:
@@ -23,13 +23,22 @@
                   type: integer
               valores:
                 type: object
-                description: Lo que pide la operación (criticidad o ubicacion_id).
+                description: Lo que pide la operación (criticidad, ubicacion_id, o el día y la persona de las órdenes).
                 properties:
                   criticidad:
                     type: string
                     enum: [A, B, C]
                   ubicacion_id:
                     type: integer
+                  fecha_programada:
+                    description: El día de las órdenes, AAAA-MM-DD. Si no se dice, no cambia
+                    type: string
+                  asignado_id:
+                    description: La persona de las órdenes. Si no se dice, no cambia
+                    type: integer
+                  motivo_fecha:
+                    description: Código de la tabla de motivos. Hace falta si la semana está acordada
+                    type: string
               motivo:
                 type: string
               simular:
@@ -80,6 +89,11 @@
                       mensaje:
                         type: string
                     required: [id, nombre, resultado, antes, despues, mensaje]
-              required: [operacion, simulada, resumen, filas]
+                avisos:
+                  description: A quién se le juntaría más trabajo del que le cabe un día
+                  type: array
+                  items:
+                    type: string
+              required: [operacion, simulada, resumen, filas, avisos]
       default:
         $ref: ../components/responses/Error.yaml

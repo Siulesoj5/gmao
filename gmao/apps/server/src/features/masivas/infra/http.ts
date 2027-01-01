@@ -7,7 +7,16 @@ import { fail } from '../../../shared/errors.ts';
 import { oneOf, optionalId, optionalText } from '../../../shared/http.ts';
 import { type Despachar, pedirComo } from '../../../shared/subpeticion.ts';
 import { COLUMNAS_ACTIVO, CRITICIDADES } from '../../activos/domain/reglas.ts';
-import { esOperacion, type Fila, leerIds, OPERACIONES, type Operacion, resumir } from '../domain/operaciones.ts';
+import {
+  esOperacion,
+  type Fila,
+  leerIds,
+  MAX_ORDENES_POR_VEZ,
+  OPERACIONES,
+  type Operacion,
+  resumir,
+} from '../domain/operaciones.ts';
+import { leerValoresOrden, planearOrdenes, type ValoresOrden } from './ordenes.ts';
 
 /**
  * Operaciones en bloque (ADR 0041). Cada ficha se cambia con la misma ruta que se usa para cambiarla sola, como la
@@ -26,9 +35,14 @@ export function crearMasivas(despachar: Despachar) {
     const ids = leerIds(b.ids);
     const motivo = optionalText(b.motivo, 300) ?? '';
     if (def.motivo && !motivo) fail(400, 'Para esta operación, di por qué');
+    if (def.recurso === 'ordenes' && b.simular === false && ids.length > MAX_ORDENES_POR_VEZ)
+      fail(400, `Al hacerlo, como mucho ${MAX_ORDENES_POR_VEZ} órdenes en cada petición`);
     const valores = await leerValores(c, op, b.valores ?? {});
     const simular = b.simular !== false;
-    const plan = await planear(c, op, ids, valores);
+    const { pasos: plan, avisos } =
+      def.recurso === 'ordenes'
+        ? await planearOrdenes(c, ids, valores)
+        : { pasos: await planear(c, op, ids, valores), avisos: [] };
     let filas = plan.map((p) => p.fila);
     if (!simular) {
       filas = [];
@@ -43,19 +57,20 @@ export function crearMasivas(despachar: Despachar) {
         motivo,
       }).run();
     }
-    return reply<'postMasivas'>(c, { operacion: op, simulada: simular, resumen: resumir(filas), filas });
+    return reply<'postMasivas'>(c, { operacion: op, simulada: simular, resumen: resumir(filas), filas, avisos });
   });
 
   return masivas;
 }
 
-interface Valores {
+interface Valores extends ValoresOrden {
   criticidad?: (typeof CRITICIDADES)[number];
   ubicacion_id?: number;
   ubicacion?: string;
 }
 
 async function leerValores(c: Context<AppEnv>, op: Operacion, v: Record<string, unknown>): Promise<Valores> {
+  if (op === 'ordenes.planificar') return leerValoresOrden(c, v);
   if (op === 'activos.criticidad') return { criticidad: oneOf(v.criticidad, CRITICIDADES, 'Criticidad') };
   if (op === 'activos.trasladar') {
     const id = optionalId(v.ubicacion_id, 'Ubicación') ?? fail(400, 'Elige a qué ubicación');
@@ -71,7 +86,7 @@ async function leerValores(c: Context<AppEnv>, op: Operacion, v: Record<string, 
   return {};
 }
 
-interface Paso {
+export interface Paso {
   fila: Fila;
 }
 
@@ -156,6 +171,12 @@ async function hacer(
   let r: { ok: boolean; datos: Record<string, unknown> };
   if (OPERACIONES[op].recurso === 'personas') {
     r = await pedir('PATCH', `/api/usuarios/${id}`, { activo: op === 'personas.reactivar' });
+  } else if (OPERACIONES[op].recurso === 'ordenes') {
+    r = await pedir('PUT', `/api/ordenes/${id}/planificacion`, {
+      ...(v.fecha_programada === undefined ? {} : { fecha_programada: v.fecha_programada }),
+      ...(v.asignado_id === undefined ? {} : { asignado_id: v.asignado_id }),
+      ...{ motivo: v.motivo_fecha, nota: motivo },
+    });
   } else {
     const ficha = await pedir('GET', `/api/activos/${id}`);
     if (!ficha.ok)

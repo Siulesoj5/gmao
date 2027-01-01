@@ -120,6 +120,7 @@ describe('menú según los permisos', () => {
       'Ausencias',
       'Turnos y guardias',
       'Competencias y formación',
+      'Cambios en bloque',
     ]);
   });
 

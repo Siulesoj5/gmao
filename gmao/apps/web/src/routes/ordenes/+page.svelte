@@ -98,6 +98,12 @@
     etiqueta: etiqueta || undefined,
     q: buscado || undefined,
   });
+  // Elegir varias para ponerles día y persona de una vez.
+  let eligiendo = $state(false);
+  let elegidas = $state<number[]>([]);
+  const alternar = (id: number) =>
+    (elegidas = elegidas.includes(id) ? elegidas.filter((x) => x !== id) : [...elegidas, id]);
+  const SE_PLANIFICA: readonly Estado[] = ['pendiente', 'asignada', 'en_curso', 'en_espera'];
   // El tipo se filtra aquí, para poder decir cuántas hay de cada uno en las pestañas.
   // Sube al cambiar una orden desde el clic derecho, para volver a cargar la lista.
   let version = $state(0);
@@ -243,6 +249,9 @@
         Solo «{ESTADOS[estado]}» <Icono nombre="x" tamano={14} />
       </button>
     {/if}
+    {#if vista.valor === 'lista' && sesion.puede('ordenes.planificar')}
+      <Interruptor bind:marcado={eligiendo} texto="Elegir varias" borde cambiar={() => (elegidas = [])} />
+    {/if}
     <Busquedas
       {filtros}
       {aplicar}
@@ -272,6 +281,20 @@
         {/each}
       </div>
       <FiltrosColumnas lista={columnas} filas={delTipo} />
+      {#if eligiendo && vista.valor === 'lista'}
+        {@const seVen = lista.filter((o) => SE_PLANIFICA.includes(o.estado)).map((o) => o.id)}
+        <div class="varias">
+          <span>{elegidas.length === 1 ? '1 elegida' : `${elegidas.length} elegidas`}</span>
+          <button class="btn sutil" type="button" onclick={() => (elegidas = seVen.slice(0, 200))}>
+            {seVen.length > 200 ? 'Elegir las 200 primeras' : `Elegir las ${seVen.length} que se pueden planificar`}
+          </button>
+          {#if elegidas.length}
+            <a class="btn primario" href="{resolve('/masivas')}?operacion=ordenes.planificar&ids={elegidas.join(',')}">
+              <Icono nombre="calendar" tamano={15} />Poner día y persona
+            </a>
+          {/if}
+        </div>
+      {/if}
       {#if todas.length === 500}<p class="muted">Se enseñan las 500 primeras: afina el filtro.</p>{/if}
 
       {#if lista.length === 0}
@@ -312,6 +335,14 @@
                   {#each columnas.ordenar(g.ordenes) as o (o.id)}
                     <tr use:menuContextual={() => menuDe(o)}>
                       <td class="titulo">
+                        {#if eligiendo && SE_PLANIFICA.includes(o.estado)}
+                          <input
+                            type="checkbox"
+                            aria-label="Elegir la orden {o.id}"
+                            checked={elegidas.includes(o.id)}
+                            onchange={() => alternar(o.id)}
+                          />
+                        {/if}
                         <a href={resolve('/ordenes/[id]', { id: String(o.id) })}>
                           <span class="numero">{o.id}</span>
                           {o.titulo}
@@ -406,6 +437,13 @@
   .fija td {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .varias {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
   }
   .vacio {
     text-align: center;

@@ -1,7 +1,11 @@
 <script lang="ts">
   import { api, mensajeDeError } from '#lib/api/client.ts';
+  import { page } from '$app/state';
+  import { type FilaMaestra, leerLista } from '#lib/features/maestros/listas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
+  import { fecha } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
@@ -14,7 +18,7 @@
   const OPERACIONES: {
     valor: Operacion;
     nombre: string;
-    recurso: 'personas' | 'activos';
+    recurso: 'personas' | 'activos' | 'ordenes';
     motivo: boolean;
     permiso: Permiso;
   }[] = [
@@ -46,10 +50,20 @@
       motivo: true,
       permiso: 'activos.editar',
     },
+    {
+      valor: 'ordenes.planificar',
+      nombre: 'Poner día y persona a órdenes',
+      recurso: 'ordenes',
+      motivo: false,
+      permiso: 'ordenes.planificar',
+    },
   ];
   const sesion = leerSesion();
-  const disponibles = $derived(OPERACIONES.filter((o) => sesion.puede(o.permiso)));
-  let operacion = $state<Operacion | ''>('');
+  const disponibles = OPERACIONES.filter((o) => sesion.puede(o.permiso));
+  // Desde la lista de órdenes se llega con las órdenes ya elegidas: ?operacion=ordenes.planificar&ids=3,8
+  const pedida = disponibles.find((o) => o.valor === page.url.searchParams.get('operacion'))?.valor;
+  let traidas: number[] = pedida ? (page.url.searchParams.get('ids') ?? '').split(',').map(Number).filter(Boolean) : [];
+  let operacion = $state<Operacion | ''>(pedida ?? '');
   const def = $derived(OPERACIONES.find((o) => o.valor === operacion));
 
   type Ficha = { id: number; texto: string };
@@ -59,6 +73,12 @@
   let buscar = $state('');
   let criticidad = $state<'A' | 'B' | 'C'>('A');
   let ubicacion = $state<number | null>(null);
+  let personas = $state.raw<{ id: number; nombre: string }[]>([]);
+  let motivosFecha = $state.raw<FilaMaestra[]>([]);
+  let dia = $state('');
+  let persona = $state(0);
+  let motivoFecha = $state('');
+  let hechas = $state(0);
   let motivo = $state('');
   let resultado = $state<Resultado | null>(null);
   let trabajando = $state(false);
@@ -66,7 +86,8 @@
 
   $effect(() => {
     const r = def?.recurso;
-    elegidas = [];
+    elegidas = traidas;
+    traidas = [];
     resultado = null;
     if (!r) return;
     void (async () => {
@@ -74,6 +95,20 @@
         if (r === 'personas') {
           const l = await api('GET', '/api/usuarios');
           fichas = l.map((p) => ({ id: p.id, texto: `${p.nombre} · ${p.activo ? 'con acceso' : 'sin acceso'}` }));
+        } else if (r === 'ordenes') {
+          const [l, gente, motivos] = await Promise.all([
+            api('GET', '/api/ordenes', { query: { estado: 'abiertas' } }),
+            api('GET', '/api/asignables'),
+            leerLista('motivos_fecha'),
+          ]);
+          personas = gente;
+          motivosFecha = motivos.filas.filter((f) => f.activo);
+          fichas = l
+            .filter((o) => o.estado !== 'aviso' && o.estado !== 'terminada')
+            .map((o) => ({
+              id: o.id,
+              texto: `${o.id} · ${o.titulo} · ${o.activo_codigo} · ${o.fecha_programada ? fecha(o.fecha_programada) : 'sin día'} · ${o.asignado ?? 'sin asignar'}`,
+            }));
         } else {
           const l = await api('GET', '/api/activos');
           fichas = l.map((a) => ({
@@ -91,7 +126,7 @@
   $effect(() => {
     void elegidas;
     void criticidad;
-    void ubicacion;
+    void [ubicacion, dia, persona, motivoFecha];
     resultado = null;
   });
   const q = $derived(buscar.trim().toLowerCase());
@@ -99,26 +134,54 @@
   const alternar = (id: number) =>
     (elegidas = elegidas.includes(id) ? elegidas.filter((x) => x !== id) : [...elegidas, id]);
 
+  const TANDA = 2;
+  function juntar(a: Resultado, b: Resultado): Resultado {
+    const suma = (k: keyof Resultado['resumen']) => a.resumen[k] + b.resumen[k];
+    return {
+      ...a,
+      filas: [...a.filas, ...b.filas],
+      avisos: [],
+      resumen: {
+        ...{ total: suma('total'), cambian: suma('cambian'), sin_cambio: suma('sin_cambio') },
+        ...{ errores: suma('errores'), fuera: suma('fuera') },
+      },
+    };
+  }
+  function valores() {
+    if (operacion === 'activos.criticidad') return { criticidad };
+    if (operacion === 'activos.trasladar' && ubicacion !== null) return { ubicacion_id: ubicacion };
+    if (operacion !== 'ordenes.planificar') return {};
+    return {
+      ...(dia ? { fecha_programada: dia } : {}),
+      ...(persona ? { asignado_id: persona } : {}),
+      ...(motivoFecha ? { motivo_fecha: motivoFecha } : {}),
+    };
+  }
+
   async function enviar(simular: boolean) {
     if (!operacion) return;
     trabajando = true;
     error = '';
     try {
-      resultado = await api('POST', '/api/masivas', {
-        body: {
-          operacion,
-          ids: elegidas,
-          simular,
-          ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
-          valores:
-            operacion === 'activos.criticidad'
-              ? { criticidad }
-              : operacion === 'activos.trasladar' && ubicacion !== null
-                ? { ubicacion_id: ubicacion }
-                : {},
-        },
-      });
-      if (!simular) avisos.ok(`Hecho: ${resultado.resumen.cambian} cambiadas`);
+      const pedir = (ids: number[]) =>
+        api('POST', '/api/masivas', {
+          body: {
+            ...{ operacion: operacion as Operacion, ids, simular, valores: valores() },
+            ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
+          },
+        });
+      if (simular) resultado = await pedir(elegidas);
+      else {
+        // De dos en dos: cada ficha mira muchas cosas, y así se ve cómo avanza.
+        const ids = [...elegidas];
+        let junto: Resultado | null = null;
+        for (hechas = 0; hechas < ids.length; hechas += TANDA) {
+          const x = await pedir(ids.slice(hechas, hechas + TANDA));
+          junto = junto ? juntar(junto, x) : x;
+          resultado = junto;
+        }
+      }
+      if (!simular && resultado) avisos.ok(`Hecho: ${resultado.resumen.cambian} cambiadas`);
     } catch (e) {
       error = mensajeDeError(e);
     } finally {
@@ -135,7 +198,8 @@
   const listo = $derived(
     elegidas.length > 0 &&
       (!def?.motivo || motivo.trim().length > 0) &&
-      (operacion !== 'activos.trasladar' || ubicacion !== null),
+      (operacion !== 'activos.trasladar' || ubicacion !== null) &&
+      (operacion !== 'ordenes.planificar' || Boolean(dia) || persona > 0),
   );
 </script>
 
@@ -169,6 +233,25 @@
       <select bind:value={ubicacion}>
         <option value={null}>Elige una ubicación</option>
         {#each ubicaciones as u (u.id)}<option value={u.id}>{u.nombre}</option>{/each}
+      </select>
+    </label>
+  {:else if operacion === 'ordenes.planificar'}
+    <label>
+      Día
+      <CampoFecha aria-label="Día" bind:value={dia} />
+    </label>
+    <label>
+      Persona
+      <select bind:value={persona}>
+        <option value={0}>No cambiarla</option>
+        {#each personas as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Por qué se cambia, si la semana está acordada
+      <select bind:value={motivoFecha}>
+        <option value="">Sin decirlo</option>
+        {#each motivosFecha as m (m.codigo)}<option value={m.codigo}>{m.nombre}</option>{/each}
       </select>
     </label>
   {/if}
@@ -212,6 +295,7 @@
         Confirmar y cambiar {resultado.resumen.cambian}
       </button>
     {/if}
+    {#if trabajando && hechas}<span class="muted" role="status">{hechas} de {elegidas.length}…</span>{/if}
   </div>
 {/if}
 
@@ -222,22 +306,29 @@
     {resultado.simulada ? 'Cambiarían' : 'Cambiadas'}: <b>{r.cambian}</b> · Ya estaban así: <b>{r.sin_cambio}</b> · No
     se pueden: <b>{r.errores}</b> · Fuera de tu ámbito: <b>{r.fuera}</b>
   </p>
-  <table>
-    <thead><tr><th>Ficha</th><th>Antes</th><th>Después</th><th>Qué pasa</th></tr></thead>
-    <tbody>
-      {#each resultado.filas as f (f.id)}
-        <tr>
-          <td>{f.nombre ?? `#${f.id}`}</td>
-          <td>{f.antes ?? '—'}</td>
-          <td>{f.despues ?? '—'}</td>
-          <td>
-            <span class="chapa {TEXTO[f.resultado].tono}">{TEXTO[f.resultado].texto}</span>
-            {#if f.mensaje}<span class="muted pequeno">{f.mensaje}</span>{/if}
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
+  {#if resultado.avisos.length}
+    <ul class="junta">
+      {#each resultado.avisos as x (x)}<li><span class="chapa aviso">Ojo</span> {x}</li>{/each}
+    </ul>
+  {/if}
+  <div class="tabla-ancha">
+    <table>
+      <thead><tr><th>Ficha</th><th>Antes</th><th>Después</th><th>Qué pasa</th></tr></thead>
+      <tbody>
+        {#each resultado.filas as f (f.id)}
+          <tr>
+            <td>{f.nombre ?? `#${f.id}`}</td>
+            <td>{f.antes ?? '—'}</td>
+            <td>{f.despues ?? '—'}</td>
+            <td>
+              <span class="chapa {TEXTO[f.resultado].tono}">{TEXTO[f.resultado].texto}</span>
+              {#if f.mensaje}<span class="muted pequeno">{f.mensaje}</span>{/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
 {/if}
 
 <style>
@@ -278,6 +369,7 @@
   }
   .botones {
     display: flex;
+    align-items: center;
     gap: 8px;
     margin: 12px 0;
   }
