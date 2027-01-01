@@ -45,6 +45,7 @@ import {
 } from '../domain/valoracion.ts';
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
+import { ciclo } from './ciclo.ts';
 import { inventarios } from './inventarios.ts';
 import { comprobarParecidos, parecidos } from './parecidos.ts';
 import { prevision } from './prevision.ts';
@@ -71,6 +72,7 @@ type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 export const almacen = new Hono<AppEnv>();
 almacen.use('*', conPermiso('almacen.ver'));
 almacen.route('/', datosTecnicos);
+almacen.route('/', ciclo);
 almacen.route('/', recuentos);
 almacen.route('/', inventarios);
 almacen.route('/', analisis);

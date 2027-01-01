@@ -58,11 +58,11 @@ recuentos.get('/recuentos', async (c) => {
 
 /**
  * Abre un recuento de un almacén o de una zona suya, que son los huecos que empiezan igual. Dos a la vez solo si no
- * se pisan. `ademas` son sentencias del mismo lote; en ellas el recuento es el de id más alto.
+ * se pisan. Con `solo` se cuentan esos repuestos y no todos. `ademas` son sentencias del mismo lote; en ellas el recuento es el de id más alto.
  */
 export async function abrirRecuento(
   c: Context<AppEnv>,
-  r: { almacen: number; nombre: string; zona: string },
+  r: { almacen: number; nombre: string; zona: string; solo?: number[] },
   ademas: D1PreparedStatement[] = [],
 ): Promise<number> {
   const db = c.env.DB;
@@ -84,9 +84,10 @@ export async function abrirRecuento(
       .prepare(
         `INSERT INTO recuento_lineas (recuento_id, repuesto_id, prevista)
          SELECT (SELECT MAX(id) FROM recuentos), repuesto_id, cantidad FROM existencias
-         WHERE almacen_id = ?1 AND cantidad <> 0 AND substr(upper(hueco), 1, length(?2)) = ?2`,
+         WHERE almacen_id = ?1 AND cantidad <> 0 AND substr(upper(hueco), 1, length(?2)) = ?2
+           AND (?3 IS NULL OR repuesto_id IN (SELECT value FROM json_each(?3)))`,
       )
-      .bind(r.almacen, r.zona),
+      .bind(r.almacen, r.zona, r.solo ? JSON.stringify(r.solo) : null),
     ...ademas,
   ]);
   return hecho[1]!.results[0]!.id;

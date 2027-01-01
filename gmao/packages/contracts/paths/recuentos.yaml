@@ -100,6 +100,157 @@
               required: [id]
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/ciclo:
+  get:
+    tags:
+      - recuentos
+    operationId: getAlmacenRecuentosCiclo
+    summary: Qué toca contar, según cada cuánto se cuenta cada repuesto
+    description: Un repuesto está en un solo grupo. Lo contado y lo que coincidía son del último año.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reglas:
+                  type: object
+                  properties:
+                    dias_criticos:
+                      type: [integer, 'null']
+                      minimum: 1
+                      maximum: 1825
+                    dias_a:
+                      type: [integer, 'null']
+                      minimum: 1
+                      maximum: 1825
+                    dias_b:
+                      type: [integer, 'null']
+                      minimum: 1
+                      maximum: 1825
+                    dias_c:
+                      type: [integer, 'null']
+                      minimum: 1
+                      maximum: 1825
+                    dias_resto:
+                      type: [integer, 'null']
+                      minimum: 1
+                      maximum: 1825
+                  required: [dias_criticos, dias_a, dias_b, dias_c, dias_resto]
+                grupos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      grupo:
+                        type: string
+                        enum: [dias_criticos, dias_a, dias_b, dias_c, dias_resto]
+                      articulos:
+                        type: integer
+                      tocan:
+                        type: integer
+                      nunca:
+                        type: integer
+                      contados:
+                        type: integer
+                      bien:
+                        type: integer
+                    required: [grupo, articulos, tocan, nunca, contados, bien]
+                almacenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      almacen:
+                        type: string
+                      almacen_id:
+                        type: integer
+                      tocan:
+                        type: integer
+                    required: [almacen_id, almacen, tocan]
+              required: [reglas, grupos, almacenes]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - recuentos
+    operationId: putAlmacenRecuentosCiclo
+    summary: Decir cada cuántos días se cuenta cada grupo de repuestos
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dias_criticos:
+                type: [integer, 'null']
+                minimum: 1
+                maximum: 1825
+              dias_a:
+                type: [integer, 'null']
+                minimum: 1
+                maximum: 1825
+              dias_b:
+                type: [integer, 'null']
+                minimum: 1
+                maximum: 1825
+              dias_c:
+                type: [integer, 'null']
+                minimum: 1
+                maximum: 1825
+              dias_resto:
+                type: [integer, 'null']
+                minimum: 1
+                maximum: 1825
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenRecuentosCiclo
+    summary: Empezar un recuento solo con lo que toca contar
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              cuantos:
+                type: integer
+                minimum: 1
+                maximum: 500
+                description: Cuántos repuestos como mucho. Si falta, 20
+            required: [almacen_id]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/almacen/recuentos/{id}:
   get:
     tags:

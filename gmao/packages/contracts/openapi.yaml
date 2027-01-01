@@ -485,6 +485,8 @@ paths:
     $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1sobrante
   /api/almacen/recuentos:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos
+  /api/almacen/recuentos/ciclo:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1ciclo
   /api/almacen/recuentos/{id}:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}
   /api/almacen/recuentos/{id}/repuestos/{repuesto}:

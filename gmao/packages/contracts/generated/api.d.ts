@@ -1494,6 +1494,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/recuentos/ciclo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué toca contar, según cada cuánto se cuenta cada repuesto
+         * @description Un repuesto está en un solo grupo. Lo contado y lo que coincidía son del último año.
+         */
+        get: operations["getAlmacenRecuentosCiclo"];
+        /** Decir cada cuántos días se cuenta cada grupo de repuestos */
+        put: operations["putAlmacenRecuentosCiclo"];
+        /** Empezar un recuento solo con lo que toca contar */
+        post: operations["postAlmacenRecuentosCiclo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/reparaciones": {
         parameters: {
             query?: never;
@@ -17848,6 +17870,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRecuentosCiclo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacenes: {
+                            almacen: string;
+                            almacen_id: number;
+                            tocan: number;
+                        }[];
+                        grupos: {
+                            articulos: number;
+                            bien: number;
+                            contados: number;
+                            /** @enum {string} */
+                            grupo: "dias_criticos" | "dias_a" | "dias_b" | "dias_c" | "dias_resto";
+                            nunca: number;
+                            tocan: number;
+                        }[];
+                        reglas: {
+                            dias_a: number | null;
+                            dias_b: number | null;
+                            dias_c: number | null;
+                            dias_criticos: number | null;
+                            dias_resto: number | null;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRecuentosCiclo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dias_a?: number | null;
+                    dias_b?: number | null;
+                    dias_c?: number | null;
+                    dias_criticos?: number | null;
+                    dias_resto?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRecuentosCiclo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id: number;
+                    /** @description Cuántos repuestos como mucho. Si falta, 20 */
+                    cuantos?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
