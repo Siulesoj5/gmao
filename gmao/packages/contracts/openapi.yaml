@@ -142,6 +142,8 @@ tags:
     description: Informes con plantilla, comentarios y visto bueno
   - name: diagnosticos
     description: Informes de especialistas sobre el estado de las máquinas (vibraciones, termografías, aceites)
+  - name: pantallas
+    description: Pantallas del taller. Se abren con un enlace propio, sin la cuenta de nadie
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -1519,6 +1521,14 @@ paths:
     $ref: ./paths/mi-panel.yaml#/~1api~1mi-panel~1vistas
   /api/mi-panel/vistas/{id}:
     $ref: ./paths/mi-panel.yaml#/~1api~1mi-panel~1vistas~1{id}
+  /api/pantalla:
+    $ref: ./paths/pantallas.yaml#/~1api~1pantalla
+  /api/pantallas:
+    $ref: ./paths/pantallas.yaml#/~1api~1pantallas
+  /api/pantallas/{id}:
+    $ref: ./paths/pantallas.yaml#/~1api~1pantallas~1{id}
+  /api/pantallas/{id}/codigo:
+    $ref: ./paths/pantallas.yaml#/~1api~1pantallas~1{id}~1codigo
   /api/paneles:
     $ref: ./paths/mi-panel.yaml#/~1api~1paneles
   /api/paneles/{id}:

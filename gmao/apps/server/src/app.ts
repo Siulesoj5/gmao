@@ -67,6 +67,7 @@ import { configuracion } from './features/organizaciones/infra/configuracion.ts'
 import { cierre } from './features/organizaciones/infra/cierre.ts';
 import { urgencias } from './features/ordenes/infra/urgencias.ts';
 import { miPanel, paneles } from './features/inicio/infra/http.ts';
+import { pantalla, pantallas } from './features/inicio/infra/pantallas.ts';
 import { interfaz } from './features/organizaciones/infra/interfaz.ts';
 import { organizacionActiva, organizaciones } from './features/organizaciones/infra/http.ts';
 import { documentos } from './features/documentos/infra/http.ts';
@@ -204,6 +205,8 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/panel', panel);
   app.route('/api/mi-panel', miPanel);
   app.route('/api/paneles', paneles);
+  app.route('/api/pantallas', pantallas);
+  app.route('/api/pantalla', pantalla);
   app.route('/api/busqueda', busqueda);
   app.route('/api/busquedas-guardadas', guardadas);
   app.route('/api/consola', consola);

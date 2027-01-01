@@ -1,0 +1,268 @@
+/api/pantalla:
+  get:
+    tags:
+      - pantallas
+    operationId: getPantalla
+    summary: Lo que enseña una pantalla del taller
+    description: Sin sesión. El código del enlace va en la cabecera Authorization, como Bearer. Sin personas, textos ni dinero.
+    security: []
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                organizacion:
+                  type: string
+                ahora:
+                  type: string
+                bloques:
+                  type: array
+                  items:
+                    type: string
+                    enum: [cifras, paradas, averias, hoy]
+                cifras:
+                  type: [object, 'null']
+                  properties:
+                    maquinas:
+                      type: integer
+                    paradas:
+                      type: integer
+                    abiertas:
+                      type: integer
+                    atrasadas:
+                      type: integer
+                    terminadas:
+                      type: integer
+                  required: [maquinas, paradas, abiertas, atrasadas, terminadas]
+                paradas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      ubicacion:
+                        type: [string, 'null']
+                      desde:
+                        type: [string, 'null']
+                    required: [codigo, nombre, ubicacion, desde]
+                averias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                      estado:
+                        type: string
+                      prioridad:
+                        type: integer
+                      fecha_programada:
+                        type: [string, 'null']
+                      desde:
+                        type: string
+                    required: [id, codigo, nombre, tipo, estado, prioridad, fecha_programada, desde]
+                hoy:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                      estado:
+                        type: string
+                      prioridad:
+                        type: integer
+                      fecha_programada:
+                        type: [string, 'null']
+                      desde:
+                        type: string
+                    required: [id, codigo, nombre, tipo, estado, prioridad, fecha_programada, desde]
+              required: [nombre, organizacion, ahora, bloques, cifras, paradas, averias, hoy]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/pantallas:
+  get:
+    tags:
+      - pantallas
+    operationId: getPantallas
+    summary: Pantallas del taller de la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  bloques:
+                    type: array
+                    items:
+                      type: string
+                      enum: [cifras, paradas, averias, hoy]
+                  ubicacion_id:
+                    type: [integer, 'null']
+                  ubicacion:
+                    type: [string, 'null']
+                  encendida:
+                    type: boolean
+                  ultimo_uso:
+                    type: [string, 'null']
+                required: [id, nombre, bloques, ubicacion_id, ubicacion, encendida, ultimo_uso]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - pantallas
+    operationId: postPantallas
+    summary: Preparar una pantalla. El código del enlace solo sale aquí
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              bloques:
+                type: array
+                items:
+                  type: string
+                  enum: [cifras, paradas, averias, hoy]
+              ubicacion_id:
+                type: [integer, 'null']
+            required: [nombre, bloques]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+              required: [id, codigo]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/pantallas/{id}:
+  put:
+    tags:
+      - pantallas
+    operationId: putPantallasById
+    summary: Cambiar, encender o apagar una pantalla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              bloques:
+                type: array
+                items:
+                  type: string
+                  enum: [cifras, paradas, averias, hoy]
+              ubicacion_id:
+                type: [integer, 'null']
+              encendida:
+                type: boolean
+            required: [nombre, bloques]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - pantallas
+    operationId: deletePantallasById
+    summary: Borrar una pantalla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/pantallas/{id}/codigo:
+  post:
+    tags:
+      - pantallas
+    operationId: postPantallasByIdCodigo
+    summary: Hacer otro enlace. El de antes deja de valer
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigo:
+                  type: string
+              required: [codigo]
+      default:
+        $ref: ../components/responses/Error.yaml

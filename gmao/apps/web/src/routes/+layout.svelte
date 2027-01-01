@@ -49,6 +49,8 @@
   });
   // La ficha rápida de la máquina (la que abre el QR) usa su propio marco, más sencillo, para el móvil.
   const rapida = $derived(page.route.id === '/m/[codigo]');
+  // La pantalla colgada en el taller se abre con su enlace, sin la cuenta de nadie.
+  const colgada = $derived(page.route.id === '/pantalla');
   // En el móvil las tablas de las listas se apilan, con el nombre de cada columna delante del dato.
   $effect(() => vigilarTablas());
   // Cada campo solo deja escribir lo que le toca, también en Firefox.
@@ -62,7 +64,9 @@
   {#key `${page.url.pathname} ${avisos.remontar}`}{@render children()}{/key}
 {/snippet}
 
-{#if sesion.estado === 'cargando'}
+{#if colgada}
+  {@render children()}
+{:else if sesion.estado === 'cargando'}
   <p class="centro muted" role="status">Cargando…</p>
 {:else if sesion.estado === 'sin-conexion'}
   <div class="centro">

@@ -303,7 +303,7 @@ describe('apartados generados', () => {
       // La personaliza quien administra cada organización.
       'personalizacion_interfaz',
       ...['orden_propuestas', 'orden_urgencias', 'posiciones', 'posicion_ocupaciones', 'plan_sustituciones'],
-      ...['panel_plantillas', 'panel_plantilla_versiones', 'panel_vistas'],
+      ...['panel_plantillas', 'panel_plantilla_versiones', 'panel_vistas', 'pantallas'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);
   });

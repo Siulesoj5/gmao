@@ -7532,6 +7532,28 @@ const REGISTROS: Record<string, TablaDatos> = {
     pantalla: '/paneles',
     enlace: "'/paneles'",
   },
+  pantallas: {
+    nombre: 'Pantallas del taller',
+    uso: 'Lo que enseña cada pantalla colgada en el taller y cuándo se vio por última vez. El enlace no se guarda.',
+    cubre: ['pantallas'],
+    permiso: 'organizaciones.gestionar',
+    desde:
+      'pantallas x JOIN organizaciones og ON og.id = x.organizacion_id LEFT JOIN ubicaciones ub ON ub.id = x.ubicacion_id',
+    filtro: administradas('x.organizacion_id'),
+    columnas: [
+      texto('Organización', 'og.nombre'),
+      texto('Pantalla', 'x.nombre'),
+      texto('Qué enseña', "(SELECT group_concat(value, ', ') FROM json_each(x.bloques))"),
+      texto('Solo de', 'ub.nombre'),
+      siNo('Encendida', 'x.encendida'),
+      sello('Última vez que se vio', 'x.ultimo_uso'),
+      persona('Quién la creó', 'x.creado_por'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'og.nombre, x.nombre',
+    pantalla: '/paneles',
+    enlace: "'/paneles'",
+  },
   panel_vistas: {
     nombre: 'Paneles de cada persona',
     uso: 'Lo que cada persona ha elegido ver en «Mi resumen». Solo presentación.',
@@ -7859,6 +7881,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     notas: 'Sale en las relaciones con la organización',
   },
   invitaciones: { codigo_hash: 'El código de la invitación' },
+  pantallas: { codigo_hash: 'El resumen del código del enlace' },
   criticidad_evaluaciones: {
     metodo: 'Los criterios de ese día: se ven en la ficha',
     puntos: 'Los puntos de cada criterio: se ven en la ficha',
