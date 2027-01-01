@@ -16,6 +16,7 @@ import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts
 import { criticidad } from './criticidad.ts';
 import { enlaces } from './enlaces.ts';
 import { contadores } from './contadores.ts';
+import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import { borradores, datosDeBorrador } from './borradores.ts';
 import { salidas } from './salidas.ts';
 import { externos } from './externos.ts';
@@ -226,11 +227,13 @@ activos.post('/', async (c) => {
   const borrador = optionalId(b.borrador_id, 'Ficha a medias');
   const antes = borrador === null ? null : await datosDeBorrador(db, orgDe(u), borrador);
   const l = await limites(db, u, 'activos');
-  const f = comprobarEscritura('activos', camposActivo(b), antes, l);
+  const cod = await codigoDeAlta(db, orgDe(u), 'activo', b.codigo);
+  let f = comprobarEscritura('activos', camposActivo({ ...b, codigo: cod.provisional }), antes, l);
   if (borrador !== null && f.ubicacion_id === null && f.responsable_id === null)
     fail(400, 'Di dónde está o quién la mantiene');
   await comprobar(db, f, u);
   await comprobarCuotaAlta(db, orgDe(u), 'maquinas', nowStamp().slice(0, 10));
+  f = await cod.dar(f);
   const [alta] = await db.batch<{ id: number }>([
     db
       .prepare(

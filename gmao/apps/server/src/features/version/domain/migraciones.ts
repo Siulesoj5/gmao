@@ -161,4 +161,5 @@ export const MIGRACIONES = [
   '0319_quien_responde_de_cada_maquina.sql',
   '0320_prioridad_para_planificar.sql',
   '0321_maquinas_a_medias.sql',
+  '0322_codigos_automaticos.sql',
 ] as const;

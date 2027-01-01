@@ -104,7 +104,7 @@
       aria-label="Nombre o razón social"
       bind:value={nombre}
     />
-    <CampoCodigo existentes={otros} propio={p?.codigo ?? ''} bind:valor={codigo} />
+    <CampoCodigo clase="proveedor" existentes={otros} propio={p?.codigo ?? ''} bind:valor={codigo} />
   {/snippet}
   <h2 class="doc-seccion"><Icono nombre="user" tamano={17} />Contacto</h2>
   <label class="campo">

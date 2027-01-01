@@ -130,6 +130,7 @@
       bind:value={descripcion}
     />
     <CampoCodigo
+      clase="repuesto"
       max={40}
       existentes={otros.map((x) => ({ codigo: x.codigo, nombre: x.descripcion }))}
       propio={r?.codigo ?? ''}
