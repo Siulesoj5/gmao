@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
+import { anotarCorreccion, diaEnTexto, RECIEN } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import { isoDate, oneOf, optionalInteger, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
@@ -42,6 +43,16 @@ produccion.get('/produccion', async (c) => {
   return reply<'getProduccion'>(c, results);
 });
 
+type Guardada = RegistroProduccion & {
+  id: number;
+  activo_id: number;
+  fecha: string;
+  turno: string;
+  recien: 0 | 1;
+};
+const dice = (x: RegistroProduccion & { fecha: string; turno: string }) =>
+  `${diaEnTexto(x.fecha)}${x.turno ? `, ${x.turno}` : ''}: ${x.minutos_planificados} min previstos, ${x.minutos_parada} de parada, ${x.piezas} piezas, ${x.piezas_buenas} buenas`;
+
 /** Apuntar la producción de un turno. Si ya estaba apuntada (misma máquina, día y turno), se corrige. */
 produccion.post('/produccion', async (c) => {
   requirePermiso(c, 'produccion.registrar');
@@ -67,6 +78,17 @@ produccion.post('/produccion', async (c) => {
   };
   const error = errorRegistro(r);
   if (error) fail(400, error);
+  const turno = b.turno ? oneOf(b.turno, TURNOS, 'Turno') : '';
+  const ya = await db
+    .prepare(`SELECT *, ${RECIEN} AS recien FROM produccion WHERE activo_id = ? AND fecha = ? AND turno = ?`)
+    .bind(activoId, fecha, turno)
+    .first<Guardada>();
+  const nota = { activo_id: activoId, usuario_id: c.get('user').id };
+  const [antes, despues] = ya ? [dice(ya), dice({ ...r, fecha, turno })] : ['', ''];
+  if (ya && !ya.recien && antes !== despues)
+    await anotarCorreccion(db, {
+      ...{ ...nota, tipo: 'produccion', antes, despues, motivo: 'Se volvió a apuntar el mismo turno' },
+    }).run();
   const fila = await db
     .prepare(
       `INSERT INTO produccion (activo_id, fecha, turno, minutos_planificados, minutos_parada, piezas, piezas_buenas,
@@ -76,16 +98,7 @@ produccion.post('/produccion', async (c) => {
          usuario_id = excluded.usuario_id
        RETURNING id`,
     )
-    .bind(
-      activoId,
-      fecha,
-      b.turno ? oneOf(b.turno, TURNOS, 'Turno') : '',
-      r.minutos_planificados,
-      r.minutos_parada,
-      r.piezas,
-      r.piezas_buenas,
-      c.get('user').id,
-    )
+    .bind(activoId, fecha, turno, r.minutos_planificados, r.minutos_parada, r.piezas, r.piezas_buenas, c.get('user').id)
     .first<{ id: number }>();
   return reply<'postProduccion'>(c, { id: fila!.id }, 201);
 });
@@ -94,13 +107,26 @@ produccion.delete('/produccion/:id', async (c) => {
   requirePermiso(c, 'produccion.registrar');
   const user = c.get('user');
   const todo = tiene(user, 'ordenes.planificar');
-  const r = await c.env.DB.prepare(
-    `DELETE FROM produccion WHERE id = ? AND (? = 1 OR usuario_id = ?)
-       AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(user)})`,
-  )
-    .bind(param(c), todo ? 1 : 0, user.id)
-    .run();
-  if (!r.meta.changes) fail(404, 'Ese registro no existe o no es tuyo');
+  const db = c.env.DB;
+  const x =
+    (await db
+      .prepare(
+        `SELECT p.*, p.${RECIEN} AS recien FROM produccion p JOIN activos a ON a.id = p.activo_id
+         WHERE p.id = ? AND (? = 1 OR p.usuario_id = ?) AND ${filtroActivos(user)}`,
+      )
+      .bind(param(c), todo ? 1 : 0, user.id)
+      .first<Guardada>()) ?? fail(404, 'Ese registro no existe o no es tuyo');
+  await db.batch([
+    ...(x.recien
+      ? []
+      : [
+          anotarCorreccion(db, {
+            ...{ tipo: 'produccion', activo_id: x.activo_id, antes: dice(x), despues: null },
+            ...{ motivo: 'Se quitó el registro', usuario_id: user.id },
+          }),
+        ]),
+    db.prepare('DELETE FROM produccion WHERE id = ?').bind(x.id),
+  ]);
   return reply<'deleteProduccionById'>(c, { ok: true });
 });
 

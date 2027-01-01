@@ -1,8 +1,9 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
+import { anotarCorreccion, diaEnTexto, enTexto, RECIEN } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
@@ -733,22 +734,110 @@ ordenes.post('/:id/partes', async (c) => {
     )
     .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300))
     .first<{ id: number }>();
+  await sumarPartes(db, o.id).run();
   return reply<'postOrdenesByIdPartes'>(c, { id: fila!.id }, 201);
 });
 
-ordenes.delete('/:id/partes/:parte', async (c) => {
+/** Las horas de la orden siguen a los partes si cambian después de terminarla. */
+const sumarPartes = (db: D1Database, orden: number) =>
+  db
+    .prepare(
+      `UPDATE ordenes SET horas_trabajo = (SELECT ROUND(SUM(horas), 2) FROM orden_partes WHERE orden_id = ?1)
+       WHERE id = ?1 AND estado = 'terminada' AND EXISTS (SELECT 1 FROM orden_partes WHERE orden_id = ?1)`,
+    )
+    .bind(orden);
+
+interface Parte {
+  id: number;
+  usuario_id: number;
+  fecha: string;
+  horas: number;
+  comentario: string;
+  aprobado: string | null;
+  recien: 0 | 1;
+}
+async function buscarParte(c: Context<AppEnv>) {
+  const u = c.get('user');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
+  const p =
+    (await db
+      .prepare(
+        `SELECT id, usuario_id, fecha, horas, comentario, aprobado, ${RECIEN} AS recien FROM orden_partes
+         WHERE id = ? AND orden_id = ?`,
+      )
+      .bind(param(c, 'parte'), o.id)
+      .first<Parte>()) ?? fail(404, 'Ese parte no existe');
+  const planifica = tiene(u, 'ordenes.planificar');
+  if (p.usuario_id !== u.id && !planifica) fail(403, 'Solo cambias tus horas');
+  if (p.aprobado && !planifica)
+    fail(409, 'Estas horas ya están dadas por buenas: pide a quien planifica que las cambie');
+  return { o, p };
+}
+
+/** Quien planifica da por buenas las horas de los demás. Las suyas, no: las aprueba otra persona. */
+ordenes.post('/:id/partes/aprobar', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const o = await buscarOrden(c.env.DB, param(c), u);
+  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
+  const r = await c.env.DB.prepare(
+    `UPDATE orden_partes SET aprobado_por = ?1, aprobado = ?2
+     WHERE orden_id = ?3 AND aprobado IS NULL AND usuario_id <> ?1`,
+  )
+    .bind(u.id, nowStamp(), o.id)
+    .run();
+  if (!r.meta.changes) fail(409, 'No hay horas de otras personas por aprobar');
+  return reply<'postOrdenesByIdPartesAprobar'>(c, { aprobadas: r.meta.changes });
+});
+
+/** Corregir unas horas: queda lo que ponía y por qué se cambia, y hay que volver a darlas por buenas. */
+ordenes.put('/:id/partes/:parte', async (c) => {
   requirePermiso(c, 'ordenes.ejecutar');
   const u = c.get('user');
   const db = c.env.DB;
-  const o = await buscarOrden(db, param(c), c.get('user'));
-  if (['cerrada', 'cancelada'].includes(o.estado)) fail(409, 'La orden ya está cerrada');
-  const p = await db
-    .prepare('SELECT usuario_id FROM orden_partes WHERE id = ? AND orden_id = ?')
-    .bind(param(c, 'parte'), o.id)
-    .first<{ usuario_id: number }>();
-  if (!p) fail(404, 'Ese parte no existe');
-  if (p.usuario_id !== u.id && !tiene(u, 'ordenes.planificar')) fail(403, 'Solo borras tus partes');
-  await db.prepare('DELETE FROM orden_partes WHERE id = ?').bind(param(c, 'parte')).run();
+  const { o, p } = await buscarParte(c);
+  const b = await readOpBody<'putOrdenesByIdPartesByParte'>(c);
+  const motivo = text(b.motivo, 'por qué se corrige', 300);
+  const quitar = b.quitar === true;
+  const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? p.horas;
+  const fecha = optionalDate(b.fecha, 'Fecha') ?? p.fecha;
+  const comentario = b.comentario === undefined ? p.comentario : optionalText(b.comentario, 300);
+  const dice = (x: Pick<Parte, 'horas' | 'fecha' | 'comentario'>) =>
+    `${enTexto(x.horas)} h el ${diaEnTexto(x.fecha)}${x.comentario ? `: ${x.comentario}` : ''}`;
+  const [antes, despues] = [dice(p), quitar ? null : dice({ horas, fecha, comentario })];
+  if (antes === despues) fail(400, 'No has cambiado nada');
+  await db.batch([
+    exigir(
+      db,
+      'EXISTS (SELECT 1 FROM orden_partes WHERE id = ? AND horas = ? AND fecha = ? AND comentario = ?)',
+      ...[p.id, p.horas, p.fecha, p.comentario],
+    ),
+    anotarCorreccion(db, {
+      ...{ tipo: 'horas', activo_id: o.activo_id, orden_id: o.id, persona_id: p.usuario_id },
+      ...{ antes, despues, motivo, usuario_id: u.id },
+    }),
+    quitar
+      ? db.prepare('DELETE FROM orden_partes WHERE id = ?').bind(p.id)
+      : db
+          .prepare(
+            `UPDATE orden_partes SET horas = ?, fecha = ?, comentario = ?, aprobado = NULL, aprobado_por = NULL
+             WHERE id = ?`,
+          )
+          .bind(horas, fecha, comentario, p.id),
+    sumarPartes(db, o.id),
+  ]);
+  return reply<'putOrdenesByIdPartesByParte'>(c, { ok: true });
+});
+
+/** Deshacer lo que se acaba de apuntar. Pasado un rato se corrige, con su motivo. */
+ordenes.delete('/:id/partes/:parte', async (c) => {
+  requirePermiso(c, 'ordenes.ejecutar');
+  const db = c.env.DB;
+  const { o, p } = await buscarParte(c);
+  if (!p.recien || p.aprobado) fail(409, 'Ya no se puede deshacer sin más: corrígelo y di por qué');
+  await db.batch([db.prepare('DELETE FROM orden_partes WHERE id = ?').bind(p.id), sumarPartes(db, o.id)]);
   return reply<'deleteOrdenesByIdPartesByParte'>(c, { ok: true });
 });
 

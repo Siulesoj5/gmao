@@ -148,6 +148,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0141](0141-revisiones-que-cubren-otras.md) | Una revisión grande puede incluir otras de la misma máquina, que cuentan como hechas al hacerla |
 | [0142](0142-maquinas-fuera-de-su-sitio.md) | De una máquina prestada, en reparación o de viaje se sabe dónde está, quién responde y cuándo vuelve |
 | [0143](0143-con-que-se-ha-medido.md) | Con qué aparato se ha hecho cada medida de una orden, y todo lo que queda en duda si medía mal |
+| [0144](0144-corregir-sin-borrar.md) | Las horas, las medidas y la producción se corrigen diciendo por qué, y queda lo que ponía |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

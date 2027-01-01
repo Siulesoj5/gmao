@@ -178,6 +178,7 @@ describe('apartados generados', () => {
         'plan_cubre',
         'plan_cumplidos',
         'activo_salidas',
+        'correcciones',
         'diagnosticos',
         'diagnostico_medidas',
         'notificacion_silencios',

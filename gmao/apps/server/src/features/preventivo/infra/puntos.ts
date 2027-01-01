@@ -3,6 +3,7 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, requirePermiso, filtroActivos, orgDe } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
+import { anotarCorreccion, correccionesDe, diaEnTexto, enTexto, RECIEN } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import {
   flag,
@@ -15,6 +16,7 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
+import { exigir } from '../../../shared/simultaneo.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarParaMedir, enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
@@ -78,7 +80,7 @@ async function buscarPunto(db: D1Database, id: number, u: SessionUser): Promise<
 puntos.get('/:id', async (c) => {
   const db = c.env.DB;
   const [p] = (await conEstado(db, [await buscarPunto(db, param(c), c.get('user'))])) as [Punto];
-  const [lecturas, vigentes] = await Promise.all([
+  const [lecturas, vigentes, correcciones] = await Promise.all([
     db
       .prepare(
         `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id, l.instrumento_id,
@@ -89,10 +91,12 @@ puntos.get('/:id', async (c) => {
       .bind(p.id)
       .all<OpResponse<'getPuntosById'>['lecturas'][number]>(),
     lecturasVigentes(db, p.id),
+    correccionesDe(db, 'punto_id', p.id),
   ]);
   const r = tendencia(vigentes);
   return reply<'getPuntosById'>(c, {
     ...p,
+    correcciones,
     lecturas: lecturas.results.map((l) => ({ ...l, nivel: nivel(p, l.valor) })),
     tendencia: r ? { origen: r.origen, a: r.a, b: r.b, desde: vigentes[0]!.fecha } : null,
   });
@@ -212,13 +216,62 @@ puntos.post('/:id/lecturas', async (c) => {
   return reply<'postPuntosByIdLecturas'>(c, { nivel: nivel(p, valor), orden_id: orden?.id ?? null }, 201);
 });
 
-/** Borrar una medida mal apuntada. */
+/** La orden abierta que salió de las medidas de ese punto, si la hay. */
+const ordenDelPunto = (db: D1Database, punto: number) =>
+  db
+    .prepare(
+      `SELECT id FROM ordenes WHERE punto_id = ? AND estado NOT IN ('terminada', 'cerrada', 'cancelada')
+       ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(punto)
+    .first<{ id: number }>();
+
+/**
+ * Corregir una medida: queda lo que ponía y por qué se cambia. Las órdenes que salieron de ella no se tocan; si hay una
+ * abierta se dice cuál, para que alguien la mire.
+ */
+puntos.put('/:id/lecturas/:lectura', async (c) => {
+  requirePermiso(c, 'preventivo.gestionar');
+  const db = c.env.DB;
+  const p = await buscarPunto(db, param(c), c.get('user'));
+  const b = await readOpBody<'putPuntosByIdLecturasByLectura'>(c);
+  const l =
+    (await db
+      .prepare('SELECT id, fecha, valor FROM lecturas WHERE id = ? AND punto_id = ?')
+      .bind(param(c, 'lectura'), p.id)
+      .first<{ id: number; fecha: string; valor: number }>()) ?? fail(404, 'Esa medida no existe');
+  const motivo = text(b.motivo, 'por qué se corrige', 300);
+  const quitar = b.quitar === true;
+  const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9) ?? l.valor;
+  const fecha = b.fecha === undefined ? l.fecha : (isoDate(b.fecha) ?? fail(400, 'Fecha no válida'));
+  if (fecha > hoy()) fail(400, 'La fecha no puede ser futura');
+  const dice = (x: { valor: number; fecha: string }) => `${enTexto(x.valor)} ${p.unidad} el ${diaEnTexto(x.fecha)}`;
+  const [antes, despues] = [dice(l), quitar ? null : dice({ valor, fecha })];
+  if (antes === despues) fail(400, 'No has cambiado nada');
+  await db.batch([
+    exigir(db, 'EXISTS (SELECT 1 FROM lecturas WHERE id = ? AND valor = ? AND fecha = ?)', ...[l.id, l.valor, l.fecha]),
+    anotarCorreccion(db, {
+      ...{ tipo: 'medida', activo_id: p.activo_id, punto_id: p.id, antes, despues, motivo },
+      usuario_id: c.get('user').id,
+    }),
+    quitar
+      ? db.prepare('DELETE FROM lecturas WHERE id = ?').bind(l.id)
+      : db.prepare('UPDATE lecturas SET valor = ?, fecha = ? WHERE id = ?').bind(valor, fecha, l.id),
+  ]);
+  // Con el valor bueno puede hacer falta una orden que antes no salía.
+  await generarCondicionales(db, hoy(), p.id);
+  return reply<'putPuntosByIdLecturasByLectura'>(c, { orden_id: (await ordenDelPunto(db, p.id))?.id ?? null });
+});
+
+/** Deshacer una medida que se acaba de apuntar. Pasado un rato se corrige, con su motivo. */
 puntos.delete('/:id/lecturas/:lectura', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
-  await buscarPunto(c.env.DB, param(c), c.get('user'));
-  const r = await c.env.DB.prepare('DELETE FROM lecturas WHERE id = ? AND punto_id = ?')
-    .bind(param(c, 'lectura'), param(c))
+  const db = c.env.DB;
+  const p = await buscarPunto(db, param(c), c.get('user'));
+  const r = await db
+    .prepare(`DELETE FROM lecturas WHERE id = ? AND punto_id = ? AND ${RECIEN}`)
+    .bind(param(c, 'lectura'), p.id)
     .run();
-  if (!r.meta.changes) fail(404, 'Esa medida no existe');
+  if (!r.meta.changes) fail(409, 'Ya no se puede deshacer sin más: corrígela y di por qué');
   return reply<'deletePuntosByIdLecturasByLectura'>(c, { ok: true });
 });

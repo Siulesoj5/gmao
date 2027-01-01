@@ -1,0 +1,19 @@
+type: object
+properties:
+  id:
+    type: integer
+  persona:
+    description: De quién eran las horas
+    type: [string, 'null']
+  antes:
+    type: string
+  despues:
+    description: Vacío si se quitó
+    type: [string, 'null']
+  motivo:
+    type: string
+  usuario:
+    type: [string, 'null']
+  creado:
+    type: string
+required: [id, persona, antes, despues, motivo, usuario, creado]

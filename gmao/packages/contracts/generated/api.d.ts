@@ -7390,10 +7390,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Corregir o quitar unas horas ya apuntadas, diciendo por qué */
+        put: operations["putOrdenesByIdPartesByParte"];
         post?: never;
-        /** Borrar un parte de horas */
+        /** Deshacer unas horas que se acaban de apuntar */
         delete: operations["deleteOrdenesByIdPartesByParte"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/partes/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar por buenas las horas que han apuntado los demás */
+        post: operations["postOrdenesByIdPartesAprobar"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10006,9 +10024,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Corregir o quitar una medida, diciendo por qué */
+        put: operations["putPuntosByIdLecturasByLectura"];
         post?: never;
-        /** Borrar una medida mal apuntada */
+        /** Deshacer una medida que se acaba de apuntar */
         delete: operations["deletePuntosByIdLecturasByLectura"];
         options?: never;
         head?: never;
@@ -11870,6 +11889,17 @@ export interface components {
             planes: number;
             puntos: number;
             ubicaciones: number;
+        };
+        Correccion: {
+            antes: string;
+            creado: string;
+            /** @description Vacío si se quitó */
+            despues: string | null;
+            id: number;
+            motivo: string;
+            /** @description De quién eran las horas */
+            persona: string | null;
+            usuario: string | null;
         };
         /** @description La credencial de una cuenta técnica. */
         Credencial: {
@@ -32184,6 +32214,7 @@ export interface operations {
                             responsable: string | null;
                             responsable_id: number | null;
                         }[];
+                        correcciones: components["schemas"]["Correccion"][];
                         historial: {
                             a: string;
                             comentario: string;
@@ -32205,6 +32236,8 @@ export interface operations {
                             unidad: string;
                         }[];
                         partes: {
+                            aprobado: string | null;
+                            aprobado_por: string | null;
                             comentario: string;
                             fecha: string;
                             horas: number;
@@ -33195,6 +33228,40 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putOrdenesByIdPartesByParte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                parte: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comentario?: string;
+                    fecha?: string;
+                    horas?: number;
+                    motivo: string;
+                    quitar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     deleteOrdenesByIdPartesByParte: {
         parameters: {
             query?: never;
@@ -33214,6 +33281,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdPartesAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aprobadas: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -39961,6 +40053,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PuntoMedida"] & {
+                        correcciones: components["schemas"]["Correccion"][];
                         lecturas: {
                             comentario: string;
                             /** @description 1 si el aparato medía mal y la medida no se ha dado por buena */
@@ -40059,6 +40152,41 @@ export interface operations {
                     "application/json": {
                         /** @enum {string} */
                         nivel: "sin_datos" | "normal" | "alerta" | "alarma";
+                        orden_id: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPuntosByIdLecturasByLectura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lectura: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fecha?: string;
+                    motivo: string;
+                    quitar?: boolean;
+                    valor?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
                         orden_id: number | null;
                     };
                 };

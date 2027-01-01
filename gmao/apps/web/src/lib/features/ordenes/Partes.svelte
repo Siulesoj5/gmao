@@ -1,8 +1,9 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
-  import { api, type Respuesta } from '#lib/api/client.ts';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
+  import Correcciones from './Correcciones.svelte';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -15,16 +16,20 @@
   let {
     ordenId,
     partes,
+    correcciones,
     yo,
     puedeApuntar,
+    puedeCorregir,
     planifica,
     personas = [],
     alCambiar,
   }: {
     ordenId: number;
     partes: Parte[];
+    correcciones: Esquema<'Correccion'>[];
     yo: number;
     puedeApuntar: boolean;
+    puedeCorregir: boolean;
     planifica: boolean;
     personas?: { id: number; nombre: string }[];
     alCambiar: () => void;
@@ -60,20 +65,31 @@
       recargar();
     });
   }
-  function borrar(p: Parte) {
-    const params = { id: ordenId };
-    const recargar = alCambiar;
-    const antes = { usuario_id: p.usuario_id, fecha: p.fecha, horas: p.horas, comentario: p.comentario };
+
+  // Lo apuntado no se borra: se corrige diciendo por qué, y queda lo que ponía.
+  let corrige = $state<{ id: number; horas: number; fecha: string; comentario: string; motivo: string } | null>(null);
+  function corregir(quitar: boolean) {
+    const x = corrige!;
     void form.run(async () => {
-      await api('DELETE', '/api/ordenes/{id}/partes/{parte}', { params: { ...params, parte: p.id } });
-      avisos.hecho(
-        'Parte de horas borrado',
-        () => api('POST', '/api/ordenes/{id}/partes', { params, body: antes }),
-        recargar,
-      );
-      recargar();
+      if (!x.motivo.trim()) throw new Error('Di por qué se corrige');
+      await api('PUT', '/api/ordenes/{id}/partes/{parte}', {
+        params: { id: ordenId, parte: x.id },
+        body: quitar
+          ? { quitar, motivo: x.motivo.trim() }
+          : { horas: x.horas, fecha: x.fecha, comentario: x.comentario.trim(), motivo: x.motivo.trim() },
+      });
+      avisos.ok(quitar ? 'Horas quitadas' : 'Horas corregidas');
+      corrige = null;
+      alCambiar();
     });
   }
+  const porAprobar = $derived(partes.filter((p) => !p.aprobado && p.usuario_id !== yo).length);
+  const aprobar = () =>
+    form.run(async () => {
+      await api('POST', '/api/ordenes/{id}/partes/aprobar', { params: { id: ordenId } });
+      avisos.ok('Horas dadas por buenas');
+      alCambiar();
+    });
 </script>
 
 <section>
@@ -90,9 +106,20 @@
               <td class="num">{numero(p.horas)}</td>
               <td>{p.comentario}</td>
               <td>
-                {#if puedeApuntar && (planifica || p.usuario_id === yo)}
-                  <button class="btn sutil" type="button" disabled={form.ocupado} onclick={() => borrar(p)}>
-                    Borrar
+                {#if p.aprobado}
+                  <span class="chapa bien" title={p.aprobado_por ? `Las dio por buenas ${p.aprobado_por}` : undefined}>
+                    Dadas por buenas
+                  </span>
+                {/if}
+                {#if puedeCorregir && (planifica || (p.usuario_id === yo && !p.aprobado))}
+                  <button
+                    class="btn sutil"
+                    type="button"
+                    disabled={form.ocupado}
+                    onclick={() =>
+                      (corrige = { id: p.id, horas: p.horas, fecha: p.fecha, comentario: p.comentario, motivo: '' })}
+                  >
+                    Corregir
                   </button>
                 {/if}
               </td>
@@ -104,7 +131,46 @@
   {:else}
     <p class="muted">Nadie ha apuntado horas todavía. Si no se apuntan, al cerrar se escriben las horas totales.</p>
   {/if}
-  {#if puedeApuntar}
+  {#if corrige}
+    <form
+      class="corregir"
+      onsubmit={(e) => {
+        e.preventDefault();
+        corregir(false);
+      }}
+    >
+      <strong>Corregir unas horas</strong>
+      <div class="fila apuntar">
+        <label class="campo">
+          <span>Día</span><CampoFecha max={fechaLocal()} required bind:value={corrige.fecha} />
+        </label>
+        <label class="campo">
+          <span>Horas</span>
+          <input type="number" min="0.05" max="24" step="any" required bind:value={corrige.horas} />
+        </label>
+        <label class="campo crece">
+          <span>Qué se hizo</span><input maxlength="300" bind:value={corrige.comentario} />
+        </label>
+      </div>
+      <label class="campo">
+        <span>Por qué se corrige</span><input required maxlength="300" bind:value={corrige.motivo} />
+      </label>
+      <div class="fila">
+        <button class="btn primario" disabled={form.ocupado}>Guardar</button>
+        <button class="btn" type="button" disabled={form.ocupado} onclick={() => corregir(true)}>Quitarlas</button>
+        <button class="btn sutil" type="button" onclick={() => (corrige = null)}>Cancelar</button>
+      </div>
+    </form>
+  {/if}
+  {#if planifica && puedeCorregir && porAprobar && !corrige}
+    <p>
+      <button class="btn" type="button" disabled={form.ocupado} onclick={aprobar}>
+        Dar por buenas las horas de los demás
+      </button>
+    </p>
+  {/if}
+  <Correcciones lista={correcciones} />
+  {#if puedeApuntar && !corrige}
     <form class="fila apuntar" onsubmit={apuntar}>
       {#if planifica && personas.length}
         <label class="campo">
@@ -129,6 +195,11 @@
 </section>
 
 <style>
+  .corregir {
+    display: grid;
+    gap: 10px;
+    margin: 10px 0;
+  }
   .apuntar {
     align-items: end;
     flex-wrap: wrap;

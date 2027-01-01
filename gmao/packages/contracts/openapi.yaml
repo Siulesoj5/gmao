@@ -949,6 +949,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1materiales
   /api/ordenes/{id}/partes:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes
+  /api/ordenes/{id}/partes/aprobar:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes~1aprobar
   /api/ordenes/{id}/partes/{parte}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1partes~1{parte}
   /api/ordenes/{id}/permiso:

@@ -1107,6 +1107,10 @@
                 - $ref: ../components/schemas/PuntoMedida.yaml
                 - type: object
                   properties:
+                    correcciones:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/Correccion.yaml
                     lecturas:
                       type: array
                       items:
@@ -1173,6 +1177,7 @@
                         - desde
                       description: y = a + b·x, x en días desde origen
                   required:
+                    - correcciones
                     - lecturas
                     - tendencia
       default: *a1
@@ -1261,11 +1266,56 @@
                 - orden_id
       default: *a1
 /api/puntos/{id}/lecturas/{lectura}:
+  put:
+    tags:
+      - preventivo
+    operationId: putPuntosByIdLecturasByLectura
+    summary: Corregir o quitar una medida, diciendo por qué
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: lectura
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              valor:
+                type: number
+              fecha:
+                type: string
+              quitar:
+                type: boolean
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orden_id:
+                  type: [integer, 'null']
+              required: [orden_id]
+      default:
+        $ref: ../components/responses/Error.yaml
   delete:
     tags:
       - preventivo
     operationId: deletePuntosByIdLecturasByLectura
-    summary: Borrar una medida mal apuntada
+    summary: Deshacer una medida que se acaba de apuntar
     parameters:
       - name: id
         in: path

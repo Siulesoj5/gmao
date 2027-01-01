@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
+  import Correcciones from '#lib/features/ordenes/Correcciones.svelte';
   import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { resolve } from '$app/paths';
@@ -56,11 +57,22 @@
     });
   }
 
-  const borrar = new EstadoForm();
-  function quitar(lectura: number) {
-    void borrar.run(async () => {
-      await api('DELETE', '/api/puntos/{id}/lecturas/{lectura}', { params: { id, lectura } });
-      avisos.ok('Medida borrada');
+  // Una medida mal apuntada se corrige diciendo por qué, y queda lo que ponía.
+  const arreglo = new EstadoForm();
+  let corrige = $state<{ id: number; valor: number; fecha: string; motivo: string } | null>(null);
+  function corregir(quitar: boolean) {
+    const x = corrige!;
+    void arreglo.run(async () => {
+      if (!x.motivo.trim()) throw new Error('Di por qué se corrige');
+      const r = await api('PUT', '/api/puntos/{id}/lecturas/{lectura}', {
+        params: { id, lectura: x.id },
+        body: quitar
+          ? { quitar, motivo: x.motivo.trim() }
+          : { valor: x.valor, fecha: x.fecha, motivo: x.motivo.trim() },
+      });
+      const hecho = quitar ? 'Medida quitada' : 'Medida corregida';
+      avisos.ok(r.orden_id ? `${hecho}. Este punto tiene abierta la orden ${r.orden_id}: mírala` : hecho);
+      corrige = null;
       version++;
     });
   }
@@ -192,7 +204,30 @@
       {/if}
 
       <h2>Medidas</h2>
-      {#if borrar.error}<p class="error" role="alert">{borrar.error}</p>{/if}
+      {#if corrige}
+        <form
+          class="corregir"
+          onsubmit={(e) => {
+            e.preventDefault();
+            corregir(false);
+          }}
+        >
+          <strong>Corregir una medida</strong>
+          <div class="fila">
+            <label>Día <CampoFecha max={hoy} required bind:value={corrige.fecha} /></label>
+            <label>Valor ({p.unidad}) <input type="number" step="any" required bind:value={corrige.valor} /></label>
+          </div>
+          <label>Por qué se corrige <input required maxlength="300" bind:value={corrige.motivo} /></label>
+          <div class="fila">
+            <button class="btn primario" disabled={arreglo.ocupado}>Guardar</button>
+            <button class="btn" type="button" disabled={arreglo.ocupado} onclick={() => corregir(true)}>
+              Quitarla
+            </button>
+            <button class="btn sutil" type="button" onclick={() => (corrige = null)}>Cancelar</button>
+          </div>
+        </form>
+      {/if}
+      {#if arreglo.error}<p class="error" role="alert">{arreglo.error}</p>{/if}
       <table>
         <thead>
           <tr><th>Fecha</th><th class="num">Valor</th><th>Nivel</th><th>Quién</th><th>Comentario</th><th></th></tr>
@@ -213,8 +248,13 @@
               </td>
               <td>
                 {#if gestiona}
-                  <button class="btn sutil" type="button" disabled={borrar.ocupado} onclick={() => quitar(l.id)}>
-                    Borrar
+                  <button
+                    class="btn sutil"
+                    type="button"
+                    disabled={arreglo.ocupado}
+                    onclick={() => (corrige = { id: l.id, valor: l.valor, fecha: l.fecha, motivo: '' })}
+                  >
+                    Corregir
                   </button>
                 {/if}
               </td>
@@ -224,11 +264,22 @@
           {/each}
         </tbody>
       </table>
+      <Correcciones lista={p.correcciones} />
     {/if}
   {/snippet}
 </Cargando>
 
 <style>
+  .corregir {
+    display: grid;
+    gap: 10px;
+    max-width: 560px;
+    margin: 0 0 14px;
+  }
+  .corregir label {
+    display: grid;
+    gap: 4px;
+  }
   .nota {
     font-size: 13px;
   }
