@@ -44,6 +44,8 @@
                     type: [string, 'null']
                   solo_criticas:
                     type: boolean
+                  solo_con_plan:
+                    type: boolean
                   maquinas:
                     type: integer
                   faltan:
@@ -58,7 +60,7 @@
                         nombre:
                           type: string
                       required: [id, codigo, nombre]
-                required: [id, tipo, clase_id, clase, solo_criticas, maquinas, faltan]
+                required: [id, tipo, clase_id, clase, solo_criticas, solo_con_plan, maquinas, faltan]
       default:
         $ref: ../components/responses/Error.yaml
   post:
@@ -93,6 +95,8 @@
               clase_id:
                 type: [integer, 'null']
               solo_criticas:
+                type: boolean
+              solo_con_plan:
                 type: boolean
             required: [tipo]
     responses:
@@ -235,5 +239,76 @@
                 ok:
                   type: boolean
               required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/atender:
+  get:
+    tags:
+      - documentos-vistos
+    operationId: getDocumentosAtender
+    summary: Lo que hay que atender de los documentos
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clave:
+                    type: string
+                    enum: [caducados, ordenes, enlaces_rotos, copias, sin_leer, revisar, caducan, enlaces_sin_mirar]
+                  lineas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        codigo:
+                          type: string
+                        titulo:
+                          type: string
+                        dato:
+                          type: string
+                        fecha:
+                          type: [string, 'null']
+                        enlace:
+                          type: string
+                      required: [codigo, titulo, dato, fecha, enlace]
+                required: [clave, lineas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/enlace:
+  post:
+    tags:
+      - documentos-vistos
+    operationId: postDocumentosByIdEnlace
+    summary: Decir si funciona el enlace al original
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              revision_id:
+                type: integer
+              funciona:
+                type: boolean
+            required: [revision_id, funciona]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

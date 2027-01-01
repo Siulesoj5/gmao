@@ -421,6 +421,10 @@
                         type: string
                       enlace:
                         type: string
+                      enlace_mirado:
+                        type: [string, 'null']
+                      enlace_funciona:
+                        type: [boolean, 'null']
                       emision:
                         type:
                           - string
@@ -499,6 +503,8 @@
                       - cambios
                       - contenido
                       - enlace
+                      - enlace_mirado
+                      - enlace_funciona
                       - emision
                       - vigor_desde
                       - vigor_hasta

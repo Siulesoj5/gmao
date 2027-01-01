@@ -20,18 +20,35 @@ coberturas.get('/exigencias', async (c) => {
   const [exigencias, maquinas, alcances, modelos, excluidas] = await Promise.all([
     db
       .prepare(
-        `SELECT e.id, e.tipo, e.clase_id, k.nombre AS clase, e.solo_criticas FROM documento_exigencias e
+        `SELECT e.id, e.tipo, e.clase_id, k.nombre AS clase, e.solo_criticas, e.solo_con_plan FROM documento_exigencias e
          LEFT JOIN tax_clases k ON k.id = e.clase_id WHERE e.organizacion_id = ? ORDER BY e.tipo, k.nombre, e.id`,
       )
       .bind(orgDe(u))
-      .all<{ id: number; tipo: TipoDocumento; clase_id: number | null; clase: string | null; solo_criticas: number }>(),
+      .all<{
+        id: number;
+        tipo: TipoDocumento;
+        clase_id: number | null;
+        clase: string | null;
+        solo_criticas: number;
+        solo_con_plan: number;
+      }>(),
     db
       .prepare(
-        `SELECT a.id, a.codigo, a.nombre, a.clase_id, a.modelo_id, a.numero_serie, a.criticidad FROM activos a
+        `SELECT a.id, a.codigo, a.nombre, a.clase_id, a.modelo_id, a.numero_serie, a.criticidad,
+           EXISTS (SELECT 1 FROM planes p WHERE p.activo_id = a.id AND p.activo = 1) AS con_plan FROM activos a
          WHERE a.estado != 'baja' AND ${filtroActivos(u)} AND (?1 IS NULL OR a.id = ?1) ORDER BY a.codigo`,
       )
       .bind(activo)
-      .all<{ id: number; codigo: string; nombre: string; clase_id: number | null; criticidad: string } & Serie>(),
+      .all<
+        {
+          id: number;
+          codigo: string;
+          nombre: string;
+          clase_id: number | null;
+          criticidad: string;
+          con_plan: number;
+        } & Serie
+      >(),
     // Un documento caducado no cuenta: es como no tenerlo.
     db
       .prepare(
@@ -62,11 +79,12 @@ coberturas.get('/exigencias', async (c) => {
     modelos: modelos.results.filter((m) => m.documento_id === x.id),
     excluidas: new Set(excluidas.results.filter((e) => e.documento_id === x.id).map((e) => e.activo_id)),
   }));
+  const suyas = maquinas.results.map((m) => ({ ...m, con_plan: m.con_plan === 1 }));
   return reply<'getDocumentosExigencias'>(
     c,
     exigencias.results.map((x) => {
-      const e = { ...x, solo_criticas: x.solo_criticas === 1 };
-      const { obligadas, faltan } = cobertura(e, maquinas.results, hay);
+      const e = { ...x, solo_criticas: x.solo_criticas === 1, solo_con_plan: x.solo_con_plan === 1 };
+      const { obligadas, faltan } = cobertura(e, suyas, hay);
       return { ...e, maquinas: obligadas, faltan: faltan.map(({ id, codigo, nombre }) => ({ id, codigo, nombre })) };
     }),
   );
@@ -80,23 +98,24 @@ coberturas.post('/exigencias', async (c) => {
   const tipo = oneOf(b.tipo, TIPOS, 'Tipo');
   const clase = optionalId(b.clase_id, 'Clase');
   const criticas = flag(b.solo_criticas, false);
+  const conPlan = flag(b.solo_con_plan, false);
   if (clase !== null && !(await db.prepare('SELECT 1 FROM tax_clases WHERE id = ?').bind(clase).first()))
     fail(400, 'Esa clase no existe');
   const ya = await db
     .prepare(
       `SELECT 1 FROM documento_exigencias WHERE organizacion_id = ? AND tipo = ? AND COALESCE(clase_id, 0) = ?
-         AND solo_criticas = ?`,
+         AND solo_criticas = ? AND solo_con_plan = ?`,
     )
-    .bind(org, tipo, clase ?? 0, criticas)
+    .bind(org, tipo, clase ?? 0, criticas, conPlan)
     .first();
   if (ya) fail(409, 'Eso ya está puesto');
   const [alta] = await db.batch<{ id: number }>([
     db
       .prepare(
-        `INSERT INTO documento_exigencias (organizacion_id, tipo, clase_id, solo_criticas, creado_por)
-         VALUES (?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO documento_exigencias (organizacion_id, tipo, clase_id, solo_criticas, solo_con_plan, creado_por)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
       )
-      .bind(org, tipo, clase, criticas, c.get('user').id),
+      .bind(org, tipo, clase, criticas, conPlan, c.get('user').id),
     auditar(c, {
       accion: 'documento.exigencia',
       objeto: `documento_exigencia:${tipo}`,

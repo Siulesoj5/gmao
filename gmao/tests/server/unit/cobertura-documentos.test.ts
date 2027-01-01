@@ -3,9 +3,9 @@ import { leerTramo } from '../../../apps/server/src/features/documentos/domain/a
 import { type Alcance, cobertura } from '../../../apps/server/src/features/documentos/domain/cobertura.ts';
 
 const maquinas = [
-  { id: 1, clase_id: 10, criticidad: 'A', modelo_id: 5, numero_serie: 'A-10' },
-  { id: 2, clase_id: 10, criticidad: 'B', modelo_id: 5, numero_serie: '' },
-  { id: 3, clase_id: null, criticidad: 'A', modelo_id: null, numero_serie: '' },
+  { id: 1, clase_id: 10, criticidad: 'A', modelo_id: 5, numero_serie: 'A-10', con_plan: true },
+  { id: 2, clase_id: 10, criticidad: 'B', modelo_id: 5, numero_serie: '', con_plan: false },
+  { id: 3, clase_id: null, criticidad: 'A', modelo_id: null, numero_serie: '', con_plan: false },
 ];
 const manual: Alcance = {
   ...{ id: 1, tipo: 'manual', general: false, activo_id: null, clase_id: null },
@@ -14,7 +14,11 @@ const manual: Alcance = {
 
 describe('qué documentos faltan', () => {
   const faltan = (e: object, hay: Parameters<typeof cobertura>[2]) =>
-    cobertura({ tipo: 'manual', clase_id: null, solo_criticas: false, ...e }, maquinas, hay).faltan.map((m) => m.id);
+    cobertura(
+      { tipo: 'manual', clase_id: null, solo_criticas: false, solo_con_plan: false, ...e },
+      maquinas,
+      hay,
+    ).faltan.map((m) => m.id);
   it('vale el de la máquina, el de su clase y el general, pero no el de otro tipo', () => {
     expect(faltan({}, [{ ...manual, activo_id: 1 }])).toEqual([2, 3]);
     expect(faltan({}, [{ ...manual, clase_id: 10 }])).toEqual([3]);
@@ -30,5 +34,6 @@ describe('qué documentos faltan', () => {
   it('solo obliga a las de la clase y, si se pide, a las críticas', () => {
     expect(faltan({ clase_id: 10 }, [])).toEqual([1, 2]);
     expect(faltan({ solo_criticas: true }, [])).toEqual([1, 3]);
+    expect(faltan({ solo_con_plan: true }, [])).toEqual([1]);
   });
 });

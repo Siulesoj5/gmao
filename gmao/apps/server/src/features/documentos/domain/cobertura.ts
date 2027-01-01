@@ -7,6 +7,7 @@ export interface Exigencia {
   /** null: en todas. */
   clase_id: number | null;
   solo_criticas: boolean;
+  solo_con_plan: boolean;
 }
 export interface Serie {
   modelo_id: number | null;
@@ -16,6 +17,8 @@ export interface Maquina extends Serie {
   id: number;
   clase_id: number | null;
   criticidad: string;
+  /** ¿Tiene algún plan de mantenimiento en marcha? */
+  con_plan: boolean;
 }
 /** Para qué vale un documento que se puede usar hoy. Cada fila lleva una máquina o una clase, y todo lo demás de él. */
 export interface Alcance {
@@ -42,7 +45,10 @@ export function cobertura<M extends Maquina>(
   alcances: readonly Alcance[],
 ): { obligadas: number; faltan: M[] } {
   const suyas = maquinas.filter(
-    (m) => (e.clase_id === null || m.clase_id === e.clase_id) && (!e.solo_criticas || m.criticidad === 'A'),
+    (m) =>
+      (e.clase_id === null || m.clase_id === e.clase_id) &&
+      (!e.solo_criticas || m.criticidad === 'A') &&
+      (!e.solo_con_plan || m.con_plan),
   );
   const hay = alcances.filter((x) => x.tipo === e.tipo);
   return { obligadas: suyas.length, faltan: suyas.filter((m) => !hay.some((x) => vale(x, m))) };

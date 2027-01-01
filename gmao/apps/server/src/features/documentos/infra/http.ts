@@ -34,6 +34,7 @@ import {
 } from '../domain/documento.ts';
 import { enTramo, leerTramo, type Tramo, valePara } from '../domain/aplica.ts';
 import { filtroDocumentos, veTodo } from './acceso.ts';
+import { atender } from './atender.ts';
 import { coberturas } from './cobertura.ts';
 import { distribucion, sentenciasLecturas } from './distribucion.ts';
 import { aQuienToca, avisarVisto, leerRevisores, vistos, vistosDe } from './vistos.ts';
@@ -41,6 +42,7 @@ import { aQuienToca, avisarVisto, leerRevisores, vistos, vistosDe } from './vist
 /** Documentos con revisiones, aprobación y vigencia. Se monta en /api/documentos. */
 export const documentos = new Hono<AppEnv>();
 documentos.use('*', conPermiso('documentos.ver'));
+documentos.route('/', atender);
 documentos.route('/', coberturas);
 documentos.route('/', distribucion);
 documentos.route('/', vistos);
@@ -79,6 +81,8 @@ interface Revision {
   vigor_hasta: string | null;
   revisar: string | null;
   caduca: string | null;
+  enlace_mirado: string | null;
+  enlace_funciona: number | null;
   autor_id: number | null;
   autor: string | null;
   enviada_por: number | null;
@@ -90,7 +94,7 @@ const COLUMNAS = `d.id, d.codigo, d.titulo, d.tipo, d.procedencia, d.idioma, d.f
   d.general, d.critico, d.responsable_id, p.nombre AS responsable, d.retirado, d.retirado_motivo, d.version`;
 const DESDE = 'documentos d LEFT JOIN usuarios p ON p.id = d.responsable_id';
 const REVISION = `r.id, r.documento_id, r.numero, r.estado, r.cambios, r.contenido, r.enlace, r.emision, r.vigor_desde,
-  r.vigor_hasta, r.revisar, r.caduca, r.autor_id, au.nombre AS autor, r.enviada_por, r.publicada, ap.nombre AS aprobada_por`;
+  r.vigor_hasta, r.revisar, r.caduca, r.enlace_mirado, r.enlace_funciona, r.autor_id, au.nombre AS autor, r.enviada_por, r.publicada, ap.nombre AS aprobada_por`;
 const DESDE_REVISION = `documento_revisiones r LEFT JOIN usuarios au ON au.id = r.autor_id
   LEFT JOIN usuarios ap ON ap.id = r.aprobada_por`;
 
@@ -422,6 +426,8 @@ documentos.get('/:id', async (c) => {
       cambios: r.cambios,
       contenido: r.contenido,
       enlace: r.enlace,
+      enlace_mirado: r.enlace_mirado,
+      enlace_funciona: r.enlace_funciona === null ? null : r.enlace_funciona === 1,
       emision: r.emision,
       vigor_desde: r.vigor_desde,
       vigor_hasta: r.vigor_hasta,

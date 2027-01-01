@@ -82,6 +82,7 @@
         {@const porAprobar = docs.filter(FILTROS['aprobar']!.vale).length}
         {@const porRevisar = docs.filter(FILTROS['revisar']!.vale).length}
         <p class="resumen">
+          {#if edita}<span><a href={resolve('/documentos/atender')}>Lo que hay que atender</a></span>{/if}
           <span><b>{docs.filter((d) => d.situacion === 'vigente').length}</b> valen</span>
           <span class:alerta={porAprobar > 0}><b>{porAprobar}</b> por aprobar</span>
           <span class:alerta={porRevisar > 0}><b>{porRevisar}</b> por revisar o caducados</span>
