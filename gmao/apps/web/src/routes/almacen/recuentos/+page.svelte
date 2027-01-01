@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import FormInventario from '#lib/features/almacen/FormInventario.svelte';
+  import PorPartes from '#lib/features/almacen/PorPartes.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -79,6 +80,7 @@
       </div>
     {/if}
   </div>
+  <PorPartes />
   <section>
     <h2>Inventarios</h2>
     <p class="muted">Para contar el almacén en varios días, como a fin de año, y guardar lo que había.</p>

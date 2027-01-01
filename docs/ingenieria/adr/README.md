@@ -186,6 +186,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0179](0179-personas-desde-una-hoja.md) | Las personas se traen de una hoja y entran sin contraseña hasta que se les da una |
 | [0180](0180-avisar-de-repuestos-parecidos.md) | Antes de dar de alta un repuesto se avisa de los que se le parecen y se dice en qué se diferencia |
 | [0181](0181-juntar-repuestos-repetidos.md) | Dos repuestos repetidos se juntan en uno: pasa lo vivo y lo cerrado se queda como estaba |
+| [0182](0182-contar-el-almacen-por-partes.md) | El almacén se cuenta por partes: cada repuesto, cada cierto tiempo según lo que importa |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
