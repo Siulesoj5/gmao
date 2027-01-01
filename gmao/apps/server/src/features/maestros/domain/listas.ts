@@ -37,7 +37,10 @@ export const LISTAS = {
     tabla: 'familias_repuesto',
     nombre: 'Familias de repuestos',
     detalle: null,
-    usos: ['SELECT COUNT(*) FROM repuestos WHERE familia = ?'],
+    usos: [
+      'SELECT COUNT(*) FROM repuestos WHERE familia = ?',
+      'SELECT COUNT(*) FROM familia_caracteristicas WHERE familia = ?',
+    ],
   },
   magnitudes: {
     tabla: 'magnitudes',

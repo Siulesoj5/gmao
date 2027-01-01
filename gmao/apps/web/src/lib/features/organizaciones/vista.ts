@@ -462,6 +462,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'planes.saltar': 'Saltó una vez de un plan preventivo',
   'repuesto.cambio': 'Cambió un repuesto desde una hoja',
   'proveedor.juntar': 'Juntó dos proveedores repetidos',
+  'repuesto.familia': 'Cambió las características que se piden a una familia de repuestos',
+  'repuesto.caracteristicas': 'Cambió las características de un repuesto',
   'repuesto.juntar': 'Juntó dos repuestos repetidos',
   'usuario.alta': 'Dio de alta a una persona',
   'usuario.baja': 'Dio de baja a una persona',

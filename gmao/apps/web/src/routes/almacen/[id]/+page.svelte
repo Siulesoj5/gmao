@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import { goto } from '$app/navigation';
+  import Caracteristicas from '#lib/features/almacen/Caracteristicas.svelte';
   import DatosTecnicos from '#lib/features/almacen/DatosTecnicos.svelte';
   import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
   import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
@@ -601,6 +602,7 @@
             95 % (Silver, Pyke y Thomas, 2017, cap. 6).
           </p>
 
+          {#key r}<Caracteristicas id={r.id} {gestiona} />{/key}
           <DatosTecnicos id={r.id} {gestiona} />
 
           <h2 class="doc-seccion"><Icono nombre="warehouse" tamano={17} />Dónde está</h2>

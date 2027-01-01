@@ -1171,6 +1171,340 @@
                 - estado
                 - por_revisar
       default: *a1
+/api/almacen/familias:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenFamilias
+    summary: Las familias de repuestos y cuántos hay de cada una
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  articulos:
+                    type: integer
+                required: [codigo, nombre, articulos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/familias/{familia}/caracteristicas:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenFamiliasByFamiliaCaracteristicas
+    summary: Qué características se piden a una familia
+    parameters:
+      - name: familia
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                campos:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/CaracteristicaPedida.yaml
+                puede_cambiar:
+                  type: boolean
+              required: [version, campos, puede_cambiar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenFamiliasByFamiliaCaracteristicas
+    summary: Cambiar las características que se piden
+    parameters:
+      - name: familia
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: integer
+              campos:
+                type: array
+                items:
+                  $ref: ../components/schemas/CaracteristicaPedida.yaml
+              motivo:
+                type: string
+            required: [version, campos, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/familias/{familia}/caracteristicas/impacto:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenFamiliasByFamiliaCaracteristicasImpacto
+    summary: Ver qué pasaría al cambiarlas
+    parameters:
+      - name: familia
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              campos:
+                type: array
+                items:
+                  $ref: ../components/schemas/CaracteristicaPedida.yaml
+            required: [campos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  cambia:
+                    type: boolean
+                  articulos:
+                    type: integer
+                required: [nombre, cambia, articulos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/familias/{familia}/articulos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenFamiliasByFamiliaArticulos
+    summary: Los repuestos de una familia, para compararlos
+    parameters:
+      - name: familia
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                campos:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/CaracteristicaPedida.yaml
+                articulos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      fabricante:
+                        type: string
+                      referencia_fabricante:
+                        type: string
+                      clase:
+                        type: string
+                      control:
+                        type: string
+                      unidad:
+                        type: string
+                      precio:
+                        type: number
+                      existencias:
+                        type: number
+                      valores:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            clave:
+                              type: string
+                            valor:
+                              type: string
+                          required: [clave, valor]
+                      faltan:
+                        type: integer
+                    required:
+                      [
+                        id,
+                        codigo,
+                        descripcion,
+                        fabricante,
+                        referencia_fabricante,
+                        clase,
+                        control,
+                        unidad,
+                        precio,
+                        existencias,
+                        valores,
+                        faltan,
+                      ]
+              required: [nombre, campos, articulos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/caracteristicas:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdCaracteristicas
+    summary: Las características de un repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                familia:
+                  type: [string, 'null']
+                familia_nombre:
+                  type: [string, 'null']
+                version:
+                  type: integer
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [texto, numero, fecha, si_no, opcion]
+                      unidad:
+                        type: string
+                      minimo:
+                        type: [number, 'null']
+                      maximo:
+                        type: [number, 'null']
+                      decimales:
+                        type: integer
+                      opciones:
+                        type: array
+                        items:
+                          type: string
+                      ayuda:
+                        type: string
+                      obligatorio:
+                        type: boolean
+                      valor:
+                        type: [string, 'null']
+                    required:
+                      [clave, nombre, tipo, unidad, minimo, maximo, decimales, opciones, ayuda, obligatorio, valor]
+                anteriores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [texto, numero, fecha, si_no, opcion]
+                      unidad:
+                        type: string
+                      valor:
+                        type: string
+                    required: [nombre, tipo, unidad, valor]
+              required: [familia, familia_nombre, version, campos, anteriores]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdCaracteristicas
+    summary: Cambiar las características de un repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              familia:
+                type: [string, 'null']
+              version:
+                type: integer
+              valores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clave:
+                      type: string
+                    valor:
+                      type: [string, 'null']
+                  required: [clave, valor]
+            required: [familia, version, valores]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/almacen/repuestos/{id}/datos-tecnicos:
   get:
     tags:
