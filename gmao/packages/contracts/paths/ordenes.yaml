@@ -2961,3 +2961,130 @@
               required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/antecedentes:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdAntecedentes
+    summary: Si esta avería ya había pasado en la máquina y cómo se arregló
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                veces:
+                  type: integer
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      fin:
+                        type: string
+                      dias:
+                        type: integer
+                      trabajo_realizado:
+                        type: string
+                      horas_parada:
+                        type: [number, 'null']
+                      proveedor:
+                        type: [string, 'null']
+                      mismo_elemento:
+                        type: boolean
+                      mismo_modo:
+                        type: boolean
+                      mismo_sintoma:
+                        type: boolean
+                      garantia_id:
+                        type: [integer, 'null']
+                    required:
+                      [
+                        id,
+                        titulo,
+                        fin,
+                        dias,
+                        trabajo_realizado,
+                        horas_parada,
+                        proveedor,
+                        mismo_elemento,
+                        mismo_modo,
+                        mismo_sintoma,
+                        garantia_id,
+                      ]
+                analisis:
+                  type: [object, 'null']
+                  properties:
+                    id:
+                      type: integer
+                    titulo:
+                      type: string
+                    estado:
+                      type: string
+                  required: [id, titulo, estado]
+                garantia:
+                  type: [object, 'null']
+                  properties:
+                    id:
+                      type: integer
+                    hasta:
+                      type: string
+                    excluye:
+                      type: string
+                  required: [id, hasta, excluye]
+                puede_garantia:
+                  type: boolean
+              required: [veces, lista, analisis, garantia, puede_garantia]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/garantia:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdGarantia
+    summary: Apuntar la garantía que da quien hizo la reparación
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              hasta:
+                type: string
+              excluye:
+                type: string
+              repuestos:
+                type: boolean
+            required: [hasta]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml

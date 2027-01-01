@@ -6,6 +6,7 @@
   import { api } from '#lib/api/client.ts';
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Conversacion from '#lib/features/ordenes/Conversacion.svelte';
+  import Antecedentes from '#lib/features/ordenes/Antecedentes.svelte';
   import QueSeNota from '#lib/features/ordenes/QueSeNota.svelte';
   import Respuesta from '#lib/features/ordenes/Respuesta.svelte';
   import Checklist from '#lib/features/ordenes/Checklist.svelte';
@@ -261,6 +262,7 @@
     {#key o}<Respuesta orden={o} alCambiar={() => version++} />{/key}
 
     {#key o}<Cobertura orden={o} alCambiar={() => version++} />{/key}
+    {#key o}<Antecedentes orden={o.id} alCambiar={() => version++} />{/key}
     <Prioridad orden={o} {planifica} alCambiar={() => version++} />
 
     {#if o.tipo === 'correctiva'}{#key o}<QueSeNota orden={o} alCambiar={() => version++} />{/key}{/if}

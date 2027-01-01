@@ -7139,6 +7139,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/antecedentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si esta avería ya había pasado en la máquina y cómo se arregló */
+        get: operations["getOrdenesByIdAntecedentes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/aprobar-gasto": {
         parameters: {
             query?: never;
@@ -7423,6 +7440,23 @@ export interface paths {
         put?: never;
         /** Lo que impedía hacer la orden ya está */
         post: operations["postOrdenesByIdFrenosByFrenoResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/garantia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar la garantía que da quien hizo la reparación */
+        post: operations["postOrdenesByIdGarantia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -33152,6 +33186,55 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getOrdenesByIdAntecedentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        analisis: {
+                            estado: string;
+                            id: number;
+                            titulo: string;
+                        } | null;
+                        garantia: {
+                            excluye: string;
+                            hasta: string;
+                            id: number;
+                        } | null;
+                        lista: {
+                            dias: number;
+                            fin: string;
+                            garantia_id: number | null;
+                            horas_parada: number | null;
+                            id: number;
+                            mismo_elemento: boolean;
+                            mismo_modo: boolean;
+                            mismo_sintoma: boolean;
+                            proveedor: string | null;
+                            titulo: string;
+                            trabajo_realizado: string;
+                        }[];
+                        puede_garantia: boolean;
+                        veces: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdAprobarGasto: {
         parameters: {
             query?: never;
@@ -33698,6 +33781,39 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdGarantia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    excluye?: string;
+                    hasta: string;
+                    repuestos?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
                     };
                 };
             };

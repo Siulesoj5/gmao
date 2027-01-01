@@ -2292,6 +2292,7 @@ const PREVENTIVO: Record<string, TablaDatos> = {
       num('Horas para llegar', 'x.horas_llegada'),
       num('Horas para resolver', 'x.horas_solucion'),
       persona('Responsable', 'x.responsable_id'),
+      texto('De la reparación', 'x.orden_id'),
       sello('Alta', 'x.creado'),
     ],
     orden: 'x.id DESC',
