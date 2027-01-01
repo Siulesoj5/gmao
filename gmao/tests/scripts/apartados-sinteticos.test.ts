@@ -96,6 +96,7 @@ describe('apartados generados', () => {
         'cargos',
         'indicador_objetivos',
         'indicador_cierres',
+        'datos_revisados',
         'instrumentos',
         'instrumento_actuaciones',
         'instrumento_resultados',
