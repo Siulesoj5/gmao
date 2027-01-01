@@ -29,6 +29,7 @@ import { cambiosDe } from '../domain/cambios.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { costePrevisto, desviacionesPlanes, probarPlanes } from './coste-previsto.ts';
+import { cubre, cubreDe } from './cubre.ts';
 import { prevision } from './prevision.ts';
 import { aceptarPropuestas, ES_PROPUESTA, propuestas } from './propuestas.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
@@ -85,6 +86,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 /** Planes de mantenimiento preventivo. Se monta en /api/planes. */
 export const planes = new Hono<AppEnv>();
 planes.use('*', conPermiso('preventivo.ver'));
+planes.route('/', cubre);
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
   p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.emision, p.posicion_id, po.codigo || ' · ' || po.nombre AS posicion,
@@ -186,6 +188,7 @@ planes.get('/:id', async (c) => {
   ]);
   return reply<'getPlanesById'>(c, {
     ...conFechas(p, hoy(), tiene(c.get('user'), 'costes.ver')),
+    ...(await cubreDe(db, p.id)),
     ordenes: ordenes.results,
     cambios: cambios.results,
     versiones: versiones.results,

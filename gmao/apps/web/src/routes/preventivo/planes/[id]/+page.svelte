@@ -5,6 +5,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
+  import Cubre from '#lib/features/preventivo/Cubre.svelte';
   import Versiones from '#lib/features/preventivo/Versiones.svelte';
   import {
     aTiempo,
@@ -252,6 +253,8 @@
       {/if}
 
       <Versiones plan={p} {gestiona} alCambiar={() => void leer()} />
+
+      <Cubre plan={p} {gestiona} alCambiar={() => void leer()} />
 
       <h2>Veces que se ha hecho</h2>
       {#if p.ordenes.length}

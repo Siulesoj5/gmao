@@ -618,6 +618,68 @@
                 - $ref: ../components/schemas/Plan.yaml
                 - type: object
                   properties:
+                    cubre:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          plan_id:
+                            type: integer
+                          titulo:
+                            type: string
+                          motivo:
+                            type: string
+                          pedida_por:
+                            type: [integer, 'null']
+                          pedida:
+                            type: [string, 'null']
+                          aprobada_por:
+                            type: [string, 'null']
+                          aprobada:
+                            type: [string, 'null']
+                          estado:
+                            type: string
+                            enum: [vale, por_aprobar, cambiado]
+                        required: [id, plan_id, titulo, motivo, pedida_por, pedida, aprobada_por, aprobada, estado]
+                    cubierto_por:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          plan_id:
+                            type: integer
+                          titulo:
+                            type: string
+                          motivo:
+                            type: string
+                          pedida_por:
+                            type: [integer, 'null']
+                          pedida:
+                            type: [string, 'null']
+                          aprobada_por:
+                            type: [string, 'null']
+                          aprobada:
+                            type: [string, 'null']
+                          estado:
+                            type: string
+                            enum: [vale, por_aprobar, cambiado]
+                        required: [id, plan_id, titulo, motivo, pedida_por, pedida, aprobada_por, aprobada, estado]
+                    cumplidos:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          orden_id:
+                            type: integer
+                          fecha:
+                            type: string
+                          titulo:
+                            type: string
+                        required: [orden_id, fecha, titulo]
                     ordenes:
                       type: array
                       items:
@@ -711,7 +773,7 @@
                             frecuencia_valor,
                             cada_horas,
                           ]
-                  required: [ordenes, cambios, versiones]
+                  required: [cubre, cubierto_por, cumplidos, ordenes, cambios, versiones]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -1222,3 +1284,81 @@
           application/json:
             schema: *a3
       default: *a1
+/api/planes/{id}/cubre:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdCubre
+    summary: Decir que este plan ya incluye otro más pequeño
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              plan_id:
+                type: integer
+              motivo:
+                type: string
+            required: [plan_id, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                por_aprobar:
+                  type: boolean
+              required: [por_aprobar]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/{id}/cubre/{cual}:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdCubreByCual
+    summary: Aprobarlo, repasarlo o quitarlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: cual
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, repasar, quitar]
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

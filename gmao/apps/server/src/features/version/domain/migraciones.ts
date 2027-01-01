@@ -141,4 +141,5 @@ export const MIGRACIONES = [
   '0199_enlaces_entre_maquinas.sql',
   '0300_clases_de_sitio_y_otros_numeros.sql',
   '0301_ordenes_con_algo_pendiente.sql',
+  '0302_revisiones_que_cubren_otras.sql',
 ] as const;

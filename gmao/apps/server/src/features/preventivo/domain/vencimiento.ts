@@ -100,6 +100,18 @@ export function cuentaDesde(p: PlanVencimiento, hecha: string): string {
   return desde;
 }
 
+/**
+ * En uno de fecha fija hecho tarde, los días que también tocaban y que valen por la misma vez: los que hay entre la
+ * última vez y la que se da por hecha.
+ */
+export function perdidas(p: PlanVencimiento, hecha: string): string[] {
+  if (!p.fija || p.frecuencia_tipo === 'horas') return [];
+  const hasta = cuentaDesde(p, hecha);
+  const dias: string[] = [];
+  for (let d = siguiente(p, p.ultima_fecha); d < hasta; d = siguiente(p, d)) dias.push(d);
+  return dias;
+}
+
 /** ¿Toca ya? `hoy` en AAAA-MM-DD; `horasUso`, el contador actual de la máquina. */
 export function vencido(p: PlanVencimiento, horasUso: number, hoy: string): boolean {
   const n = proxima(p);
