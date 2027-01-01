@@ -6834,7 +6834,7 @@ export interface paths {
         put?: never;
         /**
          * Simular o hacer una operación en bloque, con el resultado de cada ficha
-         * @description Con `simular` (por defecto) no se cambia nada. Cada ficha se cambia con la misma ruta que se usa para cambiarla sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas.
+         * @description Con `simular` (por defecto) no se cambia nada. Cada ficha se cambia con la misma ruta que se usa para cambiarla sola, con las mismas reglas. Lo que no es del ámbito de quien la pide no se toca. Como mucho 200 fichas al simular. Al hacerlo con órdenes, 2 en cada petición.
          */
         post: operations["postMasivas"];
         delete?: never;
@@ -13125,7 +13125,7 @@ export interface components {
             ultimo_precio: number | null;
         };
         /** @enum {string} */
-        OperacionMasiva: "personas.suspender" | "personas.reactivar" | "activos.criticidad" | "activos.trasladar";
+        OperacionMasiva: "personas.suspender" | "personas.reactivar" | "activos.criticidad" | "activos.trasladar" | "ordenes.planificar";
         Orden: {
             activo_codigo: string;
             activo_id: number;
@@ -32823,10 +32823,16 @@ export interface operations {
                     motivo?: string;
                     operacion: components["schemas"]["OperacionMasiva"];
                     simular?: boolean;
-                    /** @description Lo que pide la operación (criticidad o ubicacion_id). */
+                    /** @description Lo que pide la operación (criticidad, ubicacion_id, o el día y la persona de las órdenes). */
                     valores?: {
+                        /** @description La persona de las órdenes. Si no se dice, no cambia */
+                        asignado_id?: number;
                         /** @enum {string} */
                         criticidad?: "A" | "B" | "C";
+                        /** @description El día de las órdenes, AAAA-MM-DD. Si no se dice, no cambia */
+                        fecha_programada?: string;
+                        /** @description Código de la tabla de motivos. Hace falta si la semana está acordada */
+                        motivo_fecha?: string;
                         ubicacion_id?: number;
                     };
                 };
@@ -32840,6 +32846,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description A quién se le juntaría más trabajo del que le cabe un día */
+                        avisos: string[];
                         filas: {
                             antes: string | null;
                             despues: string | null;
