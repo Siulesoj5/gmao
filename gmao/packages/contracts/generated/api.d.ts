@@ -3841,6 +3841,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/comunes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los gastos que no son de ninguna máquina y con qué se pueden repartir entre todas */
+        get: operations["getCostesComunes"];
+        put?: never;
+        /** Guarda el reparto de los gastos de todas en un año */
+        post: operations["postCostesComunes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/excesos": {
         parameters: {
             query?: never;
@@ -25756,6 +25774,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesComunes: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anio: number;
+                        comun: number;
+                        guardados: {
+                            /** @enum {string} */
+                            clave: "iguales" | "gasto" | "valor" | "horas" | "piezas" | "mano";
+                            creado: string;
+                            id: number;
+                            importe: number;
+                            motivo: string;
+                            partes: {
+                                activo_id: number;
+                                codigo: string;
+                                importe: number;
+                                peso: number;
+                            }[];
+                            usuario: string | null;
+                        }[];
+                        maquinas: {
+                            codigo: string;
+                            gasto: number;
+                            horas: number;
+                            id: number;
+                            nombre: string;
+                            piezas: number;
+                            valor: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesComunes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    anio: number;
+                    /** @enum {string} */
+                    clave: "iguales" | "gasto" | "valor" | "horas" | "piezas" | "mano";
+                    motivo?: string;
+                    pesos?: {
+                        activo_id: number;
+                        peso: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

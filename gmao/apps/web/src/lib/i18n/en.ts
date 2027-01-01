@@ -25,6 +25,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Costes y presupuesto': 'Costs and budget',
   'Presupuestos de trabajos': 'Job estimates',
   'Lo que cuesta cada máquina': 'Cost of each machine',
+  'Repartir los gastos de todas': 'Share common costs',
   'Lo que costará': 'Cost forecast',
   'Lo que cuesta lo que sale mal': 'Cost of what goes wrong',
   'Coste de las paradas': 'Cost of downtime',
