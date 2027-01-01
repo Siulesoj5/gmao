@@ -11,7 +11,7 @@ Un trabajo que alarga la vida de una máquina, como cambiarle el control, puede 
 
 - Quien planifica puede proponer que una orden cuente como inversión, diciendo por qué. Lo acepta o no quien lleva los costes. Mientras no lo acepta, es un gasto.
 - Un gasto sin orden se marca al apuntarlo, porque ya lo hace quien lleva los costes.
-- Los costes dicen qué parte de lo gastado es inversión.
+- Los costes dicen qué parte de lo gastado es inversión. La previsión de fin de año no la repite, porque se hace una vez, y no sale hasta acabar enero: con pocos días, un solo gasto daba un disparate.
 
 ## Consecuencias
 

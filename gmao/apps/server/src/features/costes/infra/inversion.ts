@@ -66,7 +66,7 @@ inversion.post('/ordenes/:id/inversion', async (c) => {
     ...sentenciasNotificar(db, {
       para: 'costes.gestionar',
       organizacion: orgDe(u),
-      tipo: 'inversion_propuesta',
+      tipo: 'compra',
       texto: `Se propone contar como inversión la orden ${o.id}: ${o.titulo}`.slice(0, 300),
       enlace: `/ordenes/${o.id}`,
       salvo: u.id,

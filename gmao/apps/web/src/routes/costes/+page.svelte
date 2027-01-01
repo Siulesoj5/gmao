@@ -226,7 +226,11 @@
     {#snippet children(c)}
       {@const prevision =
         anio === Number(hoy.slice(0, 4))
-          ? previsionCierre(c.real, toca(c), { pagadas: c.cuotas, faltan: c.comprometido.cuotas })
+          ? previsionCierre(c.real, toca(c), {
+              pagadas: c.cuotas,
+              faltan: c.comprometido.cuotas,
+              inversion: c.inversion,
+            })
           : null}
       {@const tipos = [
         ['Correctivo', c.por_tipo.correctiva],

@@ -40,7 +40,7 @@ describe('gasto o inversión', () => {
     expect((await t.proponer()).status).toBe(409);
     expect(await t.costes()).toMatchObject({ real: 9000, inversion: 0 });
     const avisos = await t.s.db
-      .prepare("SELECT usuario_id FROM notificaciones WHERE tipo = 'inversion_propuesta'")
+      .prepare("SELECT usuario_id FROM notificaciones WHERE tipo = 'compra'")
       .all<{ usuario_id: number }>();
     expect(avisos.results.map((x) => x.usuario_id)).toContain(t.admin.id);
     expect((await t.decidir({ si: true }, t.tec)).status).toBe(403);
