@@ -120,7 +120,25 @@ const EVENTOS_MAQUINA = {
   reactivacion: 'Vuelve al uso',
 };
 const FRECUENCIAS = { dias: 'Días', meses: 'Meses', horas: 'Horas de uso' };
-const TIPOS_TAREA = { check: 'Comprobar', medida: 'Medir' };
+const TIPOS_TAREA = {
+  check: 'Comprobar',
+  medida: 'Medir',
+  opcion: 'Elegir',
+  texto: 'Escribir',
+  fecha: 'Fecha',
+};
+const PASO = [
+  texto('Apartado', 'x.apartado'),
+  texto('Ayuda', 'x.ayuda'),
+  siNo('Se puede dejar sin hacer', 'x.opcional'),
+  siNo('Pide foto', 'x.exige_foto'),
+  texto('Opciones', "(SELECT group_concat(json_extract(e.value, '$.texto'), ', ') FROM json_each(x.opciones) e)"),
+  num('Solo si en el paso', 'x.si_paso'),
+  texto(
+    'Ha salido',
+    "CASE x.si_es WHEN 'ok' THEN 'Bien' WHEN 'mal' THEN 'Mal' WHEN 'na' THEN 'No aplica' ELSE x.si_es END",
+  ),
+];
 const CATEGORIAS = {
   seguridad: 'Seguridad',
   mejora: 'Mejora',
@@ -2948,6 +2966,7 @@ const PREVENTIVO: Record<string, TablaDatos> = {
       num('Mínimo', 'x.minimo'),
       num('Máximo', 'x.maximo'),
       siNo('Hay que decir el aparato', 'x.exige_aparato'),
+      ...PASO,
     ],
     orden: 'g.codigo, x.posicion',
     pantalla: '/procedimientos',
@@ -3659,12 +3678,14 @@ const ORDENES: Record<string, TablaDatos> = {
       texto('Tarea', 'x.texto'),
       opcion('Tipo', 'x.tipo', TIPOS_TAREA),
       opcion('Resultado', 'x.resultado', { ok: 'Bien', mal: 'Mal', na: 'No aplica' }),
+      texto('Respuesta', 'x.respuesta'),
       num('Valor', 'x.valor'),
       texto('Unidad', 'x.unidad'),
       num('Mínimo', 'x.minimo'),
       num('Máximo', 'x.maximo'),
       texto('Aparato', 'it.codigo'),
       siNo('Hay que decir el aparato', 'x.exige_aparato'),
+      ...PASO,
       texto('Comentario', 'x.comentario'),
       persona('Quién', 'x.usuario_id'),
       sello('Hecha', 'x.hecho'),
@@ -7335,6 +7356,7 @@ const REGISTROS: Record<string, TablaDatos> = {
     columnas: [
       texto('Archivo', 'x.nombre'),
       ORDEN,
+      texto('De qué paso', '(SELECT ot.texto FROM orden_tareas ot WHERE ot.id = x.tarea_id)'),
       MAQUINA,
       texto('Formato', 'x.tipo'),
       num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
@@ -8362,7 +8384,10 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     metodo: 'Los criterios: se ven en su pantalla',
     organizacion_id: 'Solo salen los de la organización en la que se trabaja',
   },
-  adjuntos: { datos: 'El archivo: se abre desde su ficha' },
+  adjuntos: {
+    datos: 'El archivo: se abre desde su ficha',
+    tarea_id: 'El paso de la orden del que es la foto: se ve en los documentos de las órdenes',
+  },
   integracion_eventos: {
     datos: 'Lo que mandó el programa: puede llevar números de serie o texto libre de otro sistema',
   },

@@ -1,0 +1,45 @@
+type: object
+description: Un paso de una gama, para guardarlo
+properties:
+  texto:
+    type: string
+  tipo:
+    type: string
+    enum: [check, medida, opcion, texto, fecha]
+  unidad:
+    type: string
+  minimo:
+    type: [number, 'null']
+  maximo:
+    type: [number, 'null']
+  exige_aparato:
+    type: [boolean, integer]
+  apartado:
+    description: Los pasos seguidos con el mismo apartado salen juntos, con su título
+    type: string
+  ayuda:
+    type: string
+  opcional:
+    description: Se puede terminar sin hacerlo
+    type: [boolean, integer]
+  exige_foto:
+    type: [boolean, integer]
+  opciones:
+    description: Entre qué se elige, en los de tipo opcion
+    type: array
+    items:
+      type: object
+      properties:
+        texto:
+          type: string
+        mal:
+          description: Elegirla deja el paso como mal
+          type: [boolean, integer]
+      required: [texto]
+  si_paso:
+    description: El paso solo toca si en este otro, anterior, ha salido lo que dice si_es
+    type: [integer, 'null']
+  si_es:
+    description: Es ok, mal, na o el texto de la opción elegida
+    type: string
+required: [texto]

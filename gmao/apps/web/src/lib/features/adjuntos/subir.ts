@@ -36,9 +36,9 @@ async function reducir(archivo: File): Promise<Blob> {
 
 /**
  * Sube una foto (reducida antes en el propio móvil) u otro archivo a su sitio. Devuelve por qué se ha retenido,
- * o '' si se puede abrir.
+ * o '' si se puede abrir. `tarea_id`: el paso de la orden del que es la foto.
  */
-export async function subirArchivo(entidad: Entidad, id: number, archivo: File): Promise<string> {
+export async function subirArchivo(entidad: Entidad, id: number, archivo: File, tarea_id?: number): Promise<string> {
   let blob: Blob = archivo;
   let tipo: Tipo;
   let nombre = archivo.name || 'foto.jpg';
@@ -52,7 +52,7 @@ export async function subirArchivo(entidad: Entidad, id: number, archivo: File):
   } else throw new ApiError(400, 'Ese tipo de archivo no se admite');
   if (blob.size > TAMANO_MAXIMO) throw new ApiError(413, 'El archivo pasa de 1,5 MB');
   const r = await api('POST', '/api/adjuntos', {
-    body: { entidad, entidad_id: id, nombre, tipo, datos: aBase64(await blob.arrayBuffer()) },
+    body: { entidad, entidad_id: id, nombre, tipo, datos: aBase64(await blob.arrayBuffer()), tarea_id },
   });
   return r.retenido;
 }

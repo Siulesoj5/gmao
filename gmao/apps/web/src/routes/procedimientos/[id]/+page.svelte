@@ -5,6 +5,7 @@
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaCorto } from '#lib/features/ordenes/lista.ts';
+  import { condicionEnTexto } from '#lib/features/ordenes/pasos.ts';
   import FormGama from '#lib/features/preventivo/FormGama.svelte';
   import { frecuenciaTexto } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -45,6 +46,12 @@
     if (t.minimo !== null) return `≥ ${numero(t.minimo)}${u}`;
     return t.unidad;
   }
+
+  /** «Solo si en el paso 2 sale «Mal» · Pide foto». */
+  const notas = (t: Gama['tareas'][number]) =>
+    [condicionEnTexto(t), t.exige_foto && 'Pide una foto', t.opcional && 'Se puede terminar sin hacerlo']
+      .filter(Boolean)
+      .join(' · ');
 
   /** Una copia de la gama, para hacer otra parecida sin empezar de cero. */
   async function duplicar(g: Gama) {
@@ -118,12 +125,23 @@
           </h2>
           <ol class="pasos">
             {#each g.tareas as t, i (i)}
+              {#if t.apartado !== (g.tareas[i - 1]?.apartado ?? '')}<li class="apartado">
+                  {t.apartado || 'Lo demás'}
+                </li>{/if}
               <li>
                 <span class="casilla" aria-hidden="true"></span>
-                <span class="texto">{t.texto}</span>
+                <span class="texto">
+                  {i + 1}. {t.texto}
+                  {#if t.ayuda}<span class="nota ayuda">{t.ayuda}</span>{/if}
+                  {#if notas(t)}<span class="nota">{notas(t)}</span>{/if}
+                </span>
                 {#if t.tipo === 'medida'}
                   <span class="medida"><Icono nombre="ruler" tamano={14} />medida</span>
                   <span class="rango">{rango(t) || '—'}</span>
+                {:else if t.tipo === 'opcion'}
+                  <span class="lista-opciones">{t.opciones.map((o) => o.texto).join(' / ')}</span>
+                {:else if t.tipo !== 'check'}
+                  <span class="escribir">{t.tipo === 'fecha' ? 'Fecha' : 'Se escribe'}</span>
                 {/if}
               </li>
             {:else}
@@ -225,6 +243,25 @@
   }
   .texto {
     flex: 1;
+  }
+  .pasos .apartado {
+    padding: 16px 2px 6px;
+    font-weight: 600;
+  }
+  .nota {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .ayuda {
+    white-space: pre-line;
+  }
+  .lista-opciones,
+  .escribir {
+    flex: 0 1 auto;
+    max-width: 45%;
+    color: var(--muted);
+    font-size: 13.5px;
   }
   .medida {
     display: inline-flex;

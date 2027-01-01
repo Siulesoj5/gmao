@@ -1,0 +1,67 @@
+type: object
+description: Un paso de una gama
+properties:
+  posicion:
+    type: integer
+  texto:
+    type: string
+  tipo:
+    type: string
+    enum: [check, medida, opcion, texto, fecha]
+  unidad:
+    type: string
+  minimo:
+    type: [number, 'null']
+  maximo:
+    type: [number, 'null']
+  exige_aparato:
+    type: integer
+    enum: [0, 1]
+  apartado:
+    description: Los pasos seguidos con el mismo apartado salen juntos, con su título
+    type: string
+  ayuda:
+    type: string
+  opcional:
+    description: Se puede terminar sin hacerlo
+    type: integer
+    enum: [0, 1]
+  exige_foto:
+    type: integer
+    enum: [0, 1]
+  opciones:
+    description: Entre qué se elige, en los de tipo opcion
+    type: array
+    items:
+      type: object
+      properties:
+        texto:
+          type: string
+        mal:
+          description: Elegirla deja el paso como mal
+          type: integer
+          enum: [0, 1]
+      required: [texto, mal]
+  si_paso:
+    description: El paso solo toca si en este otro, anterior, ha salido lo que dice si_es
+    type: [integer, 'null']
+  si_es:
+    description: Es ok, mal, na o el texto de la opción elegida
+    type: string
+required:
+  [
+    posicion,
+    texto,
+    tipo,
+    unidad,
+    minimo,
+    maximo,
+    exige_aparato,
+    apartado,
+    ayuda,
+    opcional,
+    exige_foto,
+    opciones,
+    si_paso,
+    si_es,
+  ]

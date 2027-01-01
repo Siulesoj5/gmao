@@ -7,10 +7,12 @@ import { optionalText, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { valePara } from '../../documentos/domain/aplica.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
+import { COLUMNAS_PASO, queToca } from '../../gamas/domain/pasos.ts';
 import type { Estado } from '../domain/estados.ts';
 import { puedeVer } from './acceso.ts';
 import { laboralesDe, sentenciasCrearOrden } from './crear.ts';
 import { apunteHistorial, buscarOrden } from './d1-repo.ts';
+import { pasosDe, sentenciaNoTocan } from './pasos.ts';
 
 /**
  * Lo que rodea al trabajo de una orden: cuándo ha estado parado y por qué, con qué documentos se hizo y qué orden termina
@@ -72,6 +74,10 @@ seguimiento.post('/:id/continuacion', async (c) => {
     fail(409, 'Solo se deja trabajo para otra orden mientras se está haciendo');
   const b = await readOpBody<'postOrdenesByIdContinuacion'>(c);
   const motivo = text(b.motivo, 'qué queda y por qué', 1000);
+  const pasos = await pasosDe(db, o.id);
+  // Lo que según lo contestado ya no hace falta mirar no pasa a la otra orden.
+  const { descartados } = queToca(pasos);
+  const quedan = pasos.filter((p) => !p.resultado && !descartados.includes(p)).map((p) => p.id);
   const nueva = '(SELECT MAX(id) FROM ordenes)';
   const r = await db.batch<{ id: number }>([
     ...sentenciasCrearOrden(
@@ -91,17 +97,19 @@ seguimiento.post('/:id/continuacion', async (c) => {
     db.prepare(`UPDATE ordenes SET sigue_a = ? WHERE id = ${nueva}`).bind(o.id),
     db
       .prepare(
-        `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
-         SELECT ${nueva}, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato FROM orden_tareas
-         WHERE orden_id = ? AND resultado = ''`,
+        `INSERT INTO orden_tareas (orden_id, ${COLUMNAS_PASO}, si_paso, si_es)
+         SELECT ${nueva}, ${COLUMNAS_PASO}, CASE WHEN si_paso IN (SELECT posicion FROM orden_tareas
+             WHERE id IN (SELECT value FROM json_each(?1))) THEN si_paso END, si_es FROM orden_tareas
+         WHERE id IN (SELECT value FROM json_each(?1)) AND resultado = ''`,
       )
-      .bind(o.id),
+      .bind(JSON.stringify(quedan)),
     db
       .prepare(
         `UPDATE orden_tareas SET resultado = 'na', comentario = 'Pasa a la orden ' || ${nueva}, usuario_id = ?,
-           hecho = datetime('now') WHERE orden_id = ? AND resultado = ''`,
+           hecho = datetime('now') WHERE id IN (SELECT value FROM json_each(?)) AND resultado = ''`,
       )
-      .bind(u.id, o.id),
+      .bind(u.id, JSON.stringify(quedan)),
+    sentenciaNoTocan(db, pasos, u.id),
     apunteHistorial(
       db,
       o.id,

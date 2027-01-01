@@ -1,6 +1,7 @@
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { sentenciasPlazos, vencimientosLaborales } from '../../atencion/infra/plazos.ts';
+import { COLUMNAS_PASO } from '../../gamas/domain/pasos.ts';
 import { type DatosAviso, sentenciasAviso } from './que-se-nota.ts';
 import type { Estado } from '../domain/estados.ts';
 
@@ -127,8 +128,8 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden, laborales = 
     stmts.push(
       db
         .prepare(
-          `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
-           SELECT ${id}, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato FROM gama_tareas WHERE gama_id = ?`,
+          `INSERT INTO orden_tareas (orden_id, ${COLUMNAS_PASO}, si_paso, si_es)
+           SELECT ${id}, ${COLUMNAS_PASO}, si_paso, si_es FROM gama_tareas WHERE gama_id = ?`,
         )
         .bind(o.gama_id),
       db

@@ -110,18 +110,35 @@ describe('costes de una orden', () => {
 describe('tareas del checklist', () => {
   const medida = { tipo: 'medida' as const, minimo: 5, maximo: 7 };
   it('una medida dentro de los límites sale bien; fuera, mal', () => {
-    expect(resultadoTarea(medida, undefined, 6.2)).toBe('ok');
-    expect(resultadoTarea(medida, undefined, 7.1)).toBe('mal');
-    expect(resultadoTarea({ tipo: 'medida', minimo: null, maximo: 80 }, undefined, -3)).toBe('ok');
+    expect(resultadoTarea(medida, undefined, 6.2).resultado).toBe('ok');
+    expect(resultadoTarea(medida, undefined, 7.1).resultado).toBe('mal');
+    expect(resultadoTarea({ tipo: 'medida', minimo: null, maximo: 80 }, undefined, -3).resultado).toBe('ok');
   });
   it('una comprobación se marca a mano; vacía es sin hacer', () => {
     const check = { tipo: 'check' as const, minimo: null, maximo: null };
-    expect(resultadoTarea(check, 'na', null)).toBe('na');
-    expect(resultadoTarea(check, '', null)).toBe('');
+    expect(resultadoTarea(check, 'na', null).resultado).toBe('na');
+    expect(resultadoTarea(check, '', null).resultado).toBe('');
     expect(() => resultadoTarea(check, 'quizá', null)).toThrow('Resultado no válido');
   });
   it('una medida no se puede dar por buena sin el valor', () => {
     expect(() => resultadoTarea(medida, 'ok', null)).toThrow('escribe el valor');
+  });
+  it('en una de elegir manda la opción; lo escrito y las fechas se guardan tal cual', () => {
+    const sin = { minimo: null, maximo: null };
+    const correa = {
+      ...{ ...sin, tipo: 'opcion' as const },
+      opciones: [
+        { texto: 'Nueva', mal: 0 as const },
+        { texto: 'Rota', mal: 1 as const },
+      ],
+    };
+    expect(resultadoTarea(correa, undefined, null, 'Rota')).toEqual({ resultado: 'mal', respuesta: 'Rota' });
+    expect(resultadoTarea(correa, undefined, null, 'Nueva').resultado).toBe('ok');
+    expect(() => resultadoTarea(correa, undefined, null, 'Otra')).toThrow('no está en la lista');
+    expect(() => resultadoTarea(correa, 'ok', null, '')).toThrow('Falta contestar');
+    expect(resultadoTarea(correa, 'na', null, '')).toEqual({ resultado: 'na', respuesta: '' });
+    expect(resultadoTarea({ ...sin, tipo: 'texto' }, '', null, ' Ruido seco ').respuesta).toBe('Ruido seco');
+    expect(() => resultadoTarea({ ...sin, tipo: 'fecha' }, '', null, '2027-02-30')).toThrow();
   });
 });
 
