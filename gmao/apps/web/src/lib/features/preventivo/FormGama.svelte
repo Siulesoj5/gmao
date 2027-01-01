@@ -177,6 +177,7 @@
     <ol class="tareas">
       {#each tareas as t, i (t.clave)}
         <li class="fila">
+          <span class="muted">{i + 1}.</span>
           <input class="texto" placeholder="Qué hay que hacer o comprobar" maxlength="300" bind:value={t.texto} />
           <select class="tipo" bind:value={t.tipo} onchange={() => cambiarTipo(t)} aria-label="Tipo de tarea">
             {#each Object.entries(TIPOS_PASO) as [valor, nombre] (valor)}<option value={valor}>{nombre}</option>{/each}
@@ -211,7 +212,7 @@
                     value={o.texto}
                     oninput={(e) => renombrar(t, k, e.currentTarget.value)}
                   />
-                  <Interruptor texto="Es que está mal" bind:marcado={o.mal} />
+                  <Interruptor texto="Quiere decir que está mal" bind:marcado={o.mal} />
                   <button class="btn sutil" type="button" onclick={() => t.opciones.splice(k, 1)}>Quitar</button>
                 </div>
               {/each}
@@ -355,10 +356,15 @@
   .tareas {
     display: grid;
     gap: 6px;
-    padding-left: 20px;
+    padding-left: 0;
     margin: 0;
   }
-  .tareas li {
+  .tareas {
+    list-style: none;
+  }
+  .tareas > li {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
   .texto {

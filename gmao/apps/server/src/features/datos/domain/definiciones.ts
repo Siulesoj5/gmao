@@ -8384,7 +8384,10 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     metodo: 'Los criterios: se ven en su pantalla',
     organizacion_id: 'Solo salen los de la organización en la que se trabaja',
   },
-  adjuntos: { datos: 'El archivo: se abre desde su ficha' },
+  adjuntos: {
+    datos: 'El archivo: se abre desde su ficha',
+    tarea_id: 'El paso de la orden del que es la foto: se ve en los documentos de las órdenes',
+  },
   integracion_eventos: {
     datos: 'Lo que mandó el programa: puede llevar números de serie o texto libre de otro sistema',
   },

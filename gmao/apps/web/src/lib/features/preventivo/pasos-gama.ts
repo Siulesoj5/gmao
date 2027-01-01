@@ -46,16 +46,22 @@ export const deGama = (tareas: readonly Esquema<'Paso'>[]): PasoForm[] =>
     si: si_paso,
   }));
 
+const datos = (p: PasoForm): Omit<PasoForm, 'si' | 'clave'> => ({
+  ...{ texto: p.texto, tipo: p.tipo, unidad: p.unidad, minimo: p.minimo, maximo: p.maximo },
+  ...{ exige_aparato: p.exige_aparato, apartado: p.apartado, ayuda: p.ayuda, opcional: p.opcional },
+  ...{ exige_foto: p.exige_foto, opciones: p.opciones, si_es: p.si_es },
+});
+
 /** Lo que se guarda: sin los pasos vacíos y con cada condición apuntando al sitio en el que ha quedado su paso. */
 export function aCuerpo(pasos: readonly PasoForm[]) {
   const quedan = pasos.filter((p) => p.texto.trim());
-  return quedan.map(({ clave: _clave, si, si_es, opciones, ...p }) => {
-    const donde = si === null ? -1 : quedan.findIndex((x) => x.clave === si);
+  return quedan.map((p) => {
+    const donde = p.si === null ? -1 : quedan.findIndex((x) => x.clave === p.si);
     return {
-      ...p,
-      opciones: p.tipo === 'opcion' ? opciones.filter((o) => o.texto.trim()) : [],
+      ...datos(p),
+      opciones: p.tipo === 'opcion' ? p.opciones.filter((o) => o.texto.trim()) : [],
       si_paso: donde < 0 ? null : donde + 1,
-      si_es: donde < 0 ? '' : si_es,
+      si_es: donde < 0 ? '' : p.si_es,
     };
   });
 }
