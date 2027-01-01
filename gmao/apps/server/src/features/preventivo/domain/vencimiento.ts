@@ -30,11 +30,15 @@ export interface PlanVencimiento {
   margen_dias?: number;
   /** Se ha aplazado a este día, que manda hasta que se haga. */
   aplazado_a?: string | null;
+  /** Lo que queda para que toque por su contador de kilómetros, ciclos o piezas. Null si no lleva ninguno. */
+  falta_contador?: number | null;
 }
 
 /** Las columnas de un plan `p` que hacen falta para saber cuándo toca. */
 export const COLUMNAS_VENCIMIENTO = `p.frecuencia_tipo, p.frecuencia_valor, p.ultima_fecha, p.ultimas_horas, p.cada_horas,
-  p.fija, p.dia_mes, p.antelacion_dias, p.margen_dias, p.aplazado_a`;
+  p.fija, p.dia_mes, p.antelacion_dias, p.margen_dias, p.aplazado_a,
+  (SELECT ROUND(k.ultimo + k.cada - ct.valor, 2) FROM plan_contadores k JOIN contadores ct ON ct.id = k.contador_id
+    WHERE k.plan_id = p.id AND k.aprobado IS NOT NULL AND ct.activo_id = p.activo_id) AS falta_contador`;
 
 export const ORIGENES = ['', 'fabricante', 'norma', 'experiencia', 'analisis', 'contrato'] as const;
 
@@ -112,10 +116,14 @@ export function perdidas(p: PlanVencimiento, hecha: string): string[] {
   return dias;
 }
 
+/** ¿Ha llegado su contador? Aplazado, manda el día al que se aplazó. */
+const porContador = (p: PlanVencimiento): boolean =>
+  !p.aplazado_a && typeof p.falta_contador === 'number' && p.falta_contador <= 0;
+
 /** ¿Toca ya? `hoy` en AAAA-MM-DD; `horasUso`, el contador actual de la máquina. */
 export function vencido(p: PlanVencimiento, horasUso: number, hoy: string): boolean {
   const n = proxima(p);
-  return (n.fecha !== null && hoy >= n.fecha) || (n.horas !== null && horasUso >= n.horas);
+  return (n.fecha !== null && hoy >= n.fecha) || (n.horas !== null && horasUso >= n.horas) || porContador(p);
 }
 
 /** ¿Hay que crear ya la orden? Cuando toca o, si se pide con antelación, esos días antes de la fecha. */
@@ -127,8 +135,8 @@ export function hayQueEmitir(p: PlanVencimiento, horasUso: number, hoy: string):
 /** El día que tocaba y el último en que vale hacerlo. Por horas, el día en que se llega a ellas: `hoy`. */
 export function plazoDe(p: PlanVencimiento, horasUso: number, hoy: string): { toca: string; limite: string } {
   const n = proxima(p);
-  const porHoras = n.horas !== null && horasUso >= n.horas && (n.fecha === null || hoy < n.fecha);
-  const toca = porHoras || n.fecha === null ? hoy : n.fecha;
+  const porUso = (n.horas !== null && horasUso >= n.horas) || porContador(p);
+  const toca = (porUso && (n.fecha === null || hoy < n.fecha)) || n.fecha === null ? hoy : n.fecha;
   return { toca, limite: sumarDias(toca, p.margen_dias ?? 0) };
 }
 

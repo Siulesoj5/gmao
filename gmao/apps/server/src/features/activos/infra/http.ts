@@ -14,6 +14,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts';
 import { criticidad } from './criticidad.ts';
 import { enlaces } from './enlaces.ts';
+import { contadores } from './contadores.ts';
 import { salidas } from './salidas.ts';
 import { externos } from './externos.ts';
 import { piezas } from './piezas.ts';
@@ -48,6 +49,7 @@ activos.route('/', piezas);
 activos.route('/', enlaces);
 activos.route('/', externos);
 activos.route('/', salidas);
+activos.route('/', contadores);
 
 // Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.
 activos.get('/', async (c) => {

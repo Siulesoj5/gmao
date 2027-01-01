@@ -21,6 +21,7 @@ import {
 } from '../../../shared/http.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
+import { contarDesdeAhora } from '../../preventivo/infra/contador.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { sentenciaAceptar, sentenciasNoAceptar, sentenciasVolverAProponer } from '../../preventivo/infra/propuestas.ts';
 import { sentenciasCubiertos } from '../../preventivo/infra/cubre.ts';
@@ -532,6 +533,7 @@ ordenes.post('/:id/acciones', async (c) => {
              ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) WHERE id = ?`,
         )
         .bind(plan ? cuentaDesde(plan, hecha) : hecha, o.activo_id, o.plan_id),
+      contarDesdeAhora(db, [o.plan_id]),
     );
   }
   stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));

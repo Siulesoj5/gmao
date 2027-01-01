@@ -141,6 +141,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/contadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cuenta la máquina además de sus horas */
+        get: operations["getActivosByIdContadores"];
+        put?: never;
+        /** Empezar a llevar otro contador */
+        post: operations["postActivosByIdContadores"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/contadores/{contador}/lecturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar lo que marca un contador */
+        post: operations["postActivosByIdContadoresByContadorLecturas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/contadores/{contador}/lecturas/{lectura}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corregir la última lectura de un contador */
+        put: operations["putActivosByIdContadoresByContadorLecturasByLectura"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/contadores/{contador}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejar de llevar un contador */
+        post: operations["postActivosByIdContadoresByContadorRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/criticidad": {
         parameters: {
             query?: never;
@@ -9329,6 +9398,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/{id}/contador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El contador de un plan y los que tiene su máquina */
+        get: operations["getPlanesByIdContador"];
+        /** Ponerle o quitarle un contador a un plan */
+        put: operations["putPlanesByIdContador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/contador/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar el contador de un plan */
+        post: operations["postPlanesByIdContadorAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planes/{id}/cubre": {
         parameters: {
             query?: never;
@@ -12388,6 +12492,7 @@ export interface components {
             /** @description Días antes de que toque en que se crea la orden */
             antelacion_dias: number;
             aplazado_a: string | null;
+            cada_contador: number | null;
             /** @description En uno por calendario, también cada estas horas de uso. Toca con lo que llegue antes */
             cada_horas: number | null;
             /** @description Lo que cobra el proveedor cada vez. Null si no se sabe o no se pueden ver los costes */
@@ -12402,6 +12507,8 @@ export interface components {
             estimada: string | null;
             /** @description Qué avería o qué daño se quiere evitar */
             evita: string;
+            /** @description Lo que queda para que toque por su contador. Negativo si ya ha pasado */
+            falta_contador: number | null;
             /**
              * @description Cuenta desde la fecha que tocaba, no desde el día en que se hizo
              * @enum {integer}
@@ -12450,6 +12557,7 @@ export interface components {
             ultima_fecha: string;
             ultimas_horas: number;
             ultimo_resultado: string | null;
+            unidad_contador: string | null;
             vencido: boolean;
             /** @description 0, si es nuevo y no lo ha aprobado nadie */
             version: number;
@@ -13107,6 +13215,172 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdContadores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        al_dia: number | null;
+                        id: number;
+                        lecturas: {
+                            /** @enum {integer} */
+                            cambio: 0 | 1;
+                            fecha: string;
+                            id: number;
+                            marca: number;
+                            motivo: string;
+                            usuario: string | null;
+                            valor: number;
+                        }[];
+                        marca: number;
+                        nombre: string;
+                        unidad: string;
+                        valor: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdContadores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    marca: number;
+                    nombre: string;
+                    unidad: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdContadoresByContadorLecturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contador: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cambio?: boolean;
+                    fecha?: string;
+                    marca: number;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        valor: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdContadoresByContadorLecturasByLectura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contador: number;
+                id: number;
+                lectura: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    marca: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        valor: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdContadoresByContadorRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contador: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {
@@ -38208,6 +38482,106 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanesByIdContador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contadores: {
+                            al_dia: number | null;
+                            id: number;
+                            nombre: string;
+                            unidad: string;
+                            valor: number;
+                        }[];
+                        puesto: {
+                            aprobado: string | null;
+                            cada: number;
+                            contador_id: number;
+                            nombre: string;
+                            pedido: string | null;
+                            pedido_por: number | null;
+                            ultimo: number;
+                            unidad: string;
+                            /** @enum {integer} */
+                            vale: 0 | 1;
+                            valor: number;
+                        } | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPlanesByIdContador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cada?: number;
+                    contador_id: number | null;
+                    ultimo?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        por_aprobar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdContadorAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

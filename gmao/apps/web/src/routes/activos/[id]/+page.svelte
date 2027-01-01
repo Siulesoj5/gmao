@@ -21,6 +21,7 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import CriticidadMaquina from '#lib/features/activos/CriticidadMaquina.svelte';
+  import ContadoresMaquina from '#lib/features/activos/ContadoresMaquina.svelte';
   import HorasMaquina from '#lib/features/activos/HorasMaquina.svelte';
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
   import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
@@ -279,6 +280,7 @@
         </div>
       {/if}
       <HorasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+      <ContadoresMaquina activo={a.id} puedeEditar={sesion.puede('activos.editar')} />
       {#if sesion.puede('almacen.ver') && sesion.tieneModulo('almacen')}
         <PiezasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       {/if}
