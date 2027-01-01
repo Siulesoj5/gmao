@@ -7,6 +7,7 @@ enum:
   - umbral_aprobacion_compra
   - parar_sin_presupuesto
   - validar_otra_persona
+  - validar_con_peligro
   - sugerencias_anonimas
   - dias_escalar_calidad
   - riesgo_calidad_medio

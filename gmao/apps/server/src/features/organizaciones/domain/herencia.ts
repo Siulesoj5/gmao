@@ -105,6 +105,15 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  validar_con_peligro: {
+    nombre: 'Los trabajos delicados los valida alguien que no ha trabajado en ellos',
+    ayuda:
+      'Los que tienen peligro o permiso de trabajo y las inspecciones obligatorias. Si nadie más puede validarlos, vale la misma persona explicando cómo lo ha comprobado.',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '1',
+  },
   preventivo_solo: {
     nombre: 'Las órdenes del preventivo se mandan solas cuando tocan',
     ayuda:

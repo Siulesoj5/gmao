@@ -141,6 +141,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0134](0134-codigos-y-datos-de-documentos.md) | Los códigos de los documentos los pone el programa por tipo, y la ficha admite datos propios con su obligación |
 | [0135](0135-objetivos-entre-dos-valores.md) | El objetivo de un indicador puede ser estar entre dos valores, con un margen antes de ir mal |
 | [0136](0136-alcance-de-no-conformidades.md) | Una no conformidad lleva la lista de lo que puede estar igual, y no se cierra hasta mirarlo todo |
+| [0137](0137-validar-trabajos-delicados.md) | Los trabajos con peligro o de inspección obligatoria los valida quien no ha trabajado en ellos |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

@@ -11528,7 +11528,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "preventivo_solo" | "preventivo_tope" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "validar_con_peligro" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "preventivo_solo" | "preventivo_tope" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -31605,6 +31605,11 @@ export interface operations {
                             usuario_id: number | null;
                             valor: number | null;
                         }[];
+                        /**
+                         * @description Si quien pregunta puede validarla. Con «explicar», diciendo cómo lo ha comprobado
+                         * @enum {string}
+                         */
+                        validacion: "libre" | "otra" | "explicar";
                     };
                 };
             };

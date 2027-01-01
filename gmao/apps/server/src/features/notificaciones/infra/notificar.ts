@@ -33,6 +33,22 @@ const AJUSTE_ROL = `SELECT 1 FROM rol_propio_permisos a JOIN roles_propios p ON 
 /** Los roles que tienen un permiso, para la consulta SQL. */
 export const rolesCon = (permiso: Permiso): string[] => ROLES.filter((r) => permisosDe(r).includes(permiso));
 
+/** Las personas activas (`u`) con un permiso, en una organización o en cualquiera. Para detrás de un FROM. */
+export function personasCon(
+  permiso: Permiso,
+  organizacion?: number,
+): { desde: string; valores: (string | number | null)[] } {
+  const roles = rolesCon(permiso);
+  return {
+    desde: `usuarios u JOIN relaciones r ON r.usuario_id = u.id
+         WHERE u.activo = 1 AND r.estado = 'activa' AND (r.hasta IS NULL OR r.hasta > datetime('now'))
+           AND (? IS NULL OR r.organizacion_id = ?)
+           AND ((r.rol IN (${roles.map(() => '?').join(', ')}) AND NOT EXISTS (${AJUSTE_ROL} AND a.concedido = 0))
+             OR EXISTS (${AJUSTE_ROL} AND a.concedido = 1))`,
+    valores: [organizacion ?? null, organizacion ?? null, ...roles, permiso, permiso],
+  };
+}
+
 export function sentenciasNotificar(db: D1Database, n: Notificacion): D1PreparedStatement[] {
   const enlace = n.enlace ?? '';
   const clave = n.clave ?? '';
@@ -66,29 +82,14 @@ export function sentenciasNotificar(db: D1Database, n: Notificacion): D1Prepared
             ]),
       ]);
   }
-  const roles = rolesCon(n.para);
+  const con = personasCon(n.para, n.organizacion);
   return [
     db
       .prepare(
         `INSERT OR IGNORE INTO notificaciones (usuario_id, tipo, texto, enlace, clave)
-         SELECT DISTINCT u.id, ?, ?, ?, ? FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
-         WHERE u.activo = 1 AND u.id <> ? AND r.estado = 'activa' AND (r.hasta IS NULL OR r.hasta > datetime('now'))
-           AND (? IS NULL OR r.organizacion_id = ?)
-           AND ((r.rol IN (${roles.map(() => '?').join(', ')}) AND NOT EXISTS (${AJUSTE_ROL} AND a.concedido = 0))
-             OR EXISTS (${AJUSTE_ROL} AND a.concedido = 1))`,
+         SELECT DISTINCT u.id, ?, ?, ?, ? FROM ${con.desde} AND u.id <> ?`,
       )
-      .bind(
-        n.tipo,
-        n.texto,
-        enlace,
-        clave,
-        salvo,
-        n.organizacion ?? null,
-        n.organizacion ?? null,
-        ...roles,
-        n.para,
-        n.para,
-      ),
+      .bind(n.tipo, n.texto, enlace, clave, ...con.valores, salvo),
   ];
 }
 

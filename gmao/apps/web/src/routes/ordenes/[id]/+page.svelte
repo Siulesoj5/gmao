@@ -424,6 +424,14 @@
             {/await}
           {/if}
         {/if}
+        {#if o.validacion === 'otra'}
+          <p class="muted">Has trabajado en esta orden: la tiene que validar otra persona.</p>
+        {:else if o.validacion === 'explicar'}
+          <p class="muted">
+            Es un trabajo delicado y lo has hecho tú. Como nadie más puede validarlo, explica en el comentario cómo has
+            comprobado que está bien.
+          </p>
+        {/if}
         <label class="campo">
           <span><Icono nombre="message-square" tamano={16} />Comentario</span><input
             placeholder="Añadir"
@@ -431,7 +439,7 @@
           />
         </label>
         <div class="fila">
-          {#each o.acciones as a (a)}
+          {#each o.acciones.filter((a) => a !== 'cerrar' || o.validacion !== 'otra') as a (a)}
             <button
               class="btn"
               class:primario={a === accionPrincipal(o.acciones)}

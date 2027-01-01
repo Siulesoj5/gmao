@@ -475,6 +475,10 @@
                     pide_seguridad:
                       type: boolean
                       description: Hay que confirmar la consignación y los EPI antes de empezar
+                    validacion:
+                      type: string
+                      enum: [libre, otra, explicar]
+                      description: Si quien pregunta puede validarla. Con «explicar», diciendo cómo lo ha comprobado
                     cobertura:
                       $ref: ../components/schemas/OrdenCobertura.yaml
                   required:
@@ -487,6 +491,7 @@
                     - reservas
                     - seguridad
                     - pide_seguridad
+                    - validacion
                     - cobertura
       default:
         $ref: ../components/responses/Error.yaml
