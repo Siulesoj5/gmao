@@ -264,6 +264,27 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
         texto: `Mañana a las ${x.hora} recibes a ${x.proveedor} por la orden ${x.orden_id}`,
       });
   }
+  const { results: fuera } = await db
+    .prepare(
+      `SELECT x.id, x.orden_id, x.concepto, x.antes_de, p.nombre AS proveedor, a.organizacion_id
+       FROM orden_materiales_proveedor x JOIN proveedores p ON p.id = x.proveedor_id JOIN ordenes o ON o.id = x.orden_id
+       JOIN activos a ON a.id = o.activo_id WHERE x.que = 'se_lleva' AND x.vuelto IS NULL AND x.antes_de < ?`,
+    )
+    .bind(hoy)
+    .all<{
+      id: number;
+      orden_id: number;
+      concepto: string;
+      antes_de: string;
+      proveedor: string;
+      organizacion_id: number;
+    }>();
+  for (const x of fuera)
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'contrato' },
+      texto: `${x.proveedor} tenía que devolver ${x.concepto} el ${x.antes_de}`,
+      ...{ enlace: `/ordenes/${x.orden_id}`, clave: `por_volver:${x.id}:${x.antes_de}` },
+    });
   const { results: porArreglar } = await db
     .prepare(
       `SELECT x.id, x.orden_id, p.nombre AS proveedor, a.organizacion_id FROM orden_recepciones x

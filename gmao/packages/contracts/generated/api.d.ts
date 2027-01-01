@@ -3698,6 +3698,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/externos/pendientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que hay entre manos con los proveedores */
+        get: operations["getExternosPendientes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gamas": {
         parameters: {
             query?: never;
@@ -5614,6 +5631,40 @@ export interface paths {
          * @description Quien ejecuta la orden, mientras está asignada o en curso. Salen al precio medio del repuesto.
          */
         post: operations["postOrdenesByIdMateriales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/materiales-proveedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar lo que el proveedor trae o se lleva */
+        post: operations["postOrdenesByIdMaterialesProveedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/materiales-proveedor/{material}/vuelta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que ha vuelto a su dueño */
+        post: operations["postOrdenesByIdMaterialesProveedorByMaterialVuelta"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20976,6 +21027,36 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getExternosPendientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        clase: "visita" | "visita_sin" | "visita_pasada" | "por_aceptar" | "por_arreglar" | "por_recoger" | "por_volver" | "reclamacion" | "oferta" | "papel" | "contrato";
+                        fecha: string | null;
+                        proveedor: string;
+                        proveedor_id: number;
+                        que: string;
+                        ruta: string;
+                        tarde: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getGamas: {
         parameters: {
             query?: never;
@@ -26060,6 +26141,75 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdMaterialesProveedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    antes_de?: string | null;
+                    cantidad: number;
+                    concepto: string;
+                    lote?: string;
+                    /** @enum {string} */
+                    motivo: "incluido" | "aparte" | "reparar" | "garantia" | "prestado" | "residuo" | "devolucion";
+                    /** @enum {string} */
+                    que: "pone" | "deja" | "se_lleva" | "retira";
+                    referencia?: string;
+                    unidad?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdMaterialesProveedorByMaterialVuelta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                material: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como: string;
+                    dia: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdMensajes: {
         parameters: {
             query?: never;
@@ -26826,6 +26976,23 @@ export interface operations {
                     "application/json": {
                         /** @description Qué tiene que cumplir el trabajo para aceptarlo */
                         criterios: string;
+                        materiales: {
+                            antes_de: string | null;
+                            cantidad: number;
+                            como: string;
+                            concepto: string;
+                            creado: string;
+                            creado_por: string | null;
+                            id: number;
+                            lote: string;
+                            motivo: string;
+                            proveedor: string;
+                            /** @enum {string} */
+                            que: "pone" | "deja" | "se_lleva" | "retira";
+                            referencia: string;
+                            unidad: string;
+                            vuelto: string | null;
+                        }[];
                         /** @description Null si no las puede ver */
                         ofertas: {
                             decidida: string | null;

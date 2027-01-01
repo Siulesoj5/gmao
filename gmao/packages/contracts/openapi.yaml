@@ -857,6 +857,12 @@ paths:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}~1paso
   /api/ordenes/{id}/visitas/{visita}/personas:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}~1personas
+  /api/ordenes/{id}/materiales-proveedor:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1materiales-proveedor
+  /api/ordenes/{id}/materiales-proveedor/{material}/vuelta:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1materiales-proveedor~1{material}~1vuelta
+  /api/externos/pendientes:
+    $ref: ./paths/servicios.yaml#/~1api~1externos~1pendientes
   /api/ordenes/{id}/criterios:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1criterios
   /api/ordenes/{id}/recepcion:

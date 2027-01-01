@@ -129,6 +129,57 @@
                       creado_por:
                         type: [string, 'null']
                     required: [id, proveedor, resultado, comprobado, falta, antes_de, creado, creado_por]
+                materiales:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      que:
+                        type: string
+                        enum: [pone, deja, se_lleva, retira]
+                      concepto:
+                        type: string
+                      cantidad:
+                        type: number
+                      unidad:
+                        type: string
+                      referencia:
+                        type: string
+                      lote:
+                        type: string
+                      motivo:
+                        type: string
+                      antes_de:
+                        type: [string, 'null']
+                      vuelto:
+                        type: [string, 'null']
+                      como:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        proveedor,
+                        que,
+                        concepto,
+                        cantidad,
+                        unidad,
+                        referencia,
+                        lote,
+                        motivo,
+                        antes_de,
+                        vuelto,
+                        como,
+                        creado,
+                        creado_por,
+                      ]
                 ofertas:
                   description: Null si no las puede ver
                   type: [array, 'null']
@@ -266,7 +317,7 @@
                         resultado,
                         cerrada,
                       ]
-              required: [visitas, criterios, recepciones, ofertas, tiempos, reclamaciones]
+              required: [visitas, criterios, recepciones, materiales, ofertas, tiempos, reclamaciones]
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/ofertas:
@@ -746,5 +797,137 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/materiales-proveedor:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdMaterialesProveedor
+    summary: Apuntar lo que el proveedor trae o se lleva
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              que:
+                type: string
+                enum: [pone, deja, se_lleva, retira]
+              motivo:
+                type: string
+                enum: [incluido, aparte, reparar, garantia, prestado, residuo, devolucion]
+              concepto:
+                type: string
+              cantidad:
+                type: number
+              unidad:
+                type: string
+              referencia:
+                type: string
+              lote:
+                type: string
+              antes_de:
+                type: [string, 'null']
+            required: [que, motivo, concepto, cantidad]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/materiales-proveedor/{material}/vuelta:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdMaterialesProveedorByMaterialVuelta
+    summary: Apuntar que ha vuelto a su dueño
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: material
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              como:
+                type: string
+            required: [dia, como]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/externos/pendientes:
+  get:
+    tags:
+      - servicios
+    operationId: getExternosPendientes
+    summary: Lo que hay entre manos con los proveedores
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clase:
+                    type: string
+                    enum:
+                      [
+                        visita,
+                        visita_sin,
+                        visita_pasada,
+                        por_aceptar,
+                        por_arreglar,
+                        por_recoger,
+                        por_volver,
+                        reclamacion,
+                        oferta,
+                        papel,
+                        contrato,
+                      ]
+                  proveedor_id:
+                    type: integer
+                  proveedor:
+                    type: string
+                  fecha:
+                    type: [string, 'null']
+                  que:
+                    type: string
+                  ruta:
+                    type: string
+                  tarde:
+                    type: boolean
+                required: [clase, proveedor_id, proveedor, fecha, que, ruta, tarde]
       default:
         $ref: ../components/responses/Error.yaml

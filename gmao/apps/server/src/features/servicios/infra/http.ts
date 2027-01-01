@@ -30,11 +30,13 @@ import {
 } from '../domain/reglas.ts';
 import { medidas, type Tiempos } from '../domain/tiempos.ts';
 import { apuntar, encargando, type Orden } from './comun.ts';
+import { materiales, materialesDe } from './materiales.ts';
 import { recepcionDe, visitas, visitasDe } from './visitas.ts';
 
 /** Lo que se trata con el proveedor de una orden: ofertas, tiempos y reclamaciones. Se monta en /api/ordenes. */
 export const servicios = new Hono<AppEnv>();
 servicios.route('/', visitas);
+servicios.route('/', materiales);
 
 type R = OpResponse<'getOrdenesByIdServicios'>;
 const hoy = () => nowStamp().slice(0, 10);
@@ -60,7 +62,7 @@ servicios.get('/:id/servicios', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
   const o = await buscarOrden(db, param(c), u);
-  const [ofertas, tiempos, reclamaciones, suyas, recepcion] = await Promise.all([
+  const [ofertas, tiempos, reclamaciones, suyas, recepcion, trae] = await Promise.all([
     veOfertas(u)
       ? db
           .prepare(`${OFERTAS} ORDER BY x.estado IN ('sustituida', 'no_recibida'), x.importe IS NULL, x.importe, x.id`)
@@ -74,12 +76,14 @@ servicios.get('/:id/servicios', async (c) => {
     db.prepare(`${RECLAMACIONES} ORDER BY x.id DESC`).bind(o.id).all<Reclamacion>(),
     visitasDe(db, o.id),
     recepcionDe(db, o.id),
+    materialesDe(db, o.id),
   ]);
   const ve = tiene(u, 'costes.ver');
   return reply<'getOrdenesByIdServicios'>(c, {
     ofertas: ofertas?.results ?? null,
     visitas: suyas,
     ...recepcion,
+    materiales: trae,
     tiempos: tiempos && {
       ...{ avisado: tiempos.avisado, llega: tiempos.llega, resuelve: tiempos.resuelve },
       ...{ espera_horas: tiempos.espera_horas, espera_motivo: tiempos.espera_motivo },
