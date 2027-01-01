@@ -551,12 +551,17 @@
     position: absolute;
     inset: 0;
   }
+  .nombre.encima {
+    display: inline-block;
+    min-height: 24px;
+    line-height: 24px;
+  }
   .encima {
     position: relative;
     z-index: 1;
   }
   .baja td {
-    opacity: 0.55;
+    opacity: 0.85;
   }
   .habs {
     white-space: normal;

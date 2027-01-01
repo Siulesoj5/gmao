@@ -425,7 +425,7 @@
     object-fit: cover;
   }
   .dibujo {
-    color: var(--accent);
+    color: var(--link);
   }
   .parada .dibujo {
     color: var(--danger);

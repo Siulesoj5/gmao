@@ -454,7 +454,7 @@
   .resumen .enlace:hover,
   .titulo.enlace:hover,
   .titulo-fila:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   .tarjeta-cabeza {
     display: flex;

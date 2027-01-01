@@ -57,7 +57,7 @@
     <div class="lienzo">
       <svg
         viewBox="0 0 {MEDIDAS.ancho} {MEDIDAS.alto}"
-        role="img"
+        role="group"
         aria-label="{titulo}: {n80} de {barras.length} categorías suman el 80 %"
       >
         {#each g.marcas as m (m.valor)}

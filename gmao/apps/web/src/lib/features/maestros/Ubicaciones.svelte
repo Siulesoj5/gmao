@@ -406,7 +406,7 @@
     cursor: pointer;
   }
   .elegir:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   tr.elegida td {
     background: color-mix(in srgb, var(--accent) 8%, transparent);

@@ -52,11 +52,15 @@
     border: 0;
     background: transparent;
     padding: 2px;
-    margin: -2px 0;
+    margin: -4px 0;
     border-radius: 4px;
     cursor: pointer;
+    /* 24 px: lo mínimo para acertar con el dedo (WCAG 2.2, 2.5.8). El margen evita que la cabecera crezca. */
+    min-width: 24px;
+    min-height: 24px;
   }
   .nombre {
+    text-align: left;
     margin-left: -2px;
   }
   .nombre:hover {
@@ -65,6 +69,7 @@
   .flecha {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 1px;
     opacity: 0.6;
   }

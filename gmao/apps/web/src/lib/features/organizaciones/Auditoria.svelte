@@ -270,7 +270,7 @@
     background: none;
     border: 0;
     padding: 0;
-    color: var(--accent);
+    color: var(--link);
     cursor: pointer;
   }
 </style>

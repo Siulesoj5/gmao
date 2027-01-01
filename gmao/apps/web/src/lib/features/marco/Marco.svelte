@@ -282,14 +282,14 @@
     background: var(--hover);
   }
   .menu a[aria-current='page'] {
-    color: var(--accent);
+    color: var(--link);
     background: var(--accent-soft);
     box-shadow: inset 3px 0 0 var(--accent);
     border-radius: 0 7px 7px 0;
     font-weight: 600;
   }
   .menu a[aria-current='page'] :global(svg) {
-    color: var(--accent);
+    color: var(--link);
   }
   hr {
     border: 0;

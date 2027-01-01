@@ -624,7 +624,7 @@
     text-decoration: none;
   }
   .nombre a:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   .nombre .chapa {
     margin-left: 6px;
@@ -726,7 +726,7 @@
     font-size: 13.5px;
   }
   .analisis:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   .tarde {
     color: var(--danger);

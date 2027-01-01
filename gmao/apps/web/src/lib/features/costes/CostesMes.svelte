@@ -160,7 +160,7 @@
     display: block;
   }
   .leyenda .cero {
-    opacity: 0.55;
+    opacity: 0.85;
   }
   .vacio {
     margin: 0;
