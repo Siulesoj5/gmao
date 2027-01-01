@@ -361,6 +361,7 @@ export function generarApartados(db, { semilla = 2026, hoy = '2026-12-22' } = {}
     garantia_hasta: f.garantia ?? null,
     proveedor_id: prov.get(f.proveedor),
     ciclo_ideal_s: f.ciclo ?? null,
+    ...{ titularidad: 'propia', responsable_id: per.rosa },
   });
   for (const [codigo, f] of Object.entries(FICHAS)) cambiar('activos', act.get(codigo), ficha(f));
   for (const e of EQUIPOS_NUEVOS) {

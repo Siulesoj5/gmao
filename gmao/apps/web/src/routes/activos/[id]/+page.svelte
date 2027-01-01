@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
-  import { CRITICIDADES, ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
+  import { CRITICIDADES, ESTADOS_ACTIVO, TITULARIDADES } from '#lib/features/activos/etiquetas.ts';
   import IconoMaquina from '#lib/features/activos/IconoMaquina.svelte';
   import { averiasPorMes, iconoClase, ultimoNivel } from '#lib/features/activos/vistas.ts';
   import BarrasHorizontales from '#lib/features/indicadores/BarrasHorizontales.svelte';
@@ -151,6 +151,12 @@
             </dd>
           </div>
         {/if}
+        {#each [['Quién la mantiene', a.responsable], ['Quién responde de su uso', a.operativo]] as [n, v] (n)}
+          {#if v}<div>
+              <dt>{n}</dt>
+              <dd>{v}</dd>
+            </div>{/if}
+        {/each}
         {#if a.centro_coste}
           <div>
             <dt>Centro de coste</dt>
@@ -160,7 +166,26 @@
         {#if a.numero_serie}
           <div>
             <dt>N.º de serie</dt>
-            <dd>{a.numero_serie}</dd>
+            <dd>
+              {a.numero_serie}
+              {#if a.serie_motivo}<small class="muted">Otra tiene el mismo: {a.serie_motivo}</small>{/if}
+            </dd>
+          </div>
+        {/if}
+        {#if a.titularidad}
+          <div>
+            <dt>De quién es</dt>
+            <dd>{TITULARIDADES[a.titularidad]}</dd>
+          </div>
+        {/if}
+        {#if a.fecha_compra || a.vendedor || a.coste_compra !== null}
+          <div>
+            <dt>Compra</dt>
+            <dd>
+              {[a.fecha_compra && fecha(a.fecha_compra), a.vendedor, a.coste_compra !== null && euros(a.coste_compra)]
+                .filter(Boolean)
+                .join(' · ')}
+            </dd>
           </div>
         {/if}
         <div>

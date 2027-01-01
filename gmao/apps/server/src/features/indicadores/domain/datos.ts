@@ -85,7 +85,7 @@ export const COMPROBACIONES: readonly Comprobacion[] = [
     sql: (m) => `SELECT a.id AS objeto, ${MAQUINA}, ${FICHA}, substr(a.creado, 1, 10) AS fecha,
         'Serie ' || a.numero_serie || ', como ' || p.codigo AS que
       FROM activos a JOIN (SELECT MIN(a.id) AS id, a.numero_serie, lower(a.fabricante) AS fabricante FROM activos a
-          WHERE ${m} AND a.numero_serie <> '' AND a.estado <> 'baja'
+          WHERE ${m} AND a.numero_serie <> '' AND a.serie_motivo = '' AND a.estado <> 'baja'
           GROUP BY a.numero_serie, lower(a.fabricante) HAVING COUNT(*) > 1) r
         ON r.numero_serie = a.numero_serie AND r.fabricante = lower(a.fabricante) AND r.id <> a.id
       JOIN activos p ON p.id = r.id WHERE ${m} AND a.estado <> 'baja'`,

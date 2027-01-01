@@ -13,7 +13,7 @@ export interface Copiado {
 
 const ACTIVO = `nombre, clase_id, fabricante, modelo, anio, criticidad, estado, horas_uso, contador_desfase, notas, numero_serie,
   fecha_puesta_servicio, garantia_hasta, proveedor_id, valor_reposicion, consignacion, epis, ciclo_ideal_s, centro_coste,
-  modelo_id`;
+  modelo_id, titularidad, fecha_compra, vendedor_id, coste_compra, serie_motivo`;
 const PLAN = `titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor, ultima_fecha, ultimas_horas, activo,
   gama_id, tipo_inspeccion, proveedor_id, coste_servicio, cada_horas, fija, dia_mes, antelacion_dias, margen_dias, aplazado_a, emision, origen,
   evita, plantilla_id, plantilla_revision`;

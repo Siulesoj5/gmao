@@ -121,6 +121,14 @@ urgencias.post('/', async (c) => {
           300,
         ),
       enlace: `/ordenes/${numero}`,
+      clave: `averia:${numero}`,
+    }),
+    ...sentenciasNotificar(db, {
+      para: [...new Set([activo.responsable_id, parada ? activo.operativo_id : null])].filter((x) => x !== null),
+      ...{ organizacion: org, tipo: 'averia_urgente', salvo: u.id },
+      texto: `Urgencia ya atendida en ${activo.codigo}: ${titulo}`.slice(0, 300),
+      enlace: `/ordenes/${numero}`,
+      clave: `averia:${numero}`,
     }),
   ]);
   return reply<'postUrgencias'>(c, { id: numero }, 201);

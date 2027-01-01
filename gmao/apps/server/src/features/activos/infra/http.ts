@@ -6,6 +6,7 @@ import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, optionalDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { episDeLista } from '../../maestros/infra/http.ts';
+import { comprobarPersona } from '../../mejora/infra/http.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { copiarModelo, modeloDe } from '../../modelos/infra/copiar.ts';
 import { auditar } from '../../../shared/auditoria.ts';
@@ -35,6 +36,7 @@ import {
   comprobarPadreActivo,
   listarActivos,
   nombresDe,
+  serieRepetida,
   ubicacionExiste,
 } from './d1-repo.ts';
 
@@ -173,6 +175,19 @@ activos.put('/:id/habilitaciones', async (c) => {
   return reply<'putActivosByIdHabilitaciones'>(c, { ok: true });
 });
 
+const nombrePersona = async (db: D1Database, id: number | null) =>
+  id === null ? null : await db.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(id).first<string>('nombre');
+
+const CAMPOS_CONSERVADOS = [
+  'responsable_id',
+  'operativo_id',
+  'titularidad',
+  'fecha_compra',
+  'vendedor_id',
+  'coste_compra',
+  'serie_motivo',
+] as const;
+
 async function comprobar(
   db: D1Database,
   f: ReturnType<typeof camposActivo>,
@@ -193,6 +208,12 @@ async function comprobar(
   await comprobarProveedor(db, f.proveedor_id);
   await comprobarPadreActivo(db, id, f.padre_id, u);
   await centroCosteExiste(db, f.centro_coste, actual?.centro_coste);
+  // Quien ya la llevaba puede haberse ido: solo se mira a quien se pone ahora.
+  if (f.responsable_id !== actual?.responsable_id) await comprobarPersona(db, f.responsable_id, orgDe(u));
+  if (f.operativo_id !== actual?.operativo_id) await comprobarPersona(db, f.operativo_id, orgDe(u));
+  await comprobarProveedor(db, f.vendedor_id);
+  const igual = actual && (['numero_serie', 'fabricante', 'serie_motivo'] as const).every((k) => f[k] === actual[k]);
+  if (!igual) await serieRepetida(db, f, id, u);
 }
 
 activos.post('/', async (c) => {
@@ -241,11 +262,15 @@ activos.put('/:id', async (c) => {
   const a = await buscarActivo(db, param(c), c.get('user'));
   if (b.version !== undefined && b.version !== a.version)
     fail(409, 'Otra persona ha cambiado esta ficha mientras la editabas: ábrela otra vez para ver sus cambios');
+  const l = await limites(db, c.get('user'), 'activos');
+  // Un programa de antes no manda estos datos: se quedan como estaban, no se borran.
+  const [visto] = ocultar('activos', [a], l);
+  const nuevos = Object.fromEntries(CAMPOS_CONSERVADOS.map((k) => [k, visto![k]]));
   const f = comprobarEscritura(
     'activos',
-    camposActivo({ ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad }),
+    camposActivo({ ...nuevos, ...b, estado: b.estado ?? a.estado, criticidad: b.criticidad ?? a.criticidad }),
     a,
-    await limites(db, c.get('user'), 'activos'),
+    l,
   );
   if (a.criticidad_nivel !== null && f.criticidad !== a.criticidad)
     fail(409, 'Su criticidad sale de una evaluación: para cambiarla, evalúala otra vez');
@@ -262,7 +287,13 @@ activos.put('/:id', async (c) => {
   // Lo de antes y lo de después de cada campo (ubicación y conjunto, por su nombre).
   const cambios = diferencias(
     { ...a, ubicacion: a.ubicacion ?? null, conjunto: a.padre_codigo ?? null },
-    { ...f, ubicacion: nombres.ubicacion || null, conjunto: nombres.conjunto || null },
+    {
+      ...f,
+      ubicacion: nombres.ubicacion || null,
+      conjunto: nombres.conjunto || null,
+      responsable: await nombrePersona(db, f.responsable_id),
+      operativo: await nombrePersona(db, f.operativo_id),
+    },
     CAMPOS_HISTORIAL_ACTIVO,
   );
   await db.batch([
@@ -312,4 +343,10 @@ const CAMPOS_HISTORIAL_ACTIVO: Record<string, string> = {
   valor_reposicion: 'Valor de reposición',
   ciclo_ideal_s: 'Ciclo ideal (s)',
   centro_coste: 'Centro de coste',
+  responsable: 'Quién la mantiene',
+  operativo: 'Quién responde de su uso',
+  titularidad: 'De quién es',
+  fecha_compra: 'Fecha de compra',
+  coste_compra: 'Lo que costó',
+  serie_motivo: 'Por qué tiene el mismo número de serie que otra',
 };

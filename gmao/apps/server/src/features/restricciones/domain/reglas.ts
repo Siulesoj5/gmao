@@ -12,6 +12,7 @@ export const CAMPOS_RESTRINGIBLES = {
   activos: {
     numero_serie: { nombre: 'Número de serie de la máquina', vacio: '' },
     valor_reposicion: { nombre: 'Valor de reposición de la máquina', vacio: null },
+    coste_compra: { nombre: 'Lo que costó la máquina', vacio: null },
   },
   personas: {
     coste_hora: { nombre: 'Coste por hora de una persona', vacio: null },
