@@ -79,3 +79,27 @@ export function urgencia(l: { disponible: number; nivel: string; dias_cobertura:
   const texto = d === 1 ? 'Se acaba en ~1 día' : `Se acaba en ~${d} días`;
   return { texto, tono: d <= 14 ? 'aviso' : 'gris', orden: d };
 }
+
+const plural = (p: string) =>
+  /[aeiouáéó]$/i.test(p)
+    ? `${p}s`
+    : /ón$/i.test(p)
+      ? `${p.slice(0, -2)}ones`
+      : /z$/i.test(p)
+        ? `${p.slice(0, -1)}ces`
+        : `${p}es`;
+
+/** «caja de 10», o null si se vende suelto. */
+export const comoSeVende = (envase: string, trae: number | null): string | null =>
+  envase && trae ? `${envase} de ${trae.toLocaleString('es-ES')}` : null;
+
+/** Una cantidad en envases: 30 son «3 cajas de 10», y 13, «1 caja de 10 y 3 sueltos». Null si se vende suelto. */
+export function enEnvases(cantidad: number, envase: string, trae: number | null): string | null {
+  if (!envase || !trae || !(cantidad > 0)) return null;
+  const n = Math.floor(cantidad / trae + 1e-9);
+  const sobran = Math.round((cantidad - n * trae) * 1000) / 1000;
+  const de = trae.toLocaleString('es-ES');
+  const sueltos = `${sobran.toLocaleString('es-ES')} ${sobran === 1 ? 'suelto' : 'sueltos'}`;
+  if (!n) return `${sueltos}, menos de lo que trae cada ${envase} (${de})`;
+  return `${n} ${n === 1 ? envase : plural(envase)} de ${de}${sobran ? ` y ${sueltos}` : ''}`;
+}

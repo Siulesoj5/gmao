@@ -6,6 +6,7 @@
     type CriterioCompra,
     elegirOpcion,
     faltaParaMinimo,
+    enEnvases,
     redondearALote,
     urgencia,
   } from '#lib/features/almacen/compra.ts';
@@ -140,6 +141,7 @@
               precio: x.precio,
               plazo_dias: x.plazo_propio,
               lote: x.lote,
+              envase: x.envase,
               habitual: x.id === o.id,
             })),
           },
@@ -362,7 +364,9 @@
                               cantidades = { ...cantidades, [f.l.repuesto_id]: redondearALote(v, o?.lote ?? 1) };
                           }}
                         />
-                        {#if o && o.lote !== 1}<small class="lote">Va en lotes de {numero(o.lote)}</small>{/if}
+                        {#if o && o.lote !== 1}<small class="lote">
+                            {enEnvases(f.cantidad, o.envase, o.lote) ?? `Va en lotes de ${numero(o.lote)}`}
+                          </small>{/if}
                       </td>
                       <td class="num">{euros(f.importe)}</td>
                     </tr>

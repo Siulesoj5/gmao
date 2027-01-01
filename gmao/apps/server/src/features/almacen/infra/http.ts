@@ -647,6 +647,11 @@ const COLUMNAS_PEDIDO = `x.id, x.proveedor_id, p.nombre AS proveedor, x.estado, 
   (SELECT COUNT(*) FROM pedido_lineas l WHERE l.pedido_id = x.id AND l.recibida >= l.cantidad) AS lineas_recibidas,
   COALESCE((SELECT group_concat(d, ', ') FROM (SELECT r.descripcion AS d FROM pedido_lineas l
     JOIN repuestos r ON r.id = l.repuesto_id WHERE l.pedido_id = x.id ORDER BY l.id LIMIT 2)), '') AS resumen`;
+/** En qué lo vende ese proveedor: mientras es un borrador, lo de ahora; después, lo que se guardó al enviarlo. */
+const VENDE = (columna: string) => `(SELECT ${columna} FROM repuesto_proveedores v WHERE v.repuesto_id = l.repuesto_id
+  AND v.proveedor_id = x.proveedor_id AND v.envase <> '' AND v.lote <> 1 ORDER BY (v.precio IS l.precio) DESC, v.habitual DESC, v.id LIMIT 1)`;
+const ENVASE = `CASE WHEN x.estado = 'borrador' THEN COALESCE(${VENDE('v.envase')}, '') ELSE l.envase END AS envase,
+  CASE WHEN x.estado = 'borrador' THEN ${VENDE('v.lote')} ELSE l.por_envase END AS por_envase`;
 const DESDE_PEDIDO = `FROM pedidos x JOIN proveedores p ON p.id = x.proveedor_id
   LEFT JOIN usuarios u ON u.id = x.creado_por`;
 
@@ -671,10 +676,12 @@ async function buscarPedido(db: D1Database, id: number, org: number): Promise<Pe
     .prepare(
       `SELECT l.id, l.repuesto_id, r.codigo AS repuesto_codigo, r.descripcion AS repuesto, r.unidad, l.cantidad,
          l.precio, l.recibida, l.devuelta, r.revisar_al_recibir AS revisar, r.control,
+         ${ENVASE},
          COALESCE((SELECT SUM(v.cantidad) FROM revisiones_entrada v WHERE v.pedido_linea_id = l.id
            AND v.decidido IS NULL), 0) AS en_revision,
          (SELECT s.solicitud_id FROM solicitud_compra_lineas s WHERE s.id = l.solicitud_linea_id) AS solicitud_id
-       FROM pedido_lineas l JOIN repuestos r ON r.id = l.repuesto_id WHERE l.pedido_id = ? ORDER BY l.id`,
+       FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id JOIN repuestos r ON r.id = l.repuesto_id
+       WHERE l.pedido_id = ? ORDER BY l.id`,
     )
     .bind(id)
     .all<Pedido['lineas'][number]>();
@@ -742,14 +749,21 @@ almacen.post('/pedidos/:id/acciones', async (c) => {
   const hoy = optionalDate(b.fecha, 'Fecha') ?? new Date().toISOString().slice(0, 10);
   if (accion === 'enviar') {
     if (p.estado !== 'borrador') fail(409, 'Solo se envían los pedidos en borrador');
-    await db
-      .prepare(
-        `UPDATE pedidos SET estado = 'pedido', fecha_pedido = ?, fecha_prevista = COALESCE(fecha_prevista,
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE pedidos SET estado = 'pedido', fecha_pedido = ?, fecha_prevista = COALESCE(fecha_prevista,
            (SELECT date(?, '+' || plazo_entrega_dias || ' days') FROM proveedores WHERE id = pedidos.proveedor_id))
          WHERE id = ?`,
-      )
-      .bind(hoy, hoy, p.id)
-      .run();
+        )
+        .bind(hoy, hoy, p.id),
+      db
+        .prepare(
+          `UPDATE pedido_lineas AS l SET envase = COALESCE(${VENDE('v.envase')}, ''), por_envase = ${VENDE('v.lote')}
+           FROM pedidos x WHERE x.id = l.pedido_id AND x.id = ?`,
+        )
+        .bind(p.id),
+    ]);
   } else {
     if (!['borrador', 'pedido'].includes(p.estado)) fail(409, 'Solo se cancela un pedido del que no ha llegado nada');
     await db.prepare("UPDATE pedidos SET estado = 'cancelado' WHERE id = ?").bind(p.id).run();
@@ -886,7 +900,7 @@ async function opcionesDe(db: D1Database, org: number, repuestos: readonly numbe
     .prepare(
       `SELECT rp.id, rp.repuesto_id, rp.proveedor_id, p.nombre AS proveedor, rp.marca, rp.referencia_fabricante,
          rp.referencia_proveedor, rp.precio, COALESCE(rp.plazo_dias, p.plazo_entrega_dias) AS plazo_dias,
-         rp.plazo_dias AS plazo_propio, rp.lote, rp.habitual,
+         rp.plazo_dias AS plazo_propio, rp.lote, rp.envase, rp.habitual,
          (SELECT l.precio FROM pedido_lineas l JOIN pedidos x ON x.id = l.pedido_id
            WHERE l.repuesto_id = rp.repuesto_id AND x.proveedor_id = rp.proveedor_id AND x.organizacion_id = ?
              AND x.estado IN ('pedido', 'parcial', 'recibido') ORDER BY x.fecha_pedido DESC, x.id DESC LIMIT 1)
@@ -958,11 +972,13 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
     precio: optionalNumber(p?.precio, 'Precio', 0, 1_000_000),
     plazo_dias: optionalNumber(p?.plazo_dias, 'Plazo', 0, 3650),
     lote: optionalNumber(p?.lote, 'Lote', 0.001, 1_000_000) ?? 1,
+    envase: optionalText(p?.envase, 30),
     habitual: p?.habitual === true,
   }));
   const claves = new Set<string>();
   for (const f of filas) {
     await comprobarProveedor(db, f.proveedor_id);
+    if (f.envase && f.lote === 1) fail(400, `Di cuántas unidades trae cada ${f.envase.toLowerCase()}, en el lote`);
     const clave = `${f.proveedor_id}|${f.marca.toLowerCase()}|${f.referencia_fabricante.toLowerCase()}`;
     if (claves.has(clave)) fail(400, 'Hay dos líneas con el mismo proveedor, la misma marca y la misma referencia');
     claves.add(clave);
@@ -976,7 +992,7 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
       db
         .prepare(
           `INSERT INTO repuesto_proveedores (repuesto_id, proveedor_id, marca, referencia_fabricante,
-             referencia_proveedor, precio, plazo_dias, lote, habitual) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             referencia_proveedor, precio, plazo_dias, lote, envase, habitual) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -987,6 +1003,7 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
           f.precio,
           f.plazo_dias === null ? null : Math.round(f.plazo_dias),
           f.lote,
+          f.envase,
           f.habitual ? 1 : 0,
         ),
     ),
