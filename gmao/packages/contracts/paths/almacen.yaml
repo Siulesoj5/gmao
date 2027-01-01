@@ -1509,3 +1509,132 @@
               required:
                 - pedidos
       default: *a1
+/api/almacen/repuestos/{id}/prevision:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdPrevision
+    summary: Cuánto se va a gastar de un repuesto y qué habría pasado pidiendo de otra forma
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: punto
+        in: query
+        schema:
+          type: number
+      - name: cantidad
+        in: query
+        schema:
+          type: number
+      - name: plazo
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unidad:
+                  type: string
+                precio:
+                  type: number
+                meses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                      gastado:
+                        type: number
+                    required: [mes, gastado]
+                patron:
+                  type: [string, 'null']
+                  enum: [regular, intermitente, variable, irregular, null]
+                metodo:
+                  type: string
+                  enum: [media_12, media_3, suavizado, croston]
+                al_mes:
+                  type: number
+                error:
+                  type: [number, 'null']
+                metodos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      metodo:
+                        type: string
+                        enum: [media_12, media_3, suavizado, croston]
+                      al_mes:
+                        type: number
+                      error:
+                        type: [number, 'null']
+                    required: [metodo, al_mes, error]
+                pocos_meses:
+                  type: boolean
+                plazo:
+                  type: [integer, 'null']
+                dias:
+                  type: integer
+                ahora:
+                  type: [object, 'null']
+                  properties:
+                    punto:
+                      type: number
+                    cantidad:
+                      type: number
+                    media:
+                      type: number
+                    dinero:
+                      type: number
+                    dias_sin:
+                      type: integer
+                    falto:
+                      type: number
+                    pedidos:
+                      type: integer
+                  required: [punto, cantidad, media, dinero, dias_sin, falto, pedidos]
+                propuesta:
+                  type: [object, 'null']
+                  properties:
+                    punto:
+                      type: number
+                    cantidad:
+                      type: number
+                    media:
+                      type: number
+                    dinero:
+                      type: number
+                    dias_sin:
+                      type: integer
+                    falto:
+                      type: number
+                    pedidos:
+                      type: integer
+                  required: [punto, cantidad, media, dinero, dias_sin, falto, pedidos]
+              required:
+                [
+                  unidad,
+                  precio,
+                  meses,
+                  patron,
+                  metodo,
+                  al_mes,
+                  error,
+                  metodos,
+                  pocos_meses,
+                  plazo,
+                  dias,
+                  ahora,
+                  propuesta,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml

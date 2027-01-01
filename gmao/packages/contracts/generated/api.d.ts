@@ -1278,6 +1278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/prevision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuánto se va a gastar de un repuesto y qué habría pasado pidiendo de otra forma */
+        get: operations["getAlmacenRepuestosByIdPrevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/proveedores": {
         parameters: {
             query?: never;
@@ -15716,6 +15733,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdPrevision: {
+        parameters: {
+            query?: {
+                cantidad?: number;
+                plazo?: number;
+                punto?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ahora: {
+                            cantidad: number;
+                            dias_sin: number;
+                            dinero: number;
+                            falto: number;
+                            media: number;
+                            pedidos: number;
+                            punto: number;
+                        } | null;
+                        al_mes: number;
+                        dias: number;
+                        error: number | null;
+                        meses: {
+                            gastado: number;
+                            mes: string;
+                        }[];
+                        /** @enum {string} */
+                        metodo: "media_12" | "media_3" | "suavizado" | "croston";
+                        metodos: {
+                            al_mes: number;
+                            error: number | null;
+                            /** @enum {string} */
+                            metodo: "media_12" | "media_3" | "suavizado" | "croston";
+                        }[];
+                        /** @enum {string|null} */
+                        patron: "regular" | "intermitente" | "variable" | "irregular" | null;
+                        plazo: number | null;
+                        pocos_meses: boolean;
+                        precio: number;
+                        propuesta: {
+                            cantidad: number;
+                            dias_sin: number;
+                            dinero: number;
+                            falto: number;
+                            media: number;
+                            pedidos: number;
+                            punto: number;
+                        } | null;
+                        unidad: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];

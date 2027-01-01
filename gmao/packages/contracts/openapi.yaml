@@ -643,6 +643,8 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos
   /api/almacen/repuestos/{id}:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}
+  /api/almacen/repuestos/{id}/prevision:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1prevision
   /api/almacen/repuestos/{id}/maquinas:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1maquinas
   /api/almacen/repuestos/{id}/proveedores:
