@@ -371,6 +371,10 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1enlaces
   /api/activos/{id}/enlaces/{enlace}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1enlaces~1{enlace}
+  /api/activos/{id}/externos:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1externos
+  /api/activos/{id}/externos/{externo}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1externos~1{externo}
   /api/activos/{id}/piezas:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1piezas
   /api/plantillas-tecnicas/{clase}:
@@ -1163,6 +1167,10 @@ paths:
     $ref: ./paths/taxonomia.yaml#/~1api~1taxonomia~1subunidades~1{id}
   /api/ubicaciones:
     $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones
+  /api/ubicaciones/clases:
+    $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1clases
+  /api/ubicaciones/clases/{id}:
+    $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1clases~1{id}
   /api/ubicaciones/{id}:
     $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1{id}
   /api/usuarios:

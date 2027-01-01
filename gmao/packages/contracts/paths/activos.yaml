@@ -1362,3 +1362,102 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/externos:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdExternos
+    summary: Los números que tiene en otros sitios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum: [erp, inventario, etiqueta, fabricante, otro]
+                  origen:
+                    type: string
+                  valor:
+                    type: string
+                required: [id, tipo, origen, valor]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdExternos
+    summary: Apuntar un número que tiene en otro sitio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [erp, inventario, etiqueta, fabricante, otro]
+              origen:
+                type: string
+              valor:
+                type: string
+            required: [tipo, valor]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/externos/{externo}:
+  delete:
+    tags:
+      - activos
+    operationId: deleteActivosByIdExternosByExterno
+    summary: Quitar un número que tiene en otro sitio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: externo
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

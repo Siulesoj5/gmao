@@ -139,4 +139,5 @@ export const MIGRACIONES = [
   '0197_objetivos_entre_dos_valores.sql',
   '0198_alcance_de_no_conformidades.sql',
   '0199_enlaces_entre_maquinas.sql',
+  '0300_clases_de_sitio_y_otros_numeros.sql',
 ] as const;

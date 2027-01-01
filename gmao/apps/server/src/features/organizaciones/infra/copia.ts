@@ -72,8 +72,8 @@ function sentenciasCopia(db: D1Database, o: number, d: number, transferencia?: n
     // Ubicaciones: primero colgando de las de origen (así no chocan nombres iguales de sitios distintos) y luego se
     // cuelgan de sus copias.
     db.prepare(
-      `INSERT INTO ubicaciones (nombre, padre_id, descripcion, activo, organizacion_id, copia_de, transferencia_id)
-       SELECT nombre, padre_id, descripcion, activo, ${d}, id, ${t} FROM ubicaciones x
+      `INSERT INTO ubicaciones (nombre, padre_id, descripcion, tipo, activo, organizacion_id, copia_de, transferencia_id)
+       SELECT nombre, padre_id, descripcion, tipo, activo, ${d}, id, ${t} FROM ubicaciones x
        WHERE organizacion_id = ${o} AND ${sinCopia('ubicaciones', 'x')}`,
     ),
     db.prepare(`UPDATE ubicaciones SET padre_id = ${nuevaUbicacion('ubicaciones.padre_id')} WHERE ${deEsta}`),
@@ -144,6 +144,10 @@ function sentenciasCopia(db: D1Database, o: number, d: number, transferencia?: n
           ),
         ]
       : []),
+    db.prepare(
+      `INSERT OR IGNORE INTO ubicacion_tipos (organizacion_id, codigo, nombre, nivel, activo)
+       SELECT ${d}, codigo, nombre, nivel, activo FROM ubicacion_tipos WHERE organizacion_id = ${o}`,
+    ),
     db.prepare(`UPDATE organizaciones SET copiado = datetime('now') WHERE id = ${d}`),
   ];
 }
