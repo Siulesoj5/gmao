@@ -75,6 +75,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Material por revisar': 'Material per revisar',
   'Piezas por arreglar': 'Peces per arreglar',
   Recuentos: 'Recomptes',
+  'Cómo va el almacén': 'Com va el magatzem',
   'Gasto y sobrantes': 'Despesa i sobrants',
   'Contratos y garantías': 'Contractes i garanties',
   // Marco

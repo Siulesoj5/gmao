@@ -433,6 +433,8 @@ paths:
     $ref: ./paths/revisiones.yaml#/~1api~1almacen~1revisiones~1{id}~1decision
   /api/almacen/pedidos/{id}/devolucion:
     $ref: ./paths/revisiones.yaml#/~1api~1almacen~1pedidos~1{id}~1devolucion
+  /api/almacen/cuadro:
+    $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1cuadro
   /api/almacen/analisis:
     $ref: ./paths/analisis-almacen.yaml#/~1api~1almacen~1analisis
   /api/almacen/analisis/{id}:

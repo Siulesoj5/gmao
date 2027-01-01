@@ -42,6 +42,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
 import { inventarios } from './inventarios.ts';
 import { prevision } from './prevision.ts';
@@ -70,6 +71,7 @@ almacen.route('/', datosTecnicos);
 almacen.route('/', recuentos);
 almacen.route('/', inventarios);
 almacen.route('/', analisis);
+almacen.route('/', cuadro);
 almacen.route('/', traslados);
 almacen.route('/', solicitudes);
 almacen.route('/', ofertasMaterial);
