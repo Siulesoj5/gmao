@@ -317,9 +317,7 @@
                             type: string
                           tipo:
                             type: string
-                            enum:
-                              - check
-                              - medida
+                            enum: [check, medida, opcion, texto, fecha]
                           unidad:
                             type: string
                           minimo:
@@ -347,6 +345,36 @@
                             type:
                               - string
                               - 'null'
+                          apartado:
+                            type: string
+                          ayuda:
+                            type: string
+                          opcional:
+                            type: integer
+                            enum: [0, 1]
+                          exige_foto:
+                            type: integer
+                            enum: [0, 1]
+                          opciones:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                texto:
+                                  type: string
+                                mal:
+                                  type: integer
+                                  enum: [0, 1]
+                              required: [texto, mal]
+                          si_paso:
+                            type: [integer, 'null']
+                          si_es:
+                            type: string
+                          respuesta:
+                            description: Lo elegido, lo escrito o la fecha
+                            type: string
+                          fotos:
+                            type: integer
                           exige_aparato:
                             type: integer
                             enum: [0, 1]
@@ -365,6 +393,15 @@
                               - string
                               - 'null'
                         required:
+                          - apartado
+                          - ayuda
+                          - opcional
+                          - exige_foto
+                          - opciones
+                          - si_paso
+                          - si_es
+                          - respuesta
+                          - fotos
                           - exige_aparato
                           - instrumento_id
                           - instrumento
@@ -1282,6 +1319,9 @@
                   - 'null'
               instrumento_id:
                 type: [integer, 'null']
+              respuesta:
+                description: Lo elegido, lo escrito o la fecha, según el tipo de paso
+                type: string
               comentario:
                 type: string
     responses:

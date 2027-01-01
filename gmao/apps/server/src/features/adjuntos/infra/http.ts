@@ -6,7 +6,7 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
-import { nowStamp, oneOf, optionalText, param, text } from '../../../shared/http.ts';
+import { nowStamp, oneOf, optionalId, optionalText, param, text } from '../../../shared/http.ts';
 import { daVisto, filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import { buscarPapel } from '../../habilitaciones/infra/consultas.ts';
@@ -179,7 +179,7 @@ adjuntos.get('/', async (c) => {
   const id = Number(c.req.query('id')) || fail(400, 'Falta el id');
   await comprobarAcceso(c, entidad, id, false);
   const { results } = await c.env.DB.prepare(
-    `SELECT a.id, a.nombre, a.tipo, a.tamano, u.nombre AS subido_por, a.subido_por AS subido_por_id, a.creado, a.huella,
+    `SELECT a.id, a.nombre, a.tipo, a.tamano, u.nombre AS subido_por, a.subido_por AS subido_por_id, a.creado, a.huella, a.tarea_id,
        CASE WHEN a.liberado IS NULL THEN COALESCE(a.retenido, '') ELSE '' END AS retenido, f.resultado AS firma,
        COALESCE(f.nota, '') AS firma_nota, q.nombre AS firmado_por, f.creado AS firmado
      FROM adjuntos a LEFT JOIN usuarios u ON u.id = a.subido_por
@@ -197,6 +197,10 @@ adjuntos.post('/', async (c) => {
   const entidad = oneOf(b.entidad, ENTIDADES, 'Entidad');
   const id = Number(b.entidad_id) || fail(400, 'Falta el id');
   await comprobarAcceso(c, entidad, id, true);
+  const tarea_id = entidad === 'orden' ? optionalId(b.tarea_id, 'El paso') : null;
+  const paso = 'SELECT 1 FROM orden_tareas WHERE id = ? AND orden_id = ?';
+  if (tarea_id !== null && !(await c.env.DB.prepare(paso).bind(tarea_id, id).first()))
+    fail(400, 'Ese paso no es de esta orden');
   const { tipo, datos } = leerArchivo(b.tipo, b.datos, b.nombre, entidad === 'habilitacion');
   const db = c.env.DB;
   const huella = await sha256(datos);
@@ -217,10 +221,10 @@ adjuntos.post('/', async (c) => {
   if (org !== null) await comprobarCuotaAlta(db, org, 'almacenamiento', nowStamp().slice(0, 10), mbDe(datos.length));
   const alta = db
     .prepare(
-      `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por, huella, retenido)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO adjuntos (entidad, entidad_id, nombre, tipo, tamano, datos, subido_por, huella, retenido, tarea_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido);
+    .bind(entidad, id, nombreLimpio(b.nombre), tipo, datos.length, datos, c.get('user').id, huella, retenido, tarea_id);
   // Mientras llegaba el archivo, otra persona puede haber enviado la revisión a aprobar o comprobado el título.
   const hechas = await db.batch<{ id: number }>([...sigueAbierto(db, entidad, id), alta]);
   const fila = hechas.at(-1)!.results[0];

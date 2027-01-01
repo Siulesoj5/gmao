@@ -3,25 +3,40 @@
 </script>
 
 <script lang="ts">
-  import { api, type Respuesta } from '#lib/api/client.ts';
+  import { api } from '#lib/api/client.ts';
   import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
+  import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
+  import Icono from '#lib/features/marco/Icono.svelte';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { numero } from '#lib/ui/formato.ts';
+  import { fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { type Contestacion, type Paso, queToca } from './pasos.ts';
 
-  type Tarea = Respuesta<'/api/ordenes/{id}'>['tareas'][number];
+  type Tarea = Paso;
 
   /**
    * El checklist de la gama, copiado en la orden. Las comprobaciones se marcan bien / mal / no aplica; las medidas
-   * se escriben y el resultado sale solo según sus límites. Se rellena con la orden en curso.
+   * se escriben y el resultado sale solo según sus límites; en los demás se elige, se escribe o se pone una fecha. Los que
+   * dependen de otro salen cuando toca. Se rellena con la orden en curso. Con `alProbar` no se guarda nada.
    */
   let {
     ordenId,
     tareas,
     editable,
     alCambiar,
-  }: { ordenId: number; tareas: Tarea[]; editable: boolean; alCambiar: () => void } = $props();
+    alProbar,
+  }: {
+    ordenId: number;
+    tareas: Tarea[];
+    editable: boolean;
+    alCambiar: () => void;
+    alProbar?: (t: Tarea, c: Contestacion) => void;
+  } = $props();
+  const pasos = $derived(queToca(tareas));
+  const porVer = $derived(tareas.length - pasos.tocan.length - pasos.descartados.length);
+  const escritos = $state<Record<number, string>>({});
+  const loEscrito = (t: Tarea) => escritos[t.id] ?? t.respuesta;
   const form = new EstadoForm();
   const valores = $state<Record<number, number | null>>({});
   // El aparato elegido en cada medida. Si no se toca, se propone el de la última medida en la misma unidad.
@@ -34,12 +49,26 @@
 
   const cuanto = (t: Tarea) => (t.id in valores ? valores[t.id]! : t.valor);
 
-  function marcar(
-    t: Tarea,
-    body: { resultado?: '' | 'ok' | 'mal' | 'na'; valor?: number | null; instrumento_id?: number | null },
-  ) {
+  function foto(t: Tarea, e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+    const recargar = alCambiar;
+    void form.run(async () => {
+      await subirArchivo('orden', ordenId, archivo, t.id);
+      avisos.ok('Foto añadida');
+      recargar();
+    });
+  }
+
+  function marcar(t: Tarea, body: Contestacion) {
+    if (alProbar) return alProbar(t, body);
     const params = { id: ordenId, tarea: t.id };
-    const antes = { resultado: t.resultado, valor: t.valor, instrumento_id: t.instrumento_id };
+    const antes = {
+      ...{ resultado: t.resultado, valor: t.valor, respuesta: t.respuesta },
+      instrumento_id: t.instrumento_id,
+    };
     const recargar = alCambiar;
     void form.run(async () => {
       const r = await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body });
@@ -48,6 +77,7 @@
         async () => {
           await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body: antes });
           delete valores[t.id];
+          delete escritos[t.id];
         },
         recargar,
       );
@@ -62,20 +92,38 @@
         : t.maximo !== null
           ? `≤ ${numero(t.maximo)} ${t.unidad}`
           : t.unidad;
-  const hechas = $derived(tareas.filter((t) => t.resultado).length);
+  const hechas = $derived(pasos.tocan.filter((t) => t.resultado).length);
 </script>
 
+{#snippet noAplica(t: Tarea)}
+  {#if editable || t.resultado === 'na'}
+    <button
+      class="btn sutil"
+      class:primario={t.resultado === 'na'}
+      type="button"
+      aria-pressed={t.resultado === 'na'}
+      disabled={!editable || form.ocupado}
+      onclick={() => marcar(t, { resultado: t.resultado === 'na' ? '' : 'na' })}
+    >
+      No aplica
+    </button>
+  {/if}
+{/snippet}
+
 <section>
-  <h2>Checklist <span class="muted">({hechas} de {tareas.length})</span></h2>
-  {#if !editable && hechas < tareas.length}
+  <h2>Checklist <span class="muted">({hechas} de {pasos.tocan.length})</span></h2>
+  {#if !editable && hechas < pasos.tocan.length}
     <p class="muted">Se rellena con la orden en curso, por quien trabaja en ella.</p>
   {/if}
   <ol class="tareas">
-    {#each tareas as t (t.id)}
+    {#each pasos.tocan as t, i (t.id)}
+      {#if t.apartado !== (pasos.tocan[i - 1]?.apartado ?? '')}<li class="apartado">{t.apartado || 'Lo demás'}</li>{/if}
       <li class:mal={t.resultado === 'mal'} class:bien={t.resultado === 'ok'}>
         <div class="texto">
           {t.texto}
           {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
+          {#if t.opcional}<span class="muted"> · si se puede</span>{/if}
+          {#if t.ayuda}<div class="muted pequeno ayuda">{t.ayuda}</div>{/if}
           {#if t.resultado && t.usuario}<div class="muted pequeno">
               <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>{t.instrumento
                 ? `, con ${t.instrumento}`
@@ -88,10 +136,78 @@
               Hay que decir con qué aparato se mide.
             </div>{/if}
         </div>
-        {#if t.tipo === 'medida'}
+        {#if t.exige_foto || t.fotos}
+          {#if editable && !alProbar}
+            <label class="btn sutil" class:falta={t.exige_foto && !t.fotos}>
+              <Icono nombre="camera" tamano={15} />{t.fotos
+                ? `${t.fotos} ${t.fotos === 1 ? 'foto' : 'fotos'}`
+                : 'Hacer la foto'}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                disabled={form.ocupado}
+                aria-label={`Foto de «${t.texto}»`}
+                onchange={(e) => foto(t, e)}
+              />
+            </label>
+          {:else}
+            <span class="muted pequeno">
+              {t.fotos ? `${t.fotos} ${t.fotos === 1 ? 'foto' : 'fotos'}` : 'Pide una foto'}
+            </span>
+          {/if}
+        {/if}
+        {#if t.tipo === 'opcion'}
+          <span class="fila" role="group" aria-label={t.texto}>
+            {#each t.opciones as o (o.texto)}
+              <button
+                class="btn"
+                class:primario={t.respuesta === o.texto}
+                type="button"
+                aria-pressed={t.respuesta === o.texto}
+                disabled={!editable || form.ocupado}
+                onclick={() => marcar(t, t.respuesta === o.texto ? { resultado: '' } : { respuesta: o.texto })}
+              >
+                {o.texto}
+              </button>
+            {/each}
+            {@render noAplica(t)}
+          </span>
+        {:else if t.tipo === 'texto' || t.tipo === 'fecha'}
+          <span class="fila escribe">
+            {#if editable}
+              {#if t.tipo === 'fecha'}
+                <input
+                  type="date"
+                  aria-label={t.texto}
+                  value={loEscrito(t)}
+                  oninput={(e) => (escritos[t.id] = e.currentTarget.value)}
+                />
+              {:else}
+                <textarea
+                  rows="2"
+                  maxlength="1000"
+                  aria-label={t.texto}
+                  value={loEscrito(t)}
+                  oninput={(e) => (escritos[t.id] = e.currentTarget.value)}></textarea>
+              {/if}
+              <button
+                class="btn"
+                type="button"
+                disabled={form.ocupado || loEscrito(t).trim() === t.respuesta}
+                onclick={() => marcar(t, { respuesta: loEscrito(t) })}
+              >
+                Apuntar
+              </button>
+            {:else if t.respuesta}
+              <strong class="ayuda">{t.tipo === 'fecha' ? fecha(t.respuesta) : t.respuesta}</strong>
+            {/if}
+            {@render noAplica(t)}
+          </span>
+        {:else if t.tipo === 'medida'}
           <span class="fila">
             {#if editable}
-              {#if t.unidad}
+              {#if t.unidad && !alProbar}
                 <SelectorInstrumento
                   unidad={t.unidad}
                   etiqueta={`Con qué se mide «${t.texto}»`}
@@ -147,6 +263,15 @@
       </li>
     {/each}
   </ol>
+  {#if porVer && editable}
+    <p class="muted pequeno">Según lo que contestes, pueden salir más pasos.</p>
+  {:else if pasos.descartados.length && !editable}
+    <p class="muted pequeno">
+      {pasos.descartados.length === 1
+        ? 'Hay 1 paso que no ha hecho falta.'
+        : `Hay ${pasos.descartados.length} pasos que no han hecho falta.`}
+    </p>
+  {/if}
   {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
 </section>
 
@@ -176,6 +301,23 @@
   }
   input[type='number'] {
     width: 110px;
+  }
+  .apartado {
+    padding: 10px 8px 2px;
+    font-weight: 600;
+  }
+  .ayuda {
+    white-space: pre-line;
+  }
+  .escribe {
+    flex: 0 1 380px;
+  }
+  .escribe textarea {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .falta {
+    color: var(--danger);
   }
   .pequeno {
     font-size: 12px;

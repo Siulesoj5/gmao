@@ -3,7 +3,8 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { codigoMaestro, flag, oneOf, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
+import { codigoMaestro, flag, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
+import { COLUMNAS_PASO, leerOpciones, leerPasos, type TipoPaso } from '../domain/pasos.ts';
 import { comprobarEspecialidad, elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 
 /**
@@ -54,17 +55,23 @@ gamas.get('/:id', async (c) => {
   if (!g) fail(404, 'Esa gama no existe');
   const [tareas, repuestos] = await Promise.all([
     db
-      .prepare(
-        'SELECT texto, tipo, unidad, minimo, maximo, exige_aparato FROM gama_tareas WHERE gama_id = ? ORDER BY posicion',
-      )
+      .prepare(`SELECT ${COLUMNAS_PASO}, si_paso, si_es FROM gama_tareas WHERE gama_id = ? ORDER BY posicion`)
       .bind(id)
       .all<{
+        posicion: number;
         texto: string;
-        tipo: 'check' | 'medida';
+        tipo: TipoPaso;
         unidad: string;
         minimo: number | null;
         maximo: number | null;
         exige_aparato: 0 | 1;
+        apartado: string;
+        ayuda: string;
+        opcional: 0 | 1;
+        exige_foto: 0 | 1;
+        opciones: string;
+        si_paso: number | null;
+        si_es: string;
       }>(),
     db
       .prepare(
@@ -74,7 +81,11 @@ gamas.get('/:id', async (c) => {
       .bind(id)
       .all<{ repuesto_id: number; codigo: string; descripcion: string; unidad: string; cantidad: number }>(),
   ]);
-  return reply<'getGamasById'>(c, { ...g, tareas: tareas.results, repuestos: repuestos.results });
+  return reply<'getGamasById'>(c, {
+    ...g,
+    tareas: tareas.results.map((t) => ({ ...t, opciones: leerOpciones(t.opciones) })),
+    repuestos: repuestos.results,
+  });
 });
 
 /** `unidades` y `especialidad`: las que ya tenía la gama, que se respetan aunque ya no se ofrezcan en su tabla. */
@@ -84,24 +95,7 @@ async function leerGama(
   unidades: readonly string[] = [],
   especialidad?: string,
 ) {
-  const tareas = (Array.isArray(b.tareas) ? b.tareas : []).map((t: Record<string, unknown>, i: number) => {
-    const tipo = oneOf(t.tipo ?? 'check', ['check', 'medida'] as const, `Tipo de la tarea ${i + 1}`);
-    const minimo = optionalNumber(t.minimo, `Mínimo de la tarea ${i + 1}`, -1e9, 1e9);
-    const maximo = optionalNumber(t.maximo, `Máximo de la tarea ${i + 1}`, -1e9, 1e9);
-    if (minimo !== null && maximo !== null && minimo > maximo)
-      fail(400, `En la tarea ${i + 1}, el mínimo pasa del máximo`);
-    return {
-      texto: text(t.texto, `el texto de la tarea ${i + 1}`, 300),
-      tipo,
-      unidad: tipo === 'medida' ? optionalText(t.unidad, 20) : '',
-      minimo: tipo === 'medida' ? minimo : null,
-      maximo: tipo === 'medida' ? maximo : null,
-      exige_aparato: tipo === 'medida' ? flag(t.exige_aparato, false) : 0,
-    };
-  });
-  const sin = tareas.findIndex((t) => t.exige_aparato && !t.unidad);
-  if (sin >= 0) fail(400, `Para pedir el aparato en la tarea ${sin + 1}, di en qué unidad se mide`);
-  if (tareas.length > 100) fail(400, 'Como mucho, 100 tareas por gama');
+  const tareas = leerPasos(b.tareas);
   if (tareas.some((t) => t.unidad)) {
     const lista = await leerUnidades(db);
     for (const t of tareas) t.unidad = elegirUnidad(lista, t.unidad, unidades);
@@ -131,13 +125,16 @@ function sentenciasDetalle(db: D1Database, id: number, g: Awaited<ReturnType<typ
   return [
     db.prepare('DELETE FROM gama_tareas WHERE gama_id = ?').bind(id),
     db.prepare('DELETE FROM gama_repuestos WHERE gama_id = ?').bind(id),
-    ...g.tareas.map((t, i) =>
+    ...g.tareas.map((t) =>
       db
         .prepare(
-          `INSERT INTO gama_tareas (gama_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO gama_tareas (gama_id, ${COLUMNAS_PASO}, si_paso, si_es)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, i + 1, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.exige_aparato),
+        .bind(
+          ...[id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.exige_aparato, t.apartado, t.ayuda],
+          ...[t.opcional, t.exige_foto, JSON.stringify(t.opciones), t.si_paso, t.si_es],
+        ),
     ),
     ...g.repuestos.map((r) =>
       db

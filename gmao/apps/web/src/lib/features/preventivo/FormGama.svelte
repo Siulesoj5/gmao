@@ -8,10 +8,13 @@
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import type { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
+  import Checklist from '#lib/features/ordenes/Checklist.svelte';
+  import { contestado, type Paso } from '#lib/features/ordenes/pasos.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import { aCuerpo, deGama, paraProbar, type PasoForm, pasoVacio, salidas, TIPOS_PASO } from './pasos-gama.ts';
 
   /**
    * Crear o cambiar una gama de mantenimiento: el procedimiento de un trabajo, con su checklist (comprobaciones y
@@ -30,14 +33,6 @@
     .catch(() => undefined);
   let codigoActual = $state('');
 
-  type Tarea = {
-    texto: string;
-    tipo: 'check' | 'medida';
-    unidad: string;
-    minimo: number | null;
-    maximo: number | null;
-    exige_aparato: boolean;
-  };
   type Linea = { repuesto_id: number; cantidad: number };
   let codigo = $state('');
   let nombre = $state('');
@@ -45,7 +40,7 @@
   let horas = $state<number | null>(null);
   let especialidad = $state('');
   let activo = $state(true);
-  let tareas = $state<Tarea[]>([]);
+  let tareas = $state<PasoForm[]>([]);
   let lineas = $state<Linea[]>([]);
   const sesion = leerSesion() as Sesion | undefined;
   const conAparatos = sesion?.tieneModulo('mejora');
@@ -57,26 +52,50 @@
     horas_estimadas: horas,
     especialidad,
     activo,
-    tareas: $state.snapshot(tareas).filter((t) => t.texto.trim()),
+    tareas: aCuerpo($state.snapshot(tareas)),
     repuestos: $state.snapshot(lineas).filter((l) => l.repuesto_id),
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
   let antes = cuerpo();
 
-  const vacia = (): Tarea => ({
-    texto: '',
-    tipo: 'check',
-    unidad: '',
-    minimo: null,
-    maximo: null,
-    exige_aparato: false,
-  });
+  /** Los pasos de prueba mientras se prueba la gama; null, cerrado. */
+  let prueba = $state.raw<Paso[] | null>(null);
+
+  /** Otro paso puede depender de una opción: si se le cambia el nombre, la sigue. */
+  function renombrar(t: PasoForm, k: number, nuevo: string) {
+    const antes = t.opciones[k]!.texto;
+    for (const x of tareas) if (antes && x.si === t.clave && x.si_es === antes) x.si_es = nuevo;
+    t.opciones[k]!.texto = nuevo;
+  }
+  function cambiarTipo(t: PasoForm) {
+    if (t.tipo === 'opcion' && !t.opciones.length)
+      t.opciones = [
+        { texto: '', mal: false },
+        { texto: '', mal: false },
+      ];
+  }
+  /** De qué otros pasos puede depender: los de antes en los que no se escribe. */
+  const anteriores = (i: number) =>
+    tareas
+      .map((t, n) => ({ t, n: n + 1 }))
+      .slice(0, i)
+      .filter(({ t }) => t.texto.trim() && salidas(t).length);
+  const resumen = (t: PasoForm) =>
+    [
+      t.apartado && `en «${t.apartado}»`,
+      t.ayuda && 'con ayuda',
+      t.opcional && 'se puede dejar',
+      t.exige_foto && 'pide foto',
+      t.si !== null && 'solo sale a veces',
+    ]
+      .filter(Boolean)
+      .join(', ');
 
   async function abrir(id: number | 'nueva') {
     form.error = '';
     if (id === 'nueva') {
       [codigo, nombre, descripcion, horas, especialidad, activo] = ['', '', '', null, '', true];
-      tareas = [vacia()];
+      tareas = [pasoVacio([])];
       lineas = [];
     } else {
       const g = await api('GET', '/api/gamas/{id}', { params: { id } });
@@ -88,7 +107,7 @@
         g.especialidad,
         Boolean(g.activo),
       ];
-      tareas = g.tareas.map((t) => ({ ...t, exige_aparato: Boolean(t.exige_aparato) }));
+      tareas = deGama(g.tareas);
       lineas = g.repuestos.map((r) => ({ repuesto_id: r.repuesto_id, cantidad: r.cantidad }));
     }
     codigoActual = codigo;
@@ -156,12 +175,11 @@
     {/snippet}
     <h2 class="doc-seccion"><Icono nombre="list-checks" tamano={17} />Pasos</h2>
     <ol class="tareas">
-      {#each tareas as t, i (i)}
+      {#each tareas as t, i (t.clave)}
         <li class="fila">
           <input class="texto" placeholder="Qué hay que hacer o comprobar" maxlength="300" bind:value={t.texto} />
-          <select bind:value={t.tipo} aria-label="Tipo de tarea">
-            <option value="check">Comprobar</option>
-            <option value="medida">Medir</option>
+          <select class="tipo" bind:value={t.tipo} onchange={() => cambiarTipo(t)} aria-label="Tipo de tarea">
+            {#each Object.entries(TIPOS_PASO) as [valor, nombre] (valor)}<option value={valor}>{nombre}</option>{/each}
           </select>
           {#if t.tipo === 'medida'}
             <SelectorMaestro
@@ -181,14 +199,101 @@
           <button class="btn sutil" type="button" aria-label="Subir" onclick={() => mover(i, -1)}>↑</button>
           <button class="btn sutil" type="button" aria-label="Bajar" onclick={() => mover(i, 1)}>↓</button>
           <button class="btn sutil" type="button" onclick={() => tareas.splice(i, 1)}>Quitar</button>
+          {#if t.tipo === 'opcion'}
+            <div class="opciones">
+              {#each t.opciones as o, k (k)}
+                <div class="fila">
+                  <input
+                    class="texto"
+                    placeholder="Opción {k + 1}"
+                    aria-label="Opción {k + 1} del paso {i + 1}"
+                    maxlength="80"
+                    value={o.texto}
+                    oninput={(e) => renombrar(t, k, e.currentTarget.value)}
+                  />
+                  <Interruptor texto="Es que está mal" bind:marcado={o.mal} />
+                  <button class="btn sutil" type="button" onclick={() => t.opciones.splice(k, 1)}>Quitar</button>
+                </div>
+              {/each}
+              <button class="btn sutil" type="button" onclick={() => t.opciones.push({ texto: '', mal: false })}>
+                <Icono nombre="plus" tamano={15} />Añadir opción
+              </button>
+            </div>
+          {/if}
+          <details class="mas">
+            <summary>Más sobre este paso{resumen(t) ? `: ${resumen(t)}` : ''}</summary>
+            <div class="detalle">
+              <label>
+                Apartado
+                <input
+                  placeholder="Por ejemplo, Engrase"
+                  maxlength="80"
+                  list="apartados-gama"
+                  bind:value={t.apartado}
+                />
+              </label>
+              <label>
+                Solo si en un paso anterior
+                <select
+                  value={t.si ?? ''}
+                  onchange={(e) => {
+                    t.si = Number(e.currentTarget.value) || null;
+                    t.si_es = '';
+                  }}
+                >
+                  <option value="">Sale siempre</option>
+                  {#each anteriores(i) as x (x.t.clave)}<option value={x.t.clave}>{x.n}. {x.t.texto}</option>{/each}
+                </select>
+              </label>
+              {#if t.si !== null}
+                {@const de = tareas.find((x) => x.clave === t.si)}
+                <label>
+                  ha salido
+                  <select bind:value={t.si_es}>
+                    <option value="" disabled>Elige…</option>
+                    {#each de ? salidas(de) : [] as s (s.valor)}<option value={s.valor}>{s.nombre}</option>{/each}
+                  </select>
+                </label>
+              {/if}
+              <label class="ancho">
+                Ayuda para quien lo hace
+                <textarea rows="2" maxlength="500" bind:value={t.ayuda}></textarea>
+              </label>
+              <Interruptor texto="Pedir una foto" bind:marcado={t.exige_foto} />
+              <Interruptor texto="Se puede terminar sin hacerlo" bind:marcado={t.opcional} />
+            </div>
+          </details>
         </li>
       {/each}
     </ol>
-    <div>
-      <button class="btn sutil" type="button" onclick={() => tareas.push(vacia())}>
+    <datalist id="apartados-gama">
+      {#each [...new Set(tareas.map((t) => t.apartado.trim()).filter(Boolean))] as x (x)}<option value={x}
+        ></option>{/each}
+    </datalist>
+    <div class="fila">
+      <button class="btn sutil" type="button" onclick={() => tareas.push(pasoVacio(tareas))}>
         <Icono nombre="plus" tamano={15} />Añadir paso
       </button>
+      <button
+        class="btn sutil"
+        type="button"
+        onclick={() => (prueba = prueba ? null : paraProbar($state.snapshot(tareas)))}
+      >
+        <Icono nombre="eye" tamano={15} />{prueba ? 'Cerrar la prueba' : 'Probar cómo sale'}
+      </button>
     </div>
+    {#if prueba}
+      <div class="prueba">
+        <p class="muted">Así sale en la orden. Puedes contestar para ver qué pasos aparecen: no se guarda nada.</p>
+        <Checklist
+          ordenId={0}
+          tareas={prueba}
+          editable
+          alCambiar={() => undefined}
+          alProbar={(t, c) => (prueba = prueba!.map((x) => (x.id === t.id ? contestado(t, c) : x)))}
+        />
+      </div>
+    {/if}
     <h2 class="doc-seccion"><Icono nombre="package" tamano={17} />Repuestos que lleva</h2>
     {#each lineas as l, i (i)}
       <div class="fila">
@@ -258,6 +363,50 @@
   }
   .texto {
     flex: 1 1 260px;
+  }
+  .tipo {
+    width: auto;
+  }
+  .opciones,
+  .mas {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .opciones {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+  }
+  .mas summary {
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .detalle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    align-items: end;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .detalle label:not(:global(.interruptor)) {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .detalle label > :is(input, select, textarea) {
+    width: 100%;
+  }
+  .ancho {
+    grid-column: 1 / -1;
+  }
+  .prueba {
+    border: 1px dashed var(--linea);
+    border-radius: 8px;
+    padding: 12px;
   }
   .corto {
     width: 90px;

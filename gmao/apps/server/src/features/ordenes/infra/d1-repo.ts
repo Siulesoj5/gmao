@@ -3,11 +3,13 @@ import type { OpResponse } from '../../../shared/contract.ts';
 import { correccionesDe } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { leerOpciones } from '../../gamas/domain/pasos.ts';
 import { enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
 import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { Cierre } from '../domain/cierre.ts';
 import type { Estado } from '../domain/estados.ts';
+import { FOTOS_PASO } from './pasos.ts';
 
 export type FilaOrden = OpResponse<'getOrdenes'>[number];
 
@@ -230,14 +232,15 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
   const [tareas, partes, ayudantes, reservas, riesgos, activo, correcciones] = await Promise.all([
     db
       .prepare(
-        `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
+        `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.apartado, t.ayuda, t.opcional,
+           t.exige_foto, t.opciones, t.si_paso, t.si_es, t.respuesta, ${FOTOS_PASO} AS fotos, t.resultado, t.valor, t.comentario,
            u.nombre AS usuario, t.usuario_id, t.hecho, t.exige_aparato, t.instrumento_id, i.codigo AS instrumento,
            ${enDudaSql('tarea_id', 't.id')} AS en_duda
          FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id LEFT JOIN instrumentos i ON i.id = t.instrumento_id
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
-      .all<D['tareas'][number]>(),
+      .all<Omit<D['tareas'][number], 'opciones'> & { opciones: string }>(),
     db
       .prepare(
         `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario, p.aprobado,
@@ -283,7 +286,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .first<{ id: number; nombre: string }>();
   const [confirmo, autorizo] = await Promise.all([quien('seguridad_confirmada_por'), quien('permiso_autorizado_por')]);
   return {
-    tareas: tareas.results,
+    tareas: tareas.results.map((t) => ({ ...t, opciones: leerOpciones(t.opciones) })),
     partes: partes.results,
     correcciones,
     ayudantes: ayudantes.results,

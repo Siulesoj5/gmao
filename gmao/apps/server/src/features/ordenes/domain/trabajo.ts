@@ -1,4 +1,6 @@
 import { fail } from '../../../shared/errors.ts';
+import { optionalDate, optionalText } from '../../../shared/http.ts';
+import type { Opcion, TipoPaso } from '../../gamas/domain/pasos.ts';
 
 /**
  * Reglas del trabajo en la orden que no dependen de la base de datos.
@@ -32,23 +34,40 @@ export const RESULTADOS_TAREA = ['ok', 'mal', 'na'] as const;
 export type ResultadoTarea = (typeof RESULTADOS_TAREA)[number] | '';
 
 interface TareaLimites {
-  tipo: 'check' | 'medida';
+  tipo: TipoPaso;
   minimo: number | null;
   maximo: number | null;
+  opciones?: readonly Opcion[];
 }
 
 /**
- * El resultado de una tarea del checklist. En una de medida con valor, lo decide el valor: fuera de [mínimo, máximo]
- * es «mal», dentro es «ok» (un límite que falta no cuenta). Sin valor, vale lo que se marque. '' la deja sin hacer.
+ * El resultado de una tarea del checklist y lo que se ha escrito en ella. En una de medida con valor, lo decide el valor:
+ * fuera de [mínimo, máximo] es «mal», dentro es «ok» (un límite que falta no cuenta). En una de elegir, la opción. Lo
+ * escrito y las fechas valen siempre. Sin nada de eso, vale lo que se marque. '' la deja sin hacer.
  */
-export function resultadoTarea(t: TareaLimites, marcado: unknown, valor: number | null): ResultadoTarea {
+export function resultadoTarea(
+  t: TareaLimites,
+  marcado: unknown,
+  valor: number | null,
+  escrito?: unknown,
+): { resultado: ResultadoTarea; respuesta: string } {
+  const solo = (resultado: ResultadoTarea) => ({ resultado, respuesta: '' });
   if (t.tipo === 'medida' && valor !== null) {
     const fuera = (t.minimo !== null && valor < t.minimo) || (t.maximo !== null && valor > t.maximo);
-    return fuera ? 'mal' : 'ok';
+    return solo(fuera ? 'mal' : 'ok');
   }
-  if (marcado === '' || marcado === undefined || marcado === null) return '';
+  const seEscribe = t.tipo === 'opcion' || t.tipo === 'texto' || t.tipo === 'fecha';
+  const respuesta = seEscribe ? optionalText(escrito, 1000) : '';
+  if (respuesta) {
+    if (t.tipo === 'fecha') return { resultado: 'ok', respuesta: optionalDate(respuesta, 'La fecha')! };
+    if (t.tipo === 'texto') return { resultado: 'ok', respuesta };
+    const elegida = t.opciones?.find((o) => o.texto === respuesta) ?? fail(400, 'Esa opción no está en la lista');
+    return { resultado: elegida.mal ? 'mal' : 'ok', respuesta };
+  }
+  if (marcado === '' || marcado === undefined || marcado === null) return solo('');
   if (typeof marcado !== 'string' || !(RESULTADOS_TAREA as readonly string[]).includes(marcado))
     fail(400, 'Resultado no válido');
   if (t.tipo === 'medida' && marcado === 'ok') fail(400, 'En una tarea de medida, escribe el valor');
-  return marcado as ResultadoTarea;
+  if (seEscribe && marcado !== 'na') fail(400, 'Falta contestar la tarea');
+  return solo(marcado as ResultadoTarea);
 }

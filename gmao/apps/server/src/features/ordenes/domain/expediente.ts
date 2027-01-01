@@ -9,7 +9,14 @@ import { sha256 } from '../../../shared/crypto.ts';
  */
 export const VERSION = 1;
 /** Lo añadido más tarde: mientras está vacío no entra en la huella, y así las órdenes ya cerradas siguen coincidiendo. */
-const DESPUES: ReadonlySet<string> = new Set(['instrumento_id', 'aprobado_por', 'aprobado', 'clase_hora_id']);
+const DESPUES: ReadonlySet<string> = new Set([
+  'instrumento_id',
+  'aprobado_por',
+  'aprobado',
+  'clase_hora_id',
+  'respuesta',
+  'tarea_id',
+]);
 export type Fila = Record<string, string | number | null>;
 type Tipo = 'texto' | 'numero' | 'momento';
 export interface Apartado {
@@ -62,6 +69,7 @@ export const APARTADOS: readonly Apartado[] = [
   {
     ...{ clave: 'tareas', nombre: 'Pasos y resultados' },
     sql: `SELECT x.posicion, x.texto, x.tipo, x.unidad, x.minimo, x.maximo, x.resultado, x.valor, x.comentario,
+        NULLIF(x.respuesta, '') AS respuesta,
         x.usuario_id, x.hecho, x.instrumento_id, it.codigo AS v_aparato, p.nombre AS v_usuario,
         ${opcion('x.resultado', { ok: 'Bien', mal: 'Mal', na: 'No aplica' })} AS v_resultado
       FROM orden_tareas x ${PERSONA('x.usuario_id')}
@@ -74,6 +82,7 @@ export const APARTADOS: readonly Apartado[] = [
       ['Máximo', 'maximo', 'numero'],
       ['Unidad', 'unidad'],
       ['Medido con', 'v_aparato'],
+      ['Respuesta', 'respuesta'],
       ['Comentario', 'comentario'],
       ['Quién', 'v_usuario'],
       ['Cuándo', 'hecho', 'momento'],
@@ -155,10 +164,11 @@ export const APARTADOS: readonly Apartado[] = [
   },
   {
     ...{ clave: 'archivos', nombre: 'Fotos y archivos' },
-    sql: `SELECT x.id, x.nombre, x.huella, x.subido_por, x.creado, p.nombre AS v_usuario
-      FROM adjuntos x ${PERSONA('x.subido_por')} WHERE x.entidad = 'orden' AND x.entidad_id = ?1 ORDER BY x.id`,
+    sql: `SELECT x.id, x.nombre, x.huella, x.subido_por, x.creado, x.tarea_id, ot.texto AS v_paso, p.nombre AS v_usuario
+      FROM adjuntos x LEFT JOIN orden_tareas ot ON ot.id = x.tarea_id ${PERSONA('x.subido_por')} WHERE x.entidad = 'orden' AND x.entidad_id = ?1 ORDER BY x.id`,
     columnas: [
       ['Archivo', 'nombre'],
+      ['De qué paso', 'v_paso'],
       ['Quién lo subió', 'v_usuario'],
       ['Cuándo', 'creado', 'momento'],
       ['Huella (SHA-256)', 'huella'],

@@ -83,29 +83,7 @@
               tareas:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    texto:
-                      type: string
-                    tipo:
-                      type: string
-                      enum:
-                        - check
-                        - medida
-                    unidad:
-                      type: string
-                    minimo:
-                      type:
-                        - number
-                        - 'null'
-                    maximo:
-                      type:
-                        - number
-                        - 'null'
-                    exige_aparato:
-                      type: [boolean, integer]
-                  required:
-                    - texto
+                  $ref: ../components/schemas/PasoEntrada.yaml
               repuestos:
                 type: array
                 items:
@@ -171,35 +149,7 @@
                 tareas:
                   type: array
                   items:
-                    type: object
-                    properties:
-                      texto:
-                        type: string
-                      tipo:
-                        type: string
-                        enum:
-                          - check
-                          - medida
-                      unidad:
-                        type: string
-                      minimo:
-                        type:
-                          - number
-                          - 'null'
-                      maximo:
-                        type:
-                          - number
-                          - 'null'
-                      exige_aparato:
-                        type: integer
-                        enum: [0, 1]
-                    required:
-                      - texto
-                      - tipo
-                      - unidad
-                      - minimo
-                      - maximo
-                      - exige_aparato
+                    $ref: ../components/schemas/Paso.yaml
                 repuestos:
                   type: array
                   items:
@@ -269,29 +219,7 @@
               tareas:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    texto:
-                      type: string
-                    tipo:
-                      type: string
-                      enum:
-                        - check
-                        - medida
-                    unidad:
-                      type: string
-                    minimo:
-                      type:
-                        - number
-                        - 'null'
-                    maximo:
-                      type:
-                        - number
-                        - 'null'
-                    exige_aparato:
-                      type: [boolean, integer]
-                  required:
-                    - texto
+                  $ref: ../components/schemas/PasoEntrada.yaml
               repuestos:
                 type: array
                 items:

@@ -13250,6 +13250,67 @@ export interface components {
             proveedor: string | null;
             titulo: string | null;
         };
+        /** @description Un paso de una gama */
+        Paso: {
+            /** @description Los pasos seguidos con el mismo apartado salen juntos, con su título */
+            apartado: string;
+            ayuda: string;
+            /** @enum {integer} */
+            exige_aparato: 0 | 1;
+            /** @enum {integer} */
+            exige_foto: 0 | 1;
+            maximo: number | null;
+            minimo: number | null;
+            /**
+             * @description Se puede terminar sin hacerlo
+             * @enum {integer}
+             */
+            opcional: 0 | 1;
+            /** @description Entre qué se elige, en los de tipo opcion */
+            opciones: {
+                /**
+                 * @description Elegirla deja el paso como mal
+                 * @enum {integer}
+                 */
+                mal: 0 | 1;
+                texto: string;
+            }[];
+            posicion: number;
+            /** @description Es ok, mal, na o el texto de la opción elegida */
+            si_es: string;
+            /** @description El paso solo toca si en este otro, anterior, ha salido lo que dice si_es */
+            si_paso: number | null;
+            texto: string;
+            /** @enum {string} */
+            tipo: "check" | "medida" | "opcion" | "texto" | "fecha";
+            unidad: string;
+        };
+        /** @description Un paso de una gama, para guardarlo */
+        PasoEntrada: {
+            /** @description Los pasos seguidos con el mismo apartado salen juntos, con su título */
+            apartado?: string;
+            ayuda?: string;
+            exige_aparato?: boolean | number;
+            exige_foto?: boolean | number;
+            maximo?: number | null;
+            minimo?: number | null;
+            /** @description Se puede terminar sin hacerlo */
+            opcional?: boolean | number;
+            /** @description Entre qué se elige, en los de tipo opcion */
+            opciones?: {
+                /** @description Elegirla deja el paso como mal */
+                mal?: boolean | number;
+                texto: string;
+            }[];
+            /** @description Es ok, mal, na o el texto de la opción elegida */
+            si_es?: string;
+            /** @description El paso solo toca si en este otro, anterior, ha salido lo que dice si_es */
+            si_paso?: number | null;
+            texto: string;
+            /** @enum {string} */
+            tipo?: "check" | "medida" | "opcion" | "texto" | "fecha";
+            unidad?: string;
+        };
         /**
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
@@ -15806,6 +15867,8 @@ export interface operations {
                         subido_por: string | null;
                         subido_por_id: number | null;
                         tamano: number;
+                        /** @description El paso de la orden del que es */
+                        tarea_id: number | null;
                         tipo: string;
                     }[];
                 };
@@ -15829,6 +15892,8 @@ export interface operations {
                     entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "diagnostico" | "habilitacion";
                     entidad_id: number;
                     nombre: string;
+                    /** @description En las órdenes, el paso del que es la foto */
+                    tarea_id?: number | null;
                     /** @enum {string} */
                     tipo: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "application/octet-stream";
                 };
@@ -28864,15 +28929,7 @@ export interface operations {
                         cantidad?: number;
                         repuesto_id: number;
                     }[];
-                    tareas?: {
-                        exige_aparato?: boolean | number;
-                        maximo?: number | null;
-                        minimo?: number | null;
-                        texto: string;
-                        /** @enum {string} */
-                        tipo?: "check" | "medida";
-                        unidad?: string;
-                    }[];
+                    tareas?: components["schemas"]["PasoEntrada"][];
                 };
             };
         };
@@ -28922,16 +28979,7 @@ export interface operations {
                             repuesto_id: number;
                             unidad: string;
                         }[];
-                        tareas: {
-                            /** @enum {integer} */
-                            exige_aparato: 0 | 1;
-                            maximo: number | null;
-                            minimo: number | null;
-                            texto: string;
-                            /** @enum {string} */
-                            tipo: "check" | "medida";
-                            unidad: string;
-                        }[];
+                        tareas: components["schemas"]["Paso"][];
                     };
                 };
             };
@@ -28960,15 +29008,7 @@ export interface operations {
                         cantidad?: number;
                         repuesto_id: number;
                     }[];
-                    tareas?: {
-                        exige_aparato?: boolean | number;
-                        maximo?: number | null;
-                        minimo?: number | null;
-                        texto: string;
-                        /** @enum {string} */
-                        tipo?: "check" | "medida";
-                        unidad?: string;
-                    }[];
+                    tareas?: components["schemas"]["PasoEntrada"][];
                 };
             };
         };
@@ -34893,22 +34933,38 @@ export interface operations {
                             }[];
                         };
                         tareas: {
+                            apartado: string;
+                            ayuda: string;
                             comentario: string;
                             en_duda: number | null;
                             /** @enum {integer} */
                             exige_aparato: 0 | 1;
+                            /** @enum {integer} */
+                            exige_foto: 0 | 1;
+                            fotos: number;
                             hecho: string | null;
                             id: number;
                             instrumento: string | null;
                             instrumento_id: number | null;
                             maximo: number | null;
                             minimo: number | null;
+                            /** @enum {integer} */
+                            opcional: 0 | 1;
+                            opciones: {
+                                /** @enum {integer} */
+                                mal: 0 | 1;
+                                texto: string;
+                            }[];
                             posicion: number;
+                            /** @description Lo elegido, lo escrito o la fecha */
+                            respuesta: string;
                             /** @enum {string} */
                             resultado: "" | "ok" | "mal" | "na";
+                            si_es: string;
+                            si_paso: number | null;
                             texto: string;
                             /** @enum {string} */
-                            tipo: "check" | "medida";
+                            tipo: "check" | "medida" | "opcion" | "texto" | "fecha";
                             unidad: string;
                             usuario: string | null;
                             usuario_id: number | null;
@@ -36806,6 +36862,8 @@ export interface operations {
                 "application/json": {
                     comentario?: string;
                     instrumento_id?: number | null;
+                    /** @description Lo elegido, lo escrito o la fecha, según el tipo de paso */
+                    respuesta?: string;
                     /** @enum {string} */
                     resultado?: "" | "ok" | "mal" | "na";
                     valor?: number | null;

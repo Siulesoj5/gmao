@@ -20,6 +20,7 @@ import {
   param,
   text,
 } from '../../../shared/http.ts';
+import { queToca } from '../../gamas/domain/pasos.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { contarDesdeAhora } from '../../preventivo/infra/contador.ts';
@@ -71,6 +72,7 @@ import { expediente, sellar } from './expediente.ts';
 import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
+import { exigirPasosHechos, pasosDe, sentenciaNoTocan } from './pasos.ts';
 import { etiquetas } from './etiquetas.ts';
 import { importarAvisos } from './importar.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
@@ -458,11 +460,9 @@ ordenes.post('/:id/acciones', async (c) => {
     );
   }
   if (accion === 'terminar') {
-    const faltan = await db
-      .prepare("SELECT COUNT(*) AS n FROM orden_tareas WHERE orden_id = ? AND resultado = ''")
-      .bind(o.id)
-      .first<{ n: number }>();
-    if (faltan?.n) fail(409, `Faltan ${faltan.n} tareas del checklist por marcar`);
+    const pasos = await pasosDe(db, o.id);
+    exigirPasosHechos(pasos);
+    stmts.push(sentenciaNoTocan(db, pasos, u.id));
     if (u.modulos.mejora) await comprobarControlesDeOrden(db, o.id);
     const partes = await db
       .prepare('SELECT COUNT(*) AS n, SUM(horas) AS horas FROM orden_partes WHERE orden_id = ?')
@@ -883,21 +883,14 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
   const o = await buscarOrden(db, param(c), c.get('user'));
   if (o.estado !== 'en_curso') fail(409, 'El checklist se rellena con la orden en curso');
   if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
-  const t = await db
-    .prepare('SELECT id, tipo, unidad, minimo, maximo, exige_aparato FROM orden_tareas WHERE id = ? AND orden_id = ?')
-    .bind(param(c, 'tarea'), o.id)
-    .first<{
-      id: number;
-      tipo: 'check' | 'medida';
-      unidad: string;
-      minimo: number | null;
-      maximo: number | null;
-      exige_aparato: 0 | 1;
-    }>();
+  const pasos = await pasosDe(db, o.id);
+  const t = pasos.find((x) => x.id === param(c, 'tarea'));
   if (!t) fail(404, 'Esa tarea no existe');
   const b = await readOpBody<'putOrdenesByIdTareasByTarea'>(c);
   const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9);
-  const resultado = resultadoTarea(t, b.resultado, valor);
+  const { resultado, respuesta: escrito } = resultadoTarea(t, b.resultado, valor, b.respuesta);
+  if (resultado && !queToca(pasos).tocan.includes(t))
+    fail(409, 'Con lo que se ha contestado antes, esa tarea no hay que hacerla');
   const medido = t.tipo === 'medida' && valor !== null;
   const instrumento_id = medido ? optionalId(b.instrumento_id, 'Con qué se ha medido') : null;
   if (medido && t.exige_aparato && instrumento_id === null && u.modulos.mejora)
@@ -906,12 +899,12 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
   await db.batch([
     db
       .prepare(
-        `UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ?, instrumento_id = ?
-         WHERE id = ?`,
+        `UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ?, instrumento_id = ?,
+           respuesta = ? WHERE id = ?`,
       )
       .bind(
         ...[resultado, valor, optionalText(b.comentario, 500), resultado ? u.id : null, resultado ? nowStamp() : null],
-        ...[instrumento_id, t.id],
+        ...[instrumento_id, escrito, t.id],
       ),
     // Si la de antes estaba en duda, la duda no pasa a la nueva.
     db

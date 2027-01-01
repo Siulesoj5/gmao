@@ -61,6 +61,9 @@
                       - string
                       - 'null'
                     description: SHA-256 del archivo; null si se subió antes de guardarla y aún no se ha abierto.
+                  tarea_id:
+                    description: El paso de la orden del que es
+                    type: [integer, 'null']
                   retenido:
                     type: string
                     description: Por qué no se puede abrir; vacío si se puede.
@@ -82,6 +85,7 @@
                   - subido_por_id
                   - creado
                   - huella
+                  - tarea_id
                   - retenido
                   - firma
                   - firma_nota
@@ -117,6 +121,9 @@
                   - habilitacion
               entidad_id:
                 type: integer
+              tarea_id:
+                description: En las órdenes, el paso del que es la foto
+                type: [integer, 'null']
               nombre:
                 type: string
               tipo:
