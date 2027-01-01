@@ -18,6 +18,11 @@ describe('separar', () => {
     expect(separar([f, pdf, txt, carpeta], true)).toEqual({ validos: [f, pdf], rechazados: [txt, carpeta] });
     expect(separar([f, pdf], false)).toEqual({ validos: [f], rechazados: [pdf] });
   });
+  it('donde caben, también hojas de cálculo y planos, que se reconocen por el nombre', () => {
+    const [dwg, exe] = [archivo('Plano.DWG', ''), archivo('a.exe', 'application/x-msdownload')];
+    expect(separar([dwg, exe], true, true)).toEqual({ validos: [dwg], rechazados: [exe] });
+    expect(separar([dwg], true)).toEqual({ validos: [], rechazados: [dwg] });
+  });
 });
 
 describe('arrastrar fotos al aviso', () => {

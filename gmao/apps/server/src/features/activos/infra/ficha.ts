@@ -88,7 +88,7 @@ ficha.put('/:id/foto', async (c) => {
     foto !== null &&
     !(await db
       .prepare(
-        `SELECT 1 FROM adjuntos WHERE id = ? AND entidad = 'activo' AND entidad_id = ? AND tipo LIKE 'image/%'
+        `SELECT 1 FROM adjuntos WHERE id = ? AND entidad = 'activo' AND entidad_id = ? AND tipo IN ('image/jpeg', 'image/png', 'image/webp')
            AND (retenido IS NULL OR retenido = '' OR liberado IS NOT NULL)`,
       )
       .bind(foto, a.id)

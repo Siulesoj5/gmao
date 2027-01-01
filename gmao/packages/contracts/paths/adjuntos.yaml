@@ -93,7 +93,8 @@
     tags:
       - adjuntos
     operationId: postAdjuntos
-    summary: Subir una foto o un PDF
+    summary: Subir una foto, un PDF u otro archivo
+    description: Además de fotos y PDF, hojas de cálculo, textos, planos y copias de autómatas. Estos van con el tipo `application/octet-stream`, y el formato sale de la terminación del nombre. En los títulos de las personas solo se admiten fotos y PDF.
     requestBody:
       required: true
       content:
@@ -125,6 +126,7 @@
                   - image/png
                   - image/webp
                   - application/pdf
+                  - application/octet-stream
               datos:
                 type: string
                 description: El archivo en base64; como mucho 1,5 MB
@@ -181,6 +183,10 @@
               type: string
               format: binary
           application/pdf:
+            schema:
+              type: string
+              format: binary
+          application/octet-stream:
             schema:
               type: string
               format: binary

@@ -3,7 +3,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaHora } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { separar } from './elegidos.ts';
+  import { ACEPTA_TODO, separar, terminacion } from './elegidos.ts';
   import { type Entidad, subirArchivo } from './subir.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import ZonaSoltar from './ZonaSoltar.svelte';
@@ -31,6 +31,8 @@
     alElegirPrincipal?: (id: number | null) => Promise<void>;
   } = $props();
 
+  /** El título de una persona es una foto o un PDF; en lo demás caben también planos, hojas de cálculo y copias. */
+  const todo = $derived(entidad !== 'habilitacion');
   let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
   let ampliada = $state<number | null>(null);
   const form = new EstadoForm();
@@ -57,8 +59,10 @@
   function subir(archivos: File[]) {
     if (!archivos.length) return;
     void form.run(async () => {
-      const { validos, rechazados } = separar(archivos, true);
-      const fallos = rechazados.map((a) => `«${a.name}»: solo se pueden subir fotos o PDF`);
+      const { validos, rechazados } = separar(archivos, true, todo);
+      const fallos = rechazados.map(
+        (a) => `«${a.name}»: ${todo ? 'ese tipo de archivo no se admite' : 'solo se pueden subir fotos o PDF'}`,
+      );
       let subidos = 0;
       for (const a of validos) {
         try {
@@ -125,10 +129,10 @@
       </h3>
       {#if puedeSubir}
         <label class="btn">
-          {form.ocupado ? 'Subiendo…' : 'Añadir foto o PDF'}
+          {form.ocupado ? 'Subiendo…' : todo ? 'Añadir foto o archivo' : 'Añadir foto o PDF'}
           <input
             type="file"
-            accept="image/*,application/pdf"
+            accept={todo ? ACEPTA_TODO : 'image/*,application/pdf'}
             multiple
             hidden
             onchange={elegir}
@@ -137,7 +141,12 @@
         </label>
       {/if}
     </div>
-    {#if puedeSubir}<p class="muted solo-raton">También puedes arrastrar aquí las fotos o los PDF.</p>{/if}
+    {#if puedeSubir}
+      <p class="muted">
+        {#if todo}Fotos, PDF, hojas de cálculo, planos y copias de autómatas, hasta 1,5 MB cada uno.{/if}
+        <span class="solo-raton">También puedes arrastrarlos aquí.</span>
+      </p>
+    {/if}
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
     {#if lista.length === 0}
       <p class="muted">
@@ -160,9 +169,14 @@
               >
                 <img src={url(a)} alt={a.nombre} loading="lazy" />
               </button>
-            {:else}
+            {:else if a.tipo === 'application/pdf'}
               <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- es un archivo de la API, no una pantalla -->
               <a class="pdf" href={url(a)} target="_blank" rel="noopener">PDF</a>
+            {:else}
+              <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- es un archivo de la API, no una pantalla -->
+              <a class="pdf" href={url(a)} download={a.nombre} aria-label="Descargar {a.nombre}">
+                {terminacion(a.nombre).toUpperCase()}<small>Descargar</small>
+              </a>
             {/if}
             <span class="pie">
               <span title={a.huella ? `Huella SHA-256: ${a.huella}` : undefined}>{a.nombre}</span>
@@ -327,6 +341,12 @@
     border-radius: 6px;
     font-weight: 700;
     text-decoration: none;
+  }
+  .pdf small {
+    font-weight: 400;
+  }
+  .pdf:has(small) {
+    justify-items: center;
   }
   .retenido {
     color: var(--muted);
