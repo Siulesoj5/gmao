@@ -165,6 +165,25 @@
           <dd>{p.especialidad || 'Cualquiera'}</dd>
         </div>
       </dl>
+      {#if p.limites_antes.length}
+        <details>
+          <summary>Límites que tuvo antes</summary>
+          <ul>
+            {#each p.limites_antes.toReversed() as x, i (i)}
+              <li>
+                Hasta el {fecha(x.hasta)}: {x.valor_alerta === null ? '' : `alerta ${numero(x.valor_alerta)}, `}alarma
+                {numero(x.valor_alarma)}
+                {p.unidad}{x.sentido === p.sentido
+                  ? ''
+                  : x.sentido === 'sube'
+                    ? ', empeoraba al subir'
+                    : ', empeoraba al bajar'}.
+                <span class="muted">{x.motivo}{x.usuario ? ` (${x.usuario})` : ''}</span>
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
       {#if p.instrucciones}<p class="instrucciones">{p.instrucciones}</p>{/if}
       {#if gestiona && !editando}
         <p><button class="btn" type="button" onclick={() => (editando = true)}>Cambiar el punto</button></p>

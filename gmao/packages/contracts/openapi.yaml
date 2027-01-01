@@ -1173,6 +1173,8 @@ paths:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1{id}
   /api/puntos:
     $ref: ./paths/preventivo.yaml#/~1api~1puntos
+  /api/puntos/lecturas/importar:
+    $ref: ./paths/preventivo.yaml#/~1api~1puntos~1lecturas~1importar
   /api/puntos/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1puntos~1{id}
   /api/puntos/{id}/lecturas:

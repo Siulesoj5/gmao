@@ -21,6 +21,7 @@ import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarParaMedir, enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
+import { medidasDeHoja } from './medidas-de-hoja.ts';
 import { generarCondicionales, lecturasVigentes, lecturasVigentesDe } from './generar.ts';
 
 export type Punto = OpResponse<'getPuntos'>[number];
@@ -34,6 +35,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
  */
 export const puntos = new Hono<AppEnv>();
 puntos.use('*', conPermiso('preventivo.ver'));
+puntos.route('/', medidasDeHoja);
 
 export const COLUMNAS_PUNTO = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.elemento_id,
   CASE WHEN e.id IS NULL THEN NULL ELSE su.nombre || ' › ' || e.nombre END AS elemento, p.nombre, p.magnitud,
@@ -76,11 +78,15 @@ async function buscarPunto(db: D1Database, id: number, u: SessionUser): Promise<
   );
 }
 
+/** Los límites de antes que valían ese día. Nada si ya eran los de ahora. */
+const limitesEse = <L extends { hasta: string }>(antes: readonly L[], dia: string): L | undefined =>
+  antes.find((x) => dia < x.hasta);
+
 /** Un punto con todas sus medidas y la recta de tendencia (desde el último mantenimiento) para la gráfica. */
 puntos.get('/:id', async (c) => {
   const db = c.env.DB;
   const [p] = (await conEstado(db, [await buscarPunto(db, param(c), c.get('user'))])) as [Punto];
-  const [lecturas, vigentes, correcciones] = await Promise.all([
+  const [lecturas, vigentes, correcciones, antes] = await Promise.all([
     db
       .prepare(
         `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id, l.instrumento_id,
@@ -92,12 +98,24 @@ puntos.get('/:id', async (c) => {
       .all<OpResponse<'getPuntosById'>['lecturas'][number]>(),
     lecturasVigentes(db, p.id),
     correccionesDe(db, 'punto_id', p.id),
+    db
+      .prepare(
+        `SELECT x.hasta, x.sentido, x.valor_alerta, x.valor_alarma, x.motivo, u.nombre AS usuario
+         FROM punto_limites x LEFT JOIN usuarios u ON u.id = x.usuario_id WHERE x.punto_id = ? ORDER BY x.hasta, x.id`,
+      )
+      .bind(p.id)
+      .all<OpResponse<'getPuntosById'>['limites_antes'][number]>(),
   ]);
   const r = tendencia(vigentes);
   return reply<'getPuntosById'>(c, {
     ...p,
     correcciones,
-    lecturas: lecturas.results.map((l) => ({ ...l, nivel: nivel(p, l.valor) })),
+    limites_antes: antes.results,
+    // Cada medida se juzga con los límites que había ese día.
+    lecturas: lecturas.results.map((l) => ({
+      ...l,
+      nivel: nivel({ ...p, ...limitesEse(antes.results, l.fecha) }, l.valor),
+    })),
     tendencia: r ? { origen: r.origen, a: r.a, b: r.b, desde: vigentes[0]!.fecha } : null,
   });
 });
@@ -155,6 +173,8 @@ const COLS = [
   'activo',
 ] as const;
 
+const LIMITES = ['sentido', 'valor_alerta', 'valor_alarma'] as const;
+
 puntos.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const db = c.env.DB;
@@ -176,12 +196,35 @@ puntos.put('/:id', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
   const db = c.env.DB;
   const p = await buscarPunto(db, param(c), c.get('user'));
-  const f = await campos(db, await readOpBody<'putPuntosById'>(c), p.especialidad);
+  const b = await readOpBody<'putPuntosById'>(c);
+  const f = await campos(db, b, p.especialidad);
   await comprobarElemento(db, f.elemento_id, p.activo_id);
-  await db
-    .prepare(`UPDATE puntos_medida SET ${COLS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
-    .bind(...COLS.map((k) => f[k]), p.id)
-    .run();
+  const medido = (await db.prepare('SELECT 1 FROM lecturas WHERE punto_id = ? LIMIT 1').bind(p.id).first()) !== null;
+  if (medido && f.magnitud !== p.magnitud)
+    fail(409, 'Ya tiene medidas en otra unidad: crea otro punto y da este de baja');
+  // Cambiar los límites no cambia cómo estaba lo que ya se midió.
+  const limites = medido && LIMITES.some((k) => f[k] !== p[k]);
+  const motivo = limites ? text(b.motivo, 'por qué cambian los límites', 300) : '';
+  await db.batch([
+    exigir(
+      db,
+      'EXISTS (SELECT 1 FROM puntos_medida WHERE id = ? AND sentido = ? AND valor_alerta IS ? AND valor_alarma = ?)',
+      ...[p.id, p.sentido, p.valor_alerta, p.valor_alarma],
+    ),
+    ...(limites
+      ? [
+          db
+            .prepare(
+              `INSERT INTO punto_limites (punto_id, hasta, sentido, valor_alerta, valor_alarma, motivo, usuario_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(p.id, hoy(), p.sentido, p.valor_alerta, p.valor_alarma, motivo, c.get('user').id),
+        ]
+      : []),
+    db
+      .prepare(`UPDATE puntos_medida SET ${COLS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...COLS.map((k) => f[k]), p.id),
+  ]);
   return reply<'putPuntosById'>(c, { ok: true });
 });
 

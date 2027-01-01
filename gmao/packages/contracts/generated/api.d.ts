@@ -10172,6 +10172,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/puntos/lecturas/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer medidas de una hoja o de otro programa */
+        post: operations["postPuntosLecturasImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/restricciones": {
         parameters: {
             query?: never;
@@ -40559,6 +40576,16 @@ export interface operations {
                             usuario_id: number | null;
                             valor: number;
                         }[];
+                        /** @description Los límites que tuvo antes, el más antiguo primero. Valen para las medidas de antes de ese día */
+                        limites_antes: {
+                            hasta: string;
+                            motivo: string;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja";
+                            usuario: string | null;
+                            valor_alarma: number;
+                            valor_alerta: number | null;
+                        }[];
                         /** @description y = a + b·x, x en días desde origen */
                         tendencia: {
                             a: number;
@@ -40592,6 +40619,8 @@ export interface operations {
                     frecuencia_dias?: number;
                     instrucciones?: string;
                     magnitud: string;
+                    /** @description Por qué cambian los límites, si cambian */
+                    motivo?: string;
                     nombre: string;
                     /** @enum {string} */
                     sentido?: "sube" | "baja";
@@ -40704,6 +40733,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPuntosLecturasImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errores: {
+                            error: string;
+                            fila: number;
+                        }[];
+                        nuevas: number;
+                        ordenes: number;
+                        repetidas: number;
+                        vacias: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

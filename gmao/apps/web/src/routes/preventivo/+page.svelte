@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
+  import TraerMedidas from '#lib/features/preventivo/TraerMedidas.svelte';
   import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
   import Propuestas from '#lib/features/preventivo/Propuestas.svelte';
   import Reglamentario from '#lib/features/preventivo/Reglamentario.svelte';
@@ -146,6 +147,7 @@
   }
 
   const nuevoPunto = new PaginaAlta('punto');
+  let trayendo = $state(false);
 
   // Medida rápida desde la lista.
   let midiendo = $state(0);
@@ -331,6 +333,23 @@
       </button>
     {/each}
   </div>
+
+  {#if pestana === 'condicion' && mide}
+    {#if trayendo}
+      {#await puntos then lista}
+        <TraerMedidas
+          puntos={lista}
+          alGuardar={() => {
+            trayendo = false;
+            version++;
+          }}
+          alCancelar={() => (trayendo = false)}
+        />
+      {/await}
+    {:else}
+      <p><button class="btn" type="button" onclick={() => (trayendo = true)}>Traer medidas de una hoja</button></p>
+    {/if}
+  {/if}
 
   {#snippet filaPlan(p: Plan)}
     <tr class:parado={!p.activo} use:menuContextual={() => menuPlan(p)}>
