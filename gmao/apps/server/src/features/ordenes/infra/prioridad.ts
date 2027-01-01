@@ -75,12 +75,23 @@ export async function sentenciasPrioridad(
   ];
 }
 
+/** Lo último que se dijo de cómo planificar una orden. Sin prioridad, va con la suya. */
+const paraPlanificar = (db: D1Database, orden: number) =>
+  db
+    .prepare(
+      `SELECT t.prioridad, COALESCE(m.nombre, '') AS motivo, t.nota, u.nombre AS usuario, t.creado FROM orden_turnos t
+       LEFT JOIN motivos_planificar m ON m.codigo = t.motivo LEFT JOIN usuarios u ON u.id = t.usuario_id
+       WHERE t.orden_id = ? ORDER BY t.id DESC LIMIT 1`,
+    )
+    .bind(orden)
+    .first<{ prioridad: number | null; motivo: string; nota: string; usuario: string | null; creado: string }>();
+
 prioridad.get('/:id/prioridad', async (c) => {
   const db = c.env.DB;
   const o = await buscarOrden(db, param(c), c.get('user'));
   if (!(await puedeVer(c, o))) fail(404, 'Esa orden no existe');
   type R = { hito: 'revisar' | 'empezar' | 'resolver'; prioridad: number };
-  const [e, politica, plazos, cambios] = await Promise.all([
+  const [e, politica, plazos, cambios, planificar] = await Promise.all([
     evaluacion(db, o.id),
     politicaDe(db, orgDe(c.get('user'))),
     db
@@ -110,6 +121,7 @@ prioridad.get('/:id/prioridad', async (c) => {
       )
       .bind(o.id)
       .all<{ id: number; de: number; a: number; motivo: string; creado: string; usuario: string | null }>(),
+    paraPlanificar(db, o.id),
   ]);
   return reply<'getOrdenesByIdPrioridad'>(c, {
     ...e,
@@ -119,6 +131,7 @@ prioridad.get('/:id/prioridad', async (c) => {
     // Un plazo cambiado antes de pasarse no dice nada: solo se enseña el que se incumplió.
     plazos: plazos.results.filter((p) => p.sustituido === null || p.tarde),
     cambios: cambios.results,
+    planificar: planificar && planificar.prioridad !== null ? { ...planificar, prioridad: planificar.prioridad } : null,
   });
 });
 
@@ -142,4 +155,35 @@ prioridad.put('/:id/prioridad', async (c) => {
   );
   await aplicarPausas(db, o.id);
   return reply<'putOrdenesByIdPrioridad'>(c, { ok: true });
+});
+
+/**
+ * Adelanta o retrasa una orden en el plan sin tocar su prioridad: los plazos y los indicadores salen de la suya. Lo que
+ * tiene peligro no se puede retrasar.
+ */
+prioridad.put('/:id/prioridad-plan', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const db = c.env.DB;
+  const u = c.get('user');
+  const o = await buscarOrden(db, param(c), u);
+  if (!['pendiente', 'asignada', 'en_curso', 'en_espera'].includes(o.estado))
+    fail(409, 'Esta orden no está en el plan');
+  const b = await readOpBody<'putOrdenesByIdPrioridadPlan'>(c);
+  const nueva = optionalInteger(b.prioridad, 'Prioridad', 1, 4);
+  const motivo = optionalText(b.motivo, 20);
+  const antes = (await paraPlanificar(db, o.id))?.prioridad ?? null;
+  if (nueva === antes && nueva === null) fail(409, 'Ya se planifica con su prioridad');
+  if (nueva === o.prioridad) fail(400, 'Esa ya es su prioridad');
+  if (nueva !== null && nueva > o.prioridad && o.riesgo) fail(409, 'Hay peligro para alguien: no se puede retrasar');
+  if (nueva !== null && !motivo) fail(400, 'Elige por qué');
+  if (
+    motivo &&
+    !(await db.prepare('SELECT 1 FROM motivos_planificar WHERE codigo = ? AND activo = 1').bind(motivo).first())
+  )
+    fail(400, 'Ese motivo no existe');
+  await db
+    .prepare('INSERT INTO orden_turnos (orden_id, prioridad, motivo, nota, usuario_id) VALUES (?, ?, ?, ?, ?)')
+    .bind(o.id, nueva, motivo || null, optionalText(b.nota, 300), u.id)
+    .run();
+  return reply<'putOrdenesByIdPrioridadPlan'>(c, { ok: true });
 });

@@ -159,4 +159,5 @@ export const MIGRACIONES = [
   '0317_areas_de_calidad.sql',
   '0318_datos_propios_de_calidad.sql',
   '0319_quien_responde_de_cada_maquina.sql',
+  '0320_prioridad_para_planificar.sql',
 ] as const;

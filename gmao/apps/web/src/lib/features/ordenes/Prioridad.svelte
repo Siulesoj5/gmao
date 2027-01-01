@@ -65,7 +65,7 @@
   }
 </script>
 
-{#if datos && (planifica || datos.plazos.length)}
+{#if datos && (planifica || datos.plazos.length || datos.planificar)}
   <section>
     <h2>Prioridad y plazos</h2>
     {#if datos.plazos.length}
@@ -85,6 +85,16 @@
           </li>
         {/each}
       </ul>
+    {/if}
+    {#if datos.planificar}
+      <p>
+        Al planificar cuenta como <strong>{PRIORIDADES[datos.planificar.prioridad]?.toLowerCase()}</strong>:
+        {datos.planificar.motivo}.
+        {#if datos.planificar.nota}«{datos.planificar.nota}»{/if}
+        <span class="muted">
+          {fechaCorta(datos.planificar.creado)}{datos.planificar.usuario ? ` · ${datos.planificar.usuario}` : ''}
+        </span>
+      </p>
     {/if}
     {#if planifica && abierta}
       <form onsubmit={guardar}>

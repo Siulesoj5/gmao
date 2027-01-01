@@ -268,6 +268,7 @@ describe('apartados generados', () => {
         'recuento_lineas',
         'orden_plazos',
         'orden_prioridades',
+        'orden_turnos',
         'politicas_atencion',
         'calendarios',
         'ausencias',
