@@ -1,3 +1,4 @@
+import { COMPROBACIONES } from '../../indicadores/domain/datos.ts';
 import { filtroActivos, filtroOrg, orgDe, tiene } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
@@ -3711,6 +3712,27 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/indicadores',
     enlace: "'/indicadores/catalogo'",
   },
+  datos_revisados: {
+    nombre: 'Datos que no cuadraban',
+    uso: 'Quién mira cada dato dudoso y cuáles se han dado por buenos, y por qué.',
+    cubre: ['datos_revisados'],
+    permiso: 'indicadores.ver',
+    modulo: 'indicadores',
+    desde: 'datos_revisados x',
+    filtro: (u) => `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}`,
+    columnas: [
+      opcion('Qué no cuadra', 'x.regla', Object.fromEntries(COMPROBACIONES.map((r) => [r.clave, r.nombre]))),
+      num('Número de la orden, la máquina o el apunte', 'x.objeto_id'),
+      persona('Quién lo mira', 'x.responsable_id'),
+      siNo('Está bien así', 'x.buena'),
+      texto('Por qué', 'x.motivo'),
+      persona('Lo dijo', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/indicadores',
+    enlace: "'/indicadores/datos'",
+  },
   indicador_cierres: {
     nombre: 'Indicadores de los meses cerrados',
     uso: 'Lo que valía cada indicador al cerrar el mes. No cambia aunque luego se corrijan los datos.',
@@ -6998,6 +7020,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     cargo_id: 'El dinero que vuelve sale en los gastos sin orden',
   },
   indicador_objetivos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
+  datos_revisados: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   indicador_cierres: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   instrumentos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   control_planes: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },

@@ -4771,6 +4771,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/datos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los datos que no cuadran o que faltan */
+        get: operations["getIndicadoresDatos"];
+        /** Decir quién mira un dato o que está bien así */
+        put: operations["putIndicadoresDatos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/disponibilidad": {
         parameters: {
             query?: never;
@@ -25299,6 +25317,82 @@ export interface operations {
                 content: {
                     "application/json": {
                         revision: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        comprobaciones: {
+                            arreglo: string;
+                            clave: string;
+                            lista: {
+                                activo: string;
+                                activo_id: number;
+                                buena: boolean;
+                                enlace: string;
+                                fecha: string | null;
+                                motivo: string;
+                                objeto_id: number;
+                                que: string;
+                                responsable: string | null;
+                                responsable_id: number | null;
+                            }[];
+                            nombre: string;
+                            por_revisar: number;
+                            /** @enum {string} */
+                            tipo: "imposible" | "repetido" | "falta";
+                        }[];
+                        puede_revisar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putIndicadoresDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    buena?: boolean;
+                    motivo?: string;
+                    objeto_id: number;
+                    regla: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

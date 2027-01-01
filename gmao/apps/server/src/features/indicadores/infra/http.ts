@@ -9,6 +9,7 @@ import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import type { Modulo } from '../../organizaciones/domain/herencia.ts';
 import { CATALOGO, cumple, type Definicion, definicion, limitesDe } from '../domain/catalogo.ts';
+import { datos } from './datos.ts';
 import { cerrarMes } from './cierres.ts';
 import { indicadores as calcular } from '../domain/kpi.ts';
 import { pareto } from '../domain/pareto.ts';
@@ -18,6 +19,7 @@ import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 /** Gráficas e indicadores de mantenimiento. Se monta en /api/indicadores. */
 export const indicadores = new Hono<AppEnv>();
 indicadores.use('*', conPermiso('indicadores.ver'));
+indicadores.route('/datos', datos);
 
 const DIMENSIONES = {
   activo: "a.codigo || ' · ' || a.nombre",

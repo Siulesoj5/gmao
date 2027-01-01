@@ -126,6 +126,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0119](0119-propuestas-del-preventivo-y-urgencias.md) | Las órdenes del preventivo se pueden proponer antes de mandarse, y una urgencia ya atendida se apunta después y la revisa otra persona |
 | [0120](0120-puestos-de-maquina.md) | El puesto sigue aunque se cambie la máquina, con su historia y los planes que se quedan en él, que se revisan antes de crear órdenes |
 | [0121](0121-varias-ordenes-para-una-averia.md) | Una avería puede llevar varias órdenes y una orden valer para varias; la que frena se cierra antes y el fallo se cuenta una vez |
+| [0122](0122-datos-por-revisar.md) | El programa dice qué datos no cuadran o faltan y dónde se corrigen, pero no corrige ninguno |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

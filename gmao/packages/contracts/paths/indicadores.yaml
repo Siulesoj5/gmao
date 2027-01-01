@@ -597,3 +597,113 @@
                 required: [texto, dato, fecha, enlace]
       default:
         $ref: ../components/responses/Error.yaml
+/api/indicadores/datos:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresDatos
+    summary: Los datos que no cuadran o que faltan
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comprobaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      arreglo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [imposible, repetido, falta]
+                      por_revisar:
+                        type: integer
+                      lista:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            objeto_id:
+                              type: integer
+                            activo_id:
+                              type: integer
+                            activo:
+                              type: string
+                            que:
+                              type: string
+                            enlace:
+                              type: string
+                            fecha:
+                              type: [string, 'null']
+                            responsable_id:
+                              type: [integer, 'null']
+                            responsable:
+                              type: [string, 'null']
+                            buena:
+                              type: boolean
+                            motivo:
+                              type: string
+                          required:
+                            [
+                              objeto_id,
+                              activo_id,
+                              activo,
+                              que,
+                              enlace,
+                              fecha,
+                              responsable_id,
+                              responsable,
+                              buena,
+                              motivo,
+                            ]
+                    required: [clave, nombre, arreglo, tipo, por_revisar, lista]
+                puede_revisar:
+                  type: boolean
+              required: [comprobaciones, puede_revisar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - indicadores
+    operationId: putIndicadoresDatos
+    summary: Decir quién mira un dato o que está bien así
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              regla:
+                type: string
+              objeto_id:
+                type: integer
+              responsable_id:
+                type: [integer, 'null']
+              buena:
+                type: boolean
+              motivo:
+                type: string
+            required: [regla, objeto_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

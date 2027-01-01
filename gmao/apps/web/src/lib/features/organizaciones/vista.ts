@@ -383,6 +383,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'servicios.elegir_oferta': 'Eligió una oferta',
   'servicios.reclamar': 'Reclamó a un proveedor',
   'indicadores.objetivo': 'Cambió un objetivo',
+  'indicadores.dato': 'Revisó un dato que no cuadraba',
   'indicadores.cierre': 'Volvió a calcular un mes cerrado',
   'instrumentos.crear': 'Dio de alta un aparato de medida',
   'instrumentos.cambiar': 'Cambió un aparato de medida',
