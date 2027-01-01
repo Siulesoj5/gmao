@@ -407,7 +407,11 @@
                             type: [string, 'null']
                           aprobado_por:
                             type: [string, 'null']
+                          clase:
+                            type: [string, 'null']
+                            description: Extra, de noche, en festivo… Null si son normales
                         required:
+                          - clase
                           - aprobado
                           - aprobado_por
                           - id
@@ -1132,6 +1136,9 @@
                 type: string
               usuario_id:
                 type: integer
+              clase_hora_id:
+                type: [integer, 'null']
+                description: Si son extra, de noche o en festivo. Sin él, normales
             required:
               - horas
     responses:

@@ -767,6 +767,10 @@ paths:
     $ref: ./paths/correctivo.yaml#/~1api~1correctivo
   /api/costes:
     $ref: ./paths/costes.yaml#/~1api~1costes
+  /api/clases-hora:
+    $ref: ./paths/costes.yaml#/~1api~1clases-hora
+  /api/clases-hora/{id}:
+    $ref: ./paths/costes.yaml#/~1api~1clases-hora~1{id}
   /api/costes/cargos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos
   /api/costes/cargos/{id}/factura:
@@ -1299,6 +1303,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas
   /api/ordenes/{id}/reservas/{repuesto}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas~1{repuesto}
+  /api/usuarios/{id}/tarifas:
+    $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1tarifas
   /api/usuarios/{id}/accesos:
     $ref: ./paths/usuarios.yaml#/~1api~1usuarios~1{id}~1accesos
   /api/usuarios/{id}/permisos:

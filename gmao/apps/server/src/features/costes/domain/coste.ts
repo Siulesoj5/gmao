@@ -2,14 +2,14 @@
  * Coste de una orden de trabajo, por partidas, como se suele desglosar el coste de mantenimiento (UNE-EN 15341:2019
  * +A1:2022, indicadores económicos E: mano de obra propia, materiales y servicios contratados):
  *
- * - Mano de obra propia: horas × coste por hora de cada persona. Si la orden tiene partes de horas, cuentan los
+ * - Mano de obra propia: horas × coste por hora de cada persona, más el recargo si son horas extra, de noche o en festivo. Si la orden tiene partes de horas, cuentan los
  *   partes; si no, las horas del cierre con el coste por hora de la persona asignada.
  * - Repuestos del almacén: lo sacado menos lo devuelto, a su precio medio.
  * - Otros materiales: lo comprado aparte (coste de materiales del cierre menos los repuestos, que ya van incluidos).
  * - Servicios externos: lo que ha cobrado el proveedor.
  */
 export interface DatosCoste {
-  partes: { horas: number; coste_hora: number | null }[];
+  partes: { horas: number; coste_hora: number | null; recargo_pct?: number }[];
   horas_trabajo: number | null;
   coste_hora_asignado: number | null;
   repuestos: number;
@@ -29,7 +29,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function partidas(d: DatosCoste): Partidas {
   const mano_obra = d.partes.length
-    ? d.partes.reduce((s, p) => s + p.horas * (p.coste_hora ?? 0), 0)
+    ? d.partes.reduce((s, p) => s + p.horas * (p.coste_hora ?? 0) * (1 + (p.recargo_pct ?? 0) / 100), 0)
     : (d.horas_trabajo ?? 0) * (d.coste_hora_asignado ?? 0);
   const otros = Math.max(0, (d.coste_materiales ?? 0) - d.repuestos);
   const p = {
@@ -47,7 +47,7 @@ export function partidas(d: DatosCoste): Partidas {
  */
 export const manoObraSql = (alias = 'o'): string => SQL_MANO_OBRA.replace(/\bo\./g, `${alias}.`);
 export const SQL_MANO_OBRA = `COALESCE(
-  (SELECT SUM(pa.horas * COALESCE(pa.coste_hora, up.coste_hora, 0)) FROM orden_partes pa JOIN usuarios up ON up.id = pa.usuario_id
+  (SELECT SUM(pa.horas * COALESCE(pa.coste_hora, up.coste_hora, 0) * (1 + pa.recargo_pct / 100.0)) FROM orden_partes pa JOIN usuarios up ON up.id = pa.usuario_id
    WHERE pa.orden_id = o.id),
   COALESCE(o.horas_trabajo, 0) * COALESCE(o.coste_hora, (SELECT ua.coste_hora FROM usuarios ua WHERE ua.id = o.asignado_id), 0))`;
 export const SQL_REPUESTOS = `COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m WHERE m.orden_id = o.id), 0)`;
@@ -86,3 +86,9 @@ export function tarifaDe(
   const quienes = suyos.length ? suyos : equipo;
   return quienes.length ? quienes.reduce((s, x) => s + x.coste_hora, 0) / quienes.length : null;
 }
+
+/**
+ * Lo que cuesta la hora de una persona a partir de lo que cuesta al año a la empresa (salario más seguridad social),
+ * entre las horas que trabaja de verdad, sin vacaciones, festivos ni bajas.
+ */
+export const costeHora = (anual: number, horas: number): number => r2(anual / horas);

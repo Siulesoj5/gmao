@@ -241,7 +241,8 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
     db
       .prepare(
         `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario, p.aprobado,
-           v.nombre AS aprobado_por FROM orden_partes p JOIN usuarios u ON u.id = p.usuario_id
+           v.nombre AS aprobado_por, ch.nombre AS clase FROM orden_partes p JOIN usuarios u ON u.id = p.usuario_id
+         LEFT JOIN clases_hora ch ON ch.id = p.clase_hora_id
          LEFT JOIN usuarios v ON v.id = p.aprobado_por WHERE p.orden_id = ? ORDER BY p.fecha, p.id`,
       )
       .bind(o.id)

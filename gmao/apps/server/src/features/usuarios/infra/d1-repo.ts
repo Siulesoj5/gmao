@@ -1,3 +1,5 @@
+import { nowStamp } from '../../../shared/http.ts';
+import { sentenciasTarifa } from '../../costes/infra/tarifas-persona.ts';
 import { hashPassword } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { EstadoCuenta } from '../../identidad/domain/reglas.ts';
@@ -69,6 +71,9 @@ const COLUMNAS_PERSONA = `u.id, u.nombre, u.email, r.rol, u.especialidad, u.acti
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
 
+/** La primera tarifa de una persona vale también para las horas de días anteriores. */
+const SIEMPRE = '2000-01-01';
+
 /** Da de alta la persona y su cuenta; la relación principal la crea la base de datos (ver la migración 0015). */
 export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<number> {
   if (await db.prepare('SELECT 1 FROM usuarios WHERE lower(email) = ?').bind(p.email).first()) {
@@ -103,6 +108,8 @@ export async function crearPersona(db: D1Database, p: PersonaNueva): Promise<num
       p.finalidad ?? '',
     )
     .first<{ id: number }>();
+  if (p.coste_hora !== undefined && p.coste_hora !== null)
+    await db.batch(sentenciasTarifa(db, fila!.id, { desde: SIEMPRE, coste_hora: p.coste_hora }, null));
   return fila!.id;
 }
 
@@ -183,8 +190,19 @@ export async function actualizarPersona(
     org: number;
     cols: Partial<Record<(typeof COLUMNAS_RELACION)[number], string | number | null>>;
   } | null = null,
+  quien: number | null = null,
 ) {
   const stmts: D1PreparedStatement[] = [];
+  // El cambio vale desde hoy: las horas de antes siguen costando lo que costaban.
+  if (cols.coste_hora !== undefined)
+    stmts.push(
+      ...sentenciasTarifa(
+        db,
+        id,
+        { desde: nowStamp().slice(0, 10), coste_hora: cols.coste_hora === null ? null : Number(cols.coste_hora) },
+        quien,
+      ),
+    );
   const claves = Object.keys(cols);
   if (claves.length)
     stmts.push(

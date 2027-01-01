@@ -381,6 +381,89 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/usuarios/{id}/tarifas:
+  get:
+    tags:
+      - usuarios
+    operationId: getUsuariosByIdTarifas
+    summary: Lo que cuesta la hora de una persona desde cada fecha
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puede:
+                  type: boolean
+                tarifas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      desde:
+                        type: string
+                      coste_hora:
+                        type: [number, 'null']
+                      coste_anual:
+                        type: [number, 'null']
+                      horas_anuales:
+                        type: [number, 'null']
+                      creado_por:
+                        type: [string, 'null']
+                    required: [id, desde, coste_hora, coste_anual, horas_anuales, creado_por]
+              required: [puede, tarifas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - usuarios
+    operationId: postUsuariosByIdTarifas
+    summary: Decir lo que cuesta la hora de una persona desde un día
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              desde:
+                type: string
+              coste_hora:
+                type: number
+              coste_anual:
+                type: number
+              horas_anuales:
+                type: number
+            required: [desde]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coste_hora:
+                  type: number
+              required: [coste_hora]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/usuarios/{id}/accesos:
   get:
     tags:

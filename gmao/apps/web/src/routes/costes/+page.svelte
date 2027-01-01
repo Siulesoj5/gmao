@@ -4,6 +4,7 @@
   import CostesAcumulado from '#lib/features/costes/CostesAcumulado.svelte';
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
   import MesesCerrados from '#lib/features/costes/MesesCerrados.svelte';
+  import ClasesHora from '#lib/features/costes/ClasesHora.svelte';
   import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
   import RepartoMeses from '#lib/features/costes/RepartoMeses.svelte';
   import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
@@ -662,9 +663,9 @@
           <div class="tabla-ancha">
             <table class="fija">
               <colgroup>
-                <col /><col style:width="120px" /><col style:width="120px" /><col style:width="170px" /><col
-                  style:width="220px"
-                /><col style:width="230px" />
+                <col /><col style:width="120px" /><col style:width="120px" /><col style:width="150px" /><col
+                  style:width="160px"
+                /><col style:width="160px" />
               </colgroup>
               <thead>
                 <tr>
@@ -752,6 +753,7 @@
     {/snippet}
   </Cargando>
 {/if}
+{#if pestana.valor === 'presupuesto'}<ClasesHora />{/if}
 
 <style>
   .centros {
