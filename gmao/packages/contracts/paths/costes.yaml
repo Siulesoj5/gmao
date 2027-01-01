@@ -25,6 +25,9 @@
                   type: integer
                 presupuesto:
                   type: number
+                presupuesto_inicial:
+                  type: number
+                  description: El que se aprobó, sin los cambios de después
                 real:
                   type: number
                 cuotas:
@@ -62,16 +65,48 @@
                         type: string
                       activo_codigo:
                         type: string
+                      mes:
+                        type: string
                       sin_tarifa:
                         type: boolean
                       sin_factura:
                         type: boolean
-                    required: [id, titulo, activo_codigo, sin_tarifa, sin_factura]
+                    required: [id, titulo, activo_codigo, mes, sin_tarifa, sin_factura]
                 desviacion_pct:
                   type:
                     - number
                     - 'null'
                   description: Positiva si se gasta más de lo previsto; null sin presupuesto
+                despues_de_cerrar:
+                  type: number
+                  description: Lo que ha cambiado en un año con todos los meses cerrados
+                cierres:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      mes:
+                        type: string
+                      total:
+                        type: number
+                      ajuste:
+                        type: number
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      reabierto:
+                        type: [string, 'null']
+                      reabierto_por:
+                        type: [string, 'null']
+                      reabierto_motivo:
+                        type: string
+                    required:
+                      [id, mes, total, ajuste, motivo, creado, creado_por, reabierto, reabierto_por, reabierto_motivo]
                 por_mes:
                   type: array
                   items:
@@ -91,7 +126,14 @@
                         type: string
                       presupuesto:
                         type: number
+                      cerrado:
+                        type: boolean
+                      ajuste:
+                        type: number
+                        description: Lo que viene de cambios en meses ya cerrados
                     required:
+                      - cerrado
+                      - ajuste
                       - mano_obra
                       - repuestos
                       - otros_materiales
@@ -219,6 +261,9 @@
                     - mejora
                     - general
               required:
+                - presupuesto_inicial
+                - despues_de_cerrar
+                - cierres
                 - anio
                 - presupuesto
                 - real
@@ -303,6 +348,9 @@
                 type: number
               notas:
                 type: string
+              motivo:
+                type: string
+                description: Por qué se cambia. Hace falta si ya está aprobado
             required:
               - anio
               - importe
@@ -468,6 +516,180 @@
       - costes
     operationId: postCostesCargosByIdAnular
     summary: Anular un gasto, con el motivo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos/aprobacion:
+  get:
+    tags:
+      - costes
+    operationId: getCostesPresupuestosAprobacion
+    summary: Si el presupuesto está aprobado y qué ha cambiado después
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aprobado:
+                  type: [string, 'null']
+                aprobado_por:
+                  type: [string, 'null']
+                inicial:
+                  type: number
+                vigente:
+                  type: number
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_codigo:
+                        type: [string, 'null']
+                      activo_nombre:
+                        type: [string, 'null']
+                      antes:
+                        type: number
+                      despues:
+                        type: number
+                      motivo:
+                        type: string
+                      traspaso:
+                        type: integer
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required: [id, activo_codigo, activo_nombre, antes, despues, motivo, traspaso, creado, creado_por]
+              required: [aprobado, aprobado_por, inicial, vigente, cambios]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos/aprobar:
+  post:
+    tags:
+      - costes
+    operationId: postCostesPresupuestosAprobar
+    summary: Aprobar el presupuesto de un año
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+            required: [anio]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos/traspaso:
+  post:
+    tags:
+      - costes
+    operationId: postCostesPresupuestosTraspaso
+    summary: Pasar presupuesto de una máquina a otra
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              de:
+                type: integer
+              a:
+                type: integer
+              importe:
+                type: number
+              motivo:
+                type: string
+            required: [anio, de, a, importe, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/cierres:
+  post:
+    tags:
+      - costes
+    operationId: postCostesCierres
+    summary: Cerrar un mes de gasto
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              mes:
+                type: string
+              motivo:
+                type: string
+            required: [mes]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/cierres/{id}/reabrir:
+  post:
+    tags:
+      - costes
+    operationId: postCostesCierresByIdReabrir
+    summary: Volver a abrir el último mes cerrado
     parameters:
       - name: id
         in: path

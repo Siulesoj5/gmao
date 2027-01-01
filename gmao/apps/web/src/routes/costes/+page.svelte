@@ -3,6 +3,8 @@
   import { api } from '#lib/api/client.ts';
   import CostesAcumulado from '#lib/features/costes/CostesAcumulado.svelte';
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
+  import MesesCerrados from '#lib/features/costes/MesesCerrados.svelte';
+  import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
   import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
@@ -78,22 +80,21 @@
   const reparto = $derived.by(() => {
     void version;
     if (!gestiona || pestana.valor !== 'presupuesto') return null;
+    const gastos = Promise.all([0, 1, 2, 3].map((k) => api('GET', '/api/costes', { query: { anio: anio - k } })));
     return Promise.all([
       api('GET', '/api/activos'),
       api('GET', '/api/costes/presupuestos', { query: { anio } }),
       api('GET', '/api/costes/presupuestos', { query: { anio: anio - 1 } }),
-      ...[1, 2, 3].map((k) => api('GET', '/api/costes', { query: { anio: anio - k } })),
-      api('GET', '/api/costes', { query: { anio } }),
-    ]).then(([activos, pres, presAnterior, a1, a2, a3, este]) => ({
-      activos,
-      pres,
-      presAnterior,
-      gastos: [a1, a2, a3],
-      este,
+      api('GET', '/api/costes/presupuestos/aprobacion', { query: { anio } }),
+      gastos,
+    ]).then(([activos, pres, presAnterior, aprobacion, [este, ...antes]]) => ({
+      ...{ activos, pres, presAnterior, aprobacion, gastos: antes, este },
     }));
   });
   let cambios = $state<Record<string, { importe: number | null; notas: string }>>({});
   let cambiandoTotal = $state(false);
+  /** Por qué se cambia un presupuesto que ya está aprobado. */
+  let motivo = $state('');
   const form = new EstadoForm();
   const clave = (activo: number | null) => String(activo ?? 'planta');
   const nCambios = $derived(Object.keys(cambios).length);
@@ -102,36 +103,42 @@
     cambios = { ...cambios, [clave(activo)]: { importe, notas } };
   }
 
-  function guardar(pres: readonly { id: number; activo_id: number | null; importe: number; notas: string }[]) {
+  function guardar(
+    pres: readonly { id: number; activo_id: number | null; importe: number; notas: string }[],
+    aprobado: boolean,
+  ) {
     const deAnio = anio;
     void form.run(async () => {
       for (const [k, v] of Object.entries(cambios)) {
         const activo_id = k === 'planta' ? null : Number(k);
         const existente = pres.find((p) => p.activo_id === activo_id);
-        if (v.importe === null || v.importe <= 0) {
+        if (!aprobado && (v.importe === null || v.importe <= 0)) {
           if (existente) await api('DELETE', '/api/costes/presupuestos/{id}', { params: { id: existente.id } });
         } else {
           await api('PUT', '/api/costes/presupuestos', {
-            body: { anio, activo_id, importe: v.importe, notas: v.notas.trim() },
+            body: { anio, activo_id, importe: v.importe ?? 0, notas: v.notas.trim(), motivo },
           });
         }
       }
       const tocados = Object.keys(cambios).map((k) => (k === 'planta' ? null : Number(k)));
-      avisos.hecho(
-        'Presupuesto guardado',
-        async () => {
-          const ahora = await api('GET', '/api/costes/presupuestos', { query: { anio: deAnio } });
-          for (const activo_id of tocados) {
-            const antes = pres.find((p) => p.activo_id === activo_id);
-            const nuevo = ahora.find((p) => p.activo_id === activo_id);
-            if (antes) {
-              const { importe, notas } = antes;
-              await api('PUT', '/api/costes/presupuestos', { body: { anio: deAnio, activo_id, importe, notas } });
-            } else if (nuevo) await api('DELETE', '/api/costes/presupuestos/{id}', { params: { id: nuevo.id } });
-          }
-        },
-        () => version++,
-      );
+      if (aprobado) avisos.ok('Presupuesto guardado');
+      else
+        avisos.hecho(
+          'Presupuesto guardado',
+          async () => {
+            const ahora = await api('GET', '/api/costes/presupuestos', { query: { anio: deAnio } });
+            for (const activo_id of tocados) {
+              const antes = pres.find((p) => p.activo_id === activo_id);
+              const nuevo = ahora.find((p) => p.activo_id === activo_id);
+              if (antes) {
+                const { importe, notas } = antes;
+                await api('PUT', '/api/costes/presupuestos', { body: { anio: deAnio, activo_id, importe, notas } });
+              } else if (nuevo) await api('DELETE', '/api/costes/presupuestos/{id}', { params: { id: nuevo.id } });
+            }
+          },
+          () => version++,
+        );
+      motivo = '';
       cambios = {};
       cambiandoTotal = false;
       version++;
@@ -262,7 +269,15 @@
           <table class="lineas">
             <tbody>
               {#if c.presupuesto}
-                <tr><td>Presupuesto de {anio}</td><td class="num">{euros(c.presupuesto)}</td></tr>
+                <tr>
+                  <td>
+                    Presupuesto de {anio}
+                    {#if c.presupuesto_inicial !== c.presupuesto}
+                      <span class="muted">(al aprobarlo eran {euros(c.presupuesto_inicial)})</span>
+                    {/if}
+                  </td>
+                  <td class="num">{euros(c.presupuesto)}</td>
+                </tr>
               {/if}
               <tr><td>Gastado</td><td class="num">−{euros(c.real)}</td></tr>
               {#if c.recuperado}
@@ -388,6 +403,7 @@
           </table>
         </section>
       </div>
+      <MesesCerrados costes={c} nombres={NOMBRES} {mesActual} {gestiona} alCambiar={() => version++} />
       <p class="muted nota">
         Cuentan las órdenes terminadas, en el mes en que se terminaron, y los gastos sin orden, en el de su fecha. El
         presupuesto mensual es el anual entre 12. La previsión al cierre sigue el ritmo de gasto de lo que va de año,
@@ -491,6 +507,14 @@
       ]}
       {@const tope = Math.max(total ?? 0, sumaMaquinas, 1)}
 
+      <PresupuestoAprobado
+        datos={r.aprobacion}
+        {anio}
+        maquinas={r.activos.map((a) => ({
+          ...{ id: a.id, codigo: a.codigo, nombre: a.nombre, importe: presDe(a.id)?.importe ?? 0 },
+        }))}
+        alCambiar={() => version++}
+      />
       <section class="hoja total">
         <div class="total-cabeza">
           {#if cambiandoTotal}
@@ -643,12 +667,20 @@
       <div class="pie-guardar">
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
         {#if nCambios}
+          {#if r.aprobacion.aprobado}
+            <input maxlength="300" aria-label="Por qué se cambia" placeholder="Por qué se cambia" bind:value={motivo} />
+          {/if}
           <span class="muted">{nCambios} {nCambios === 1 ? 'cambio' : 'cambios'} sin guardar</span>
           <button class="btn" type="button" onclick={() => ((cambios = {}), (cambiandoTotal = false))}>
             Descartar
           </button>
         {/if}
-        <button class="btn primario" type="button" disabled={!nCambios || form.ocupado} onclick={() => guardar(r.pres)}>
+        <button
+          class="btn primario"
+          type="button"
+          disabled={!nCambios || form.ocupado || (!!r.aprobacion.aprobado && !motivo.trim())}
+          onclick={() => guardar(r.pres, !!r.aprobacion.aprobado)}
+        >
           <Icono nombre="check" tamano={15} />Guardar presupuesto
         </button>
       </div>
@@ -732,6 +764,7 @@
   }
   .graficas {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .cada-mes {

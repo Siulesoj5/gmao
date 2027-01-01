@@ -223,7 +223,14 @@ export async function faltanDatos(c: Context<AppEnv>, anio: number): Promise<OpR
   )
     .bind(String(anio))
     .all<{ id: number; titulo: string; activo_codigo: string; fin: string; sin_tarifa: number; sin_factura: number }>();
-  return results.map(({ id, titulo, activo_codigo, sin_tarifa, sin_factura }) => ({
-    ...{ id, titulo, activo_codigo, sin_tarifa: Boolean(sin_tarifa), sin_factura: Boolean(sin_factura) },
+  return results.map(({ id, titulo, activo_codigo, fin, sin_tarifa, sin_factura }) => ({
+    ...{
+      id,
+      titulo,
+      activo_codigo,
+      mes: fin.slice(0, 7),
+      sin_tarifa: Boolean(sin_tarifa),
+      sin_factura: Boolean(sin_factura),
+    },
   }));
 }

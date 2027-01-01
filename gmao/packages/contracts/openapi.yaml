@@ -597,6 +597,16 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos~1{id}~1anular
   /api/costes/presupuestos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos
+  /api/costes/presupuestos/aprobacion:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1aprobacion
+  /api/costes/presupuestos/aprobar:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1aprobar
+  /api/costes/presupuestos/traspaso:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1traspaso
+  /api/costes/cierres:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1cierres
+  /api/costes/cierres/{id}/reabrir:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1cierres~1{id}~1reabrir
   /api/costes/presupuestos/{id}:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1{id}
   /api/entrar:
