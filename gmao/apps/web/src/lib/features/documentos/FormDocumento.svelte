@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { api } from '#lib/api/client.ts';
+  import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
@@ -41,11 +42,23 @@
   let modelos = $state(
     d?.modelos.map(({ modelo_id, serie_desde, serie_hasta }) => ({ modelo_id, serie_desde, serie_hasta })) ?? [],
   );
+  // Lo que cada organización pide de más, y si los códigos de este tipo los pone el programa.
+  let ajustes = $state.raw<Respuesta<'/api/documentos/ajustes'>>({ codigos: [], campos: [] });
+  void api('GET', '/api/documentos/ajustes').then(
+    (a) => (ajustes = a),
+    () => undefined,
+  );
+  const datos = $state<Record<number, string>>(
+    Object.fromEntries(d?.datos.map((x) => [x.campo_id, String(x.otro_id ?? x.valor)]) ?? []),
+  );
+  const campos = $derived(ajustes.campos.filter((k) => !k.retirado && (k.tipo === null || k.tipo === tipo)));
+  let aMano = $state(false);
+  const solo = $derived(d || aMano ? undefined : ajustes.codigos.find((x) => x.tipo === tipo)?.siguiente);
   const form = new EstadoForm();
 
-  let otros = $state.raw<{ codigo: string; nombre: string }[]>([]);
+  let otros = $state.raw<{ id: number; codigo: string; nombre: string }[]>([]);
   void api('GET', '/api/documentos').then(
-    (l) => (otros = l.map((x) => ({ codigo: x.codigo, nombre: x.titulo }))),
+    (l) => (otros = l.map((x) => ({ id: x.id, codigo: x.codigo, nombre: x.titulo }))),
     () => undefined,
   );
   let maquinas = $state.raw<{ id: number; nombre: string }[]>([]);
@@ -74,7 +87,7 @@
     void form.run(async () => {
       const body = {
         ...{
-          codigo: codigo.trim(),
+          codigo: solo ? '' : codigo.trim(),
           titulo: titulo.trim(),
           tipo,
           procedencia,
@@ -84,15 +97,16 @@
           palabras,
         },
         ...{ general, critico, responsable_id: responsable || null, activos, clases, modelos, excluidas },
+        datos: campos.map((k) => ({ campo_id: k.id, valor: datos[k.id] ?? '' })),
       };
       if (d) {
         await api('PUT', '/api/documentos/{id}', { params: { id: d.id }, body: { ...body, version: d.version } });
         avisos.ok('Documento guardado');
         alGuardar(d.id);
       } else {
-        const { id } = await api('POST', '/api/documentos', { body });
-        avisos.ok('Creado. Ahora añade el archivo y envíalo a aprobar');
-        alGuardar(id);
+        const r = await api('POST', '/api/documentos', { body });
+        avisos.ok(`Creado con el código ${r.codigo}. Ahora añade el archivo y envíalo a aprobar`);
+        alGuardar(r.id);
       }
     });
   }
@@ -149,7 +163,15 @@
 >
   {#snippet cabeza()}
     <input class="nombre-ficha" required maxlength="200" placeholder="Título" aria-label="Título" bind:value={titulo} />
-    <CampoCodigo existentes={otros} propio={d?.codigo ?? ''} bind:valor={codigo} />
+    {#if solo}
+      <p class="solo">
+        <span class="codigo">{solo}</span>
+        <small class="muted">El código se pone solo al crearlo.</small>
+        <button class="btn sutil" type="button" onclick={() => (aMano = true)}>Poner otro</button>
+      </p>
+    {:else}
+      <CampoCodigo existentes={otros} propio={d?.codigo ?? ''} bind:valor={codigo} />
+    {/if}
   {/snippet}
   <h2 class="doc-seccion"><Icono nombre="activos" tamano={17} />Para qué vale</h2>
   <div class="campo">
@@ -229,6 +251,51 @@
       bind:value={palabras}
     />
   </label>
+  {#if campos.length}
+    <h2 class="doc-seccion"><Icono nombre="pencil" tamano={17} />Datos propios</h2>
+    {#each campos as k (k.id)}
+      <label class="campo">
+        <span><Icono nombre="pencil" tamano={16} />{k.nombre}</span>
+        {#if k.clase === 'lista' || k.clase === 'si_no' || k.clase === 'documento'}
+          {@const opciones =
+            k.clase === 'lista'
+              ? k.opciones.map((o) => ({ v: o, n: o }))
+              : k.clase === 'si_no'
+                ? [
+                    { v: 'si', n: 'Sí' },
+                    { v: 'no', n: 'No' },
+                  ]
+                : otros.filter((o) => o.id !== d?.id).map((o) => ({ v: String(o.id), n: `${o.codigo} · ${o.nombre}` }))}
+          <select
+            required={k.cuando === 'ficha'}
+            bind:value={() => datos[k.id] ?? '', (v: string) => (datos[k.id] = v)}
+          >
+            <option value="">{k.cuando === 'ficha' ? 'Elige…' : 'Sin decir'}</option>
+            {#each opciones as o (o.v)}<option value={o.v}>{o.n}</option>{/each}
+            {#if datos[k.id] && !opciones.some((o) => o.v === datos[k.id])}
+              <option value={datos[k.id]}>
+                {k.clase === 'lista' ? `${datos[k.id]} (ya no está en la lista)` : '…'}
+              </option>
+            {/if}
+          </select>
+        {:else if k.clase === 'fecha'}
+          <CampoFecha
+            required={k.cuando === 'ficha'}
+            bind:value={() => datos[k.id] ?? '', (v: string) => (datos[k.id] = v)}
+          />
+        {:else}
+          <input
+            required={k.cuando === 'ficha'}
+            inputmode={k.clase === 'numero' ? 'decimal' : 'text'}
+            maxlength="300"
+            placeholder={k.cuando === 'ficha' ? 'Obligatorio' : 'Añadir'}
+            bind:value={() => datos[k.id] ?? '', (v: string) => (datos[k.id] = v)}
+          />
+        {/if}
+        {#if k.cuando === 'aprobar'}<small class="muted">Hace falta para enviarlo a aprobar.</small>{/if}
+      </label>
+    {/each}
+  {/if}
   {#snippet lado()}
     <h2 class="doc-seccion"><Icono nombre="shapes" tamano={17} />Clasificación</h2>
     <div class="hoja-campos">
@@ -267,6 +334,13 @@
 </PaginaFormulario>
 
 <style>
+  .solo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0;
+  }
   .modelos {
     display: grid;
     gap: 8px;

@@ -587,6 +587,14 @@ paths:
     $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1atender
   /api/documentos/{id}/enlace:
     $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1{id}~1enlace
+  /api/documentos/ajustes:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1ajustes
+  /api/documentos/ajustes/codigos:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1ajustes~1codigos
+  /api/documentos/ajustes/campos:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1ajustes~1campos
+  /api/documentos/ajustes/campos/{id}:
+    $ref: ./paths/documentos.yaml#/~1api~1documentos~1ajustes~1campos~1{id}
   /api/documentos/exigencias:
     $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1exigencias
   /api/documentos/exigencias/{id}:

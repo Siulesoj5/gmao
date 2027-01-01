@@ -3914,6 +3914,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo son los códigos y qué datos propios se apuntan */
+        get: operations["getDocumentosAjustes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/ajustes/campos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir un dato a la ficha */
+        post: operations["postDocumentosAjustesCampos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/ajustes/campos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un dato de la ficha o dejar de pedirlo */
+        put: operations["putDocumentosAjustesCamposById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/ajustes/codigos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner cómo son los códigos de un tipo, o dejar de ponerlos */
+        put: operations["putDocumentosAjustesCodigos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/atender": {
         parameters: {
             query?: never;
@@ -22750,6 +22818,8 @@ export interface operations {
                         /** @description Los códigos que tuvo antes, separados por espacios */
                         codigos_antes: string;
                         critico: boolean;
+                        /** @description Los datos propios, para buscar */
+                        datos: string;
                         fabricante: string;
                         general: boolean;
                         id: number;
@@ -22788,9 +22858,15 @@ export interface operations {
                 "application/json": {
                     activos?: number[];
                     clases?: number[];
-                    codigo: string;
+                    /** @description Puede faltar si el programa pone los de ese tipo */
+                    codigo?: string;
                     /** @description De seguridad: no lo aprueba quien lo prepara */
                     critico?: boolean;
+                    /** @description Los datos propios de la organización. El valor va siempre como texto. */
+                    datos?: {
+                        campo_id: number;
+                        valor: string;
+                    }[];
                     excluidas?: number[];
                     fabricante?: string;
                     /** @description Vale para toda la organización */
@@ -22821,7 +22897,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Id"];
+                    "application/json": {
+                        codigo: string;
+                        id: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -22857,6 +22936,16 @@ export interface operations {
                         codigo: string;
                         codigos_antes: string;
                         critico: boolean;
+                        datos: {
+                            campo_id: number;
+                            /** @enum {string} */
+                            clase: "texto" | "numero" | "fecha" | "lista" | "si_no" | "documento";
+                            nombre: string;
+                            otro: string | null;
+                            otro_id: number | null;
+                            retirado: boolean;
+                            valor: string;
+                        }[];
                         eventos: {
                             creado: string;
                             id: number;
@@ -22964,6 +23053,11 @@ export interface operations {
                     codigo: string;
                     /** @description De seguridad: no lo aprueba quien lo prepara */
                     critico?: boolean;
+                    /** @description Los datos propios de la organización. El valor va siempre como texto. */
+                    datos?: {
+                        campo_id: number;
+                        valor: string;
+                    }[];
                     excluidas?: number[];
                     fabricante?: string;
                     /** @description Vale para toda la organización */
@@ -23540,6 +23634,145 @@ export interface operations {
                     "application/json": {
                         ok: boolean;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDocumentosAjustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campos: {
+                            /** @enum {string} */
+                            clase: "texto" | "numero" | "fecha" | "lista" | "si_no" | "documento";
+                            /** @enum {string} */
+                            cuando: "nunca" | "ficha" | "aprobar";
+                            id: number;
+                            nombre: string;
+                            opciones: string[];
+                            retirado: boolean;
+                            tipo: string | null;
+                            version: number;
+                        }[];
+                        codigos: {
+                            cifras: number;
+                            con_anio: boolean;
+                            prefijo: string;
+                            siguiente: string;
+                            /** @enum {string} */
+                            tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosAjustesCampos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    clase: "texto" | "numero" | "fecha" | "lista" | "si_no" | "documento";
+                    /** @enum {string} */
+                    cuando?: "nunca" | "ficha" | "aprobar";
+                    nombre: string;
+                    opciones?: string[];
+                    tipo?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putDocumentosAjustesCamposById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    cuando?: "nunca" | "ficha" | "aprobar";
+                    nombre: string;
+                    opciones?: string[];
+                    retirado?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putDocumentosAjustesCodigos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cifras?: number;
+                    con_anio?: boolean;
+                    prefijo?: string;
+                    /** @enum {string} */
+                    tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
