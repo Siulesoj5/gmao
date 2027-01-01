@@ -132,4 +132,46 @@ describe('validar el trabajo', () => {
     expect((await accion('cerrar', {}, jefe)).status).toBe(403);
     expect((await accion('cerrar', {}, otro)).status).toBe(200);
   });
+
+  it('un trabajo con peligro lo valida otra persona, y si no hay nadie más, quien lo hizo lo explica', async () => {
+    const { s, jefe, id, accion } = await taller();
+    const poner = (campos: string) =>
+      s.db
+        .prepare(`UPDATE ordenes SET estado = 'terminada', asignado_id = ?, ${campos} WHERE id = ?`)
+        .bind(jefe.id, id)
+        .run();
+    const validacion = async (as = jefe) =>
+      (await s.api('GET', '/api/ordenes/{id}', { as, params: { id } })).data.validacion;
+    await poner('riesgo = 0');
+    expect(await validacion()).toBe('libre');
+    await poner('riesgo = 1');
+    expect(await validacion()).toBe('explicar');
+    expect((await accion('cerrar', {}, jefe)).status).toBe(409);
+    const otro = await s.persona({ rol: 'responsable' });
+    expect(await validacion()).toBe('otra');
+    expect(await validacion(otro)).toBe('libre');
+    expect((await accion('cerrar', { comentario: 'Probado' }, jefe)).status).toBe(403);
+    // Quien puso horas también ha trabajado en ella.
+    await s.db
+      .prepare("INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas) VALUES (?, ?, '2026-01-01', 1)")
+      .bind(id, otro.id)
+      .run();
+    expect(await validacion(otro)).toBe('explicar');
+    await s.db.prepare("UPDATE relaciones SET estado = 'revocada' WHERE usuario_id = ?").bind(otro.id).run();
+    expect((await accion('cerrar', { comentario: 'Probado una hora en carga' }, jefe)).status).toBe(200);
+  });
+
+  it('se puede quitar, y entonces quien lo hizo lo valida', async () => {
+    const { s, jefe, id, accion } = await taller();
+    await s.persona({ rol: 'responsable' });
+    await s.db.batch([
+      s.db
+        .prepare("UPDATE ordenes SET estado = 'terminada', riesgo = 1, asignado_id = ? WHERE id = ?")
+        .bind(jefe.id, id),
+      s.db.prepare(
+        "INSERT INTO organizacion_ajustes (organizacion_id, clave, valor) VALUES (1, 'validar_con_peligro', '0')",
+      ),
+    ]);
+    expect((await accion('cerrar', {}, jefe)).status).toBe(200);
+  });
 });

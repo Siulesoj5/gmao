@@ -77,6 +77,7 @@ import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts'
 import { exigirRevisada, finDeUrgencia } from './urgencias.ts';
 import { sentenciasVinculos, vinculos } from './vinculos.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
+import { exigirValidacion, validacionDe } from './validacion.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
 import {
   apunteHistorial,
@@ -84,7 +85,6 @@ import {
   comprobarAsignable,
   comprobarCodigos,
   detalleOrden,
-  esAyudante,
   historial,
   listarOrdenes,
   materiales,
@@ -267,6 +267,7 @@ ordenes.get('/:id', async (c) => {
   const db = c.env.DB;
   const o = await buscarOrden(db, param(c), c.get('user'));
   if (!(await puedeVer(c, o))) fail(404, 'Esa orden no existe');
+  const acciones = accionesPosibles({ estado: o.estado as Estado, asignado_id: o.asignado_id }, u);
   return reply<'getOrdenesById'>(c, {
     ...o,
     historial: await historial(db, o.id),
@@ -274,7 +275,8 @@ ordenes.get('/:id', async (c) => {
     ...(await detalleOrden(db, o)),
     pide_seguridad: await pideSeguridad(db, o.activo_id),
     cobertura: await coberturaDeOrden(db, o),
-    acciones: accionesPosibles({ estado: o.estado as Estado, asignado_id: o.asignado_id }, u),
+    acciones,
+    validacion: acciones.includes('cerrar') ? await validacionDe(db, u, o) : 'libre',
   });
 });
 
@@ -356,14 +358,7 @@ ordenes.post('/:id/acciones', async (c) => {
   }
   if (de === 'en_espera')
     stmts.push(db.prepare('UPDATE orden_esperas SET hasta = ? WHERE orden_id = ? AND hasta IS NULL').bind(ahora, o.id));
-  if (accion === 'cerrar' && (await ajustesDe(db, orgDe(u))).validar_otra_persona === '1') {
-    const trabajo = await db
-      .prepare('SELECT 1 FROM orden_partes WHERE orden_id = ? AND usuario_id = ?')
-      .bind(o.id, u.id)
-      .first();
-    if (trabajo || o.asignado_id === u.id || (await esAyudante(db, o.id, u.id)))
-      fail(403, 'Has trabajado en esta orden: la valida otra persona');
-  }
+  if (accion === 'cerrar') await exigirValidacion(db, u, o, optionalText(b.comentario, 1000));
   if (accion === 'cerrar') await exigirAceptado(db, o.id);
   if (accion === 'cerrar') await exigirRevisada(db, o.id);
   if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
