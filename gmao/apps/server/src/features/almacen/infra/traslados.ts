@@ -8,6 +8,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { precioSinEntrada } from '../domain/valoracion.ts';
 import { avisoStockBajo } from './avisos.ts';
 import { loteQueSale } from './lotes.ts';
+import { comprobarSitio, conMotivo } from './sitio.ts';
 import { estadoRepuesto, sentenciasMovimiento, type TipoMovimiento } from './stock.ts';
 
 /** Pasar repuestos de un almacén a otro y corregir un movimiento mal apuntado. Se monta en /api/almacen. */
@@ -44,7 +45,8 @@ traslados.post('/traslados', async (c) => {
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
   if (cantidad > r.enAlmacen) fail(409, `En ${origen.nombre} solo hay ${r.enAlmacen}`);
   const lote_id = await loteQueSale(db, orgDe(u), r, de, b.lote_id, cantidad, false);
-  const nota = optionalText(b.comentario, 200);
+  const porQue = await comprobarSitio(db, orgDe(u), a, [{ repuesto_id: r.id, cantidad }], b.sitio_motivo);
+  const nota = conMotivo(optionalText(b.comentario, 200), porQue(r.id));
   const pata = (almacen_id: number, n: number, texto: string) =>
     sentenciasMovimiento(db, {
       ...{ repuesto_id: r.id, almacen_id, tipo: 'traslado', cantidad: n, precio: r.precio, usuario_id: u.id },

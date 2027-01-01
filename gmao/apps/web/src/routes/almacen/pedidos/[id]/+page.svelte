@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoEsSuSitio from '#lib/features/almacen/NoEsSuSitio.svelte';
   import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
   import { type LoteQueEntra, loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
@@ -32,6 +33,7 @@
 
   let recibiendo = $state(false);
   let almacen_id = $state(0);
+  let sitio_motivo = $state('');
   let incidencia = $state('');
   let cantidades = $state<Record<number, number | null>>({});
   let revisar = $state<Record<number, boolean>>({});
@@ -59,6 +61,7 @@
     cantidades = Object.fromEntries(lineas.map((l) => [l.id, Math.max(0, l.cantidad - l.recibida)]));
     entran = Object.fromEntries(lineas.map((l) => [l.id, [loteVacio()]]));
     incidencia = '';
+    sitio_motivo = '';
     recibiendo = true;
   }
 
@@ -82,7 +85,7 @@
         .filter((l) => l.cantidad > 0);
       const r = await api('POST', '/api/almacen/pedidos/{id}/recepcion', {
         params: { id },
-        body: { almacen_id, lineas, ...(incidencia.trim() ? { incidencia: incidencia.trim() } : {}) },
+        body: { almacen_id, lineas, sitio_motivo, ...(incidencia.trim() ? { incidencia: incidencia.trim() } : {}) },
       });
       avisos.ok(
         r.por_revisar
@@ -232,6 +235,11 @@
               />
             {/if}
           {/each}
+          <NoEsSuSitio
+            {almacen_id}
+            entran={p.lineas.map((l) => ({ repuesto_id: l.repuesto_id, cantidad: cantidades[l.id] ?? 0 }))}
+            bind:motivo={sitio_motivo}
+          />
           {#if formRecepcion.error}<p class="error" role="alert">{formRecepcion.error}</p>{/if}
           <div class="fila">
             <button class="btn primario" disabled={formRecepcion.ocupado || !almacen_id}>Registrar la recepción</button>

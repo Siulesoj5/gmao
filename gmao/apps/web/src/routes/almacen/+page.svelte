@@ -26,6 +26,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import MalGuardado from '#lib/features/almacen/MalGuardado.svelte';
   import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
   import FiltrosColumnas from '#lib/ui/FiltrosColumnas.svelte';
   import { ListaColumnas } from '#lib/ui/columnas.svelte.ts';
@@ -264,6 +265,7 @@
       {/if}
     </div>
   </div>
+  <MalGuardado />
 
   <div class="pestanas" role="group" aria-label="Apartado">
     {#each PESTANAS as p (p.valor)}

@@ -3,6 +3,8 @@
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { api } from '#lib/api/client.ts';
+  import Condiciones from '#lib/features/almacen/Condiciones.svelte';
+  import { type Peligro, PELIGROS, temperaturas } from '#lib/features/almacen/sitio.ts';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -27,6 +29,9 @@
   let activo = $state(true);
   let tipo = $state<'propio' | 'consigna' | 'terceros'>('propio');
   let propietario_id = $state(0);
+  let temp_min = $state<number | null>(null);
+  let temp_max = $state<number | null>(null);
+  let peligros = $state<Peligro[]>([]);
   const TIPOS = { propio: 'Propio', consigna: 'En consigna (del proveedor)', terceros: 'De terceros' };
   const form = new EstadoForm();
   const cuerpo = () => ({
@@ -36,6 +41,7 @@
     activo,
     tipo,
     propietario_id: tipo === 'propio' ? null : propietario_id || null,
+    ...{ temp_min: temp_min ?? null, temp_max: temp_max ?? null, peligros: [...peligros] },
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
   let antes = cuerpo();
@@ -48,6 +54,9 @@
     activo: 0 | 1;
     tipo: 'propio' | 'consigna' | 'terceros';
     propietario_id: number | null;
+    temp_min: number | null;
+    temp_max: number | null;
+    peligros: Peligro[];
   }) {
     editando = a?.id ?? 0;
     tipo = a?.tipo ?? 'propio';
@@ -56,6 +65,7 @@
     nombre = a?.nombre ?? '';
     ubicacion_id = a?.ubicacion_id ?? 0;
     activo = a ? Boolean(a.activo) : true;
+    [temp_min, temp_max, peligros] = [a?.temp_min ?? null, a?.temp_max ?? null, [...(a?.peligros ?? [])]];
     antes = cuerpo();
   }
 
@@ -123,6 +133,7 @@
             <SelectorProveedor required bind:valor={propietario_id} />
           </label>
         {/if}
+        <Condiciones bind:temp_min bind:temp_max bind:peligros titulo="Para qué peligros está preparado" />
         <div class="campo">
           <span><Icono nombre="circle-play" tamano={16} />En uso</span><Interruptor
             bind:marcado={activo}
@@ -147,7 +158,13 @@
             <tr class:inactiva={!a.activo}>
               <td><strong>{a.codigo}</strong></td>
               <td>
-                {a.nombre}{#if !a.activo}<span class="muted"> · de baja</span>{/if}
+                {a.nombre}{#if temperaturas(a.temp_min, a.temp_max) || a.peligros.length}
+                  <div class="muted">
+                    {[temperaturas(a.temp_min, a.temp_max), ...a.peligros.map((p) => PELIGROS[p])]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                {/if}{#if !a.activo}<span class="muted"> · de baja</span>{/if}
               </td>
               <td>{a.ubicacion ?? '—'}</td>
               <td>{TIPOS[a.tipo]}{a.propietario ? ` · ${a.propietario}` : ''}</td>

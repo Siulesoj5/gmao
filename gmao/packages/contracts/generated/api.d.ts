@@ -1891,6 +1891,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/guardado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo hay que guardar un repuesto y cuánto cabe en cada almacén */
+        get: operations["getAlmacenRepuestosByIdGuardado"];
+        /** Cambiar cómo hay que guardar un repuesto */
+        put: operations["putAlmacenRepuestosByIdGuardado"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/lotes": {
         parameters: {
             query?: never;
@@ -2028,6 +2046,23 @@ export interface paths {
          * @description Lo aceptado entra en el almacén. Lo rechazado no llega a contar.
          */
         post: operations["postAlmacenRevisionesByIdDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/sitio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que no debería guardarse donde está o donde va a entrar */
+        get: operations["getAlmacenSitio"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13895,6 +13930,11 @@ export interface components {
             unidad?: string;
         };
         /**
+         * @description Peligros del etiquetado de productos químicos, Reglamento (CE) 1272/2008
+         * @enum {string}
+         */
+        PeligroAlmacen: "explosivo" | "inflamable" | "comburente" | "gas" | "corrosivo" | "toxico" | "salud" | "ambiente";
+        /**
          * @description Lo que puede hacer una persona (ver features/usuarios/domain/roles.ts).
          * @enum {string}
          */
@@ -17020,8 +17060,11 @@ export interface operations {
                         codigo: string;
                         id: number;
                         nombre: string;
+                        peligros: components["schemas"]["PeligroAlmacen"][];
                         propietario: string | null;
                         propietario_id: number | null;
+                        temp_max: number | null;
+                        temp_min: number | null;
                         /** @enum {string} */
                         tipo: "propio" | "consigna" | "terceros";
                         ubicacion: string | null;
@@ -17046,7 +17089,10 @@ export interface operations {
                     activo?: boolean;
                     codigo: string;
                     nombre: string;
+                    peligros?: components["schemas"]["PeligroAlmacen"][];
                     propietario_id?: number | null;
+                    temp_max?: number | null;
+                    temp_min?: number | null;
                     /** @enum {string} */
                     tipo?: "propio" | "consigna" | "terceros";
                     ubicacion_id?: number | null;
@@ -17081,7 +17127,10 @@ export interface operations {
                     activo?: boolean;
                     codigo: string;
                     nombre: string;
+                    peligros?: components["schemas"]["PeligroAlmacen"][];
                     propietario_id?: number | null;
+                    temp_max?: number | null;
+                    temp_min?: number | null;
                     /** @enum {string} */
                     tipo?: "propio" | "consigna" | "terceros";
                     ubicacion_id?: number | null;
@@ -18072,6 +18121,8 @@ export interface operations {
                     lotes?: components["schemas"]["EntradaLote"][];
                     precio?: number;
                     repuesto_id: number;
+                    /** @description Por qué se guarda ahí aunque no sea su sitio */
+                    sitio_motivo?: string;
                     /** @enum {string} */
                     tipo: "entrada" | "ajuste";
                 };
@@ -18359,6 +18410,8 @@ export interface operations {
                         /** @description Hay que mirarlo antes de usarlo. No cuenta en el almacén hasta aceptarlo */
                         revisar?: boolean;
                     }[];
+                    /** @description Por qué se guarda ahí aunque no sea su sitio */
+                    sitio_motivo?: string;
                 };
             };
         };
@@ -19571,6 +19624,77 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdGuardado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        nota: string;
+                        peligros: components["schemas"]["PeligroAlmacen"][];
+                        sitios: {
+                            almacen: string;
+                            almacen_id: number;
+                            cabe: number | null;
+                            cantidad: number;
+                            pega: string | null;
+                        }[];
+                        temp_max: number | null;
+                        temp_min: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdGuardado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                    peligros?: components["schemas"]["PeligroAlmacen"][];
+                    sitios?: {
+                        almacen_id: number;
+                        cabe: number | null;
+                    }[];
+                    temp_max?: number | null;
+                    temp_min?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenRepuestosByIdLotes: {
         parameters: {
             query?: never;
@@ -19932,6 +20056,39 @@ export interface operations {
                         /** @constant */
                         ok: true;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenSitio: {
+        parameters: {
+            query?: {
+                almacen_id?: number;
+                /** @description Lo que va a entrar, cada repuesto con su cantidad, como 12x3,15x1. Sin esto, lo que ya está guardado */
+                lineas?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string;
+                        almacen_id: number;
+                        codigo: string;
+                        impide: boolean;
+                        pega: string;
+                        repuesto: string;
+                        repuesto_id: number;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];
@@ -20436,6 +20593,8 @@ export interface operations {
                     de_id: number;
                     lote_id?: number | null;
                     repuesto_id: number;
+                    /** @description Por qué se guarda ahí aunque no sea su sitio */
+                    sitio_motivo?: string;
                 };
             };
         };
