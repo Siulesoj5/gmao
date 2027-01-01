@@ -2,7 +2,7 @@
   import { avisos } from './toast.svelte.ts';
 </script>
 
-<div class="pila">
+<div class="pila no-imprimir">
   {#each avisos.items as a (a.id)}
     <div
       class="aviso {a.tipo}"

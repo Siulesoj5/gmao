@@ -14,6 +14,7 @@ const FICHAS = [
   '/sistema-calidad/revisiones/[id]',
   '/auditorias/[id]',
   '/contratos/[id]',
+  '/costes/trabajos/[id]',
   '/controles/[id]',
   '/documentos/[id]',
   '/entregas/[id]',

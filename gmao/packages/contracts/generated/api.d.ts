@@ -2946,6 +2946,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/trabajos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los presupuestos de trabajos */
+        get: operations["getCostesTrabajos"];
+        put?: never;
+        /** Hacer el presupuesto de un trabajo, en borrador */
+        post: operations["postCostesTrabajos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El presupuesto de un trabajo, con todas sus versiones */
+        get: operations["getCostesTrabajosById"];
+        /** Cambiar el nombre, la máquina o la orden */
+        put: operations["putCostesTrabajosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}/borrador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escribir la versión siguiente */
+        put: operations["putCostesTrabajosByIdBorrador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar el presupuesto, diciendo por qué */
+        post: operations["postCostesTrabajosByIdCancelar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}/copiar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hacer otro igual para otro trabajo */
+        post: operations["postCostesTrabajosByIdCopiar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar, rechazar o retirar lo que espera */
+        post: operations["postCostesTrabajosByIdDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/{id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandarlo a aprobar */
+        post: operations["postCostesTrabajosByIdEnviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/trabajos/sugerencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que lleva una gama y las ofertas de una orden, para traerlo a un presupuesto */
+        get: operations["getCostesTrabajosSugerencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/unidades": {
         parameters: {
             query?: never;
@@ -19504,6 +19642,418 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesTrabajos: {
+        parameters: {
+            query?: {
+                orden_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string | null;
+                        aprobado: number | null;
+                        cancelado: boolean;
+                        coste: number | null;
+                        creado: string;
+                        /** @enum {string} */
+                        estado: "borrador" | "revision" | "aprobado" | "rechazado" | "sustituido";
+                        id: number;
+                        nombre: string;
+                        orden_id: number | null;
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesTrabajos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    descuento?: number;
+                    imprevistos?: number;
+                    impuesto?: number;
+                    indirectos?: number;
+                    lineas: {
+                        cantidad: number;
+                        capitulo?: string;
+                        /** @enum {string} */
+                        clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad" | "oferta";
+                        concepto?: string;
+                        oferta_id?: number | null;
+                        precio?: number | null;
+                        unidad?: string;
+                        unidad_obra_id?: number | null;
+                    }[];
+                    margen?: number;
+                    motivo?: string;
+                    nombre: string;
+                    orden_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesTrabajosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        activo_nombre: string | null;
+                        cancelado: string | null;
+                        cancelado_motivo: string;
+                        creado: string;
+                        creado_por: string | null;
+                        id: number;
+                        nombre: string;
+                        orden: string | null;
+                        orden_id: number | null;
+                        real: {
+                            coste: number;
+                            terminada: boolean;
+                        } | null;
+                        versiones: {
+                            creado: string;
+                            creado_por: string | null;
+                            creado_por_id: number | null;
+                            decidido: string | null;
+                            decidido_por: string | null;
+                            decision: string;
+                            descuento: number;
+                            /** @enum {string} */
+                            estado: "borrador" | "revision" | "aprobado" | "rechazado" | "sustituido";
+                            id: number;
+                            imprevistos: number;
+                            impuesto: number;
+                            indirectos: number;
+                            lineas: {
+                                cantidad: number;
+                                capitulo: string;
+                                /** @enum {string} */
+                                clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad" | "oferta";
+                                concepto: string;
+                                importe: number | null;
+                                oferta_id: number | null;
+                                precio: number | null;
+                                unidad: string;
+                                unidad_obra_id: number | null;
+                                unidad_version: number | null;
+                                unidad_version_id: number | null;
+                            }[];
+                            margen: number;
+                            motivo: string;
+                            primera_por: string | null;
+                            primera_por_id: number | null;
+                            totales: {
+                                coste: number;
+                                descuento: number;
+                                imprevistos: number;
+                                impuesto: number;
+                                indirectos: number;
+                                lineas: number;
+                                margen: number;
+                                precio: number;
+                                sin_precio: number;
+                                total: number;
+                            };
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesTrabajosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    nombre: string;
+                    orden_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesTrabajosByIdBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    descuento?: number;
+                    imprevistos?: number;
+                    impuesto?: number;
+                    indirectos?: number;
+                    lineas: {
+                        cantidad: number;
+                        capitulo?: string;
+                        /** @enum {string} */
+                        clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad" | "oferta";
+                        concepto?: string;
+                        oferta_id?: number | null;
+                        precio?: number | null;
+                        unidad?: string;
+                        unidad_obra_id?: number | null;
+                    }[];
+                    margen?: number;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesTrabajosByIdCancelar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesTrabajosByIdCopiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesTrabajosByIdDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "rechazar" | "retirar";
+                    motivo?: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        estado: "borrador" | "revision" | "aprobado" | "rechazado" | "sustituido";
+                        faltan: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesTrabajosByIdEnviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aprobado: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesTrabajosSugerencias: {
+        parameters: {
+            query?: {
+                gama_id?: number;
+                orden_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lineas: {
+                            cantidad: number;
+                            /** @enum {string} */
+                            clase: "mano_obra" | "material";
+                            concepto: string;
+                            precio: number | null;
+                            unidad: string;
+                        }[];
+                        ofertas: {
+                            excluye: string;
+                            id: number;
+                            importe: number;
+                            proveedor: string;
+                            version: number;
+                        }[];
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -120,6 +120,8 @@ tags:
     description: contar el almacén en varios días, con su avance y lo que había al corte
   - name: unidades-obra
     description: Unidades de obra
+  - name: presupuestos-trabajos
+    description: Presupuestos de trabajos
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -733,6 +735,22 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
   /api/activos/{id}/modelo:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/costes/trabajos:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos
+  /api/costes/trabajos/sugerencias:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1sugerencias
+  /api/costes/trabajos/{id}:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}
+  /api/costes/trabajos/{id}/borrador:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}~1borrador
+  /api/costes/trabajos/{id}/enviar:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}~1enviar
+  /api/costes/trabajos/{id}/decidir:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}~1decidir
+  /api/costes/trabajos/{id}/cancelar:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}~1cancelar
+  /api/costes/trabajos/{id}/copiar:
+    $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos~1{id}~1copiar
   /api/costes/unidades:
     $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades
   /api/costes/unidades/importar:

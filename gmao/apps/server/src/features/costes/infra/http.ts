@@ -8,6 +8,7 @@ import { cargos, comprometido, faltanDatos } from './cargos.ts';
 import { cierres } from './cierres.ts';
 import { excesos } from './disponible.ts';
 import { gastoDelAnio } from './gasto.ts';
+import { trabajos } from './trabajos.ts';
 import { unidades } from './unidades.ts';
 import { presupuestos, presupuestosDe, totalPresupuesto } from './presupuestos.ts';
 
@@ -23,6 +24,7 @@ costes.route('/', cargos);
 costes.route('/', cierres);
 costes.route('/', excesos);
 costes.route('/', presupuestos);
+costes.route('/', trabajos);
 costes.route('/', unidades);
 
 const r2 = (n: number) => Math.round(n * 100) / 100;

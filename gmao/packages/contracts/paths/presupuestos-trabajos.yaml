@@ -1,0 +1,625 @@
+/api/costes/trabajos:
+  get:
+    tags:
+      - presupuestos-trabajos
+    operationId: getCostesTrabajos
+    summary: Los presupuestos de trabajos
+    parameters:
+      - name: orden_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  activo_codigo:
+                    type: [string, 'null']
+                  orden_id:
+                    type: [integer, 'null']
+                  cancelado:
+                    type: boolean
+                  creado:
+                    type: string
+                  version:
+                    type: integer
+                  estado:
+                    type: string
+                    enum: [borrador, revision, aprobado, rechazado, sustituido]
+                  coste:
+                    type: [number, 'null']
+                  aprobado:
+                    type: [number, 'null']
+                required: [id, nombre, activo_codigo, orden_id, cancelado, creado, version, estado, coste, aprobado]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - presupuestos-trabajos
+    operationId: postCostesTrabajos
+    summary: Hacer el presupuesto de un trabajo, en borrador
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+              orden_id:
+                type: [integer, 'null']
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clase:
+                      type: string
+                      enum: [mano_obra, material, servicio, equipo, otro, unidad, oferta]
+                    capitulo:
+                      type: string
+                    concepto:
+                      type: string
+                    unidad_obra_id:
+                      type: [integer, 'null']
+                    oferta_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+                    unidad:
+                      type: string
+                    precio:
+                      type: [number, 'null']
+                  required: [clase, cantidad]
+              descuento:
+                type: number
+              indirectos:
+                type: number
+              imprevistos:
+                type: number
+              margen:
+                type: number
+              impuesto:
+                type: number
+              motivo:
+                type: string
+            required: [nombre, lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/sugerencias:
+  get:
+    tags:
+      - presupuestos-trabajos
+    operationId: getCostesTrabajosSugerencias
+    summary: Lo que lleva una gama y las ofertas de una orden, para traerlo a un presupuesto
+    parameters:
+      - name: gama_id
+        in: query
+        schema:
+          type: integer
+      - name: orden_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clase:
+                        type: string
+                        enum: [mano_obra, material]
+                      concepto:
+                        type: string
+                      cantidad:
+                        type: number
+                      unidad:
+                        type: string
+                      precio:
+                        type: [number, 'null']
+                    required: [clase, concepto, cantidad, unidad, precio]
+                ofertas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      version:
+                        type: integer
+                      importe:
+                        type: number
+                      excluye:
+                        type: string
+                      proveedor:
+                        type: string
+                    required: [id, version, importe, excluye, proveedor]
+              required: [lineas, ofertas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}:
+  get:
+    tags:
+      - presupuestos-trabajos
+    operationId: getCostesTrabajosById
+    summary: El presupuesto de un trabajo, con todas sus versiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                activo_id:
+                  type: [integer, 'null']
+                activo_codigo:
+                  type: [string, 'null']
+                activo_nombre:
+                  type: [string, 'null']
+                orden_id:
+                  type: [integer, 'null']
+                orden:
+                  type: [string, 'null']
+                cancelado:
+                  type: [string, 'null']
+                cancelado_motivo:
+                  type: string
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                versiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      version:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [borrador, revision, aprobado, rechazado, sustituido]
+                      descuento:
+                        type: number
+                      indirectos:
+                        type: number
+                      imprevistos:
+                        type: number
+                      margen:
+                        type: number
+                      impuesto:
+                        type: number
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      creado_por_id:
+                        type: [integer, 'null']
+                      primera_por:
+                        type: [string, 'null']
+                      primera_por_id:
+                        type: [integer, 'null']
+                      decidido:
+                        type: [string, 'null']
+                      decidido_por:
+                        type: [string, 'null']
+                      decision:
+                        type: string
+                      lineas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            clase:
+                              type: string
+                              enum: [mano_obra, material, servicio, equipo, otro, unidad, oferta]
+                            capitulo:
+                              type: string
+                            concepto:
+                              type: string
+                            unidad_version_id:
+                              type: [integer, 'null']
+                            unidad_obra_id:
+                              type: [integer, 'null']
+                            unidad_version:
+                              type: [integer, 'null']
+                            oferta_id:
+                              type: [integer, 'null']
+                            cantidad:
+                              type: number
+                            unidad:
+                              type: string
+                            precio:
+                              type: [number, 'null']
+                            importe:
+                              type: [number, 'null']
+                          required:
+                            [
+                              clase,
+                              capitulo,
+                              concepto,
+                              unidad_version_id,
+                              unidad_obra_id,
+                              unidad_version,
+                              oferta_id,
+                              cantidad,
+                              unidad,
+                              precio,
+                              importe,
+                            ]
+                      totales:
+                        type: object
+                        properties:
+                          lineas:
+                            type: number
+                          descuento:
+                            type: number
+                          indirectos:
+                            type: number
+                          imprevistos:
+                            type: number
+                          coste:
+                            type: number
+                          margen:
+                            type: number
+                          precio:
+                            type: number
+                          impuesto:
+                            type: number
+                          total:
+                            type: number
+                          sin_precio:
+                            type: integer
+                        required:
+                          [
+                            lineas,
+                            descuento,
+                            indirectos,
+                            imprevistos,
+                            coste,
+                            margen,
+                            precio,
+                            impuesto,
+                            total,
+                            sin_precio,
+                          ]
+                    required:
+                      [
+                        id,
+                        version,
+                        estado,
+                        descuento,
+                        indirectos,
+                        imprevistos,
+                        margen,
+                        impuesto,
+                        motivo,
+                        creado,
+                        creado_por,
+                        creado_por_id,
+                        primera_por,
+                        primera_por_id,
+                        decidido,
+                        decidido_por,
+                        decision,
+                        lineas,
+                        totales,
+                      ]
+                real:
+                  type: [object, 'null']
+                  properties:
+                    coste:
+                      type: number
+                    terminada:
+                      type: boolean
+                  required: [coste, terminada]
+              required:
+                [
+                  id,
+                  nombre,
+                  activo_id,
+                  activo_codigo,
+                  activo_nombre,
+                  orden_id,
+                  orden,
+                  cancelado,
+                  cancelado_motivo,
+                  creado,
+                  creado_por,
+                  versiones,
+                  real,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - presupuestos-trabajos
+    operationId: putCostesTrabajosById
+    summary: Cambiar el nombre, la máquina o la orden
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+              orden_id:
+                type: [integer, 'null']
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}/borrador:
+  put:
+    tags:
+      - presupuestos-trabajos
+    operationId: putCostesTrabajosByIdBorrador
+    summary: Escribir la versión siguiente
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clase:
+                      type: string
+                      enum: [mano_obra, material, servicio, equipo, otro, unidad, oferta]
+                    capitulo:
+                      type: string
+                    concepto:
+                      type: string
+                    unidad_obra_id:
+                      type: [integer, 'null']
+                    oferta_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+                    unidad:
+                      type: string
+                    precio:
+                      type: [number, 'null']
+                  required: [clase, cantidad]
+              descuento:
+                type: number
+              indirectos:
+                type: number
+              imprevistos:
+                type: number
+              margen:
+                type: number
+              impuesto:
+                type: number
+              motivo:
+                type: string
+            required: [lineas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}/enviar:
+  post:
+    tags:
+      - presupuestos-trabajos
+    operationId: postCostesTrabajosByIdEnviar
+    summary: Mandarlo a aprobar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aprobado:
+                  type: boolean
+              required: [aprobado]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}/decidir:
+  post:
+    tags:
+      - presupuestos-trabajos
+    operationId: postCostesTrabajosByIdDecidir
+    summary: Aprobar, rechazar o retirar lo que espera
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, rechazar, retirar]
+              version:
+                type: integer
+              motivo:
+                type: string
+            required: [accion, version]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado:
+                  type: string
+                  enum: [borrador, revision, aprobado, rechazado, sustituido]
+                faltan:
+                  type: integer
+              required: [estado, faltan]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}/cancelar:
+  post:
+    tags:
+      - presupuestos-trabajos
+    operationId: postCostesTrabajosByIdCancelar
+    summary: Cancelar el presupuesto, diciendo por qué
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/trabajos/{id}/copiar:
+  post:
+    tags:
+      - presupuestos-trabajos
+    operationId: postCostesTrabajosByIdCopiar
+    summary: Hacer otro igual para otro trabajo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
