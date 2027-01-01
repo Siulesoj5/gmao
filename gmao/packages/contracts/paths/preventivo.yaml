@@ -1085,6 +1085,56 @@
             schema:
               $ref: ../components/schemas/Id.yaml
       default: *a1
+/api/puntos/lecturas/importar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPuntosLecturasImportar
+    summary: Traer medidas de una hoja o de otro programa
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nuevas:
+                  type: integer
+                repetidas:
+                  type: integer
+                vacias:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      error:
+                        type: string
+                    required: [fila, error]
+                ordenes:
+                  type: integer
+              required: [nuevas, repetidas, vacias, errores, ordenes]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/puntos/{id}:
   get:
     tags:
@@ -1107,6 +1157,26 @@
                 - $ref: ../components/schemas/PuntoMedida.yaml
                 - type: object
                   properties:
+                    limites_antes:
+                      description: Los límites que tuvo antes, el más antiguo primero. Valen para las medidas de antes de ese día
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          hasta:
+                            type: string
+                          sentido:
+                            type: string
+                            enum: [sube, baja]
+                          valor_alerta:
+                            type: [number, 'null']
+                          valor_alarma:
+                            type: number
+                          motivo:
+                            type: string
+                          usuario:
+                            type: [string, 'null']
+                        required: [hasta, sentido, valor_alerta, valor_alarma, motivo, usuario]
                     correcciones:
                       type: array
                       items:
@@ -1177,6 +1247,7 @@
                         - desde
                       description: y = a + b·x, x en días desde origen
                   required:
+                    - limites_antes
                     - correcciones
                     - lecturas
                     - tendencia
@@ -1198,7 +1269,11 @@
         application/json:
           schema:
             type: object
-            properties: *a2
+            properties:
+              <<: *a2
+              motivo:
+                description: Por qué cambian los límites, si cambian
+                type: string
             required:
               - nombre
               - magnitud

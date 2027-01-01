@@ -181,6 +181,7 @@ describe('apartados generados', () => {
         'correcciones',
         'contadores',
         'contador_lecturas',
+        'punto_limites',
         'plan_contadores',
         'diagnosticos',
         'diagnostico_medidas',

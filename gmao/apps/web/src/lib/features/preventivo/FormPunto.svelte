@@ -39,6 +39,11 @@
   let especialidad = $state(p?.especialidad ?? '');
   let instrucciones = $state(p?.instrucciones ?? '');
   let activo = $state(p ? Boolean(p.activo) : true);
+  /** Por qué cambian los límites: lo que ya se midió se sigue juzgando con los de antes. */
+  let motivo = $state('');
+  const cambian = $derived(
+    p !== null && (sentido !== p.sentido || valor_alerta !== p.valor_alerta || valor_alarma !== p.valor_alarma),
+  );
   const form = new EstadoForm();
 
   const activos = api('GET', '/api/activos');
@@ -66,10 +71,11 @@
     void form.run(async () => {
       const body = cuerpo();
       if (p) {
-        await api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body });
+        await api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body: { ...body, motivo: motivo.trim() } });
         avisos.hecho(
           'Punto de medida guardado',
-          () => api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body: antes }),
+          () =>
+            api('PUT', '/api/puntos/{id}', { params: { id: p.id }, body: { ...antes, motivo: 'Deshacer el cambio' } }),
           () => recargar(p.id),
         );
         alGuardar(p.id);
@@ -163,6 +169,13 @@
         <span><Icono nombre="octagon-x" tamano={16} />Valor de alarma</span>
         <input placeholder="Obligatorio" type="number" step="any" required bind:value={valor_alarma} />
       </label>
+      {#if cambian}
+        <label class="campo">
+          <span><Icono nombre="message-square" tamano={16} />Por qué cambian</span>
+          <input placeholder="Lo dice el fabricante…" maxlength="300" bind:value={motivo} />
+          <small class="muted">Lo ya medido se sigue juzgando con los límites de antes.</small>
+        </label>
+      {/if}
     </div>
     <h2 class="doc-seccion"><Icono nombre="calendar" tamano={17} />Cuándo</h2>
     <div class="hoja-campos">
