@@ -32,6 +32,7 @@ import {
   vale,
   valeHoy,
 } from '../domain/documento.ts';
+import { enTramo, leerTramo, type Tramo, valePara } from '../domain/aplica.ts';
 import { filtroDocumentos, veTodo } from './acceso.ts';
 import { coberturas } from './cobertura.ts';
 import { distribucion, sentenciasLecturas } from './distribucion.ts';
@@ -148,25 +149,41 @@ interface Ficha {
   valores: (string | number | null)[];
   activos: number[];
   clases: number[];
+  modelos: (Tramo & { modelo_id: number })[];
+  excluidas: number[];
 }
 const CAMPOS = [
   ...['codigo', 'titulo', 'tipo', 'procedencia', 'idioma', 'fabricante', 'referencia', 'palabras'],
   ...['general', 'critico', 'responsable_id'],
 ];
 
+function leerModelos(v: unknown): Ficha['modelos'] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > 50) return fail(400, 'Revisa los modelos');
+  return (v as Record<string, unknown>[]).map((m) => ({
+    modelo_id: optionalId(m.modelo_id, 'Modelo') ?? fail(400, 'Elige el modelo'),
+    ...leerTramo(optionalText(m.serie_desde, 60), optionalText(m.serie_hasta, 60)),
+  }));
+}
+
 async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>, propio: number): Promise<Ficha> {
   const db = c.env.DB;
   const org = orgDe(c.get('user'));
   const codigo = codigoMaestro(b.codigo);
   const general = flag(b.general, false);
-  const ids = (v: unknown, que: string): number[] => {
-    if (general || v === undefined) return [];
+  const ids = (v: unknown, que: string, siempre = false): number[] => {
+    if ((general && !siempre) || v === undefined) return [];
     if (!Array.isArray(v) || v.length > 200 || !v.every((x) => Number.isInteger(x))) return fail(400, `Revisa ${que}`);
     return [...new Set(v as number[])];
   };
   const activos = ids(b.activos, 'las máquinas');
   const clases = ids(b.clases, 'las clases');
-  if (!general && !activos.length && !clases.length) fail(400, 'Di para qué máquinas vale, o que vale para todas');
+  const modelos = general ? [] : leerModelos(b.modelos);
+  const excluidas = ids(b.excluidas, 'las máquinas para las que no vale', true);
+  if (excluidas.some((x) => activos.includes(x)))
+    fail(400, 'Una misma máquina no puede estar en las que sí y en las que no');
+  if (!general && !activos.length && !clases.length && !modelos.length)
+    fail(400, 'Di para qué máquinas vale, o que vale para todas');
   const responsable = optionalId(b.responsable_id, 'Responsable');
   const cuantas = async (sql: string, lista: number[]) =>
     lista.length
@@ -177,8 +194,12 @@ async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>
             .first<{ n: number }>()
         )?.n ?? 0)
       : 0;
-  if ((await cuantas(`activos a WHERE ${filtroActivos(c.get('user'))} AND a.id`, activos)) !== activos.length)
+  const maquinas = [...activos, ...excluidas];
+  if ((await cuantas(`activos a WHERE ${filtroActivos(c.get('user'))} AND a.id`, maquinas)) !== maquinas.length)
     fail(400, 'Alguna de esas máquinas no existe');
+  const deModelo = [...new Set(modelos.map((m) => m.modelo_id))];
+  if ((await cuantas('modelos_maquina WHERE id', deModelo)) !== deModelo.length)
+    fail(400, 'Alguno de esos modelos no existe');
   if ((await cuantas('tax_clases WHERE id', clases)) !== clases.length) fail(400, 'Alguna de esas clases no existe');
   if (
     responsable !== null &&
@@ -198,8 +219,7 @@ async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>
     .first<{ titulo: string }>();
   if (otro) fail(409, `El código ${codigo} ya lo tiene «${otro.titulo}»`);
   return {
-    activos,
-    clases,
+    ...{ activos, clases, modelos, excluidas },
     valores: [
       codigo,
       text(b.titulo, 'el título'),
@@ -216,26 +236,38 @@ async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>
   };
 }
 
-const ambitos = (db: D1Database, f: Ficha, id: string, ...ref: (string | number)[]): D1PreparedStatement[] =>
-  (['activo_id', 'clase_id'] as const).map((columna) =>
+const ambitos = (db: D1Database, f: Ficha, id: string, ...ref: (string | number)[]): D1PreparedStatement[] => [
+  ...(['activo_id', 'clase_id'] as const).map((columna) =>
     db
       .prepare(`INSERT INTO documento_ambitos (documento_id, ${columna}) SELECT (${id}), value FROM json_each(?)`)
       .bind(...ref, JSON.stringify(columna === 'activo_id' ? f.activos : f.clases)),
-  );
+  ),
+  db
+    .prepare(
+      `INSERT INTO documento_modelos (documento_id, modelo_id, serie_desde, serie_hasta, prefijo, desde, hasta)
+       SELECT (${id}), value ->> 'modelo_id', value ->> 'serie_desde', value ->> 'serie_hasta', value ->> 'prefijo',
+         value ->> 'desde', value ->> 'hasta' FROM json_each(?)`,
+    )
+    .bind(...ref, JSON.stringify(f.modelos)),
+  db
+    .prepare(`INSERT INTO documento_exclusiones (documento_id, activo_id) SELECT (${id}), value FROM json_each(?)`)
+    .bind(...ref, JSON.stringify(f.excluidas)),
+];
 
 documentos.get('/', async (c) => {
   const u = c.get('user');
   const db = c.env.DB;
   const activo = Number(c.req.query('activo_id')) || null;
   const deMaquina = activo
-    ? `AND (d.general = 1 OR EXISTS (SELECT 1 FROM documento_ambitos x JOIN activos a ON a.id = ?1
-         WHERE x.documento_id = d.id AND ${filtroActivos(u)} AND (x.activo_id = a.id OR x.clase_id = a.clase_id)))`
+    ? `AND EXISTS (SELECT 1 FROM activos a WHERE a.id = ?1 AND ${filtroActivos(u)} AND ${valePara()})`
     : '';
   const { results: docs } = await db
     .prepare(
       `SELECT ${COLUMNAS}, (SELECT GROUP_CONCAT(COALESCE(a.codigo, k.nombre), ', ') FROM documento_ambitos x
          LEFT JOIN activos a ON a.id = x.activo_id AND ${filtroActivos(u)} LEFT JOIN tax_clases k ON k.id = x.clase_id
          WHERE x.documento_id = d.id) AS para,
+         (SELECT GROUP_CONCAT(n.nombre, ', ') FROM (SELECT DISTINCT mm.nombre FROM documento_modelos dm
+           JOIN modelos_maquina mm ON mm.id = dm.modelo_id WHERE dm.documento_id = d.id) n) AS para_modelos,
          EXISTS (SELECT 1 FROM documento_revisiones r JOIN documento_lecturas l ON l.revision_id = r.id
            WHERE r.documento_id = d.id AND l.usuario_id = ${Number(u.id)} AND l.leido IS NULL AND l.quitada IS NULL
              AND ${valeHoy('r')}) AS por_leer,
@@ -246,7 +278,7 @@ documentos.get('/', async (c) => {
        FROM ${DESDE} WHERE ${filtroDocumentos(u)} ${deMaquina} ORDER BY d.general, d.titulo`,
     )
     .bind(...(activo ? [activo] : []))
-    .all<Documento & { para: string | null; por_leer: number; por_mirar: number }>();
+    .all<Documento & { para: string | null; para_modelos: string | null; por_leer: number; por_mirar: number }>();
   const { results: revs } = await db
     .prepare(
       `SELECT r.id, r.documento_id, r.numero, r.estado, r.vigor_desde, r.vigor_hasta, r.revisar, r.caduca
@@ -276,7 +308,7 @@ documentos.get('/', async (c) => {
         general: d.general === 1,
         critico: d.critico === 1,
         responsable: d.responsable,
-        para: d.para ?? '',
+        para: [d.para, d.para_modelos].filter(Boolean).join(', '),
         situacion: situacion(d, suyas, dia),
         por_leer: d.por_leer === 1,
         por_mirar: d.por_mirar === 1,
@@ -299,7 +331,7 @@ documentos.get('/:id', async (c) => {
   const meToca = (r: Revision) =>
     r.estado === 'en_revision' && pedidos.some((v) => v.revision_id === r.id && v.usuario_id === u.id);
   const revisiones = veTodo(u) ? todas : todas.filter((r) => vale(r, dia) || meToca(r));
-  const [archivos, amb, eventos] = await Promise.all([
+  const [archivos, amb, eventos, modelos, excluidas, dudas] = await Promise.all([
     db
       .prepare(
         `SELECT a.id, a.entidad_id, a.nombre, a.tipo, a.huella FROM adjuntos a
@@ -338,6 +370,31 @@ documentos.get('/:id', async (c) => {
             persona: string | null;
           }>()
       : null,
+    db
+      .prepare(
+        `SELECT x.modelo_id, m.fabricante || ' ' || m.nombre AS nombre, x.serie_desde, x.serie_hasta, x.prefijo, x.desde,
+           x.hasta FROM documento_modelos x JOIN modelos_maquina m ON m.id = x.modelo_id WHERE x.documento_id = ? ORDER BY x.id`,
+      )
+      .bind(d.id)
+      .all<Tramo & { modelo_id: number; nombre: string }>(),
+    db
+      .prepare(
+        `SELECT a.id, a.codigo, a.nombre FROM documento_exclusiones x JOIN activos a ON a.id = x.activo_id
+         WHERE x.documento_id = ? AND ${filtroActivos(u)} ORDER BY a.codigo`,
+      )
+      .bind(d.id)
+      .all<{ id: number; codigo: string; nombre: string }>(),
+    // Las de esos modelos para las que no vale: de ellas se separan las que no se sabe.
+    db
+      .prepare(
+        `SELECT a.id, a.codigo, a.nombre, a.modelo_id, a.numero_serie FROM activos a JOIN documentos d ON d.id = ?1
+         WHERE a.modelo_id IN (SELECT modelo_id FROM documento_modelos WHERE documento_id = ?1) AND a.estado <> 'baja'
+           AND ${filtroActivos(u)} AND NOT ${valePara()}
+           AND NOT EXISTS (SELECT 1 FROM documento_exclusiones e WHERE e.documento_id = ?1 AND e.activo_id = a.id)
+         ORDER BY a.codigo`,
+      )
+      .bind(d.id)
+      .all<{ id: number; codigo: string; nombre: string; modelo_id: number; numero_serie: string }>(),
   ]);
   const abierta = todas.find((r) => r.estado === 'en_revision');
   const suyos = pedidos.filter((v) => v.revision_id === abierta?.id);
@@ -351,6 +408,13 @@ documentos.get('/:id', async (c) => {
       x.activo_id === null ? [] : [{ id: x.activo_id, codigo: x.codigo!, nombre: x.nombre! }],
     ),
     clases: amb.results.flatMap((x) => (x.clase_id === null ? [] : [{ id: x.clase_id, nombre: x.clase! }])),
+    modelos: modelos.results.map(({ modelo_id, nombre, serie_desde, serie_hasta }) => ({
+      ...{ modelo_id, nombre, serie_desde, serie_hasta },
+    })),
+    excluidas: excluidas.results,
+    sin_saber: dudas.results
+      .filter((a) => modelos.results.some((m) => m.modelo_id === a.modelo_id && enTramo(m, a.numero_serie) === null))
+      .map(({ id, codigo, nombre }) => ({ id, codigo, nombre })),
     revisiones: revisiones.map((r) => ({
       id: r.id,
       numero: r.numero,
@@ -433,6 +497,13 @@ documentos.put('/:id', async (c) => {
       .prepare(
         `DELETE FROM documento_ambitos WHERE documento_id = ? AND (clase_id IS NOT NULL
            OR activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))}))`,
+      )
+      .bind(d.id),
+    db.prepare('DELETE FROM documento_modelos WHERE documento_id = ?').bind(d.id),
+    db
+      .prepare(
+        `DELETE FROM documento_exclusiones WHERE documento_id = ?
+           AND activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
       )
       .bind(d.id),
     ...ambitos(db, f, '?', d.id),
@@ -666,12 +737,11 @@ documentos.post('/:id/retirar', async (c) => {
     ? await db
         .prepare(
           `SELECT DISTINCT o.asignado_id AS id FROM ordenes o JOIN activos a ON a.id = o.activo_id
+             JOIN documentos d ON d.id = ?2
            WHERE a.organizacion_id = ?1 AND o.asignado_id IS NOT NULL
-             AND o.estado IN ('asignada', 'en_curso', 'en_espera')
-             AND (?2 = 1 OR EXISTS (SELECT 1 FROM documento_ambitos x WHERE x.documento_id = ?3
-               AND (x.activo_id = a.id OR x.clase_id = a.clase_id)))`,
+             AND o.estado IN ('asignada', 'en_curso', 'en_espera') AND ${valePara()}`,
         )
-        .bind(orgDe(c.get('user')), d.general, d.id)
+        .bind(orgDe(c.get('user')), d.id)
         .all<{ id: number }>()
     : { results: [] };
   const aviso = `NO USAR ${d.codigo} «${d.titulo}», retirado por riesgo: ${motivo}`;

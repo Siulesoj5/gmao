@@ -252,6 +252,7 @@ describe('apartados generados', () => {
         'politica_plazos',
         'orden_documentos',
       ],
+      ...['documento_modelos', 'documento_exclusiones'],
       ...['documentos', 'documento_ambitos', 'documento_revisiones', 'documento_eventos'],
       ...['documento_lecturas', 'documento_copias', 'documento_vistos', 'documento_exigencias'],
       // Sale de las tareas de cada hora.

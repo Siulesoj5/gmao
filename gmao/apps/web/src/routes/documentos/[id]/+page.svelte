@@ -65,6 +65,15 @@
       recargar();
     });
   }
+
+  const tramo = (m: { serie_desde: string; serie_hasta: string }) =>
+    m.serie_desde && m.serie_hasta
+      ? `, de la serie ${m.serie_desde} a la ${m.serie_hasta}`
+      : m.serie_desde
+        ? `, desde la serie ${m.serie_desde}`
+        : m.serie_hasta
+          ? `, hasta la serie ${m.serie_hasta}`
+          : '';
 </script>
 
 <nav class="migas" aria-label="Dónde estás">
@@ -195,6 +204,9 @@
           <dt>Para qué vale</dt>
           <dd>
             {#if d.general}Toda la organización{/if}
+            {#each d.modelos as m, i (i)}
+              <div>{m.nombre}{tramo(m)}</div>
+            {/each}
             {#each d.activos as a, i (a.id)}{i ? ', ' : ''}<a
                 href={resolve('/activos/[id]', { id: String(a.id) })}
                 title={a.nombre}
@@ -203,6 +215,17 @@
               </a>{/each}{d.activos.length && d.clases.length ? ', ' : ''}{d.clases
               .map((k) => `todas las de clase ${k.nombre}`)
               .join(', ')}
+            {#if d.excluidas.length}
+              <div class="muted">No vale para {d.excluidas.map((a) => a.codigo).join(', ')}</div>
+            {/if}
+            {#if d.sin_saber.length}
+              <div>
+                <span class="chapa aviso">No se sabe</span> si vale para {#each d.sin_saber as a, i (a.id)}{i
+                    ? ', '
+                    : ''}<a href={resolve('/activos/[id]', { id: String(a.id) })}>{a.codigo}</a>{/each}: revisa su
+                número de serie.
+              </div>
+            {/if}
           </dd>
         </div>
         <div>
