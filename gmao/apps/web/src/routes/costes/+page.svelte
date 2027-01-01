@@ -4,6 +4,7 @@
   import CostesAcumulado from '#lib/features/costes/CostesAcumulado.svelte';
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
   import MesesCerrados from '#lib/features/costes/MesesCerrados.svelte';
+  import ClasesHora from '#lib/features/costes/ClasesHora.svelte';
   import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
   import RepartoMeses from '#lib/features/costes/RepartoMeses.svelte';
   import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
@@ -752,6 +753,7 @@
     {/snippet}
   </Cargando>
 {/if}
+{#if pestana.valor === 'presupuesto'}<ClasesHora />{/if}
 
 <style>
   .centros {

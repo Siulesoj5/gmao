@@ -245,7 +245,7 @@ export const MODULOS = {
     rutas: ['/api/coberturas', '/api/externos'],
     requiere: ['proveedores'],
   },
-  costes: { nombre: 'Costes y presupuesto', rutas: ['/api/costes'], requiere: [] },
+  costes: { nombre: 'Costes y presupuesto', rutas: ['/api/costes', '/api/clases-hora'], requiere: [] },
   produccion: { nombre: 'Producción y OEE', rutas: ['/api/produccion', '/api/oee'], requiere: [] },
   mejora: {
     nombre: 'Causa raíz y acciones de mejora',

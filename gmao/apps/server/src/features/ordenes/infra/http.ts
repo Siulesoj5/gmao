@@ -26,6 +26,7 @@ import { contarDesdeAhora } from '../../preventivo/infra/contador.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { sentenciaAceptar, sentenciasNoAceptar, sentenciasVolverAProponer } from '../../preventivo/infra/propuestas.ts';
 import { sentenciasCubiertos } from '../../preventivo/infra/cubre.ts';
+import { tarifaEnSql } from '../../costes/infra/tarifas-persona.ts';
 import { esUrgente } from '../../costes/domain/disponible.ts';
 import { disponiblePara, huellaAprobados, mismosAprobados, paraSinPresupuesto } from '../../costes/infra/disponible.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
@@ -748,12 +749,21 @@ ordenes.post('/:id/partes', async (c) => {
   }
   const fecha = optionalDate(b.fecha, 'Fecha') ?? nowStamp().slice(0, 10);
   const horas = optionalNumber(b.horas, 'Horas', 0.05, 24) ?? fail(400, 'Faltan las horas');
+  const claseId = optionalId(b.clase_hora_id, 'Qué horas son');
+  const clase =
+    claseId === null
+      ? null
+      : ((await db
+          .prepare('SELECT id, recargo_pct FROM clases_hora WHERE id = ? AND organizacion_id = ? AND retirada = 0')
+          .bind(claseId, orgDe(u))
+          .first<{ id: number; recargo_pct: number }>()) ?? fail(400, 'Ese tipo de horas no existe'));
   const fila = await db
     .prepare(
-      `INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario, coste_hora)
-       VALUES (?1, ?2, ?3, ?4, ?5, (SELECT coste_hora FROM usuarios WHERE id = ?2)) RETURNING id`,
+      `INSERT INTO orden_partes (orden_id, usuario_id, fecha, horas, comentario, coste_hora, clase_hora_id, recargo_pct)
+       VALUES (?1, ?2, ?3, ?4, ?5, COALESCE(${tarifaEnSql('?2', '?3')}, (SELECT coste_hora FROM usuarios WHERE id = ?2)),
+         ?6, ?7) RETURNING id`,
     )
-    .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300))
+    .bind(o.id, quien, fecha, horas, optionalText(b.comentario, 300), clase?.id ?? null, clase?.recargo_pct ?? 0)
     .first<{ id: number }>();
   await sumarPartes(db, o.id).run();
   return reply<'postOrdenesByIdPartes'>(c, { id: fila!.id }, 201);

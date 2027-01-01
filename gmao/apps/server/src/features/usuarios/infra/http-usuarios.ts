@@ -9,6 +9,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import {
   caducidad,
+  isoDate,
   nowStamp,
   optionalEmail,
   optionalId,
@@ -21,6 +22,8 @@ import {
   nombrePersona,
 } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { costeHora } from '../../costes/domain/coste.ts';
+import { sentenciasTarifa } from '../../costes/infra/tarifas-persona.ts';
 import { dentroDe } from '../../organizaciones/domain/arbol.ts';
 import { LO_QUE_VALE } from '../../habilitaciones/infra/consultas.ts';
 import { quitarSegundoFactor } from '../../sesion/infra/segundo-factor.ts';
@@ -220,7 +223,7 @@ usuarios.patch('/:id', async (c) => {
       { coste_hora: actual.coste_hora },
       await limites(db, u, 'personas'),
     ).coste_hora;
-  for (const k of ['coste_hora', 'horas_semana'] as const) if (b[k] !== undefined) cuenta[k] = p[k];
+  for (const k of ['coste_hora', 'horas_semana'] as const) if (b[k] !== undefined && p[k] !== actual[k]) cuenta[k] = p[k];
   const f = ficha(b);
   for (const k of ['telefono', 'puesto', 'email_contacto', 'funciones', 'notas'] as const)
     if (b[k] !== undefined) relacion[k] = f[k];
@@ -251,7 +254,7 @@ usuarios.patch('/:id', async (c) => {
     await comprobarOrganizacionDestino(db, u, destino);
     cuenta.organizacion_id = destino;
   }
-  await actualizarPersona(db, id, cuenta, { org, cols: relacion });
+  await actualizarPersona(db, id, cuenta, { org, cols: relacion }, u.id);
   const cambios = diferencias(
     actual as unknown as Record<string, unknown>,
     { ...cuenta, ...relacion, rol: rol ?? undefined, relacion_hasta: relacion.hasta },
@@ -265,6 +268,54 @@ usuarios.patch('/:id', async (c) => {
       cambios,
     }).run();
   return reply<'patchUsuariosById'>(c, { ok: true });
+});
+
+/** Lo que ha costado la hora de una persona, de ahora hacia atrás. Lo que empieza más adelante va primero. */
+usuarios.get('/:id/tarifas', async (c) => {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const p = (await buscarPersona(db, param(c), orgDe(u))) ?? fail(404, 'Esa persona no existe');
+  const l = await limites(db, u, 'personas');
+  if (l.ocultos.includes('coste_hora')) return reply<'getUsuariosByIdTarifas'>(c, { puede: false, tarifas: [] });
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.desde, t.coste_hora, t.coste_anual, t.horas_anuales, q.nombre AS creado_por FROM tarifas_persona t
+       LEFT JOIN usuarios q ON q.id = t.creado_por
+       WHERE t.usuario_id = ? AND t.id = (SELECT MAX(y.id) FROM tarifas_persona y
+         WHERE y.usuario_id = t.usuario_id AND y.desde = t.desde)
+       ORDER BY t.desde DESC LIMIT 50`,
+    )
+    .bind(p.id)
+    .all<OpResponse<'getUsuariosByIdTarifas'>['tarifas'][number]>();
+  return reply<'getUsuariosByIdTarifas'>(c, {
+    puede: p.principal === 1 && !l.fijos.includes('coste_hora'),
+    tarifas: results,
+  });
+});
+
+/** Lo que va a costar, o ya costaba, la hora de una persona desde un día. Las horas ya apuntadas no cambian. */
+usuarios.post('/:id/tarifas', async (c) => {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const p = (await buscarPersona(db, param(c), orgDe(u))) ?? fail(404, 'Esa persona no existe');
+  if (!p.principal) fail(403, SOLO_PRINCIPAL);
+  if ((await limites(db, u, 'personas')).fijos.includes('coste_hora'))
+    fail(403, '«Coste por hora de una persona» está restringido: no lo puedes cambiar');
+  const b = await readOpBody<'postUsuariosByIdTarifas'>(c);
+  const desde = isoDate(b.desde) ?? fail(400, 'Falta desde cuándo');
+  const anual = optionalNumber(b.coste_anual, 'Coste al año', 1, 1_000_000);
+  const horas = optionalNumber(b.horas_anuales, 'Horas al año', 1, 4000);
+  if ((anual === null) !== (horas === null)) fail(400, 'Para calcularlo hacen falta el coste y las horas del año');
+  const coste =
+    anual !== null && horas !== null
+      ? costeHora(anual, horas)
+      : (optionalNumber(b.coste_hora, 'Coste por hora', 0, 1000) ?? fail(400, 'Falta cuánto cuesta la hora'));
+  if (coste > 1000) fail(400, 'Sale más de 1000 € la hora: revisa el coste y las horas del año');
+  await db.batch([
+    ...sentenciasTarifa(db, p.id, { desde, coste_hora: coste, coste_anual: anual, horas_anuales: horas }, u.id),
+    auditar(c, { accion: 'usuario.tarifa', objeto: `usuario:${p.id}`, detalle: `Desde el ${desde}` }),
+  ]);
+  return reply<'postUsuariosByIdTarifas'>(c, { coste_hora: coste }, 201);
 });
 
 /** Contraseña temporal puesta por el administrador (por ejemplo, si se ha olvidado). */

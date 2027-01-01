@@ -1,6 +1,7 @@
 <script lang="ts">
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import Correcciones from './Correcciones.svelte';
@@ -38,6 +39,13 @@
   let dia = $state(fechaLocal());
   let comentario = $state('');
   let usuario_id = $state(0);
+  const sesion = leerSesion();
+  let clase_hora_id = $state(0);
+  const clases = $derived(
+    puedeApuntar && sesion.tieneModulo('costes')
+      ? api('GET', '/api/clases-hora').then((d) => d.clases.filter((x) => !x.retirada))
+      : null,
+  );
   const form = new EstadoForm();
   const total = $derived(partes.reduce((s, p) => s + p.horas, 0));
 
@@ -53,9 +61,11 @@
           fecha: dia,
           ...(comentario.trim() ? { comentario: comentario.trim() } : {}),
           ...(usuario_id ? { usuario_id } : {}),
+          ...(clase_hora_id ? { clase_hora_id } : {}),
         },
       });
       horas = null;
+      clase_hora_id = 0;
       comentario = '';
       avisos.hecho(
         'Horas apuntadas',
@@ -103,7 +113,9 @@
             <tr>
               <td>{fecha(p.fecha)}</td>
               <td><span {...conFicha(p.usuario_id, p.usuario)}>{p.usuario}</span></td>
-              <td class="num">{numero(p.horas)}</td>
+              <td class="num">
+                {numero(p.horas)}{#if p.clase}<br /><span class="muted">{p.clase}</span>{/if}
+              </td>
               <td>{p.comentario}</td>
               <td>
                 {#if p.aprobado}
@@ -185,6 +197,17 @@
       <label class="campo">
         <span>Horas</span><input type="number" min="0.25" max="24" step="0.25" required bind:value={horas} />
       </label>
+      {#await clases then l}
+        {#if l?.length}
+          <label class="campo">
+            <span>Son horas</span>
+            <select bind:value={clase_hora_id}>
+              <option value={0}>Normales</option>
+              {#each l as x (x.id)}<option value={x.id}>{x.nombre}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      {/await}
       <label class="campo crece">
         <span>Qué hiciste (opcional)</span><input maxlength="300" bind:value={comentario} />
       </label>

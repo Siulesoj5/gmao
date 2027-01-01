@@ -493,6 +493,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'costes.parada_recuperada': 'Apuntó horas recuperadas de una parada',
   'diagnostico.anular': 'Anuló el informe de un especialista',
   'costes.importar_unidades': 'Trajo unidades de obra de una hoja',
+  'costes.clase_hora': 'Cambió las horas con recargo',
+  'usuario.tarifa': 'Cambió lo que cuesta la hora de una persona',
   'costes.cerrar_mes': 'Cerró un mes de gasto',
   'costes.reabrir_mes': 'Volvió a abrir un mes de gasto',
   'costes.presupuesto_meses': 'Cambió cómo se reparte el presupuesto por meses',

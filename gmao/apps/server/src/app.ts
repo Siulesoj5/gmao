@@ -6,6 +6,7 @@ import type { AppEnv } from './env.ts';
 import { adjuntos } from './features/adjuntos/infra/http.ts';
 import { busqueda } from './features/busqueda/infra/http.ts';
 import { guardadas } from './features/busqueda/infra/guardadas.ts';
+import { clasesHora } from './features/costes/infra/clases-hora.ts';
 import { costes } from './features/costes/infra/http.ts';
 import { gamas } from './features/gamas/infra/http.ts';
 import { importar } from './features/importar/infra/http.ts';
@@ -178,6 +179,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/paradas', paradas);
   app.route('/api/gamas', gamas);
   app.route('/api/costes', costes);
+  app.route('/api/clases-hora', clasesHora);
   app.route('/api/notificaciones', notificaciones);
   app.route('/api/adjuntos', adjuntos);
   app.route('/api/documentos', documentos);

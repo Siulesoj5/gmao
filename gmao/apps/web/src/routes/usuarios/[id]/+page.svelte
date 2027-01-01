@@ -263,6 +263,7 @@
               <dd>{conexionCorta(p.ultima_conexion)}</dd>
             </div>
           </dl>
+          {#key p}<TarifasPersona persona={p.id} alCambiar={() => version++} />{/key}
 
           {#if acc}
             <h2 class="doc-seccion">

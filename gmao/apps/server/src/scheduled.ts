@@ -5,6 +5,7 @@ import { revisarExpedientes } from './features/expedientes/infra/http.ts';
 import { revisarObservabilidad } from './features/observabilidad/infra/http.ts';
 import { revisarVersion } from './features/version/infra/actualizaciones.ts';
 import { apuntarCuotas } from './features/costes/infra/cargos.ts';
+import { estrenarTarifas } from './features/costes/infra/tarifas-persona.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
 import { prepararInformes } from './features/informes/infra/preparar.ts';
 import { cerrarMeses } from './features/indicadores/infra/cierres.ts';
@@ -38,6 +39,7 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       nombre: 'Revisar plazos y avisar',
       run: async (env) => (await revisarAvisos(env.DB, hoy)) + (await revisarPlazos(env.DB)),
     },
+    { id: 'tarifas', nombre: 'Estrenar lo que cuesta la hora de cada persona', run: (env) => estrenarTarifas(env.DB, hoy) },
     { id: 'cuotas', nombre: 'Apuntar las cuotas de los contratos', run: (env) => apuntarCuotas(env.DB, hoy) },
     {
       id: 'configuracion',
