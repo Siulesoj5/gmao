@@ -68,7 +68,7 @@ describe('apartados generados', () => {
     const previstas = [
       ...['ajustes', 'auditoria', 'sesiones', 'intentos_fallidos'],
       ...['invitaciones', 'credenciales_tecnicas', 'delegaciones'],
-      ...['repuesto_proveedores', 'repuesto_equivalentes'],
+      ...['repuesto_proveedores', 'repuesto_equivalentes', 'repuesto_fusiones'],
       ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],
       // Cada persona se pone el suyo al entrar.

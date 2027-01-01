@@ -59,26 +59,52 @@ function porque(a: Huella, b: Huella): Porque | null {
   return a.medidas || corta.size === larga.size ? 'descripcion' : null;
 }
 
+/** Por dónde buscar: dos que se parecen comparten siempre una de estas llaves, y así no se mira el catálogo entero. */
+const llaves = (h: Huella) => [
+  ...[h.codigo, h.referencia].filter(Boolean).map((k) => `k ${k}`),
+  h.medidas ? `m ${h.medidas}` : `p ${[...h.palabras].sort().join(' ')}`,
+];
+const ORDEN: Porque[] = ['codigo', 'referencia', 'descripcion'];
+
 /** Busca entre los que hay; los que se van añadiendo (las filas de una hoja) también cuentan para los siguientes. */
 export class Parecidos<T extends Comparable> {
-  private readonly hay: { x: T; h: Huella }[];
-  constructor(existentes: readonly T[]) {
-    this.hay = existentes.map((x) => ({ x, h: huella(x) }));
+  private readonly hay = new Map<string, { x: T; h: Huella; n: number }[]>();
+  private n = 0;
+  constructor(existentes: readonly T[] = []) {
+    for (const x of existentes) this.poner(x);
   }
   poner(x: T): void {
-    this.hay.push({ x, h: huella(x) });
+    const h = huella(x);
+    const o = { x, h, n: this.n++ };
+    for (const k of new Set(llaves(h))) {
+      const l = this.hay.get(k);
+      if (l) l.push(o);
+      else this.hay.set(k, [o]);
+    }
   }
   /** Primero los del mismo código, luego los de la misma referencia y luego los de la misma descripción. */
   buscar(x: Comparable): { x: T; porque: Porque }[] {
     const h = huella(x);
-    const orden: Porque[] = ['codigo', 'referencia', 'descripcion'];
-    return this.hay
+    return [...new Set(llaves(h).flatMap((k) => this.hay.get(k) ?? []))]
       .flatMap((o) => {
         const p = porque(h, o.h);
-        return p ? [{ x: o.x, porque: p }] : [];
+        return p ? [{ x: o.x, porque: p, n: o.n }] : [];
       })
-      .sort((a, b) => orden.indexOf(a.porque) - orden.indexOf(b.porque));
+      .sort((a, b) => ORDEN.indexOf(a.porque) - ORDEN.indexOf(b.porque) || a.n - b.n)
+      .map(({ x: y, porque: p }) => ({ x: y, porque: p }));
   }
+}
+
+/** Las parejas que se parecen dentro del catálogo: `a` es la que estaba antes. */
+export function parejas<T extends Comparable>(todos: readonly T[]): { a: T; b: T; porque: Porque }[] {
+  const vistos = new Parecidos<T>();
+  return todos
+    .flatMap((b) => {
+      const l = vistos.buscar(b).map((o) => ({ a: o.x, b, porque: o.porque }));
+      vistos.poner(b);
+      return l;
+    })
+    .sort((x, y) => ORDEN.indexOf(x.porque) - ORDEN.indexOf(y.porque));
 }
 
 /** El aviso al que hay que contestar para seguir. */

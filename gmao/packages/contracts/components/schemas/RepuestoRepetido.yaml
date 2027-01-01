@@ -1,0 +1,20 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  descripcion:
+    type: string
+  fabricante:
+    type: string
+  referencia_fabricante:
+    type: string
+  unidad:
+    type: string
+  existencias:
+    type: number
+    description: En todos los almacenes
+  precio:
+    type: number
+required: [id, codigo, descripcion, fabricante, referencia_fabricante, unidad, existencias, precio]

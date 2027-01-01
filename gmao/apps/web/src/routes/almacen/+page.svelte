@@ -252,6 +252,7 @@
         bind:value={buscar}
       />
       {#if gestiona && pestana.valor === 'repuestos'}
+        <a class="btn" href={resolve('/almacen/repetidos')}>Repetidos</a>
         <button class="btn primario" type="button" onclick={() => alta.abrir()}>
           <Icono nombre="plus" tamano={15} />Nuevo repuesto
         </button>

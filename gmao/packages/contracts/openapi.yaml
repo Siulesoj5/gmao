@@ -727,6 +727,12 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos~1{id}~1acciones
   /api/almacen/pedidos/{id}/recepcion:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1pedidos~1{id}~1recepcion
+  /api/almacen/repetidos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repetidos
+  /api/almacen/repetidos/juntar:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repetidos~1juntar
+  /api/almacen/repetidos/distintos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repetidos~1distintos
   /api/almacen/repuestos:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos
   /api/almacen/repuestos/parecidos:
