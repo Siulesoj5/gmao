@@ -627,6 +627,10 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1aprobar
   /api/costes/presupuestos/traspaso:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1traspaso
+  /api/costes/excesos:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1excesos
+  /api/costes/excesos/{id}/resolver:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1excesos~1{id}~1resolver
   /api/costes/cierres:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cierres
   /api/costes/cierres/{id}/reabrir:
@@ -979,6 +983,8 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1habilitaciones
   /api/ordenes/{id}/externalizacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1externalizacion
+  /api/ordenes/{id}/presupuesto:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1presupuesto
   /api/ordenes/{id}/aprobar-gasto:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1aprobar-gasto
   /api/ordenes/{id}/rechazar-gasto:

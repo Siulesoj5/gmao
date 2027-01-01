@@ -6,6 +6,7 @@ import { fail } from '../../../shared/errors.ts';
 import { desviacion, type Partidas, presupuestoMensual } from '../domain/coste.ts';
 import { cargos, comprometido, faltanDatos } from './cargos.ts';
 import { cierres } from './cierres.ts';
+import { excesos } from './disponible.ts';
 import { gastoDelAnio } from './gasto.ts';
 import { presupuestos, presupuestosDe, totalPresupuesto } from './presupuestos.ts';
 
@@ -19,6 +20,7 @@ export const costes = new Hono<AppEnv>();
 costes.use('*', conPermiso('costes.ver'));
 costes.route('/', cargos);
 costes.route('/', cierres);
+costes.route('/', excesos);
 costes.route('/', presupuestos);
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -31,7 +33,7 @@ costes.get('/', async (c) => {
   const porMaquina = new Map(pres.filter((p) => p.activo_id !== null).map((p) => [p.activo_id!, p.importe]));
   const total = totalPresupuesto(pres, (p) => p.importe);
 
-  const gasto = await gastoDelAnio(c, anio);
+  const gasto = await gastoDelAnio(db, c.get('user'), anio);
   const { meses, activos, tipos, general, recuperado, sinMaquina, cuotas } = gasto;
   const redondear = <T extends Partidas>(o: T): T => ({
     ...o,
@@ -42,7 +44,12 @@ costes.get('/', async (c) => {
     total: r2(o.total),
   });
   const real = r2(meses.reduce((s, m) => s + m.total, 0) + gasto.despues);
-  const pendiente = await comprometido(c, anio, new Date().toISOString().slice(0, 10));
+  const {
+    cuotas: faltan,
+    trabajos,
+    por_aprobar,
+  } = await comprometido(...([db, c.get('user'), anio, new Date().toISOString().slice(0, 10)] as const));
+  const pendiente = { cuotas: faltan, trabajos, por_aprobar };
   return reply<'getCostes'>(c, {
     anio,
     presupuesto: r2(total),

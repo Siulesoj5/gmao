@@ -90,6 +90,14 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '500',
   },
+  parar_sin_presupuesto: {
+    nombre: 'Parar los encargos a proveedores que no caben en el presupuesto',
+    ayuda: 'Si no, solo se avisa. Los urgentes y los que tienen peligro se pueden aprobar siempre, explicando por qué.',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '0',
+  },
   validar_otra_persona: {
     nombre: 'El trabajo de una orden lo valida alguien que no ha trabajado en ella',
     tipo: 'si_no',

@@ -20,6 +20,8 @@ import {
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
+import { esUrgente } from '../../costes/domain/disponible.ts';
+import { disponiblePara, huellaAprobados, mismosAprobados, paraSinPresupuesto } from '../../costes/infra/disponible.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { coberturaDeOrden } from '../../coberturas/infra/orden.ts';
 import { exigirNoExcluido } from '../../proveedores/infra/alcance.ts';
@@ -393,6 +395,11 @@ ordenes.post('/:id/acciones', async (c) => {
             ? 'El gasto del proveedor está rechazado: cambia el presupuesto o el proveedor'
             : 'Falta que aprueben el gasto del proveedor',
         );
+      // Uno pequeño no necesita aprobación, salvo que ya no quede presupuesto.
+      if (o.presupuesto_externo && !o.gasto_aprobado && (await paraSinPresupuesto(db, orgDe(u)))) {
+        const { falta } = await disponiblePara(db, u, o);
+        if (falta) fail(409, 'No queda presupuesto para este encargo: falta que aprueben el gasto');
+      }
       if (o.proveedor_id) await comprobarHomologado(db, o.proveedor_id, ahora.slice(0, 10));
     }
     // Desde que se le asignó puede haberle caducado algo, o habérselo retirado.
@@ -899,6 +906,18 @@ ordenes.put('/:id/cobertura', async (c) => {
   return reply<'putOrdenesByIdCobertura'>(c, { ok: true });
 });
 
+/** Si el encargo cabe en lo que queda del presupuesto, para verlo antes de aprobarlo. */
+ordenes.get('/:id/presupuesto', async (c) => {
+  const u = c.get('user');
+  if (!tiene(u, 'compras.aprobar')) requirePermiso(c, 'costes.ver');
+  const db = c.env.DB;
+  const o = await buscarOrden(db, param(c), u);
+  return reply<'getOrdenesByIdPresupuesto'>(c, {
+    ...(await disponiblePara(db, u, o)),
+    ...{ urgente: esUrgente(o), para: await paraSinPresupuesto(db, orgDe(u)) },
+  });
+});
+
 /**
  * Aprobar el gasto del proveedor (permiso económico, distinto del de planificar). Quien puso el presupuesto no lo
  * aprueba, y por encima del umbral de doble aprobación hacen falta dos personas distintas. Cada aprobación queda en la
@@ -926,7 +945,20 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
     Number((await ajustesDe(db, orgDe(u))).umbral_doble_aprobacion) || 0,
   );
   const faltan = Math.max(0, necesarias - ya.length - 1);
+  const org = orgDe(u);
+  const huella = await huellaAprobados(db, org);
+  const { anio, falta } = await disponiblePara(db, u, o);
+  // El cuerpo solo hace falta si no llega el presupuesto.
+  const cuerpo = await readOpBody<'postOrdenesByIdAprobarGasto'>(c).catch(() => null);
+  const motivo = falta ? optionalText(cuerpo?.motivo, 300) : '';
+  const urgente = esUrgente(o);
+  if (falta && (await paraSinPresupuesto(db, org))) {
+    if (!urgente && !tiene(u, 'costes.gestionar'))
+      fail(403, 'No queda presupuesto para este encargo: lo tiene que aprobar alguien que lleve el presupuesto');
+    if (!motivo) fail(400, 'No queda presupuesto para este encargo: di por qué se aprueba');
+  }
   await db.batch([
+    mismosAprobados(db, org, huella),
     db
       .prepare('INSERT INTO aprobaciones_gasto (orden_id, usuario_id, importe) VALUES (?, ?, ?)')
       .bind(o.id, u.id, importe),
@@ -935,6 +967,16 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
           db
             .prepare('UPDATE ordenes SET gasto_aprobado = ?, gasto_aprobado_por = ? WHERE id = ?')
             .bind(nowStamp(), u.id, o.id),
+        ]
+      : []),
+    ...(faltan === 0 && falta
+      ? [
+          db
+            .prepare(
+              `INSERT INTO gasto_excesos (organizacion_id, orden_id, anio, importe, falta, urgente, motivo, creado_por)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(org, o.id, anio, importe, falta, urgente ? 1 : 0, motivo, u.id),
         ]
       : []),
     apunteHistorial(
@@ -949,7 +991,8 @@ ordenes.post('/:id/aprobar-gasto', async (c) => {
       accion: 'ordenes.aprobar_gasto',
       modulo: 'ordenes',
       objeto: `orden:${o.id}`,
-      detalle: `${importe}: aprobación ${ya.length + 1} de ${necesarias}`,
+      detalle: `${importe}: aprobación ${ya.length + 1} de ${necesarias}${falta ? `, faltan ${falta} en el presupuesto` : ''}`,
+      motivo,
     }),
   ]);
   return reply<'postOrdenesByIdAprobarGasto'>(c, { ok: true, aprobado: faltan === 0, faltan });

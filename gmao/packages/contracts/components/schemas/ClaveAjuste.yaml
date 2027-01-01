@@ -5,6 +5,7 @@ enum:
   - hueco_urgencias
   - umbral_aprobacion_gasto
   - umbral_aprobacion_compra
+  - parar_sin_presupuesto
   - validar_otra_persona
   - sugerencias_anonimas
   - dias_escalar_calidad

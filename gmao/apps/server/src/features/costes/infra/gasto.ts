@@ -1,6 +1,5 @@
-import type { Context } from 'hono';
-import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, orgDe } from '../../../shared/acceso.ts';
+import type { SessionUser } from '../../../shared/user.ts';
 import { conCierres } from '../domain/cierres.ts';
 import { SQL_MANO_OBRA, SQL_REPUESTOS } from '../domain/coste.ts';
 import { cargosVisibles } from './cargos.ts';
@@ -10,15 +9,14 @@ import { cierresDe } from './cierres.ts';
  * Lo gastado en un año por mes, máquina y tipo de trabajo. Los meses cerrados salen como se cerraron; quien solo ve
  * algunas máquinas los ve como están ahora, porque el cierre es de toda la organización.
  */
-export async function gastoDelAnio(c: Context<AppEnv>, anio: number) {
-  const db = c.env.DB;
+export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number) {
   const { results } = await db
     .prepare(
       `SELECT substr(o.fin, 1, 7) AS mes, o.activo_id, a.codigo, a.nombre, o.tipo,
          ${SQL_MANO_OBRA} AS mano_obra, ${SQL_REPUESTOS} AS repuestos,
          COALESCE(o.coste_materiales, 0) AS materiales, COALESCE(o.coste_externo, 0) AS externo
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
-       WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ? AND ${filtroActivos(c.get('user'))}`,
+       WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ? AND ${filtroActivos(u)}`,
     )
     .bind(String(anio))
     .all<{
@@ -65,7 +63,7 @@ export async function gastoDelAnio(c: Context<AppEnv>, anio: number) {
     .prepare(
       `SELECT substr(x.fecha, 1, 7) AS mes, x.clase, x.partida, x.importe, x.activo_id, a.codigo, a.nombre FROM cargos x
        LEFT JOIN activos a ON a.id = x.activo_id
-       WHERE x.anulado IS NULL AND substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(c.get('user'))}`,
+       WHERE x.anulado IS NULL AND substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(u)}`,
     )
     .bind(String(anio))
     .all<{
@@ -100,7 +98,6 @@ export async function gastoDelAnio(c: Context<AppEnv>, anio: number) {
       sumar(activos.get(f.activo_id)!);
     }
   }
-  const u = c.get('user');
   const cierres = u.activos ? [] : await cierresDe(db, orgDe(u), anio);
   return {
     ...conCierres(

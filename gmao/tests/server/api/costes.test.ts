@@ -103,7 +103,7 @@ describe('cuotas de los contratos', () => {
     });
     expect(await apuntarCuotas(t.s.db, `${ANIO}-05-10`)).toBe(0);
     // Las que quedan cuentan como comprometidas en el año que viene entero: 4 × 100,01.
-    expect((await t.costes(ANIO + 1)).comprometido).toEqual({ cuotas: 400.04, trabajos: 0 });
+    expect((await t.costes(ANIO + 1)).comprometido).toEqual({ cuotas: 400.04, trabajos: 0, por_aprobar: 0 });
   });
 
   it('un contrato parado no suma', async () => {
