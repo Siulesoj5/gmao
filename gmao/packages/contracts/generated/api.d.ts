@@ -3617,6 +3617,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/comparaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una comparación sin decidir */
+        delete: operations["deleteCostesComparacionesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/comparaciones/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir si se sigue con la máquina o se cambia */
+        post: operations["postCostesComparacionesByIdDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/excesos": {
         parameters: {
             query?: never;
@@ -3645,6 +3679,47 @@ export interface paths {
         put?: never;
         /** Apuntar cómo se ha arreglado un encargo sin presupuesto */
         post: operations["postCostesExcesosByIdResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/maquinas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que ha costado tener cada máquina en los últimos años
+         * @description Sin contar lo aceptado como inversión, que va aparte. Lo recuperado no está restado.
+         */
+        get: operations["getCostesMaquinas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/maquinas/{id}/comparaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las veces que se ha comparado seguir con una máquina o cambiarla */
+        get: operations["getCostesMaquinasByIdComparaciones"];
+        put?: never;
+        /**
+         * Comparar seguir con una máquina o cambiarla
+         * @description Todo en euros de hoy.
+         */
+        post: operations["postCostesMaquinasByIdComparaciones"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24496,6 +24571,60 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    deleteCostesComparacionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesComparacionesByIdDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "seguir" | "cambiar";
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCostesExcesos: {
         parameters: {
             query?: {
@@ -24557,6 +24686,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesMaquinas: {
+        parameters: {
+            query?: {
+                /** @description De 1 a 10. Si falta, 3 */
+                anios?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        maquinas: {
+                            al_anio: number;
+                            anios: number;
+                            averias: number;
+                            codigo: string;
+                            correctiva: number;
+                            criticidad: string;
+                            gastos: number;
+                            horas: number;
+                            id: number;
+                            inversion: number;
+                            mejora: number;
+                            nombre: string;
+                            pct_valor: number | null;
+                            piezas: number;
+                            por_hora: number | null;
+                            por_pieza: number | null;
+                            preventiva: number;
+                            recuperado: number;
+                            total: number;
+                            valor_reposicion: number | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesMaquinasByIdComparaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Cuántos años duraría */
+                        cambiar_anios: number;
+                        /** @description Mantener la nueva un año */
+                        cambiar_anual: number;
+                        /** @description Lo que valdría entonces */
+                        cambiar_final: number;
+                        /** @description La nueva, puesta en marcha */
+                        cambiar_precio: number;
+                        creado: string;
+                        decidido: string | null;
+                        decidido_por: string | null;
+                        /** @enum {string|null} */
+                        decision: "seguir" | "cambiar" | null;
+                        decision_motivo: string;
+                        id: number;
+                        /** @description Real, % al año */
+                        interes: number;
+                        notas: string;
+                        resultado: {
+                            /** @description Lo que cuesta al año cambiarla */
+                            cambiar: number;
+                            /** @description Qué saldría si cada número fuera un 20 % menor o mayor */
+                            dudas: {
+                                /** @enum {string} */
+                                clave: "seguir_anual" | "seguir_arreglo" | "cambiar_precio" | "cambiar_anual" | "interes";
+                                /** @enum {string} */
+                                mas: "seguir" | "cambiar" | "parecido";
+                                /** @enum {string} */
+                                menos: "seguir" | "cambiar" | "parecido";
+                            }[];
+                            /** @description Con cuánto al año de mantenimiento de la vieja daría igual */
+                            empate: number | null;
+                            /** @enum {string} */
+                            sale: "seguir" | "cambiar" | "parecido";
+                            /** @description Lo que cuesta al año seguir con ella */
+                            seguir: number;
+                        };
+                        /** @description Cuántos años más aguantaría */
+                        seguir_anios: number;
+                        /** @description Mantenerla un año */
+                        seguir_anual: number;
+                        /** @description Lo que cuesta arreglarla ahora */
+                        seguir_arreglo: number;
+                        /** @description Cuánto sube (%) cada año ese mantenimiento */
+                        seguir_sube: number;
+                        /** @description Lo que darían hoy por ella */
+                        seguir_venta: number;
+                        usuario: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesMaquinasByIdComparaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Cuántos años duraría */
+                    cambiar_anios: number;
+                    /** @description Mantener la nueva un año */
+                    cambiar_anual: number;
+                    /** @description Lo que valdría entonces */
+                    cambiar_final?: number;
+                    /** @description La nueva, puesta en marcha */
+                    cambiar_precio: number;
+                    /** @description Real, % al año */
+                    interes?: number;
+                    notas?: string;
+                    /** @description Cuántos años más aguantaría */
+                    seguir_anios: number;
+                    /** @description Mantenerla un año */
+                    seguir_anual: number;
+                    /** @description Lo que cuesta arreglarla ahora */
+                    seguir_arreglo?: number;
+                    /** @description Cuánto sube (%) cada año ese mantenimiento */
+                    seguir_sube?: number;
+                    /** @description Lo que darían hoy por ella */
+                    seguir_venta?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

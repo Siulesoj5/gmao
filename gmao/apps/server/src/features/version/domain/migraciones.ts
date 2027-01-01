@@ -178,4 +178,5 @@ export const MIGRACIONES = [
   '0336_contar_por_partes.sql',
   '0337_otras_tareas.sql',
   '0338_versiones_de_piezas.sql',
+  '0339_arreglar_o_cambiar.sql',
 ] as const;

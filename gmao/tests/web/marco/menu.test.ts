@@ -94,6 +94,7 @@ describe('menú según los permisos', () => {
       'Contratos y garantías',
       'Costes y presupuesto',
       'Presupuestos de trabajos',
+      'Lo que cuesta cada máquina',
       'Coste de las paradas',
       'Unidades de obra',
       'Pendiente de calidad',
