@@ -39,6 +39,9 @@
         <option value="cerrada">Cerradas</option>
         <option value="todas">Todas</option>
       </select>
+      {#if sesion.puede('maestros.gestionar')}
+        <a class="btn" href={resolve('/no-conformidades/tipos')}>Tipos y plazos</a>
+      {/if}
       {#if sesion.puede('ordenes.avisar')}
         <button class="btn primario" type="button" onclick={() => nueva.abrir()}>
           <Icono nombre="plus" tamano={15} />Apuntar
@@ -80,7 +83,9 @@
                   </td>
                   <td>{x.responsable ?? '—'}</td>
                   <td class:alerta={tarde(x, hoy)}>{x.fecha_objetivo ? fecha(x.fecha_objetivo) : '—'}</td>
-                  <td>{ORIGENES[x.origen]}</td>
+                  <td>
+                    {ORIGENES[x.origen]}{#if x.tipo}<span class="sub">{x.tipo}</span>{/if}
+                  </td>
                 </tr>
               {/each}
             </tbody>

@@ -18,6 +18,23 @@ export const GRAVEDADES = {
   mayor: { nombre: 'Mayor', tono: 'aviso' },
   critica: { nombre: 'Crítica', tono: 'alerta' },
 } as const;
+/** De dónde sale la fecha para cerrarla. */
+export const FECHAS = { casa: 'De la casa', contrato: 'De un contrato', ley: 'De una ley' } as const;
+export type Tipo = Respuesta<'/api/tipos-no-conformidad'>[number];
+/** Los tipos que se pueden poner hoy, con las reglas que valen hoy. */
+export const tiposDeHoy = (l: readonly Tipo[]) =>
+  l.flatMap((t) => {
+    const v = t.activo && t.versiones.find((x) => x.numero === t.vigente);
+    return v ? [{ ...v, id: t.id }] : [];
+  });
+/** «Menor 30 días · Crítica 2 días», o nada si no lleva plazos. */
+export const plazosDe = (v: Record<`dias_${keyof typeof GRAVEDADES}`, number | null>): string =>
+  (Object.keys(GRAVEDADES) as (keyof typeof GRAVEDADES)[])
+    .flatMap((g) => {
+      const d = v[`dias_${g}`];
+      return d === null ? [] : `${GRAVEDADES[g].nombre}, ${d} ${d === 1 ? 'día' : 'días'}`;
+    })
+    .join(' · ');
 export const ESTADOS = {
   abierta: { nombre: 'Abierta', tono: '' },
   cerrada: { nombre: 'Cerrada', tono: 'bien' },
