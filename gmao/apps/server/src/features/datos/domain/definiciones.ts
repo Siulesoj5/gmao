@@ -8086,6 +8086,7 @@ const REGISTROS: Record<string, TablaDatos> = {
       texto('Archivo', 'x.archivo'),
       num('Filas', 'x.filas'),
       num('Creadas', 'x.creadas'),
+      num('Cambiadas', 'x.cambiadas'),
       num('Encontradas después', 'x.encontradas'),
       persona('La hizo', 'x.creada_por'),
       texto(

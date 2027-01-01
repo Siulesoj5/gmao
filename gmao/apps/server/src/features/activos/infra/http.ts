@@ -26,7 +26,7 @@ import { piezas } from './piezas.ts';
 import { tecnica } from './tecnica.ts';
 import { uso } from './uso.ts';
 import { sentenciaEvento, vida } from './vida.ts';
-import { camposActivo, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
+import { camposActivo, CAMPOS_HISTORIAL_ACTIVO, COLUMNAS_ACTIVO } from '../domain/reglas.ts';
 import { comprobarEscritura, ocultar } from '../../restricciones/domain/reglas.ts';
 import { limites } from '../../restricciones/infra/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
@@ -342,31 +342,3 @@ activos.put('/:id', async (c) => {
   ]);
   return reply<'putActivosById'>(c, { ok: true });
 });
-
-/** Los campos de la ficha de una máquina que se apuntan en el historial, con su nombre. */
-const CAMPOS_HISTORIAL_ACTIVO: Record<string, string> = {
-  codigo: 'Código',
-  nombre: 'Nombre',
-  fabricante: 'Fabricante',
-  modelo: 'Modelo',
-  anio: 'Año',
-  ubicacion: 'Ubicación',
-  conjunto: 'Conjunto',
-  criticidad: 'Criticidad',
-  estado: 'Estado',
-  notas: 'Notas',
-  numero_serie: 'Número de serie',
-  fecha_puesta_servicio: 'Puesta en servicio',
-  garantia_hasta: 'Garantía hasta',
-  valor_reposicion: 'Valor de reposición',
-  ciclo_ideal_s: 'Ciclo ideal (s)',
-  centro_coste: 'Centro de coste',
-  responsable: 'Quién la mantiene',
-  operativo: 'Quién responde de su uso',
-  titularidad: 'De quién es',
-  titularidad_hasta: 'Hasta cuándo',
-  titularidad_notas: 'Quién la tiene que mantener',
-  fecha_compra: 'Fecha de compra',
-  coste_compra: 'Lo que costó',
-  serie_motivo: 'Por qué tiene el mismo número de serie que otra',
-};

@@ -36,8 +36,12 @@
   const alta = new PaginaAlta('maquina', page.url.searchParams.get('nueva') === '1' && sesion.puede('activos.editar'));
   /** La ficha a medias que se está terminando. */
   let aMedias = $state.raw<Respuesta<'/api/activos/borradores'>[number] | null>(null);
+  /** La máquina que se copia: llega con ?nueva=1&como=<id>. */
+  const como = Number(page.url.searchParams.get('como')) || null;
+  let copiada = $state.raw(como ? api('GET', '/api/activos/{id}', { params: { id: como } }).catch(() => null) : null);
   const cerrarAlta = () => {
     aMedias = null;
+    copiada = null;
     alta.cerrar();
   };
   let buscar = $state('');
@@ -120,11 +124,14 @@
 </script>
 
 {#if alta.abierta}
-  <AltaActivo
-    {aMedias}
-    alGuardar={(id) => (id ? goto(resolve('/activos/[id]', { id: String(id) }), { replace: true }) : cerrarAlta())}
-    alCancelar={cerrarAlta}
-  />
+  {#await aMedias ? null : copiada then igualQue}
+    <AltaActivo
+      {aMedias}
+      {igualQue}
+      alGuardar={(id) => (id ? goto(resolve('/activos/[id]', { id: String(id) }), { replace: true }) : cerrarAlta())}
+      alCancelar={cerrarAlta}
+    />
+  {/await}
 {:else}
   <div class="cabecera">
     <h1>Máquinas</h1>

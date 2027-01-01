@@ -27,6 +27,9 @@
               validar:
                 type: boolean
                 description: Solo comprobar, sin crear nada
+              cambiar:
+                type: boolean
+                description: Cambiar también las máquinas que ya están, con lo que trae escrito su fila. Una celda vacía no borra nada
               archivo:
                 type: string
                 maxLength: 200
@@ -165,6 +168,8 @@
                     type: integer
                   creadas:
                     type: integer
+                  cambiadas:
+                    type: integer
                   encontradas:
                     type:
                       - integer
@@ -186,6 +191,7 @@
                   - archivo
                   - filas
                   - creadas
+                  - cambiadas
                   - encontradas
                   - creada
                   - creada_por

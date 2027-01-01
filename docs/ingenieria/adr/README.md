@@ -179,6 +179,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0172](0172-gasto-o-inversion.md) | Un trabajo cuenta como inversión solo si lo acepta quien lleva los costes |
 | [0173](0173-planes-desde-una-hoja.md) | Los planes se traen de una hoja, con simulación y sin adivinar cada cuánto tocan |
 | [0174](0174-medidas-que-faltan-y-confirmar-la-alarma.md) | Se avisa si no llegan medidas; límites por los dos lados y alarma con varias medidas |
+| [0175](0175-cambiar-maquinas-desde-una-hoja.md) | Una hoja también cambia las máquinas que ya están, y se puede dar de alta otra igual |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
