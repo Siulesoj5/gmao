@@ -31,6 +31,7 @@
   let ubicacion_id = $state(0);
   let subunidad_id = $state(0);
   let unidad = $state('ud');
+  let parecido_motivo = $state('');
   let tipoProveedor = $state<keyof typeof TIPOS_PROVEEDOR>(
     q.tipo === 'proveedor' && q.servicio ? 'servicio_tecnico' : 'repuestos',
   );
@@ -137,7 +138,7 @@
       return (await api('POST', '/api/taxonomia/elementos', { body: { ...b, subunidad_id } })).id;
     return (
       await api('POST', '/api/almacen/repuestos', {
-        body: { codigo: b.codigo, descripcion: b.nombre, unidad, precio: 0 },
+        body: { codigo: b.codigo, descripcion: b.nombre, unidad, precio: 0, parecido_motivo: parecido_motivo.trim() },
       })
     ).id;
   }
@@ -253,6 +254,12 @@
             bind:valor={unidad}
           />
         </label>
+        {#if parecido_motivo || form.error.startsWith('Se parece a')}
+          <label class="campo">
+            <span><Icono nombre="info" tamano={16} />En qué se diferencia</span>
+            <input placeholder="Obligatorio si es otro" maxlength="300" bind:value={parecido_motivo} />
+          </label>
+        {/if}
         <p class="muted">El precio, el proveedor y los mínimos se ponen luego en su ficha del almacén.</p>
       {:else if q.tipo === 'proveedor'}
         <label class="campo">

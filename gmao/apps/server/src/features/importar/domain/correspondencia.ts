@@ -56,6 +56,7 @@ export const CAMPOS: Record<TipoCarga, readonly string[]> = {
     'punto_pedido',
     'critico',
     'notas',
+    'parecido_motivo',
   ],
   planes: [
     'maquina',

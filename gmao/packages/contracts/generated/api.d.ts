@@ -1716,6 +1716,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/parecidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Repuestos que se parecen a uno que se va a dar de alta
+         * @description Por el código o la referencia sin contar guiones ni espacios, o por la descripción con las mismas medidas. Como mucho diez.
+         */
+        get: operations["getAlmacenRepuestosParecidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/revisiones": {
         parameters: {
             query?: never;
@@ -17939,6 +17959,8 @@ export interface operations {
                     fabricante?: string;
                     familia?: string | null;
                     notas?: string;
+                    /** @description Solo al dar de alta. En qué se diferencia, si se parece a otro que ya está */
+                    parecido_motivo?: string;
                     /** @description Solo al dar de alta */
                     precio?: number;
                     proveedor_id?: number | null;
@@ -18021,6 +18043,8 @@ export interface operations {
                             usuario: string | null;
                             usuario_id: number | null;
                         }[];
+                        /** @description En qué se diferencia del que se le parecía al darlo de alta */
+                        parecido_motivo: string;
                         plazo_entrega_dias: number | null;
                         por_almacen: {
                             almacen: string;
@@ -18063,6 +18087,8 @@ export interface operations {
                     fabricante?: string;
                     familia?: string | null;
                     notas?: string;
+                    /** @description Solo al dar de alta. En qué se diferencia, si se parece a otro que ya está */
+                    parecido_motivo?: string;
                     /** @description Solo al dar de alta */
                     precio?: number;
                     proveedor_id?: number | null;
@@ -18526,6 +18552,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosParecidos: {
+        parameters: {
+            query?: {
+                codigo?: string;
+                descripcion?: string;
+                fabricante?: string;
+                referencia_fabricante?: string;
+                talla?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        activo: 0 | 1;
+                        codigo: string;
+                        descripcion: string;
+                        fabricante: string;
+                        id: number;
+                        /** @enum {string} */
+                        porque: "codigo" | "referencia" | "descripcion";
+                        referencia_fabricante: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

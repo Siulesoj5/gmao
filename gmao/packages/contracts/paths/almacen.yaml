@@ -217,6 +217,10 @@
                 type: number
                 minimum: 0
                 description: Solo al dar de alta
+              parecido_motivo:
+                type: string
+                maxLength: 300
+                description: Solo al dar de alta. En qué se diferencia, si se parece a otro que ya está
               stock_minimo:
                 type: number
                 minimum: 0
@@ -269,6 +273,67 @@
           application/json:
             schema: *a3
       default: *a1
+/api/almacen/repuestos/parecidos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosParecidos
+    summary: Repuestos que se parecen a uno que se va a dar de alta
+    description: Por el código o la referencia sin contar guiones ni espacios, o por la descripción con las mismas medidas. Como mucho diez.
+    parameters:
+      - name: codigo
+        in: query
+        schema:
+          type: string
+          maxLength: 40
+      - name: descripcion
+        in: query
+        schema:
+          type: string
+          maxLength: 200
+      - name: fabricante
+        in: query
+        schema:
+          type: string
+          maxLength: 120
+      - name: referencia_fabricante
+        in: query
+        schema:
+          type: string
+          maxLength: 80
+      - name: talla
+        in: query
+        schema:
+          type: string
+          maxLength: 20
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  descripcion:
+                    type: string
+                  fabricante:
+                    type: string
+                  referencia_fabricante:
+                    type: string
+                  activo:
+                    type: integer
+                    enum: [0, 1]
+                  porque:
+                    type: string
+                    enum: [codigo, referencia, descripcion]
+                required: [id, codigo, descripcion, fabricante, referencia_fabricante, activo, porque]
+      default: *a1
 /api/almacen/repuestos/{id}:
   get:
     tags:
@@ -291,6 +356,9 @@
                 - $ref: ../components/schemas/Repuesto.yaml
                 - type: object
                   properties:
+                    parecido_motivo:
+                      type: string
+                      description: En qué se diferencia del que se le parecía al darlo de alta
                     por_almacen:
                       type: array
                       items:
@@ -447,6 +515,7 @@
                         - 'null'
                       description: z · σ · √plazo, con un nivel de servicio del 95 %
                   required:
+                    - parecido_motivo
                     - por_almacen
                     - movimientos
                     - maquinas
