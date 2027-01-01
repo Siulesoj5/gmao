@@ -31204,17 +31204,17 @@ export interface operations {
                     "application/json": {
                         base: {
                             /** @enum {string} */
-                            bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                            bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                             fijo: boolean;
                             /** @enum {string} */
                             tamano: "entero" | "ancho" | "estrecho";
                         }[];
-                        disponibles: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                        disponibles: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes")[];
                         organizacion: string | null;
                         vistas: {
                             bloques: {
                                 /** @enum {string} */
-                                bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                                bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                                 fijo: boolean;
                                 /** @enum {string} */
                                 tamano: "entero" | "ancho" | "estrecho";
@@ -31270,7 +31270,7 @@ export interface operations {
                 "application/json": {
                     bloques: {
                         /** @enum {string} */
-                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                         fijo: boolean;
                         /** @enum {string} */
                         tamano: "entero" | "ancho" | "estrecho";
@@ -31308,7 +31308,7 @@ export interface operations {
                 "application/json": {
                     bloques: {
                         /** @enum {string} */
-                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                         fijo: boolean;
                         /** @enum {string} */
                         tamano: "entero" | "ancho" | "estrecho";
@@ -37512,11 +37512,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        bloques: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                        bloques: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes")[];
                         perfiles: {
                             /** @enum {string} */
                             perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
-                            ve: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                            ve: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes")[];
                         }[];
                         plantillas: {
                             id: number;
@@ -37527,7 +37527,7 @@ export interface operations {
                             versiones: {
                                 bloques: {
                                     /** @enum {string} */
-                                    bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                                    bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                                     fijo: boolean;
                                     /** @enum {string} */
                                     tamano: "entero" | "ancho" | "estrecho";
@@ -37555,7 +37555,7 @@ export interface operations {
                 "application/json": {
                     bloques: {
                         /** @enum {string} */
-                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                         fijo: boolean;
                         /** @enum {string} */
                         tamano: "entero" | "ancho" | "estrecho";
@@ -37595,7 +37595,7 @@ export interface operations {
                 "application/json": {
                     bloques: {
                         /** @enum {string} */
-                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "pedidos" | "caducidades" | "costes";
                         fijo: boolean;
                         /** @enum {string} */
                         tamano: "entero" | "ancho" | "estrecho";

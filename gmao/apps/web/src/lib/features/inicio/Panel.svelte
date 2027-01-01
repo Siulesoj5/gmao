@@ -352,6 +352,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
+    margin-bottom: 20px;
   }
   .saludo h1 {
     margin: 0;
