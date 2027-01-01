@@ -729,6 +729,16 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1datos
   /api/indicadores/alertas/{id}:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1alertas~1{id}
+  /api/indicadores/propios:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios
+  /api/indicadores/propios/probar:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios~1probar
+  /api/indicadores/propios/{id}:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios~1{id}
+  /api/indicadores/propios/{id}/formula:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios~1{id}~1formula
+  /api/indicadores/propios/{id}/estado:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios~1{id}~1estado
   /api/indicadores/cierres:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1cierres
   /api/indicadores/{codigo}/detalle:

@@ -1,5 +1,13 @@
 import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
-import { type Definicion, type Medida, percentil, resultado, type Resultado } from '../domain/catalogo.ts';
+import {
+  type Definicion,
+  type Medida,
+  percentil,
+  resultado,
+  resultadoPropio,
+  type Resultado,
+} from '../domain/catalogo.ts';
+import type { Valores } from '../domain/cifras.ts';
 
 /** Averías del periodo (?1 a ?2): correctivas terminadas o cerradas. Seguir una avería en otra orden no es otra avería. */
 export const FALLOS = `o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.parte_de IS NULL AND o.estado IN ('terminada', 'cerrada')
@@ -141,10 +149,38 @@ export async function medir(db: D1Database, x: Ambito): Promise<Map<string, Resu
       componentes: [c('Cuadran', de(al, 'bien')), c('Contados', de(al, 'n'))],
     },
   };
+  const cobTrabajo = { con: de(trabajo, 'con'), de: de(trabajo, 'n') };
+  const v: Valores = {
+    horas_uso: { valor: horas },
+    averias: { valor: fallos },
+    averias_con_parada: { valor: duraciones.length },
+    horas_parada: { valor: parada, cobertura: cobParada },
+    ordenes_terminadas: { valor: de(trabajo, 'n') },
+    horas_trabajo: { valor: de(trabajo, 'total'), cobertura: cobTrabajo },
+    horas_preventivo: { valor: de(trabajo, 'preventivo'), cobertura: cobTrabajo },
+    coste: { valor: coste },
+    averias_con_plazo: { valor: de(plazo, 'n') },
+    averias_a_tiempo: { valor: de(plazo, 'bien') },
+    ordenes_pendientes: { valor: de(pendiente, 'n') },
+    horas_pendientes: {
+      valor: de(pendiente, 'horas'),
+      cobertura: { con: de(pendiente, 'con'), de: de(pendiente, 'n') },
+    },
+    preventivas: { valor: de(plan, 'n') },
+    preventivas_a_tiempo: { valor: de(plan, 'bien') },
+    preventivas_canceladas: { valor: de(plan, 'canceladas') },
+    nc_abiertas: { valor: de(nc, 'abiertas') },
+    nc_con_fecha: { valor: de(nc, 'n') },
+    nc_a_tiempo: { valor: de(nc, 'bien') },
+    acciones_comprobadas: { valor: de(ac, 'con'), cobertura: { con: de(ac, 'con'), de: de(ac, 'n') } },
+    acciones_eficaces: { valor: de(ac, 'bien'), cobertura: { con: de(ac, 'con'), de: de(ac, 'n') } },
+    articulos_contados: { valor: de(al, 'n') },
+    articulos_que_cuadran: { valor: de(al, 'bien') },
+  };
   return new Map(
     x.definiciones
       .filter((d) => (x.activo === null && !x.parte) || d.por_maquina)
-      .map((d) => [d.codigo, resultado(d, m[d.codigo]!)] as const),
+      .map((d) => [d.codigo, d.propia ? resultadoPropio(d, d.propia, v) : resultado(d, m[d.codigo]!)] as const),
   );
 }
 

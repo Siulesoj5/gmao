@@ -97,6 +97,7 @@ describe('apartados generados', () => {
         'indicador_objetivos',
         'indicador_cierres',
         'indicador_alertas',
+        ...['indicadores_propios', 'indicador_formulas'],
         'datos_revisados',
         'informe_plantillas',
         'informe_destinatarios',

@@ -22,6 +22,10 @@ import {
 } from './tabla.ts';
 
 const NOMBRES_INDICADOR = Object.fromEntries(CATALOGO.map((d) => [d.codigo, d.nombre]));
+/** El nombre de un indicador: el del catálogo o, si es propio («propio12»), el que le ha puesto la organización. */
+const NOMBRE_INDICADOR = opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR);
+NOMBRE_INDICADOR.sql = `CASE WHEN x.indicador LIKE 'propio%' THEN (SELECT ip.nombre FROM indicadores_propios ip
+  WHERE ip.id = CAST(substr(x.indicador, 7) AS INTEGER)) ELSE ${NOMBRE_INDICADOR.sql} END`;
 /** Nombres de los tipos de aviso. */
 const TIPOS_AVISO = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.nombre]));
 /** Nombres de las métricas de las cuotas, para enseñarlas. */
@@ -3806,7 +3810,7 @@ const CALIDAD: Record<string, TablaDatos> = {
       LEFT JOIN ubicaciones z ON z.id = x.ubicacion_id`,
     filtro: (u) => `${filtroOrg(u, 'x')} AND (x.activo_id IS NULL OR ${deActivo(u)})`,
     columnas: [
-      opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR),
+      NOMBRE_INDICADOR,
       texto('Máquina', 'a.codigo'),
       texto('Sitio', 'z.nombre'),
       num('Meses lejos para avisar', 'x.meses'),
@@ -3821,6 +3825,55 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/indicadores',
     enlace: "'/indicadores/catalogo'",
   },
+  indicadores_propios: {
+    nombre: 'Indicadores propios',
+    uso: 'Los que se ha hecho la organización, para qué sirven y quién los lleva.',
+    cubre: ['indicadores_propios'],
+    permiso: 'ordenes.planificar',
+    modulo: 'indicadores',
+    desde: 'indicadores_propios x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Nombre', 'x.nombre'),
+      texto('Para qué sirve', 'x.para_que'),
+      opcion('Mejora si', 'x.sentido', { sube: 'Sube', baja: 'Baja', sin: 'Solo se sigue' }),
+      num('Decimales', 'x.decimales'),
+      opcion('Nivel', 'x.nivel', { operativo: 'Operativo', tactico: 'Táctico', estrategico: 'Estratégico' }),
+      persona('Quién lo lleva', 'x.responsable_id'),
+      persona('Quién lo revisa', 'x.revisor_id'),
+      persona('Quién lo hizo', 'x.usuario_id'),
+      sello('Alta', 'x.creado'),
+      sello('Retirado', 'x.retirado'),
+      texto('Por qué se retiró', 'x.retirado_motivo'),
+    ],
+    orden: 'x.nombre, x.id',
+    pantalla: '/indicadores',
+    enlace: "'/indicadores/propios'",
+  },
+  indicador_formulas: {
+    nombre: 'Cuentas de los indicadores propios',
+    uso: 'Cada cuenta que ha tenido un indicador propio, quién la hizo y quién la publicó.',
+    cubre: ['indicador_formulas'],
+    permiso: 'ordenes.planificar',
+    modulo: 'indicadores',
+    desde: 'indicador_formulas x JOIN indicadores_propios p ON p.id = x.indicador_id',
+    filtro: (u) => filtroOrg(u, 'p'),
+    columnas: [
+      texto('Indicador', 'p.nombre'),
+      num('Versión', 'x.version'),
+      texto('Cuenta', 'x.formula'),
+      opcion('En tanto por ciento', 'x.porcentaje', { 0: 'No', 1: 'Sí' }),
+      opcion('Estado', 'x.estado', { borrador: 'Borrador', en_revision: 'En revisión', publicada: 'Publicada' }),
+      texto('Qué cambia', 'x.motivo'),
+      persona('Quién la hizo', 'x.usuario_id'),
+      sello('Alta', 'x.creado'),
+      sello('Publicada', 'x.publicada'),
+      persona('Quién la publicó', 'x.publicada_por_id'),
+    ],
+    orden: 'p.nombre, x.version DESC',
+    pantalla: '/indicadores',
+    enlace: "'/indicadores/propios'",
+  },
   indicador_alertas: {
     nombre: 'Indicadores lejos de su objetivo',
     uso: 'Desde qué mes, cuántos seguidos, quién lo mira y cuándo volvió.',
@@ -3829,9 +3882,9 @@ const CALIDAD: Record<string, TablaDatos> = {
     modulo: 'indicadores',
     desde: 'indicador_alertas x',
     filtro: (u) =>
-      `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}${tiene(u, 'costes.ver') ? '' : " AND x.indicador NOT LIKE 'coste%'"}`,
+      `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}${tiene(u, 'costes.ver') ? '' : " AND x.indicador NOT LIKE 'coste%' AND x.indicador NOT LIKE 'propio%'"}`,
     columnas: [
-      opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR),
+      NOMBRE_INDICADOR,
       texto('Desde el mes', 'x.desde_mes'),
       num('Meses seguidos', 'x.meses'),
       sello('Avisado', 'x.avisada'),
@@ -3965,11 +4018,11 @@ const CALIDAD: Record<string, TablaDatos> = {
     desde: 'indicador_cierres x',
     // Son cifras de todas las máquinas, y las de costes solo las ve quien ve los costes.
     filtro: (u) =>
-      `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}${tiene(u, 'costes.ver') ? '' : " AND x.indicador NOT LIKE 'coste%'"}`,
+      `${filtroOrg(u, 'x')}${u.activos ? ' AND 0' : ''}${tiene(u, 'costes.ver') ? '' : " AND x.indicador NOT LIKE 'coste%' AND x.indicador NOT LIKE 'propio%'"}`,
     columnas: [
       texto('Mes', 'x.mes'),
       num('Revisión', 'x.revision'),
-      opcion('Indicador', 'x.indicador', NOMBRES_INDICADOR),
+      NOMBRE_INDICADOR,
       num('Valor', 'x.valor'),
       opcion('Datos', 'x.estado', {
         valido: 'Completos',
@@ -7318,6 +7371,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     importe_aceptado: 'El importe se ve en la orden, con el permiso de ver los costes',
     cargo_id: 'El dinero que vuelve sale en los gastos sin orden',
   },
+  indicadores_propios: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   indicador_alertas: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   indicador_objetivos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
   informe_plantillas: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },

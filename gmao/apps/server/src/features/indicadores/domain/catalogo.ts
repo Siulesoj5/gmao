@@ -1,4 +1,6 @@
 import type { Permiso } from '../../usuarios/domain/roles.ts';
+import { type ClaveCifra, cifra, type Valores } from './cifras.ts';
+import { calcular, type Nodo } from './formula.ts';
 
 /**
  * El catálogo de indicadores: qué mide cada uno, con qué cuenta y qué deja fuera. Los cálculos están en
@@ -7,12 +9,17 @@ import type { Permiso } from '../../usuarios/domain/roles.ts';
  * Si cambia lo que significa un indicador, se sube su `version`: los meses cerrados guardan con cuál se calcularon.
  */
 
-export type Sentido = 'sube' | 'baja' | 'sin';
+export const SENTIDOS = ['sube', 'baja', 'sin'] as const;
+export type Sentido = (typeof SENTIDOS)[number];
+/** Para quién es sobre todo: el día a día del taller, quien organiza el mantenimiento o la dirección. */
+export const NIVELES = ['operativo', 'tactico', 'estrategico'] as const;
+export type Nivel = (typeof NIVELES)[number];
 export interface Definicion {
   codigo: string;
   version: number;
   nombre: string;
-  familia: 'Fiabilidad' | 'Trabajo' | 'Preventivo' | 'Costes' | 'Calidad' | 'Almacén';
+  familia: 'Fiabilidad' | 'Trabajo' | 'Preventivo' | 'Costes' | 'Calidad' | 'Almacén' | 'Propios';
+  nivel: Nivel;
   unidad: string;
   /** Hacia dónde mejora. `sin`: solo se sigue. */
   sentido: Sentido;
@@ -30,11 +37,14 @@ export interface Definicion {
   por_maquina: boolean;
   permiso: Permiso;
   modulo: string | null;
+  /** Solo los propios: su cuenta y las cifras que usan o han usado, que dicen quién los puede ver. */
+  propia?: { arbol: Nodo; porcentaje: boolean; cifras: readonly ClaveCifra[] };
 }
 
-type Comun = 'version' | 'cuenta' | 'norma' | 'con_objetivo' | 'por_maquina' | 'permiso' | 'modulo' | 'decimales';
+type Comun =
+  'nivel' | 'version' | 'cuenta' | 'norma' | 'con_objetivo' | 'por_maquina' | 'permiso' | 'modulo' | 'decimales';
 const base: Pick<Definicion, Comun> = {
-  ...{ version: 1, cuenta: 'periodo', norma: '', con_objetivo: true, por_maquina: true },
+  ...{ nivel: 'tactico', version: 1, cuenta: 'periodo', norma: '', con_objetivo: true, por_maquina: true },
   ...{ permiso: 'indicadores.ver', modulo: null, decimales: 1 },
 };
 
@@ -67,7 +77,7 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'disponibilidad', nombre: 'Disponibilidad', familia: 'Fiabilidad', unidad: '%' },
+    ...{ codigo: 'disponibilidad', nivel: 'estrategico', nombre: 'Disponibilidad', familia: 'Fiabilidad', unidad: '%' },
     ...{ sentido: 'sube', decimales: 2 },
     formula: 'Horas de uso ÷ (horas de uso + horas de parada por avería)',
     fuera: 'Las paradas por preventivo y el tiempo en que la máquina no hacía falta',
@@ -84,7 +94,13 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'plazo_averias', nombre: 'Averías resueltas a tiempo', familia: 'Trabajo', unidad: '%' },
+    ...{
+      codigo: 'plazo_averias',
+      nivel: 'operativo',
+      nombre: 'Averías resueltas a tiempo',
+      familia: 'Trabajo',
+      unidad: '%',
+    },
     sentido: 'sube',
     formula: 'Averías resueltas antes de su plazo ÷ averías cuyo plazo acababa en el periodo',
     fuera: 'Las canceladas y las que no tienen plazo',
@@ -92,7 +108,7 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'pendientes', nombre: 'Órdenes sin terminar', familia: 'Trabajo', unidad: '' },
+    ...{ codigo: 'pendientes', nivel: 'operativo', nombre: 'Órdenes sin terminar', familia: 'Trabajo', unidad: '' },
     ...{ sentido: 'baja', cuenta: 'corte', decimales: 0 },
     formula: 'Órdenes creadas que el último día seguían sin terminar',
     fuera: 'Las canceladas',
@@ -100,7 +116,7 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'carga_pendiente', nombre: 'Trabajo pendiente', familia: 'Trabajo', unidad: 'h' },
+    ...{ codigo: 'carga_pendiente', nivel: 'operativo', nombre: 'Trabajo pendiente', familia: 'Trabajo', unidad: 'h' },
     ...{ sentido: 'baja', cuenta: 'corte' },
     formula: 'Suma de las horas previstas de las órdenes sin terminar',
     fuera: 'Las órdenes sin horas previstas: se dice cuántas son',
@@ -126,7 +142,7 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'coste', nombre: 'Coste de las órdenes', familia: 'Costes', unidad: '€' },
+    ...{ codigo: 'coste', nivel: 'estrategico', nombre: 'Coste de las órdenes', familia: 'Costes', unidad: '€' },
     ...{ sentido: 'sin', con_objetivo: false, decimales: 2, permiso: 'costes.ver' },
     formula: 'Mano de obra + materiales + servicios de las órdenes terminadas',
     fuera: 'Los gastos sin orden y las cuotas, que están en Costes',
@@ -134,7 +150,13 @@ export const CATALOGO: readonly Definicion[] = [
   },
   {
     ...base,
-    ...{ codigo: 'coste_hora', nombre: 'Coste por hora de uso', familia: 'Costes', unidad: '€/h' },
+    ...{
+      codigo: 'coste_hora',
+      nivel: 'estrategico',
+      nombre: 'Coste por hora de uso',
+      familia: 'Costes',
+      unidad: '€/h',
+    },
     ...{ sentido: 'baja', decimales: 2, permiso: 'costes.ver' },
     formula: 'Coste de las órdenes terminadas ÷ horas de uso registradas',
     fuera: 'Los gastos sin orden y las cuotas',
@@ -205,6 +227,24 @@ export function resultado(d: Definicion, m: Medida): Resultado {
     ...{ valor, componentes, estado: falta ? 'parcial' : 'valido' },
     nota: falta ? `${falta === 1 ? 'Falta el dato de 1' : `Faltan los datos de ${falta}`} de ${cobertura!.de}` : '',
   };
+}
+
+/** Lo mismo para uno propio. Si falta parte de una cifra, se calcula con lo que hay y se dice cuál. */
+export function resultadoPropio(d: Definicion, propia: NonNullable<Definicion['propia']>, v: Valores): Resultado {
+  const { cifras, arbol, porcentaje } = propia;
+  const componentes = cifras.map((k) => ({ nombre: cifra(k).nombre, valor: Math.round(v[k].valor * 100) / 100 }));
+  const faltan = cifras.flatMap((k) => {
+    const c = v[k].cobertura;
+    const n = c ? c.de - c.con : 0;
+    return n > 0
+      ? [`${cifra(k).nombre}, ${n === 1 ? 'falta el dato de 1' : `faltan los datos de ${n}`} de ${c!.de}`]
+      : [];
+  });
+  const bruto = calcular(arbol, v);
+  if (bruto === null)
+    return { valor: null, estado: 'no_evaluable', nota: faltan.join('; ') || d.sin_datos, componentes };
+  const valor = Math.round(bruto * (porcentaje ? 100 : 1) * 10 ** d.decimales) / 10 ** d.decimales;
+  return { valor, estado: faltan.length ? 'parcial' : 'valido', nota: faltan.join('; '), componentes };
 }
 
 export type Cumple = 'bien' | 'aviso' | 'mal';

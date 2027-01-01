@@ -132,4 +132,5 @@ export const MIGRACIONES = [
   '0190_diagnosticos.sql',
   '0191_existencias_por_almacen.sql',
   '0192_documentos_por_modelo.sql',
+  '0193_indicadores_propios.sql',
 ] as const;

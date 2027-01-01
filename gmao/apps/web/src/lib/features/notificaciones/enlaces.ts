@@ -46,6 +46,7 @@ const PAGINAS = [
     '/cuenta',
     '/indicadores/cierres',
     '/indicadores/datos',
+    '/indicadores/propios',
   ],
   ...[
     '/maestros',

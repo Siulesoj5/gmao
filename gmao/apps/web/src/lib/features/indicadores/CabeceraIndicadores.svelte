@@ -8,7 +8,7 @@
     actual,
     herramientas,
   }: {
-    actual: 'indicadores' | 'catalogo' | 'analisis' | 'cierres' | 'datos' | 'informe' | 'informes';
+    actual: 'indicadores' | 'catalogo' | 'propios' | 'analisis' | 'cierres' | 'datos' | 'informe' | 'informes';
     herramientas?: Snippet;
   } = $props();
   const pestanas = [
@@ -20,6 +20,7 @@
       href: `${resolve('/indicadores')}?pestana=analisis`,
     },
     { valor: 'catalogo', nombre: 'Todos', icono: 'list-checks', href: resolve('/indicadores/catalogo') },
+    { valor: 'propios', nombre: 'Propios', icono: 'pencil', href: resolve('/indicadores/propios') },
     { valor: 'cierres', nombre: 'Meses cerrados', icono: 'calendar-check', href: resolve('/indicadores/cierres') },
     { valor: 'datos', nombre: 'Datos por revisar', icono: 'list-checks', href: resolve('/indicadores/datos') },
     { valor: 'informe', nombre: 'Informe mensual', icono: 'file-text', href: resolve('/informe') },

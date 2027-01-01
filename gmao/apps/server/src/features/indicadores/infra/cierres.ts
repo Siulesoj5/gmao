@@ -1,7 +1,8 @@
 import { nowStamp } from '../../../shared/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
-import { CATALOGO, cumple, definicion, limitesDe, mesAnterior, seguirAlerta } from '../domain/catalogo.ts';
+import { CATALOGO, cumple, limitesDe, mesAnterior, seguirAlerta } from '../domain/catalogo.ts';
 import { medir, objetivosDe } from './medir.ts';
+import { definicionesPropias } from './propios.ts';
 
 /** El día en que se cierra el mes anterior: deja unos días para apuntar lo que llega tarde. */
 export const DIA_DE_CIERRE = 5;
@@ -15,9 +16,10 @@ export async function cerrarMes(
   quien: { usuario: number; motivo: string } | null = null,
 ): Promise<void> {
   const { desde, hasta } = limitesDe(mes);
+  const definiciones = [...CATALOGO, ...(await definicionesPropias(db, org))];
   const [valores, objetivos, abiertas] = await Promise.all([
     medir(db, {
-      ...{ desde, hasta, activo: null, organizacion: org, definiciones: CATALOGO },
+      ...{ desde, hasta, activo: null, organizacion: org, definiciones },
       maquinas: `a.organizacion_id = ${Math.trunc(org)}`,
     }),
     objetivosDe(db, org, hasta),
@@ -28,7 +30,11 @@ export async function cerrarMes(
       .bind(org)
       .all<{ id: number; indicador: string; meses: number; avisada: string | null }>(),
   ]);
-  const filas = [...valores].map(([codigo, r]) => ({ d: definicion(codigo)!, r, o: objetivos.get(codigo) ?? null }));
+  const filas = [...valores].map(([codigo, r]) => ({
+    d: definiciones.find((d) => d.codigo === codigo)!,
+    r,
+    o: objetivos.get(codigo) ?? null,
+  }));
   const nuevas: typeof filas = [];
   const alertas: D1PreparedStatement[] = [];
   // Volver a calcular un mes no mueve las alertas: cuentan los meses según se cerraron.
@@ -60,18 +66,23 @@ export async function cerrarMes(
     }
   }
   await db.batch([
-    ...filas.map(({ d, r, o }) =>
-      db
-        .prepare(
-          `INSERT INTO indicador_cierres
-             (organizacion_id, mes, revision, indicador, version, valor, estado, componentes, meta, motivo, usuario_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          ...[org, mes, revision, d.codigo, d.version, r.valor, r.estado, JSON.stringify(r.componentes)],
-          ...[o?.meta ?? null, quien?.motivo ?? '', quien?.usuario ?? null],
+    // En una sola sentencia: con los propios pueden ser muchos.
+    db
+      .prepare(
+        `INSERT INTO indicador_cierres
+           (organizacion_id, mes, revision, indicador, version, valor, estado, componentes, meta, motivo, usuario_id)
+         SELECT ?1, ?2, ?3, value ->> 'indicador', value ->> 'version', value ->> 'valor', value ->> 'estado',
+           value ->> 'componentes', value ->> 'meta', ?4, ?5 FROM json_each(?6)`,
+      )
+      .bind(
+        ...[org, mes, revision, quien?.motivo ?? '', quien?.usuario ?? null],
+        JSON.stringify(
+          filas.map(({ d, r, o }) => ({
+            ...{ indicador: d.codigo, version: d.version, valor: r.valor, estado: r.estado, meta: o?.meta ?? null },
+            componentes: JSON.stringify(r.componentes),
+          })),
         ),
-    ),
+      ),
     ...alertas,
     ...(nuevas.length
       ? sentenciasNotificar(db, {

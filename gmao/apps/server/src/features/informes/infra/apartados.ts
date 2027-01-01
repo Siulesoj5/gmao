@@ -1,7 +1,8 @@
 import { SQL_COSTE_TOTAL, SQL_MANO_OBRA } from '../../costes/domain/coste.ts';
-import { CATALOGO, cumple, definicion } from '../../indicadores/domain/catalogo.ts';
+import { CATALOGO, cumple } from '../../indicadores/domain/catalogo.ts';
 import { COMPROBACIONES } from '../../indicadores/domain/datos.ts';
 import { medir, objetivosDe } from '../../indicadores/infra/medir.ts';
+import { definicionesPropias } from '../../indicadores/infra/propios.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { APARTADOS } from '../domain/informe.ts';
 
@@ -49,9 +50,12 @@ const CALCULO: Record<string, (db: D1Database, x: Ambito) => Promise<Cuerpo>> = 
   async indicadores(db, x) {
     const dias = (Date.parse(x.hasta) - Date.parse(x.desde)) / 86_400_000 + 1;
     const antes = { desde: sumarDias(x.desde, -dias), hasta: sumarDias(x.desde, -1) };
+    const definiciones = [...CATALOGO, ...(await definicionesPropias(db, x.org))].filter(
+      (d) => d.permiso === 'indicadores.ver',
+    );
     const comun = {
       ...{ activo: null, organizacion: x.org, maquinas: `a.organizacion_id = ${Math.trunc(x.org)}` },
-      definiciones: CATALOGO.filter((d) => d.permiso === 'indicadores.ver'),
+      definiciones,
     };
     const [ahora, previo, objetivos] = await Promise.all([
       medir(db, { ...comun, desde: x.desde, hasta: x.hasta }),
@@ -70,7 +74,7 @@ const CALCULO: Record<string, (db: D1Database, x: Ambito) => Promise<Cuerpo>> = 
       ],
       nota: 'Lo que no se puede calcular sale vacío: no es un cero.',
       filas: [...ahora].map(([codigo, r]) => {
-        const d = definicion(codigo)!;
+        const d = definiciones.find((y) => y.codigo === codigo)!;
         const o = objetivos.get(codigo) ?? null;
         const va = cumple(d.sentido, r.valor, o);
         return [
