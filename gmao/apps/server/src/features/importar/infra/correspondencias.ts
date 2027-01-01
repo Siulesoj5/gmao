@@ -15,7 +15,8 @@ import {
 
 /**
  * Las correspondencias de la organización para migrar desde otro programa (ADR 0200). Las de máquinas las gestiona
- * quien edita máquinas; las de repuestos, quien gestiona el almacén; las de planes, quien gestiona el preventivo. Se montan en /api/importar/correspondencias.
+ * quien edita máquinas; las de repuestos, quien gestiona el almacén; las de planes, quien gestiona el
+ * preventivo; las de personas, quien las gestiona. Se montan en /api/importar/correspondencias.
  */
 export const correspondencias = new Hono<AppEnv>();
 

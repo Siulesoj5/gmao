@@ -16,16 +16,18 @@ import { CARGAS, TIPOS_CARGA } from '../domain/correspondencia.ts';
 import { cambiosDeHoja, MAX_CAMBIOS, sentenciasCambiar, serieDeOtra } from './cambiar.ts';
 import { filasDe, nombreArchivo, opcion, terminar, validarFilas } from './carga.ts';
 import { correspondencias } from './correspondencias.ts';
+import { cargarPersonas } from './personas.ts';
 import { cargarPlanes } from './planes.ts';
 
 /**
- * Cargar máquinas, repuestos y planes desde una hoja de cálculo. Con `validar: true` es una simulación: solo comprueba y da el
+ * Cargar máquinas, repuestos, planes y personas desde una hoja de cálculo. Con `validar: true` es una simulación: solo comprueba y da el
  * informe previo (qué filas fallan y por qué clase de problema). Sin él, si no falla ninguna, las crea todas, guarda la
  * importación y la concilia. Se monta en /api/importar.
  */
 export const importar = new Hono<AppEnv>();
 importar.route('/correspondencias', correspondencias);
 importar.post('/planes', cargarPlanes);
+importar.post('/personas', cargarPersonas);
 
 async function ubicaciones(db: D1Database, org: number): Promise<Opcion[]> {
   const { results } = await db

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import EditorCorrespondencia from '#lib/features/importar/EditorCorrespondencia.svelte';
@@ -13,13 +14,13 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
-   * Cargar muchas máquinas, repuestos o planes de mantenimiento de una vez desde Excel (.xlsx) o CSV. Primero se simula: se comprueba todo y se
+   * Cargar muchas máquinas, repuestos, planes de mantenimiento o personas de una vez desde Excel (.xlsx) o CSV. Primero se simula: se comprueba todo y se
    * enseña el informe previo fila a fila, con la clase de cada problema (dato, duplicado o valor que no existe). Solo
    * si no hay ninguno se crean (o todas o ninguna), y después se concilia: se vuelve a buscar cada ficha creada. Las columnas de desplegable
    * (ubicación, clase, familia, proveedor) tienen que existir ya: así la carga no inventa ubicaciones nuevas.
    */
   const sesion = leerSesion();
-  type Tipo = 'activos' | 'repuestos' | 'planes';
+  type Tipo = 'activos' | 'repuestos' | 'planes' | 'personas';
   const PLANTILLAS: Record<
     Tipo,
     { columnas: string[]; ejemplo: (string | number)[]; fechas: string[]; nombre: string }
@@ -142,6 +143,42 @@
       ],
       fechas: ['ultima_fecha'],
     },
+    personas: {
+      nombre: 'personas',
+      columnas: [
+        'nombre',
+        'email',
+        'rol',
+        'especialidad',
+        'tipologia',
+        'fin_acceso',
+        'responsable',
+        'telefono',
+        'puesto',
+        'email_contacto',
+        'funciones',
+        'coste_hora',
+        'horas_semana',
+        'notas',
+      ],
+      ejemplo: [
+        'Marta Ruiz',
+        'marta@taller.es',
+        'Técnico',
+        'Mecánica',
+        '',
+        '',
+        '',
+        '961 234 567',
+        'Oficial de taller',
+        '',
+        '',
+        '18,50',
+        40,
+        '',
+      ],
+      fechas: ['fin_acceso'],
+    },
   };
   /** Títulos habituales en una hoja hecha a mano → campo. */
   const ALIAS_PLANES: Record<string, string> = {
@@ -165,6 +202,23 @@
     antelacion: 'antelacion_dias',
     margen: 'margen_dias',
   };
+  const ALIAS_PERSONAS: Record<string, string> = {
+    nombre_y_apellidos: 'nombre',
+    persona: 'nombre',
+    correo: 'email',
+    correo_electronico: 'email',
+    e_mail: 'email',
+    perfil: 'rol',
+    oficio: 'especialidad',
+    tipo: 'tipologia',
+    fin_de_acceso: 'fin_acceso',
+    hasta: 'fin_acceso',
+    movil: 'telefono',
+    cargo: 'puesto',
+    email_de_contacto: 'email_contacto',
+    coste_por_hora: 'coste_hora',
+    horas_por_semana: 'horas_semana',
+  };
   const ALIAS: Record<string, string> = {
     codigo_de_maquina: 'codigo',
     maquina: 'nombre',
@@ -186,13 +240,15 @@
     minimo: 'stock_minimo',
     maximo: 'stock_maximo',
   };
+  const ALIAS_DE = { activos: ALIAS, repuestos: ALIAS, planes: ALIAS_PLANES, personas: ALIAS_PERSONAS };
   const PERMISO = {
     activos: 'activos.editar',
     repuestos: 'almacen.gestionar',
     planes: 'preventivo.gestionar',
+    personas: 'usuarios.gestionar',
   } as const;
   const puede = (t: Tipo) => sesion.puede(PERMISO[t]) && (t !== 'planes' || sesion.tieneModulo('preventivo'));
-  const todos: Tipo[] = ['activos', 'repuestos', 'planes'];
+  const todos: Tipo[] = ['activos', 'repuestos', 'planes', 'personas'];
   const pedido = todos.find((t) => t === page.url.searchParams.get('que') && puede(t));
   let tipo = $state<Tipo>(pedido ?? todos.find(puede) ?? 'activos');
   /** La hoja tal como se ha leído: la primera fila son los títulos. */
@@ -215,7 +271,7 @@
       .filter(([, campo]) => PLANTILLAS[tipo].fechas.includes(campo))
       .map(([columna]) => columna),
   ]);
-  const filas = $derived(aObjetos(crudas, elegida ? {} : tipo === 'planes' ? ALIAS_PLANES : ALIAS, fechas));
+  const filas = $derived(aObjetos(crudas, elegida ? {} : ALIAS_DE[tipo], fechas));
   const titulos = $derived((crudas[0] ?? []).map((t) => String(t ?? '').trim()).filter(Boolean));
   async function leerCorrespondencias() {
     correspondencias = await api('GET', '/api/importar/correspondencias').catch(() => []);
@@ -254,6 +310,7 @@
   function enviar(validar: boolean) {
     const body = { filas, validar, archivo, ...(elegida ? { correspondencia_id: elegida.id } : {}) };
     if (tipo === 'planes') return api('POST', '/api/importar/planes', { body });
+    if (tipo === 'personas') return api('POST', '/api/importar/personas', { body });
     return tipo === 'activos'
       ? api('POST', '/api/importar/activos', { body: { ...body, cambiar } })
       : api('POST', '/api/importar/repuestos', { body });
@@ -278,7 +335,7 @@
     void form.run(async () => {
       resultado = await enviar(false);
       if (resultado.creadas || resultado.cambiadas) {
-        conciliada = resultado.creadas ? { ...resultado.conciliacion!, archivo } : null;
+        conciliada = resultado.creadas ? { ...resultado.conciliacion!, archivo, personas: tipo === 'personas' } : null;
         version++;
         avisos.ok(
           [
@@ -312,13 +369,19 @@
       { valor: 'activos', nombre: 'Máquinas', icono: 'activos' },
       { valor: 'repuestos', nombre: 'Repuestos', icono: 'repuestos' },
       { valor: 'planes', nombre: 'Planes de mantenimiento', icono: 'planes' },
+      { valor: 'personas', nombre: 'Personas', icono: 'user' },
     ].filter((t) => puede(t.valor as Tipo)) as {
       valor: Tipo;
       nombre: string;
-      icono: 'activos' | 'repuestos' | 'planes';
+      icono: 'activos' | 'repuestos' | 'planes' | 'user';
     }[],
   );
-  const NOMBRES: Record<Tipo, string> = { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' };
+  const NOMBRES: Record<Tipo, string> = {
+    activos: 'Máquinas',
+    repuestos: 'Repuestos',
+    planes: 'Planes',
+    personas: 'Personas',
+  };
   /** En qué paso va: 1 elegir qué, 2 subir, 3 revisar, 4 cargado. */
   const paso = $derived(resultado && filas.length ? 3 : resultado?.creadas || resultado?.cambiadas ? 4 : 2);
   function descargarErrores() {
@@ -331,7 +394,13 @@
   }
   /** Qué clase de problema tiene cada fila, para el informe previo. */
   const CLASES = { dato: 'Dato no válido', duplicado: 'Duplicado', referencia: 'No existe' } as const;
-  let conciliada = $state<{ esperadas: number; encontradas: number; faltan: string[]; archivo: string } | null>(null);
+  let conciliada = $state<{
+    esperadas: number;
+    encontradas: number;
+    faltan: string[];
+    archivo: string;
+    personas: boolean;
+  } | null>(null);
   let version = $state(0);
   const historial = $derived.by(() => {
     void version;
@@ -417,6 +486,10 @@
           Una fila por plan. La máquina va por su código o su nombre y tiene que existir ya, igual que la gama, la
           especialidad, la inspección y el proveedor. Cada cuánto toca se escribe con número y unidad (3 y meses) o
           junto: «3 meses», «semanal», «500 horas». Sin última vez, cuenta desde hoy.
+        {:else if tipo === 'personas'}
+          Una fila por persona. El rol es obligatorio: administrador, responsable, técnico, operador o consulta. La
+          especialidad, la tipología y quien responde de ella tienen que existir ya. No pongas contraseñas en la hoja:
+          se dan después, desde Personal.
         {:else}
           La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no.
         {/if}
@@ -446,6 +519,11 @@
       <p>
         <Icono nombre="check" tamano={15} /> Conciliado: lo de «{conciliada.archivo}» está creado ({conciliada.esperadas}
         de {conciliada.esperadas}).
+      </p>
+    {/if}
+    {#if conciliada.personas}
+      <p>
+        Todavía no pueden entrar. <a href={resolve('/usuarios')}>Dales su contraseña desde Personal</a>.
       </p>
     {/if}
   </div>
@@ -533,7 +611,9 @@
       {PLANTILLAS[tipo].nombre}
     </button>
     {#if malas}
-      <span class="muted">Corrige las {malas} filas en el Excel y vuelve a subirlo, o</span>
+      <span class="muted">
+        {malas === 1 ? 'Corrige esa fila' : `Corrige esas ${malas} filas`} en el Excel y vuelve a subirlo, o
+      </span>
       <button class="btn" type="button" onclick={descargarErrores}>
         <Icono nombre="download" tamano={15} />Descargar los errores
       </button>

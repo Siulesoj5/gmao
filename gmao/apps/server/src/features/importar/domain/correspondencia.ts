@@ -9,7 +9,7 @@ import { normalizar } from '../../maestros/domain/normalizar.ts';
  * para la pantalla y para un programa que llame a la API con sus filas tal cual.
  */
 
-export const TIPOS_CARGA = ['activos', 'repuestos', 'planes'] as const;
+export const TIPOS_CARGA = ['activos', 'repuestos', 'planes', 'personas'] as const;
 export type TipoCarga = (typeof TIPOS_CARGA)[number];
 
 /** Cómo se llama cada carga, con qué permiso se hace y de qué módulo es. */
@@ -17,6 +17,7 @@ export const CARGAS = {
   activos: { nombre: 'máquinas', permiso: 'activos.editar', modulo: 'activos' },
   repuestos: { nombre: 'repuestos', permiso: 'almacen.gestionar', modulo: 'almacen' },
   planes: { nombre: 'planes de mantenimiento', permiso: 'preventivo.gestionar', modulo: 'preventivo' },
+  personas: { nombre: 'personas', permiso: 'usuarios.gestionar', modulo: 'usuarios' },
 } as const satisfies Record<TipoCarga, { nombre: string; permiso: Permiso; modulo: string }>;
 
 /** Los campos de cada carga: los mismos títulos que la plantilla. */
@@ -76,10 +77,26 @@ export const CAMPOS: Record<TipoCarga, readonly string[]> = {
     'origen',
     'evita',
   ],
+  personas: [
+    'nombre',
+    'email',
+    'rol',
+    'especialidad',
+    'tipologia',
+    'fin_acceso',
+    'responsable',
+    'telefono',
+    'puesto',
+    'email_contacto',
+    'funciones',
+    'coste_hora',
+    'horas_semana',
+    'notas',
+  ],
 };
 
-/** El código de cada ficha sale de su fila: no tiene sentido ponerle uno fijo a todas. */
-const SIN_FIJO = new Set(['codigo']);
+/** El código de cada ficha, y el email de cada persona, sale de su fila: no tiene sentido ponerle uno fijo a todas. */
+const SIN_FIJO = new Set(['codigo', 'email']);
 
 export const MAX_COLUMNAS = 60;
 export const MAX_VALORES = 500;

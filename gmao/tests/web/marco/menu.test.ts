@@ -135,6 +135,7 @@ describe('menú según los permisos', () => {
       'Integraciones',
       'Roles propios',
       'Tablas maestras',
+      'Cargar desde Excel',
       'Consola',
       'Organizaciones',
       'Restricciones por campo',
@@ -163,8 +164,8 @@ describe('menú según los permisos', () => {
       ['Panel de control'],
       ['Órdenes de trabajo'],
       ['Personal y recursos'],
-      // Quien gestiona personas puede suspenderlas o reactivarlas en bloque.
-      ['Administración'],
+      // Quien gestiona personas las puede traer de una hoja, y suspenderlas o reactivarlas en bloque.
+      ['Maestros', 'Administración'],
     ]);
   });
 });

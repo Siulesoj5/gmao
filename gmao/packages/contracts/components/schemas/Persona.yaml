@@ -82,6 +82,12 @@ properties:
       - 0
       - 1
     description: 1 si esta es su organización principal
+  sin_contrasena:
+    type: integer
+    enum:
+      - 0
+      - 1
+    description: 1 si todavía no se le ha dado una contraseña y no puede entrar
 required:
   - id
   - nombre
@@ -108,4 +114,5 @@ required:
   - relacion_hasta
   - relacion_estado
   - principal
+  - sin_contrasena
 description: Una persona vista desde una organización. La identidad y la cuenta son comunes; el rol y la ficha profesional (teléfono, puesto, email de contacto, funciones y notas) son los de su relación con esta organización.

@@ -58,6 +58,9 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
   }
   @media (max-width: 720px) {
+    .segmentado {
+      flex-wrap: wrap;
+    }
     button {
       padding: 4px 8px;
     }

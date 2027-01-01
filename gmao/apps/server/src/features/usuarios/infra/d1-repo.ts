@@ -39,6 +39,8 @@ export interface FilaPersona {
   rol: Rol;
   /** Su rol propio aquí, si tiene uno (ADR 0030). */
   rol_propio_id: number | null;
+  /** 1 si todavía no se le ha dado una contraseña: no puede entrar (ADR 0179). */
+  sin_contrasena: 0 | 1;
   especialidad: Especialidad | '';
   activo: 0 | 1;
   ultima_conexion: string | null;
@@ -66,7 +68,8 @@ export interface FilaPersona {
 const COLUMNAS_PERSONA = `u.id, u.nombre, u.email, r.rol, u.especialidad, u.activo, u.ultima_conexion, r.telefono,
   r.puesto, u.coste_hora, u.horas_semana, r.notas, u.organizacion_id, u.tipologia, u.estado_cuenta, u.vigente_hasta,
   u.responsable_id, u.tecnica, u.finalidad, r.email_contacto, r.funciones, r.hasta AS relacion_hasta,
-  r.estado AS relacion_estado, (u.organizacion_id = r.organizacion_id) AS principal, r.rol_propio_id`;
+  r.estado AS relacion_estado, (u.organizacion_id = r.organizacion_id) AS principal, r.rol_propio_id,
+  (u.password_hash = '' AND u.tecnica = 0) AS sin_contrasena`;
 
 export const contarPersonas = async (db: D1Database): Promise<number> =>
   (await db.prepare('SELECT COUNT(*) AS n FROM usuarios').first<{ n: number }>())?.n ?? 0;
