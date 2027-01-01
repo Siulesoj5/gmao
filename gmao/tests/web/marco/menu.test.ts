@@ -118,6 +118,7 @@ describe('menú según los permisos', () => {
       'Plan semanal',
       'Paradas programadas',
       'Ausencias',
+      'Reuniones y otras tareas',
       'Turnos y guardias',
       'Competencias y formación',
       'Cambios en bloque',

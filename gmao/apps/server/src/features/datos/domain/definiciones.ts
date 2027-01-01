@@ -410,6 +410,26 @@ const MAQUINAS: Record<string, TablaDatos> = {
     pantalla: '/correctivo/plazos',
     enlace: "'/correctivo/plazos'",
   },
+  actividades: {
+    nombre: 'Reuniones y otras tareas',
+    uso: 'En qué se va el tiempo cuando no es una orden.',
+    cubre: ['actividades'],
+    permiso: 'ordenes.planificar',
+    desde: 'actividades x',
+    filtro: (u) => `x.organizacion_id = ${orgDe(u)}`,
+    columnas: [
+      persona('Quién', 'x.usuario_id'),
+      maestro('Tipo', 'x.tipo', 'tipos_actividad'),
+      texto('Qué', 'x.nombre'),
+      fecha('Día', 'x.dia'),
+      num('Horas', 'x.horas'),
+      persona('Lo apuntó', 'x.creado_por_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.dia DESC, x.id DESC',
+    pantalla: '/actividades',
+    enlace: "'/actividades?mes=' || substr(x.dia, 1, 7)",
+  },
   ausencias: {
     nombre: 'Ausencias',
     uso: 'Quién no está unos días y quién le sustituye.',
@@ -8423,6 +8443,10 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     calendario_id: 'Con qué versión del horario se calculó',
   },
   lotes: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
+  actividades: {
+    organizacion_id: 'Solo salen las de la organización en la que se trabaja',
+    serie: 'Une las que se apuntaron a la vez',
+  },
   ausencias: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   calendarios: {
     organizacion_id: 'Solo salen las de la organización en la que se trabaja',

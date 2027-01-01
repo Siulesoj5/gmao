@@ -282,6 +282,7 @@ describe('apartados generados', () => {
         'orden_turnos',
         'politicas_atencion',
         'calendarios',
+        'actividades',
         'ausencias',
         'politica_plazos',
         'orden_documentos',

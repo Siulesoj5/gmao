@@ -86,6 +86,7 @@ import { maletines } from './features/maletines/infra/http.ts';
 import { competencias } from './features/competencias/infra/http.ts';
 import { paradas } from './features/paradas/infra/http.ts';
 import { turnos } from './features/turnos/infra/http.ts';
+import { actividades } from './features/actividades/infra/http.ts';
 import { ausencias } from './features/ausencias/infra/http.ts';
 import { calendario } from './features/calendario/infra/http.ts';
 import { inventarios } from './features/inventarios/infra/http.ts';
@@ -133,6 +134,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/usuarios', usuarios);
   app.route('/api', identidad);
   app.route('/api/asignables', asignables);
+  app.route('/api/actividades', actividades);
   app.route('/api/ausencias', ausencias);
   app.route('/api/turnos', turnos);
   app.route('/api/competencias', competencias);

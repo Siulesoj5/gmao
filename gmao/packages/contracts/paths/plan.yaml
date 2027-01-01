@@ -56,12 +56,15 @@
                               type: string
                             horas:
                               type: number
+                            otras:
+                              type: number
+                              description: Las que se van en reuniones, cursos y otras tareas
                             libres:
                               type: number
                             motivo:
                               type: [string, 'null']
                               enum: [no_esta, cerrado, libra, null]
-                          required: [dia, horas, libres, motivo]
+                          required: [dia, horas, otras, libres, motivo]
                     required:
                       - id
                       - nombre

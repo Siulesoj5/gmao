@@ -14,7 +14,7 @@ const dias = (...horas: string[]): Jornada[] =>
     const n = tramos.reduce((s, t) => s + ((Number(t.a.slice(0, 2)) - Number(t.de.slice(0, 2)) + 24) % 24), 0);
     return {
       dia: new Date(Date.UTC(2027, 0, 4 + i)).toISOString().slice(0, 10),
-      ...{ tramos, horas: n, libres: n, motivo: h ? null : ('libra' as const) },
+      ...{ tramos, horas: n, otras: 0, libres: n, motivo: h ? null : ('libra' as const) },
     };
   });
 const mira = (d: Jornada[], ll: Parameters<typeof pegas>[1] = []) =>

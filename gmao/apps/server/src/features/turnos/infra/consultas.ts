@@ -28,7 +28,14 @@ export async function jornadas(
         .bind(org, ids, desde, hasta),
       db
         .prepare(
-          `SELECT x.usuario_id, x.desde, x.hasta FROM ausencias x WHERE x.${de} AND x.desde <= ?4 AND x.hasta >= ?3`,
+          // Sin horas, no está en todo el día. Un curso sin horas puestas no quita ninguna.
+          `SELECT x.usuario_id, x.desde, x.hasta, NULL AS horas FROM ausencias x
+             WHERE x.${de} AND x.desde <= ?4 AND x.hasta >= ?3
+           UNION ALL SELECT x.usuario_id, x.dia, x.dia, x.horas FROM actividades x
+             WHERE x.${de} AND x.dia BETWEEN ?3 AND ?4
+           UNION ALL SELECT x.usuario_id, f.desde, f.hasta, f.horas FROM formaciones f
+             JOIN formacion_personas x ON x.formacion_id = f.id
+             WHERE f.${de} AND f.desde <= ?4 AND f.hasta >= ?3 AND f.horas IS NOT NULL AND x.resultado <> 'no_fue'`,
         )
         .bind(org, ids, desde, hasta),
     ]),
@@ -38,6 +45,7 @@ export async function jornadas(
   const dias = diasEntre(desde, hasta);
   return new Map(
     personas.map((p) => {
+      const fuera = deQuien<{ desde: string; hasta: string; horas: number | null }>(ausencias, p.id);
       const x: Persona = {
         horas_semana: p.horas_semana,
         turnos: deQuien<Omit<Asignado, 'semanas'> & { semanas: string }>(turnos, p.id).map((t) => ({
@@ -48,7 +56,8 @@ export async function jornadas(
           dia: c.dia,
           tramos: JSON.parse(c.tramos) as Tramo[],
         })),
-        ausencias: deQuien<{ desde: string; hasta: string }>(ausencias, p.id),
+        ausencias: fuera.filter((a) => a.horas === null),
+        ocupaciones: fuera.flatMap((a) => (a.horas === null ? [] : [{ ...a, horas: a.horas }])),
       };
       return [p.id, dias.map((d) => jornada(x, k, d))];
     }),

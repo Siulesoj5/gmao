@@ -1,0 +1,146 @@
+# actividades: reuniones y otras tareas que no son de ninguna máquina
+# Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/actividades:
+  get:
+    tags:
+      - actividades
+    operationId: getActividades
+    summary: Las reuniones y otras tareas de un mes
+    description: Quien no planifica solo recibe las suyas.
+    parameters:
+      - name: mes
+        in: query
+        description: Como 2027-01. Si falta, este mes
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                todas:
+                  type: boolean
+                  description: Si se ven las de todas las personas
+                tipos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [codigo, nombre]
+                actividades:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      serie:
+                        type: string
+                        description: La misma en las que se apuntaron a la vez
+                      dia:
+                        type: string
+                      tipo:
+                        type: string
+                      tipo_nombre:
+                        type: string
+                      nombre:
+                        type: string
+                      horas:
+                        type: number
+                        description: De cada persona
+                      siguen:
+                        type: boolean
+                        description: Si se repite más adelante
+                      suya:
+                        type: boolean
+                        description: Si quien la ve puede quitarla
+                      personas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            nombre:
+                              type: string
+                          required: [id, nombre]
+                    required: [id, serie, dia, tipo, tipo_nombre, nombre, horas, siguen, suya, personas]
+              required: [todas, tipos, actividades]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - actividades
+    operationId: postActividades
+    summary: Apuntar una reunión u otra tarea
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+              nombre:
+                type: string
+              dia:
+                type: string
+                format: date
+              horas:
+                type: number
+                minimum: 0.1
+                maximum: 24
+              personas:
+                type: array
+                items:
+                  type: integer
+              semanas:
+                type: integer
+                minimum: 1
+                maximum: 52
+                description: Cuántas semanas seguidas, el mismo día. Si falta, una
+            required: [tipo, nombre, dia, horas, personas]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/actividades/{id}:
+  delete:
+    tags:
+      - actividades
+    operationId: deleteActividadesById
+    summary: Quitar una reunión u otra tarea
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: cuales
+        in: query
+        description: Solo la de ese día, o también las siguientes
+        schema:
+          type: string
+          enum: [esta, siguientes]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

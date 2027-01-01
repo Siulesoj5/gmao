@@ -13,6 +13,7 @@ export type TablaSimple =
   | 'motivos_externalizacion'
   | 'motivos_fecha'
   | 'motivos_planificar'
+  | 'tipos_actividad'
   | 'etiquetas'
   | 'habilitaciones'
   | 'riesgos'
@@ -103,6 +104,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Motivos para adelantar o retrasar',
         icono: 'list',
         uso: 'Por qué, al planificar, una orden va antes o después de lo que le toca.',
+      },
+      {
+        clave: 'tipos_actividad',
+        nombre: 'Tipos de tarea sin orden',
+        icono: 'clock',
+        uso: 'En qué se va el tiempo cuando no es una orden: reuniones, orden y limpieza, papeleo…',
       },
       {
         clave: 'etiquetas',

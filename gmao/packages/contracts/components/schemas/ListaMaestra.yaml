@@ -20,6 +20,7 @@ enum:
   - motivos_externalizacion
   - motivos_fecha
   - motivos_planificar
+  - tipos_actividad
   - etiquetas
   - habilitaciones
   - tipologias
