@@ -71,6 +71,9 @@
                       - retirado
                       - en_revision
                       - borrador
+                  por_leer:
+                    type: boolean
+                    description: Le han pedido a esta persona que lo lea y no lo ha hecho
                   vigente:
                     type:
                       - integer
@@ -112,6 +115,7 @@
                   - responsable
                   - para
                   - situacion
+                  - por_leer
                   - vigente
                   - revisar
                   - caduca

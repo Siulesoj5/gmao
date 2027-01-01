@@ -3,7 +3,9 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import CompararRevisiones from '#lib/features/documentos/CompararRevisiones.svelte';
   import ContenidoRevision from '#lib/features/documentos/ContenidoRevision.svelte';
+  import Distribucion from '#lib/features/documentos/Distribucion.svelte';
   import { EVENTOS, IDIOMAS, PROCEDENCIAS, SITUACIONES, TIPOS } from '#lib/features/documentos/etiquetas.ts';
   import FormDocumento from '#lib/features/documentos/FormDocumento.svelte';
   import RevisionAbierta from '#lib/features/documentos/RevisionAbierta.svelte';
@@ -162,6 +164,11 @@
         </form>
       {:else}
         <p class="fila">
+          {#if actual}
+            <a class="btn" href={resolve('/documentos/[id]/copia/[copia]', { id: String(d.id), copia: '0' })}>
+              Imprimir
+            </a>
+          {/if}
           {#if d.puede_editar && !abierta}
             <button class="btn" type="button" onclick={() => abrir('nueva')}>Nueva revisión</button>
           {/if}
@@ -174,6 +181,9 @@
         </p>
       {/if}
 
+      {#key d.version}<Distribucion {id} />{/key}
+
+      <h2>Ficha</h2>
       <dl class="rejilla">
         <div>
           <dt>Tipo</dt>
@@ -207,6 +217,9 @@
         </div>
       </dl>
 
+      {#if d.revisiones.length > 1}
+        {#key d.version}<CompararRevisiones revisiones={d.revisiones} />{/key}
+      {/if}
       {#if antiguas.length}
         <h2>Revisiones de antes</h2>
         {#each antiguas as r (r.id)}

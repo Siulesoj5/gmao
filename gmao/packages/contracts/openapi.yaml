@@ -128,6 +128,8 @@ tags:
     description: Ofertas de material
   - name: reparaciones-material
     description: Piezas que se arreglan y vuelven al almacén
+  - name: documentos-distribucion
+    description: Quién lee los documentos y qué copias en papel hay
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -561,6 +563,18 @@ paths:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
   /api/documentos:
     $ref: ./paths/documentos.yaml#/~1api~1documentos
+  /api/documentos/{id}/distribucion:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1distribucion
+  /api/documentos/{id}/lecturas:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1lecturas
+  /api/documentos/{id}/lecturas/{lectura}:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1lecturas~1{lectura}
+  /api/documentos/{id}/leido:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1leido
+  /api/documentos/{id}/copias:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1copias
+  /api/documentos/{id}/copias/{copia}/recoger:
+    $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1copias~1{copia}~1recoger
   /api/documentos/{id}:
     $ref: ./paths/documentos.yaml#/~1api~1documentos~1{id}
   /api/documentos/{id}/revisiones:

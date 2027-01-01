@@ -117,7 +117,8 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   fecha y su motivo ([ADR 0026](adr/0026-vida-de-las-maquinas.md)). Su criticidad sale de una evaluación con criterios
   ([ADR 0027](adr/0027-criticidad-con-criterios.md)).
 - Los manuales, planos y procedimientos tienen revisiones que se aprueban, y quien los consulta solo ve la que vale
-  ([ADR 0029](adr/0029-documentos-con-revisiones.md)).
+  ([ADR 0029](adr/0029-documentos-con-revisiones.md)). Se pide leer cada revisión y se numeran las copias en papel
+  ([ADR 0116](adr/0116-lecturas-y-copias-de-documentos.md)).
 - Los datos técnicos que se piden a cada clase de máquina se guardan por versiones, y cambiarlos no borra lo ya puesto
   ([ADR 0032](adr/0032-ficha-tecnica-y-piezas.md)). Un inventario no cambia ninguna máquina hasta que alguien decide qué se
   hace con lo que no cuadra ([ADR 0033](adr/0033-inventario-de-maquinas.md)).

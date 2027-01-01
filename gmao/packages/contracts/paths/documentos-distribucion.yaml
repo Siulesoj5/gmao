@@ -1,0 +1,240 @@
+/api/documentos/{id}/distribucion:
+  get:
+    tags:
+      - documentos-distribucion
+    operationId: getDocumentosByIdDistribucion
+    summary: Quién tiene que leer un documento y qué copias en papel hay
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revision:
+                  type: [integer, 'null']
+                mia:
+                  type: [object, 'null']
+                  properties:
+                    antes_de:
+                      type: [string, 'null']
+                    leido:
+                      type: [string, 'null']
+                  required: [antes_de, leido]
+                lecturas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      persona:
+                        type: string
+                      antes_de:
+                        type: [string, 'null']
+                      leido:
+                        type: [string, 'null']
+                    required: [id, persona, antes_de, leido]
+                copias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      numero:
+                        type: integer
+                      revision:
+                        type: integer
+                      donde:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      recogida:
+                        type: [string, 'null']
+                      vale:
+                        type: boolean
+                    required: [id, numero, revision, donde, creado, creado_por, recogida, vale]
+                puede:
+                  type: boolean
+              required: [revision, mia, lecturas, copias, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/lecturas:
+  post:
+    tags:
+      - documentos-distribucion
+    operationId: postDocumentosByIdLecturas
+    summary: Pedir a unas personas que lean lo que vale ahora
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              personas:
+                type: array
+                items:
+                  type: integer
+              antes_de:
+                type: [string, 'null']
+            required: [personas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/lecturas/{lectura}:
+  delete:
+    tags:
+      - documentos-distribucion
+    operationId: deleteDocumentosByIdLecturasByLectura
+    summary: Dejar de pedir a una persona que lo lea
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: lectura
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/leido:
+  post:
+    tags:
+      - documentos-distribucion
+    operationId: postDocumentosByIdLeido
+    summary: Decir que se ha leído una revisión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              revision:
+                type: integer
+            required: [revision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/copias:
+  post:
+    tags:
+      - documentos-distribucion
+    operationId: postDocumentosByIdCopias
+    summary: Apuntar una copia en papel de lo que vale ahora
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              donde:
+                type: string
+            required: [donde]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/copias/{copia}/recoger:
+  post:
+    tags:
+      - documentos-distribucion
+    operationId: postDocumentosByIdCopiasByCopiaRecoger
+    summary: Apuntar que se ha recogido una copia en papel
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: copia
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
