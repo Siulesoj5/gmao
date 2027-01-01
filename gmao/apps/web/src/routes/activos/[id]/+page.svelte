@@ -293,6 +293,13 @@
             apilada
           />
         </div>
+        {#await activo then a}
+          {#if a.clase_id}
+            <p>
+              <a href="{resolve('/indicadores/iguales')}?grupo=clase-{a.clase_id}">Compararla con las de su clase</a>
+            </p>
+          {/if}
+        {/await}
       {/snippet}
     </Cargando>
   {/if}
