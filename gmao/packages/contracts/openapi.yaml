@@ -112,6 +112,8 @@ tags:
     description: Maletines de herramientas, aparatos y material
   - name: analisis-almacen
     description: En qué repuestos se va el dinero, cuáles no se usan y qué se hace con lo que sobra
+  - name: papeles
+    description: Papeles que se piden a los proveedores
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -851,6 +853,8 @@ paths:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}
   /api/ordenes/{id}/visitas/{visita}/paso:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}~1paso
+  /api/ordenes/{id}/visitas/{visita}/personas:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}~1personas
   /api/ordenes/{id}/criterios:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1criterios
   /api/ordenes/{id}/recepcion:
@@ -869,6 +873,22 @@ paths:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1reclamaciones~1{reclamacion}~1paso
   /api/ordenes/{id}/cobertura:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1cobertura
+  /api/papeles:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles
+  /api/papeles/tipos:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1tipos
+  /api/papeles/tipos/{id}:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1tipos~1{id}
+  /api/papeles/personas:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1personas
+  /api/papeles/personas/{id}:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1personas~1{id}
+  /api/papeles/personas/{id}/permiso:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1personas~1{id}~1permiso
+  /api/papeles/de/{id}:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1de~1{id}
+  /api/papeles/{id}/revision:
+    $ref: ./paths/papeles.yaml#/~1api~1papeles~1{id}~1revision
   /api/proveedores:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores
   /api/proveedores/{id}:

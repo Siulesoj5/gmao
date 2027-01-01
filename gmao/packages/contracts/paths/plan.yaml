@@ -201,7 +201,7 @@
                         type: array
                         items:
                           type: string
-                          enum: [homologacion, ausente]
+                          enum: [homologacion, ausente, papeles, personas]
                     required:
                       [id, orden_id, titulo, activo_codigo, proveedor, dia, hora, horas, responsable, estado, avisos]
                 ventanas:

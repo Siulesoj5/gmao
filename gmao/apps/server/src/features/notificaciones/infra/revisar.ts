@@ -279,6 +279,30 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       texto: `${x.proveedor} no ha arreglado a tiempo lo que quedaba en la orden ${x.orden_id}`,
       ...{ enlace: `/ordenes/${x.orden_id}`, clave: `por_arreglar:${x.id}` },
     });
+  // Los papeles de proveedores que caducan y no tienen otro que valga más tiempo.
+  const { results: papeles } = await db
+    .prepare(
+      `SELECT x.id, x.proveedor_id, x.hasta, t.nombre AS papel, p.nombre AS proveedor, x.organizacion_id
+       FROM proveedor_papeles x JOIN papeles_tipos t ON t.id = x.tipo_id JOIN proveedores p ON p.id = x.proveedor_id
+       WHERE x.hasta BETWEEN ? AND ? AND x.estado = 'vale' AND t.activo = 1
+         AND NOT EXISTS (SELECT 1 FROM proveedor_papeles y WHERE y.tipo_id = x.tipo_id AND y.proveedor_id = x.proveedor_id
+           AND y.persona_id IS x.persona_id AND y.estado = 'vale' AND (y.hasta IS NULL OR y.hasta > x.hasta))`,
+    )
+    .bind(hoy, sumarDias(hoy, 30))
+    .all<{
+      id: number;
+      proveedor_id: number;
+      hasta: string;
+      papel: string;
+      proveedor: string;
+      organizacion_id: number;
+    }>();
+  for (const x of papeles)
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'contrato' },
+      texto: `${x.proveedor}: «${x.papel}» caduca el ${x.hasta}`,
+      ...{ enlace: `/proveedores/${x.proveedor_id}`, clave: `papel:${x.id}:${x.hasta}` },
+    });
   const { results: caducan } = await db
     .prepare(
       `SELECT * FROM (SELECT x.id, x.codigo, x.caduca, x.organizacion_id, x.repuesto_id, r.codigo AS repuesto,

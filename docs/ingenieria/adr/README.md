@@ -108,6 +108,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0101](0101-analisis-del-almacen.md) | El análisis del almacén se calcula al mirarlo, y solo se guarda lo que se decide guardar |
 | [0102](0102-presupuesto-aprobado-y-meses-cerrados.md) | Un presupuesto aprobado se cambia explicándolo, y un mes cerrado no cambia |
 | [0103](0103-visitas-y-recepcion-de-trabajos.md) | Una visita que se mueve deja rastro, y el trabajo de fuera se acepta antes de cerrar |
+| [0104](0104-papeles-de-proveedores.md) | Sin los papeles obligatorios en regla no se confirma la visita de un proveedor |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

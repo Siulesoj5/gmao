@@ -4,6 +4,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import QuienViene from './QuienViene.svelte';
   import { AVISOS_VISITA, ESTADOS_VISITA, type Visita } from './vista.ts';
 
   /** Cuándo viene el proveedor, quién le recibe, los cambios de día y si al final vino. */
@@ -20,6 +21,7 @@
   const cuando = (s: string) => `${fecha(s.slice(0, 10))} a las ${s.slice(11)}`;
 
   let abierto = $state<'nueva' | 'cambiar' | 'anular' | null>(null);
+  let gente = $state<number | null>(null);
   let cual = $state<Visita | null>(null);
   let dia = $state(hoy);
   let hora = $state('09:00');
@@ -88,7 +90,11 @@
           {/each}
         </ul>
       {/if}
-      {#if puede && viva(x) && !abierto}
+      {#if x.personas.length}<p>Vienen: {x.personas.map((q) => q.nombre).join(', ')}</p>{/if}
+      {#if gente === x.id}
+        <QuienViene {orden} visita={x} alGuardar={alCambiar} alCancelar={() => (gente = null)} />
+      {/if}
+      {#if puede && viva(x) && !abierto && !gente}
         <div class="fila">
           {#if x.dia <= hoy}
             <button class="btn" type="button" disabled={form.ocupado} onclick={() => paso(x, 'hecha')}>
@@ -105,6 +111,7 @@
           {/if}
           {#if nuevas}
             <button class="btn" type="button" onclick={() => abrir('cambiar', x)}>Cambiar la visita</button>
+            <button class="btn" type="button" onclick={() => (gente = x.id)}>Quién viene</button>
           {/if}
           <button class="btn sutil" type="button" onclick={() => abrir('anular', x)}>Anular</button>
         </div>

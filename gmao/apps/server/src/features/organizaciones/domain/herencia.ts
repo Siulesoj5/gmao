@@ -197,7 +197,11 @@ export const MODULOS = {
     rutas: ['/api/almacen', '/api/importar/repuestos', '/api/entregas', '/api/maletines'],
     requiere: [],
   },
-  proveedores: { nombre: 'Proveedores', rutas: ['/api/proveedores', '/api/valoraciones'], requiere: [] },
+  proveedores: {
+    nombre: 'Proveedores',
+    rutas: ['/api/proveedores', '/api/valoraciones', '/api/papeles'],
+    requiere: [],
+  },
   // Una orden externa o mixta lleva un proveedor homologado.
   externos: {
     nombre: 'Servicios externos (órdenes externas, contratos y garantías)',

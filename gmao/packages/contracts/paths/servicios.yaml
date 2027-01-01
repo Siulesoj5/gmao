@@ -50,11 +50,21 @@
                         type: string
                       motivo:
                         type: string
+                      personas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            nombre:
+                              type: string
+                          required: [id, nombre]
                       avisos:
                         type: array
                         items:
                           type: string
-                          enum: [homologacion, ausente]
+                          enum: [homologacion, ausente, papeles, personas]
                       cambios:
                         type: array
                         items:
@@ -89,6 +99,7 @@
                         estado,
                         nota,
                         motivo,
+                        personas,
                         avisos,
                         cambios,
                       ]
@@ -693,6 +704,44 @@
     responses:
       '201':
         description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/visitas/{visita}/personas:
+  put:
+    tags:
+      - servicios
+    operationId: putOrdenesByIdVisitasByVisitaPersonas
+    summary: Quién viene a una visita
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: visita
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              personas:
+                type: array
+                items:
+                  type: integer
+            required: [personas]
+    responses:
+      '200':
+        description: Correcto
         content:
           application/json:
             schema:
