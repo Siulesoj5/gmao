@@ -3,6 +3,7 @@
   import CabeceraIndicadores from '#lib/features/indicadores/CabeceraIndicadores.svelte';
   import Ficha from '#lib/features/indicadores/FichaIndicador.svelte';
   import { CUMPLE, cifra } from '#lib/features/indicadores/catalogo.ts';
+  import { NIVELES, type Nivel } from '#lib/features/indicadores/propios.ts';
   import { PERIODOS, rangoPeriodo, type Periodo } from '#lib/features/indicadores/panel.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -26,6 +27,12 @@
   const datos = $derived((void version, api('GET', '/api/indicadores/catalogo', { query })));
   const activos = api('GET', '/api/activos');
   const sitios = api('GET', '/api/ubicaciones').catch(() => []);
+  let busca = $state('');
+  let nivel = $state<'' | Nivel>('');
+  /** Lo que se escribe, sin tildes ni mayúsculas: se busca en el nombre y en cómo se calcula. */
+  const llano = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const filtrar = (l: Lista) =>
+    l.filter((x) => (!nivel || x.nivel === nivel) && llano(`${x.nombre} ${x.formula}`).includes(llano(busca.trim())));
   const familias = (l: Lista) => [...new Set(l.map((x) => x.familia))];
 </script>
 
@@ -65,9 +72,18 @@
     <p class="muted">
       Del {fecha(d.desde)} al {fecha(d.hasta)}. Pulsa en un indicador para ver cómo se calcula y de qué sale.
     </p>
-    {#each familias(d.lista) as f (f)}
+    <div class="fila">
+      <input type="search" placeholder="Buscar un indicador" aria-label="Buscar un indicador" bind:value={busca} />
+      <select aria-label="Para quién es" bind:value={nivel}>
+        <option value="">Para todos</option>
+        {#each Object.entries(NIVELES) as [v, n] (v)}<option value={v as Nivel}>{n}</option>{/each}
+      </select>
+    </div>
+    {@const lista = filtrar(d.lista)}
+    {#if !lista.length}<p class="muted">No hay ninguno así.</p>{/if}
+    {#each familias(lista) as f (f)}
       <h2>{f}</h2>
-      {#each d.lista.filter((x) => x.familia === f) as x (x.codigo)}
+      {#each lista.filter((x) => x.familia === f) as x (x.codigo)}
         <div class="linea">
           <button
             type="button"

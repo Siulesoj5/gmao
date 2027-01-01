@@ -5012,6 +5012,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/propios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los indicadores que se ha hecho la organización */
+        get: operations["getIndicadoresPropios"];
+        put?: never;
+        /** Hacer un indicador propio */
+        post: operations["postIndicadoresPropios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/propios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar la ficha de un indicador propio */
+        put: operations["putIndicadoresPropiosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/propios/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandar a revisar, devolver, publicar, descartar, retirar o recuperar */
+        post: operations["postIndicadoresPropiosByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/propios/{id}/formula": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escribir la siguiente cuenta de un indicador propio */
+        put: operations["putIndicadoresPropiosByIdFormula"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/indicadores/propios/probar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver lo que saldría con una cuenta sin guardar nada */
+        post: operations["postIndicadoresPropiosProbar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/resumen": {
         parameters: {
             query?: never;
@@ -26143,6 +26229,8 @@ export interface operations {
                             familia: string;
                             formula: string;
                             fuera: string;
+                            /** @enum {string} */
+                            nivel: "operativo" | "tactico" | "estrategico";
                             nombre: string;
                             norma: string;
                             nota: string;
@@ -26451,6 +26539,258 @@ export interface operations {
                         dimension: string;
                         hasta: string;
                         medida: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresPropios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bases: {
+                            decimales: number;
+                            formula: string;
+                            /** @enum {string} */
+                            nivel: "operativo" | "tactico" | "estrategico";
+                            nombre: string;
+                            porcentaje: boolean;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                        }[];
+                        cifras: {
+                            clave: string;
+                            nombre: string;
+                            unidad: string;
+                        }[];
+                        lista: {
+                            codigo: string;
+                            decimales: number;
+                            id: number;
+                            /** @enum {string} */
+                            nivel: "operativo" | "tactico" | "estrategico";
+                            nombre: string;
+                            para_que: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            retirado: string | null;
+                            retirado_motivo: string;
+                            revisor: string | null;
+                            revisor_id: number | null;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja" | "sin";
+                            versiones: {
+                                creado: string;
+                                /** @enum {string} */
+                                estado: "borrador" | "en_revision" | "publicada";
+                                formula: string;
+                                legible: string;
+                                motivo: string;
+                                porcentaje: boolean;
+                                publicada: string | null;
+                                publicada_por: string | null;
+                                unidad: string;
+                                usuario: string | null;
+                                version: number;
+                            }[];
+                        }[];
+                        personas: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        puede_cambiar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIndicadoresPropios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    decimales?: number;
+                    formula: string;
+                    /** @enum {string} */
+                    nivel: "operativo" | "tactico" | "estrategico";
+                    nombre: string;
+                    para_que?: string;
+                    porcentaje?: boolean;
+                    responsable_id?: number | null;
+                    revisor_id?: number | null;
+                    /** @enum {string} */
+                    sentido: "sube" | "baja" | "sin";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putIndicadoresPropiosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    decimales?: number;
+                    /** @enum {string} */
+                    nivel: "operativo" | "tactico" | "estrategico";
+                    nombre: string;
+                    para_que?: string;
+                    responsable_id?: number | null;
+                    revisor_id?: number | null;
+                    /** @enum {string} */
+                    sentido: "sube" | "baja" | "sin";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIndicadoresPropiosByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "enviar" | "devolver" | "publicar" | "descartar" | "retirar" | "recuperar";
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putIndicadoresPropiosByIdFormula: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    formula: string;
+                    motivo: string;
+                    porcentaje?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postIndicadoresPropiosProbar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde: string;
+                    formula: string;
+                    hasta: string;
+                    porcentaje?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        componentes: {
+                            nombre: string;
+                            valor: number;
+                        }[];
+                        /** @enum {string} */
+                        estado: "valido" | "parcial" | "no_evaluable";
+                        legible: string;
+                        nota: string;
+                        unidad: string;
+                        valor: number | null;
                     };
                 };
             };

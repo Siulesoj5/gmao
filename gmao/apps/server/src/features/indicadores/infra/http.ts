@@ -8,8 +8,9 @@ import { isoDate, nowStamp, oneOf, optionalId, optionalNumber, param, text } fro
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import type { Modulo } from '../../organizaciones/domain/herencia.ts';
-import { CATALOGO, cumple, type Definicion, definicion, limitesDe } from '../domain/catalogo.ts';
+import { CATALOGO, cumple, type Definicion, limitesDe } from '../domain/catalogo.ts';
 import { datos } from './datos.ts';
+import { definicionesPropias, propios, vePropio } from './propios.ts';
 import { cerrarMes } from './cierres.ts';
 import { indicadores as calcular } from '../domain/kpi.ts';
 import { pareto } from '../domain/pareto.ts';
@@ -20,6 +21,7 @@ import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 export const indicadores = new Hono<AppEnv>();
 indicadores.use('*', conPermiso('indicadores.ver'));
 indicadores.route('/datos', datos);
+indicadores.route('/propios', propios);
 
 const DIMENSIONES = {
   activo: "a.codigo || ' · ' || a.nombre",
@@ -214,6 +216,11 @@ async function ambitoDe(c: Context<AppEnv>, activo: number | null, ubicacion: nu
 export const visibles = (u: SessionUser): Definicion[] =>
   CATALOGO.filter((d) => tiene(u, d.permiso) && (d.modulo === null || u.modulos[d.modulo as Modulo]));
 
+/** Los del programa y los propios de su organización que puede ver. */
+async function todosLosVisibles(db: D1Database, u: SessionUser, retirados = false): Promise<Definicion[]> {
+  return [...visibles(u), ...(await definicionesPropias(db, orgDe(u), retirados)).filter((d) => vePropio(u, d))];
+}
+
 /** Todos los indicadores del periodo, con de qué cifras salen, lo que valían en el anterior y su objetivo. */
 indicadores.get('/catalogo', async (c) => {
   const u = c.get('user');
@@ -221,8 +228,11 @@ indicadores.get('/catalogo', async (c) => {
   const p = periodo(c);
   const dias = Math.round((Date.parse(p.hasta) - Date.parse(p.desde)) / 86_400_000);
   const antes = sumarDias(p.desde, -1);
-  const { cadena, ...lugar } = await ambitoDe(c, p.activoId, p.ubicacionId);
-  const ambito = { ...lugar, organizacion: orgDe(u), definiciones: visibles(u) };
+  const [{ cadena, ...lugar }, definiciones] = await Promise.all([
+    ambitoDe(c, p.activoId, p.ubicacionId),
+    todosLosVisibles(db, u),
+  ]);
+  const ambito = { ...lugar, organizacion: orgDe(u), definiciones };
   const [ahora, previo, objetivos, alertas] = await Promise.all([
     medidas.medir(db, { ...ambito, desde: p.desde, hasta: p.hasta }),
     medidas.medir(db, { ...ambito, desde: sumarDias(antes, -dias), hasta: antes }),
@@ -253,7 +263,13 @@ indicadores.get('/catalogo', async (c) => {
         {
           ...{ codigo: d.codigo, version: d.version, nombre: d.nombre, familia: d.familia, unidad: d.unidad },
           ...{ sentido: d.sentido, cuenta: d.cuenta, formula: d.formula, fuera: d.fuera, sin_datos: d.sin_datos },
-          ...{ norma: d.norma, decimales: d.decimales, con_objetivo: d.con_objetivo, por_maquina: d.por_maquina },
+          ...{
+            nivel: d.nivel,
+            norma: d.norma,
+            decimales: d.decimales,
+            con_objetivo: d.con_objetivo,
+            por_maquina: d.por_maquina,
+          },
           ...r,
           anterior: previo.get(d.codigo)?.valor ?? null,
           objetivo,
@@ -276,7 +292,7 @@ indicadores.get('/objetivos', async (c) => {
     ? (isoDate(c.req.query('dia')) ?? fail(400, 'Día no válido'))
     : nowStamp().slice(0, 10);
   const u = c.get('user');
-  const ve = new Set(visibles(u).map((d) => d.codigo));
+  const ve = new Set((await todosLosVisibles(c.env.DB, u)).map((d) => d.codigo));
   const o = await medidas.objetivosDe(c.env.DB, orgDe(u), dia);
   return reply<'getIndicadoresObjetivos'>(
     c,
@@ -289,7 +305,8 @@ indicadores.put('/objetivos', async (c) => {
   requirePermiso(c, 'ordenes.planificar');
   const u = c.get('user');
   const b = await readOpBody<'putIndicadoresObjetivos'>(c);
-  const d = visibles(u).find((x) => x.codigo === b.indicador) ?? fail(400, 'Ese indicador no existe');
+  const d =
+    (await todosLosVisibles(c.env.DB, u)).find((x) => x.codigo === b.indicador) ?? fail(400, 'Ese indicador no existe');
   if (!d.con_objetivo) fail(400, 'A ese indicador no se le puede poner un objetivo');
   const activo = optionalId(b.activo_id, 'Máquina');
   const ubicacion = optionalId(b.ubicacion_id, 'Sitio');
@@ -333,7 +350,7 @@ indicadores.put('/alertas/:id', async (c) => {
   )
     .bind(id, orgDe(u))
     .first<{ indicador: string }>();
-  const d = x && !u.activos && visibles(u).find((v) => v.codigo === x.indicador);
+  const d = x && !u.activos && (await todosLosVisibles(c.env.DB, u)).find((v) => v.codigo === x.indicador);
   if (!d) fail(404, 'Esa alerta ya no está abierta');
   const motivo = text(nota, 'qué se va a hacer', 300);
   await c.env.DB.batch([
@@ -413,6 +430,8 @@ indicadores.get('/cierres', async (c) => {
   const revision = Number(c.req.query('revision')) || revisiones[0];
   if (mes === null || revision === undefined || !revisiones.includes(revision))
     return reply<'getIndicadoresCierres'>(c, { mes, revision: null, meses, lista: [], puede_cambiar: puedeCerrar(u) });
+  // También los retirados: lo que valieron sigue en los meses de entonces.
+  const definiciones = await todosLosVisibles(db, u, true);
   const [{ results }, ahora] = await Promise.all([
     db
       .prepare(
@@ -429,14 +448,14 @@ indicadores.get('/cierres', async (c) => {
         meta: number | null;
       }>(),
     medidas.medir(db, {
-      ...{ ...limitesDe(mes), activo: null, organizacion: org, definiciones: visibles(u) },
+      ...{ ...limitesDe(mes), activo: null, organizacion: org, definiciones },
       maquinas: `a.organizacion_id = ${org}`,
     }),
   ]);
   return reply<'getIndicadoresCierres'>(c, {
     ...{ mes, revision, meses, puede_cambiar: puedeCerrar(u) },
     lista: results.flatMap(({ componentes, ...x }) => {
-      const d = definicion(x.indicador);
+      const d = definiciones.find((y) => y.codigo === x.indicador);
       const r = ahora.get(x.indicador);
       if (!d || !r) return [];
       return [
