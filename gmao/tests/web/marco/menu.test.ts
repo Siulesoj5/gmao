@@ -95,6 +95,7 @@ describe('menú según los permisos', () => {
       'Costes y presupuesto',
       'Presupuestos de trabajos',
       'Lo que cuesta cada máquina',
+      'Lo que costará',
       'Lo que cuesta lo que sale mal',
       'Coste de las paradas',
       'Unidades de obra',

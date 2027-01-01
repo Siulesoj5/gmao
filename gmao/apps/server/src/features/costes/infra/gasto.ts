@@ -1,6 +1,7 @@
 import { filtroActivos, orgDe } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { conCierres } from '../domain/cierres.ts';
+import { nada } from '../domain/prevision.ts';
 import { SQL_MANO_OBRA, SQL_REPUESTOS } from '../domain/coste.ts';
 import { cargosVisibles } from './cargos.ts';
 import { cierresDe } from './cierres.ts';
@@ -73,6 +74,8 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
   }));
   const activos = new Map<number, { activo_id: number; codigo: string; nombre: string } & ReturnType<typeof vacio>>();
   const tipos = { correctiva: vacio(), preventiva: vacio(), mejora: vacio() };
+  // Lo que se repite de un año a otro: sin las inversiones, que se hacen una vez, ni las cuotas, que ya se saben.
+  const habitual = { correctiva: nada(), preventiva: nada(), mejora: nada(), general: nada() };
   for (const f of results) {
     const p = {
       mano_obra: f.mano_obra,
@@ -83,6 +86,12 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
     if (f.factura_pendiente) porConfirmar += f.externo;
     const t = p.mano_obra + p.repuestos + p.otros_materiales + p.externo;
     if (f.inversion) inversion += t;
+    else {
+      const h = habitual[f.tipo];
+      h.mano_obra += p.mano_obra;
+      h.materiales += p.repuestos + p.otros_materiales;
+      h.externo += p.externo;
+    }
     const sumar = (o: ReturnType<typeof vacio>, parte = 1) => {
       o.mano_obra += p.mano_obra * parte;
       o.repuestos += p.repuestos * parte;
@@ -139,6 +148,7 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
     sumar(meses[Number(f.mes.slice(5, 7)) - 1]!);
     if (f.estimado) porConfirmar += f.importe;
     if (f.inversion) inversion += f.importe;
+    else if (f.clase === 'gasto') habitual.general[f.partida] += f.importe;
     sumar(general);
     enCentro(f.centro_coste, f.importe);
     if (f.clase === 'cuota') cuotas += f.importe;
@@ -155,6 +165,6 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       meses,
       cierres.filter((x) => !x.reabierto),
     ),
-    ...{ cierres, activos, tipos, general, recuperado, sinMaquina, cuotas, centros, porConfirmar, inversion },
+    ...{ cierres, activos, tipos, general, recuperado, sinMaquina, cuotas, centros, porConfirmar, inversion, habitual },
   };
 }

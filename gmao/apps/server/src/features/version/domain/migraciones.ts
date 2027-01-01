@@ -185,4 +185,5 @@ export const MIGRACIONES = [
   '0343_equivalentes_validados.sql',
   '0344_ocho_pasos.sql',
   '0345_donde_se_guarda.sql',
+  '0346_prevision_de_gasto.sql',
 ] as const;

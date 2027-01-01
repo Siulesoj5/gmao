@@ -502,6 +502,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'costes.tarifa_parada': 'Dijo lo que se pierde en una hora de parada',
   'costes.aprobar_tarifa_parada': 'Aprobó lo que se pierde en una hora de parada',
   'costes.descartar_tarifa_parada': 'Descartó una tarifa de parada sin aprobar',
+  'costes.quitar_prevision': 'Quitó una previsión de gasto guardada',
   'costes.renovar': 'Decidió si seguir con una máquina o cambiarla',
   'costes.parada_recuperada': 'Apuntó horas recuperadas de una parada',
   'diagnostico.anular': 'Anuló el informe de un especialista',

@@ -4123,6 +4123,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/prevision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que costará el mantenimiento los tres próximos años, a precios de hoy */
+        get: operations["getCostesPrevision"];
+        put?: never;
+        /** Guardar las cuentas de hoy con lo que se ha supuesto en cada caso */
+        post: operations["postCostesPrevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/prevision/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una previsión guardada */
+        delete: operations["deleteCostesPrevisionById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/sale-mal": {
         parameters: {
             query?: never;
@@ -13290,6 +13325,16 @@ export interface components {
          * @enum {string}
          */
         AmbitoEntorno: "produccion" | "desarrollo" | "pruebas" | "preproduccion" | "formacion" | "simulacion";
+        AnioPrevisto: {
+            anio: number;
+            lineas: {
+                /** @enum {string} */
+                concepto: "preventivo" | "contratos" | "averias" | "mejoras" | "otros";
+                externo: number;
+                mano_obra: number;
+                materiales: number;
+            }[];
+        };
         /** @description Respuesta de cualquier ruta cuando algo falla (shared/errors.ts). */
         ApiError: {
             error: string;
@@ -13571,6 +13616,14 @@ export interface components {
             /** @description Los códigos de las máquinas en las que vale; vacío si vale en todas */
             solo_en: string;
             unidad: string;
+        };
+        EscenarioGasto: {
+            averias: number;
+            externo: number;
+            imprevistos: number;
+            mano_obra: number;
+            materiales: number;
+            nombre: string;
         };
         /** @description Código de la tabla maestra de especialidades, o '' si el rol no lleva. */
         Especialidad: string;
@@ -26273,6 +26326,105 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesPrevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anios: components["schemas"]["AnioPrevisto"][];
+                        guardadas: {
+                            anios: components["schemas"]["AnioPrevisto"][];
+                            creado: string;
+                            escenarios: components["schemas"]["EscenarioGasto"][];
+                            id: number;
+                            notas: string;
+                            usuario: string | null;
+                        }[];
+                        hoy: string;
+                        mirados: number[];
+                        presupuestos: {
+                            anio: number;
+                            importe: number;
+                        }[];
+                        preventivo_medio: number | null;
+                        sin_fecha: {
+                            activo_codigo: string;
+                            id: number;
+                            titulo: string;
+                        }[];
+                        sin_precio: {
+                            activo_codigo: string;
+                            id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesPrevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    escenarios: components["schemas"]["EscenarioGasto"][];
+                    notas?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteCostesPrevisionById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {
