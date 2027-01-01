@@ -1,3 +1,4 @@
+import { sqlSinonimos } from '../../maestros/infra/fichas.ts';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { filtroActivos, orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
@@ -66,8 +67,16 @@ export async function cargarPlanes(c: Context<AppEnv>) {
       )
       .all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM gamas WHERE activo = 1').all<Opcion>(),
-    db.prepare('SELECT codigo AS id, codigo, nombre FROM especialidades WHERE activo = 1').all<Opcion>(),
-    db.prepare('SELECT codigo AS id, codigo, nombre FROM tipos_inspeccion WHERE activo = 1').all<Opcion>(),
+    db
+      .prepare(
+        `SELECT codigo AS id, codigo, nombre, ${sqlSinonimos('especialidades', 'especialidades.codigo')} AS otros FROM especialidades WHERE activo = 1`,
+      )
+      .all<Opcion>(),
+    db
+      .prepare(
+        `SELECT codigo AS id, codigo, nombre, ${sqlSinonimos('inspecciones', 'tipos_inspeccion.codigo')} AS otros FROM tipos_inspeccion WHERE activo = 1`,
+      )
+      .all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
     db
       .prepare(

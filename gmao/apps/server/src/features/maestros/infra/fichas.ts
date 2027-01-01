@@ -6,6 +6,7 @@ import { oneOf } from '../../../shared/http.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { cadena } from '../../organizaciones/domain/arbol.ts';
 import { estadoDe, type EstadoMaestro } from '../domain/gobierno.ts';
+import { normalizar } from '../domain/normalizar.ts';
 import { type Lista, LISTAS, type NombreLista, NOMBRES_LISTAS } from '../domain/listas.ts';
 
 /**
@@ -37,6 +38,8 @@ export interface FilaMaestra {
   sustituido_por: string | null;
   externos: number;
   traducciones: Record<string, string>;
+  /** Otras formas de llamarlo, para encontrarlo. */
+  sinonimos: string[];
   conversion: { dimension: string; factor: number | null; desplazamiento: number } | null;
 }
 
@@ -48,7 +51,9 @@ export async function leerTabla(db: D1Database, l: ListaElegida): Promise<FilaMa
 /** Lo mismo de varias tablas, en una sola petición a la base de datos. */
 export async function leerTablas(db: D1Database, listas: readonly ListaElegida[]): Promise<FilaMaestra[][]> {
   const r = await db.batch<Record<string, unknown>>(listas.flatMap((l) => sentenciasTabla(db, l)));
-  return listas.map((l, i) => filasDe(l, r[2 * i]?.results ?? [], r[2 * i + 1]?.results ?? []));
+  return listas.map((l, i) =>
+    filasDe(l, r[3 * i]?.results ?? [], r[3 * i + 1]?.results ?? [], r[3 * i + 2]?.results ?? []),
+  );
 }
 
 function sentenciasTabla(db: D1Database, l: ListaElegida): D1PreparedStatement[] {
@@ -82,6 +87,7 @@ function sentenciasTabla(db: D1Database, l: ListaElegida): D1PreparedStatement[]
       )
       .bind(l.clave),
     db.prepare('SELECT codigo, idioma, nombre FROM maestro_traducciones WHERE lista = ?').bind(l.clave),
+    db.prepare('SELECT codigo, nombre FROM maestro_sinonimos WHERE lista = ? ORDER BY codigo, normal').bind(l.clave),
   ];
 }
 
@@ -89,11 +95,15 @@ function filasDe(
   l: ListaElegida,
   results: readonly Record<string, unknown>[],
   traducciones: readonly Record<string, unknown>[],
+  sinonimos: readonly Record<string, unknown>[],
 ): FilaMaestra[] {
   const unidades = l.tabla === 'unidades';
   const porCodigo = new Map<string, Record<string, string>>();
   for (const t of traducciones as { codigo: string; idioma: string; nombre: string }[])
     porCodigo.set(t.codigo, { ...porCodigo.get(t.codigo), [t.idioma]: t.nombre });
+  const otros = new Map<string, string[]>();
+  for (const s of sinonimos as { codigo: string; nombre: string }[])
+    otros.set(s.codigo, [...(otros.get(s.codigo) ?? []), s.nombre]);
   return results.map((r) => ({
     codigo: String(r.codigo),
     nombre: String(r.nombre),
@@ -109,6 +119,7 @@ function filasDe(
     sustituido_por: (r.sustituido_por as string | null) ?? null,
     externos: Number(r.externos),
     traducciones: porCodigo.get(String(r.codigo)) ?? {},
+    sinonimos: otros.get(String(r.codigo)) ?? [],
     conversion: unidades
       ? {
           dimension: String(r.dimension),
@@ -149,6 +160,20 @@ export async function codigoVisible(c: Context<AppEnv>, l: ListaElegida, codigo:
   if (!f) fail(404, 'Ese código no existe');
   return { f, filas, ambito };
 }
+
+/** Exige que nada de lo que se ve se llame ya así, ni por su nombre ni por otro de los suyos. */
+export function nombreLibre(nombre: string, filas: readonly FilaMaestra[]): void {
+  const n = normalizar(nombre);
+  for (const f of filas) {
+    if (normalizar(f.nombre) === n) fail(409, `Ya existe «${f.nombre}» con el código ${f.codigo}`);
+    if (f.sinonimos.some((s) => normalizar(s) === n))
+      fail(409, `«${nombre}» es otra forma de llamar a «${f.nombre}» (${f.codigo})`);
+  }
+}
+
+/** Las otras formas de llamar a un código, juntas y separadas por saltos de línea, para comparar con una hoja. */
+export const sqlSinonimos = (lista: NombreLista, codigo: string) =>
+  `(SELECT group_concat(s.nombre, char(10)) FROM maestro_sinonimos s WHERE s.lista = '${lista}' AND s.codigo = ${codigo})`;
 
 /** Exige poder cambiar el código (403 si no). */
 export function requireCambiar(c: Context<AppEnv>, f: Pick<FilaMaestra, 'organizacion_id'>): void {

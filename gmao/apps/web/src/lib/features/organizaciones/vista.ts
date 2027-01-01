@@ -379,6 +379,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'ordenes.rechazar_gasto': 'Rechazó el gasto de un proveedor',
   'maestros.alta': 'Añadió un código a una tabla maestra',
   'maestros.cambio': 'Cambió un código de una tabla maestra',
+  'maestros.sinonimos': 'Cambió las otras formas de llamar a un código',
   'maestros.borrado': 'Borró un código de una tabla maestra',
   'servicios.elegir_oferta': 'Eligió una oferta',
   'servicios.reclamar': 'Reclamó a un proveedor',

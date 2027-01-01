@@ -81,5 +81,7 @@
 >
   <option value="" disabled={vacio === undefined && required}>{vacio ?? 'Elige…'}</option>
   {#if suelto}<option value={suelto}>{leida ? suelto : '…'}</option>{/if}
-  {#each visibles as f (f.codigo)}<option value={de(f)}>{texto(f)}</option>{/each}
+  {#each visibles as f (f.codigo)}<option value={de(f)} data-otros={f.sinonimos.join('\n') || undefined}>
+      {texto(f)}
+    </option>{/each}
 </select>

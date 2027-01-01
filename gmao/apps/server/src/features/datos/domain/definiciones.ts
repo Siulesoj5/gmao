@@ -6917,6 +6917,24 @@ const ORGANIZACION: Record<string, TablaDatos> = {
     pantalla: '/maestros',
     enlace: "'/maestros'",
   },
+  maestro_sinonimos: {
+    nombre: 'Otras formas de llamar a los códigos',
+    uso: 'Los otros nombres por los que se encuentra cada código; el código y su nombre son los mismos.',
+    cubre: ['maestro_sinonimos'],
+    permiso: 'organizaciones.gestionar',
+    desde: 'maestro_sinonimos x',
+    filtro: todo,
+    columnas: [
+      texto('Tabla', 'x.lista'),
+      texto('Código', 'x.codigo'),
+      texto('También se llama', 'x.nombre'),
+      persona('Quién lo apuntó', 'x.creado_por'),
+      sello('Apuntado', 'x.creado'),
+    ],
+    orden: 'x.lista, x.codigo, x.normal',
+    pantalla: '/maestros',
+    enlace: "'/maestros'",
+  },
   maestro_renombres: {
     nombre: 'Cambios de nombre propuestos de los códigos',
     uso: 'Quién propuso llamar de otra forma a un código, por qué, y si se aceptó; el código no cambia.',
@@ -8773,6 +8791,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     coste_servicio: 'Solo lo ve quien ve los costes: está en lo que costarán los planes',
   },
   solicitudes_compra: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
+  maestro_sinonimos: { normal: 'El mismo nombre sin tildes ni mayúsculas, para no repetirlo' },
   pedido_lineas: { solicitud_linea_id: 'De qué solicitud salió: se ve en el pedido' },
   orden_plazos: {
     politica_id: 'De qué versión de los plazos sale',

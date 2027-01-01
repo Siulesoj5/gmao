@@ -24,6 +24,7 @@ import {
   type FilaMaestra,
   leerTabla,
   listaDe,
+  nombreLibre,
   requireCambiar,
   sentenciaFicha,
   validarMaestros,
@@ -139,7 +140,7 @@ gobiernoMaestros.post('/:lista/importar', async (c) => {
   const [todas, ambito] = await Promise.all([leerTabla(db, l), ambitoDe(db, u)]);
   const vistas = visibles(todas, ambito).filter((f) => f.estado !== 'archivado');
   const codigos = new Set(todas.map((f) => f.codigo.toLowerCase()));
-  const nombres = new Map(vistas.map((f) => [normalizar(f.nombre), f.codigo]));
+  const nombres = new Map(vistas.flatMap((f) => [f.nombre, ...f.sinonimos].map((n) => [normalizar(n), f.codigo])));
   const simbolos = new Set(todas.map((f) => f.detalle));
   const errores: { fila: number; error: string }[] = [];
   const buenas: {
@@ -282,6 +283,10 @@ gobiernoMaestros.post('/:lista/:codigo/consolidar', async (c) => {
     fail(409, `Está ${NOMBRE_ESTADO[f.estado]}: solo se consolida un código activo o suspendido`);
   await db.batch([
     db.prepare(`UPDATE ${l.tabla} SET activo = 0 WHERE codigo = ?`).bind(codigo),
+    // Quien lo busque por el nombre de antes, o por otro de los suyos, llega al que se usa ahora.
+    ...[f.nombre, ...f.sinonimos]
+      .filter((n) => normalizar(n) !== normalizar(destino.nombre))
+      .map((n) => ponerSinonimo(db, l.clave, destino.codigo, n, c.get('user').id)),
     sentenciaFicha(db, l.clave, codigo, {
       estado: 'obsoleto',
       organizacion_id: f.organizacion_id,
@@ -383,6 +388,42 @@ gobiernoMaestros.put('/:lista/:codigo/traducciones/:idioma', async (c) => {
     apunteMaestro(c, l, 'traduccion', codigo, `${idioma}: ${nombre || '(quitado)'}`),
   ]);
   return reply<'putMaestrosByListaByCodigoTraduccionesByIdioma'>(c, { ok: true });
+});
+
+const ponerSinonimo = (db: D1Database, lista: string, codigo: string, nombre: string, quien: number) =>
+  db
+    .prepare(
+      'INSERT OR IGNORE INTO maestro_sinonimos (lista, codigo, nombre, normal, creado_por) VALUES (?, ?, ?, ?, ?)',
+    )
+    .bind(lista, codigo, nombre, normalizar(nombre), quien);
+
+/** Las otras formas de llamarlo, todas de una vez (sustituyen a las que había). */
+gobiernoMaestros.put('/:lista/:codigo/sinonimos', async (c) => {
+  const l = listaDe(c);
+  const db = c.env.DB;
+  const codigo = c.req.param('codigo');
+  const { f, filas, ambito } = await codigoVisible(c, l, codigo);
+  requireCambiar(c, f);
+  const b = await readOpBody<'putMaestrosByListaByCodigoSinonimos'>(c);
+  if (!Array.isArray(b.sinonimos) || b.sinonimos.length > 20) fail(400, 'Como mucho, veinte nombres');
+  const nombres = b.sinonimos.map((x) => text(x, 'el nombre', 120));
+  // Los que se juntaron con este sí pueden llamarse igual: ya no se usan.
+  const otras = visibles(filas, ambito).filter(
+    (x) => x.codigo !== codigo && x.estado !== 'archivado' && x.sustituido_por !== codigo,
+  );
+  const puestos = new Set([normalizar(f.nombre)]);
+  const quedan = nombres.filter((n) => {
+    const k = normalizar(n);
+    if (!k) fail(400, `«${n}» no tiene letras ni números`);
+    nombreLibre(n, otras);
+    return puestos.has(k) ? false : Boolean(puestos.add(k));
+  });
+  await db.batch([
+    db.prepare('DELETE FROM maestro_sinonimos WHERE lista = ? AND codigo = ?').bind(l.clave, codigo),
+    ...quedan.map((n) => ponerSinonimo(db, l.clave, codigo, n, c.get('user').id)),
+    apunteMaestro(c, l, 'sinonimos', codigo, quedan.join(', ') || '(ninguno)'),
+  ]);
+  return reply<'putMaestrosByListaByCodigoSinonimos'>(c, { ok: true });
 });
 
 /** La política de la instalación: si los códigos nuevos del catálogo común los valida otra persona. */

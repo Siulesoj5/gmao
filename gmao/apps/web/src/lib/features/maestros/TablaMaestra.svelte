@@ -254,7 +254,9 @@
   {#snippet children(d)}
     {@const q = buscar.trim().toLowerCase()}
     {@const filas = d.filas.filter(
-      (f) => (verBajas || !deBaja(f)) && `${f.codigo} ${f.nombre} ${f.detalle ?? ''}`.toLowerCase().includes(q),
+      (f) =>
+        (verBajas || !deBaja(f)) &&
+        `${f.codigo} ${f.nombre} ${f.detalle ?? ''} ${f.sinonimos.join(' ')}`.toLowerCase().includes(q),
     )}
     {@const maxUsos = Math.max(1, ...d.filas.map((f) => f.usos))}
     {@const bajas = d.filas.filter(deBaja).length}
@@ -387,6 +389,7 @@
               {:else}
                 <td class="nombre">
                   {f.nombre}
+                  {#if f.sinonimos.length}<span class="muted">({f.sinonimos.join(', ')})</span>{/if}
                   {#if f.estado !== 'activo' && f.estado !== 'suspendido'}
                     <span class="chapa {ESTADO_MAESTRO[f.estado].tono}">{ESTADO_MAESTRO[f.estado].texto}</span>
                   {/if}

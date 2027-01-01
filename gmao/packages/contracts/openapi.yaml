@@ -951,6 +951,8 @@ paths:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1externos
   /api/maestros/{lista}/{codigo}/externos/{sistema}:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1externos~1{sistema}
+  /api/maestros/{lista}/{codigo}/sinonimos:
+    $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1sinonimos
   /api/maestros/{lista}/{codigo}/traducciones/{idioma}:
     $ref: ./paths/maestros-gobierno.yaml#/~1api~1maestros~1{lista}~1{codigo}~1traducciones~1{idioma}
   /api/maestros/{lista}:

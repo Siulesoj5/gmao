@@ -7105,6 +7105,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maestros/{lista}/{codigo}/sinonimos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner las otras formas de llamar al código (sustituyen a las que había) */
+        put: operations["putMaestrosByListaByCodigoSinonimos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maestros/{lista}/{codigo}/traducciones/{idioma}": {
         parameters: {
             query?: never;
@@ -34238,6 +34255,8 @@ export interface operations {
                             numero: number | null;
                             propuesto_por: string | null;
                             puede_cambiar: boolean;
+                            /** @description Otras formas de llamarlo, para encontrarlo */
+                            sinonimos: string[];
                             /** @description Consolidado con otro, el código que se usa en su lugar. */
                             sustituido_por: string | null;
                             traducciones: {
@@ -34529,6 +34548,36 @@ export interface operations {
                     "application/json": {
                         id: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMaestrosByListaByCodigoSinonimos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+                lista: components["schemas"]["ListaMaestra"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sinonimos: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

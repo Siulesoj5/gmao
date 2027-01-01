@@ -27,6 +27,8 @@ export interface Opcion {
   codigo?: string;
   /** Ruta completa, para las ubicaciones: «Nave 1 › Zona de mecanizado». */
   ruta?: string;
+  /** Otras formas de llamarlo, cada una en una línea. */
+  otros?: string | null;
 }
 
 /**
@@ -48,6 +50,8 @@ export function buscarOpcion(
   const porNombre = opciones.filter((o) => normalizar(o.nombre) === n);
   if (porNombre.length === 1) return { id: porNombre[0]!.id };
   if (porNombre.length > 1) return { id: null, error: `Hay varias ${que} «${texto}»: escribe la ruta completa` };
+  const porOtro = opciones.filter((o) => o.otros?.split('\n').some((x) => normalizar(x) === n));
+  if (porOtro.length === 1) return { id: porOtro[0]!.id };
   return {
     id: null,
     error: `${que.charAt(0).toUpperCase()}${que.slice(1)} «${texto}» no existe: créala antes o corrígela`,

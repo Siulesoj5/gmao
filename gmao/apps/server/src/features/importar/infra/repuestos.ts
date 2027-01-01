@@ -1,3 +1,4 @@
+import { sqlSinonimos } from '../../maestros/infra/fichas.ts';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
@@ -59,7 +60,11 @@ export async function cargarRepuestos(c: Context<AppEnv>) {
   const b = await readOpBody<'postImportarRepuestos'>(c);
   const { filas, correspondencia } = await filasDe(c, 'repuestos', b);
   const [familias, proveedores, unidades, existentes, parecidos, movidos] = await Promise.all([
-    db.prepare('SELECT codigo AS id, codigo, nombre FROM familias_repuesto WHERE activo = 1').all<Opcion>(),
+    db
+      .prepare(
+        `SELECT codigo AS id, codigo, nombre, ${sqlSinonimos('familias', 'familias_repuesto.codigo')} AS otros FROM familias_repuesto WHERE activo = 1`,
+      )
+      .all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
     leerUnidades(db),
     db

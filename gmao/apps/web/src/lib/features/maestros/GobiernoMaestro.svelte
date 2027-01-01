@@ -72,6 +72,7 @@
   let codigoExterno = $state('');
   let idioma = $state('en');
   let traduccion = $state('');
+  let sinonimos = $state('');
   const fila = $derived(datos.filas.find((f) => f.codigo === elegido));
   async function leerExternos() {
     if (!elegido) return (externos = []);
@@ -85,7 +86,26 @@
     void elegido;
     void leerExternos();
     traduccion = fila?.traducciones[idioma] ?? '';
+    sinonimos = fila?.sinonimos.join(', ') ?? '';
   });
+  async function guardarSinonimos(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      await api('PUT', '/api/maestros/{lista}/{codigo}/sinonimos', {
+        params: { lista, codigo: elegido },
+        body: {
+          sinonimos: sinonimos
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean),
+        },
+      });
+      avisos.ok('Guardado');
+      alCambiar();
+    } catch (er) {
+      avisos.error(mensajeDeError(er));
+    }
+  }
   async function anadirExterno(e: SubmitEvent) {
     e.preventDefault();
     try {
@@ -216,7 +236,7 @@
       <Icono nombre="copy" tamano={15} />Posibles duplicados
     </button>
     <button class="btn sutil peq" class:activo={abierto === 'externos'} onclick={() => abrir('externos')}>
-      <Icono nombre="globe" tamano={15} />Otros sistemas e idiomas
+      <Icono nombre="globe" tamano={15} />Otros nombres, sistemas e idiomas
     </button>
     {#if anade}
       <button class="btn sutil peq" class:activo={abierto === 'cargar'} onclick={() => abrir('cargar')}>
@@ -290,8 +310,8 @@
   {:else if abierto === 'externos'}
     <section>
       <p class="muted">
-        El código propio no cambia nunca: aquí se apunta cómo se llama en otro sistema (el del fabricante, el de un
-        ERP…) y su nombre en otros idiomas.
+        El código propio no cambia nunca: aquí se apunta de qué otras formas lo llama la gente, qué código tiene en otro
+        sistema (el del fabricante, el de un ERP…) y su nombre en otros idiomas.
       </p>
       <label class="campo">
         <span>Código</span>
@@ -303,6 +323,19 @@
         </select>
       </label>
       {#if fila}
+        <h4>También se llama</h4>
+        {#if fila.puede_cambiar}
+          <form class="fila-form" onsubmit={guardarSinonimos}>
+            <input
+              bind:value={sinonimos}
+              maxlength="600"
+              aria-label="También se llama"
+              placeholder="Cojinete, bolillero"
+            />
+            <button class="btn peq">Guardar</button>
+          </form>
+          <p class="muted">Separados por comas. Sirven para encontrarlo al buscar, al elegirlo y al traer una hoja.</p>
+        {:else}<p class="muted">{fila.sinonimos.join(', ') || 'De ninguna otra forma.'}</p>{/if}
         <h4>En otros sistemas</h4>
         {#if externos.length === 0}<p class="muted">Ninguno.</p>{/if}
         <ul class="externos">
