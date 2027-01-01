@@ -59,3 +59,13 @@ export const presupuestoMensual = (anual: number): number => r2(anual / 12);
 /** Desviación frente al presupuesto, en %: positiva si se gasta más. null si no hay presupuesto. */
 export const desviacion = (real: number, presupuesto: number): number | null =>
   presupuesto > 0 ? Math.round(((real - presupuesto) / presupuesto) * 1000) / 10 : null;
+
+/** La tarifa de una especialidad: la media de quienes la tienen o, si no hay nadie, la de todo el equipo. */
+export function tarifaDe(
+  equipo: readonly { especialidad: string; coste_hora: number }[],
+  especialidad: string,
+): number | null {
+  const suyos = equipo.filter((x) => especialidad && x.especialidad === especialidad);
+  const quienes = suyos.length ? suyos : equipo;
+  return quienes.length ? quienes.reduce((s, x) => s + x.coste_hora, 0) / quienes.length : null;
+}

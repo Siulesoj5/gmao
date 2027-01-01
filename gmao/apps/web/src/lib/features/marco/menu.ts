@@ -41,6 +41,7 @@ export type Ruta =
   | '/produccion'
   | '/indicadores'
   | '/costes'
+  | '/costes/unidades'
   | '/informe'
   | '/taxonomia'
   | '/maestros'
@@ -201,7 +202,10 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
     {
       nombre: 'Costes y presupuestos',
       icono: 'costes',
-      paginas: [{ ruta: '/costes', nombre: 'Costes y presupuesto', permiso: 'costes.ver', modulo: 'costes' }],
+      paginas: [
+        { ruta: '/costes', nombre: 'Costes y presupuesto', permiso: 'costes.ver', modulo: 'costes' },
+        { ruta: '/costes/unidades', nombre: 'Unidades de obra', permiso: 'costes.ver', modulo: 'costes' },
+      ],
     },
     {
       nombre: 'Gestión de calidad',

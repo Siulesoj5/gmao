@@ -40,16 +40,6 @@ export function costeCadaVez(p: PlanCoste): CosteCadaVez {
   return { mano_obra, materiales, servicio, total: r2(mano_obra + materiales + servicio), falta };
 }
 
-/** La tarifa de una especialidad: la media de quienes la tienen o, si no hay nadie, la de todo el equipo. */
-export function tarifaDe(
-  equipo: readonly { especialidad: string; coste_hora: number }[],
-  especialidad: string,
-): number | null {
-  const suyos = equipo.filter((x) => especialidad && x.especialidad === especialidad);
-  const quienes = suyos.length ? suyos : equipo;
-  return quienes.length ? quienes.reduce((s, x) => s + x.coste_hora, 0) / quienes.length : null;
-}
-
 /** Con cuántas veces hechas se puede decir algo de lo que se tarda o se gasta. */
 export const VECES_MINIMAS = 3;
 /** Cuánto se tiene que separar lo real de lo previsto, en %, para mirar la gama. */

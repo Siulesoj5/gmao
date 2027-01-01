@@ -118,6 +118,8 @@ tags:
     description: Qué máquinas puede atender cada proveedor
   - name: inventarios-almacen
     description: contar el almacén en varios días, con su avance y lo que había al corte
+  - name: unidades-obra
+    description: Unidades de obra
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -731,6 +733,18 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
   /api/activos/{id}/modelo:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/costes/unidades:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades
+  /api/costes/unidades/importar:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1importar
+  /api/costes/unidades/{id}:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}
+  /api/costes/unidades/{id}/borrador:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}~1borrador
+  /api/costes/unidades/{id}/aprobar:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}~1aprobar
+  /api/costes/unidades/{id}/copiar:
+    $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}~1copiar
   /api/datos:
     $ref: ./paths/datos.yaml#/~1api~1datos
   /api/datos/{tabla}:

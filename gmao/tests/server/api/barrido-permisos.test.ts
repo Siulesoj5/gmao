@@ -113,7 +113,8 @@ describe('barrido de permisos de toda la API', () => {
       .filter((l, i) => l !== despues.split('\n')[i])
       .map((l) => l.slice(0, l.indexOf(':')));
     expect(cambiadas.filter((t) => !['usuarios', 'notificaciones'].includes(t))).toEqual([]);
-  });
+    // Llama a todas las operaciones de la API: con el equipo cargado tarda más de los 5 s de serie.
+  }, 20_000);
 
   it('una cuenta técnica de solo consulta, desde fuera y con la versión en la ruta, tampoco', async () => {
     const { s, credencial } = await preparar();
@@ -129,7 +130,7 @@ describe('barrido de permisos de toda la API', () => {
     }
     expect(mal).toEqual([]);
     expect(await huella(s)).toBe(antes);
-  });
+  }, 20_000);
 });
 
 describe('versión de la API', () => {

@@ -23,6 +23,7 @@ export const EN: Readonly<Record<string, string>> = {
   Configuración: 'Settings',
   Consola: 'Console',
   'Costes y presupuesto': 'Costs and budget',
+  'Unidades de obra': 'Work units',
   'Costes y presupuestos': 'Costs and budgets',
   Ausencias: 'Absences',
   'Turnos y guardias': 'Shifts and on-call',

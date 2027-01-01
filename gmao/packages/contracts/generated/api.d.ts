@@ -2946,6 +2946,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/unidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El catálogo de unidades de obra, con el precio que vale */
+        get: operations["getCostesUnidades"];
+        put?: never;
+        /** Crear una unidad de obra, en borrador */
+        post: operations["postCostesUnidades"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/unidades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una unidad de obra, con sus versiones y lo que lleva cada una */
+        get: operations["getCostesUnidadesById"];
+        /** Cambiar el nombre, el alcance o si está en uso */
+        put: operations["putCostesUnidadesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/unidades/{id}/aprobar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar el borrador y dejar apuntados sus precios */
+        post: operations["postCostesUnidadesByIdAprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/unidades/{id}/borrador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escribir la versión siguiente */
+        put: operations["putCostesUnidadesByIdBorrador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/unidades/{id}/copiar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hacer otra igual con otro código */
+        post: operations["postCostesUnidadesByIdCopiar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/unidades/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Traer unidades de obra de una hoja, o solo mirar si valen */
+        post: operations["postCostesUnidadesImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/criticidad/metodo": {
         parameters: {
             query?: never;
@@ -19400,6 +19504,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesUnidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: boolean;
+                        alcance: string;
+                        aprobado: string | null;
+                        borrador: boolean;
+                        codigo: string;
+                        id: number;
+                        nombre: string;
+                        precio: number | null;
+                        unidad: string;
+                        version: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesUnidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alcance?: string;
+                    codigo: string;
+                    gama_id?: number | null;
+                    motivo?: string;
+                    motivo_precio?: string;
+                    nombre: string;
+                    precio_manual?: number | null;
+                    recursos?: {
+                        cantidad: number;
+                        /** @enum {string} */
+                        clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad";
+                        componente_id?: number | null;
+                        concepto?: string;
+                        especialidad?: string;
+                        merma?: number;
+                        precio?: number | null;
+                        repuesto_id?: number | null;
+                        unidad?: string;
+                    }[];
+                    unidad: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesUnidadesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: boolean;
+                        alcance: string;
+                        codigo: string;
+                        gama: string | null;
+                        gama_id: number | null;
+                        id: number;
+                        nombre: string;
+                        unidad: string;
+                        usada_en: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        versiones: {
+                            aprobado: string | null;
+                            aprobado_por: string | null;
+                            calculado: number | null;
+                            creado: string;
+                            creado_por: string | null;
+                            /** @enum {string} */
+                            estado: "borrador" | "vigente" | "sustituida";
+                            id: number;
+                            motivo: string;
+                            motivo_precio: string;
+                            precio: number | null;
+                            precio_manual: number | null;
+                            recursos: {
+                                cantidad: number;
+                                /** @enum {string} */
+                                clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad";
+                                componente: string | null;
+                                componente_id: number | null;
+                                concepto: string;
+                                especialidad: string;
+                                importe: number | null;
+                                merma: number;
+                                precio: number | null;
+                                repuesto: string | null;
+                                repuesto_id: number | null;
+                                unidad: string;
+                            }[];
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesUnidadesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    alcance?: string;
+                    gama_id?: number | null;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesUnidadesByIdAprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        precio: number;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesUnidadesByIdBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    motivo_precio?: string;
+                    precio_manual?: number | null;
+                    recursos?: {
+                        cantidad: number;
+                        /** @enum {string} */
+                        clase: "mano_obra" | "material" | "servicio" | "equipo" | "otro" | "unidad";
+                        componente_id?: number | null;
+                        concepto?: string;
+                        especialidad?: string;
+                        merma?: number;
+                        precio?: number | null;
+                        repuesto_id?: number | null;
+                        unidad?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesUnidadesByIdCopiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesUnidadesImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        errores: {
+                            error: string;
+                            fila: number;
+                        }[];
+                        nuevas: number;
+                        repetidas: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
