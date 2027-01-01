@@ -35,6 +35,7 @@ import { correctivo } from './features/correctivo/infra/http.ts';
 import { datos } from './features/datos/infra/http.ts';
 import { gobiernoMaestros } from './features/maestros/infra/gobierno.ts';
 import { maestros } from './features/maestros/infra/http.ts';
+import { repasoMaestros } from './features/maestros/infra/repaso.ts';
 import { renombresMaestros } from './features/maestros/infra/renombres.ts';
 import { crearMasivas } from './features/masivas/infra/http.ts';
 import { crearIntegraciones } from './features/integraciones/infra/http.ts';
@@ -162,6 +163,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/puntos', puntos);
   app.route('/api/indicadores', indicadores);
   app.route('/api/informes', informes);
+  app.route('/api/maestros', repasoMaestros);
   app.route('/api/maestros', renombresMaestros);
   app.route('/api/maestros', gobiernoMaestros);
   app.route('/api/maestros', maestros);

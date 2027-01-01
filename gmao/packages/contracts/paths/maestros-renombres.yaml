@@ -139,3 +139,56 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/maestros/repaso:
+  get:
+    tags:
+      - maestros-renombres
+    operationId: getMaestrosRepaso
+    summary: Qué hay repetido, a medias o sin usar en los datos maestros
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clave:
+                    type: string
+                  nombre:
+                    type: string
+                  tipo:
+                    type: string
+                    enum: [lista, repuestos, proveedores]
+                  cuantos:
+                    type: integer
+                  pegas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clase:
+                          type: string
+                          enum: [por_validar, repetido, incompleto, retirado, rechazado, sin_usar]
+                        total:
+                          type: integer
+                        ejemplos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: [integer, 'null']
+                              codigo:
+                                type: string
+                              nombre:
+                                type: string
+                              nota:
+                                type: string
+                            required: [id, codigo, nombre, nota]
+                      required: [clase, total, ejemplos]
+                required: [clave, nombre, tipo, cuantos, pegas]
+      default:
+        $ref: ../components/responses/Error.yaml

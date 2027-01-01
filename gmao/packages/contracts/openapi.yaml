@@ -925,6 +925,8 @@ paths:
     $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1eventos
   /api/masivas:
     $ref: ./paths/masivas.yaml#/~1api~1masivas
+  /api/maestros/repaso:
+    $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1repaso
   /api/maestros/{lista}/renombres:
     $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1{lista}~1renombres
   /api/maestros/{lista}/{codigo}/renombre:
