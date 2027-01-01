@@ -305,6 +305,11 @@
     </span>
   {/if}
   <div class="herramientas">
+    {#if vista.valor !== 'carga'}
+      <a class="btn" href="{resolve('/plan/hoja')}?dia={desde}">
+        <Icono nombre="printer" tamano={15} />Llevársela
+      </a>
+    {/if}
     <select bind:value={especialidad} aria-label="Especialidad">
       <option value="">Todas las especialidades</option>
       {#each Object.entries(especialidades) as [c, n] (c)}<option value={c}>{n}</option>{/each}

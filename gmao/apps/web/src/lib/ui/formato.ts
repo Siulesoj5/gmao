@@ -21,6 +21,16 @@ export function fecha(s: string | null | undefined): string {
   return d && m && a ? `${d}/${m}/${a}` : s;
 }
 
+/** Descarga un texto como archivo. */
+export function descargarTexto(nombre: string, texto: string, tipo: string): void {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Convierte filas en un CSV con punto y coma (lo que abre bien Excel en español) y lo descarga. */
 export function descargarCsv(nombre: string, cabecera: string[], filas: (string | number | null | boolean)[][]): void {
   const celda = (v: string | number | null | boolean) => {
@@ -29,22 +39,12 @@ export function descargarCsv(nombre: string, cabecera: string[], filas: (string 
     return /[;"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
   };
   const texto = [cabecera, ...filas].map((f) => f.map(celda).join(';')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(url);
+  descargarTexto(nombre, '\ufeff' + texto, 'text/csv;charset=utf-8');
 }
 
 /** Descarga unos datos como un archivo JSON legible. */
 export function descargarJson(nombre: string, datos: unknown): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(url);
+  descargarTexto(nombre, JSON.stringify(datos, null, 2), 'application/json');
 }
 
 /** Un sello del servidor («2027-03-08 10:15:00», en UTC) en hora local, corto. */
