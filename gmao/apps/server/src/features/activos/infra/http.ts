@@ -19,6 +19,7 @@ import { contadores } from './contadores.ts';
 import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import { borradores, datosDeBorrador } from './borradores.ts';
 import { ficha } from './ficha.ts';
+import { programas } from './programas.ts';
 import { salidas } from './salidas.ts';
 import { externos } from './externos.ts';
 import { piezas } from './piezas.ts';
@@ -56,6 +57,7 @@ activos.route('/', enlaces);
 activos.route('/', externos);
 activos.route('/', salidas);
 activos.route('/', ficha);
+activos.route('/', programas);
 activos.route('/', contadores);
 
 // Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.

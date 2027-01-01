@@ -389,6 +389,15 @@ adjuntos.delete('/:id', async (c) => {
     AND f.id = (SELECT MAX(z.id) FROM adjunto_firmas z WHERE z.adjunto_id = ?))`;
   if (!(await db.prepare(`SELECT ${SIN_FIRMA} AS si`).bind(param(c)).first<number>('si')))
     fail(409, 'Está revisado y firmado: ya no se borra');
+  // La copia de lo que lleva la máquina es lo que hará falta el día que se estropee el autómata.
+  const programa = await db
+    .prepare(
+      `SELECT p.nombre FROM activo_programa_versiones v JOIN activo_programas p ON p.id = v.programa_id
+       WHERE v.adjunto_id = ?`,
+    )
+    .bind(param(c))
+    .first<{ nombre: string }>();
+  if (programa) fail(409, `Es la copia de un programa de la máquina (${programa.nombre}): no se borra`);
   await db.batch([
     exigir(db, SIN_FIRMA, param(c)),
     ...sigueAbierto(db, a.entidad, a.entidad_id),

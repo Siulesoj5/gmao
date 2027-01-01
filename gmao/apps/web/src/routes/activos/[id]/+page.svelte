@@ -27,6 +27,8 @@
   import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
   import EnlacesMaquina from '#lib/features/activos/EnlacesMaquina.svelte';
   import FichaCompleta from '#lib/features/activos/FichaCompleta.svelte';
+  import CondicionesMaquina from '#lib/features/activos/CondicionesMaquina.svelte';
+  import ProgramasMaquina from '#lib/features/activos/ProgramasMaquina.svelte';
   import SalidasMaquina from '#lib/features/activos/SalidasMaquina.svelte';
   import NumerosMaquina from '#lib/features/activos/NumerosMaquina.svelte';
   import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
@@ -298,6 +300,8 @@
     {#snippet children(a)}
       <SalidasMaquina activo={a.id} baja={a.estado === 'baja'} puedeEditar={sesion.puede('activos.editar')} />
       <TecnicaMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
+      <CondicionesMaquina activo={a.id} puedeEditar={sesion.puede('activos.editar')} />
+      <ProgramasMaquina activo={a.id} puedeEditar={sesion.puede('activos.editar')} />
       <CriticidadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <HabilitacionesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />

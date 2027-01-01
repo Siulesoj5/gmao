@@ -170,6 +170,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0163](0163-codigos-automaticos.md) | El programa pone el código de máquinas, repuestos y proveedores si se deja vacío, como diga cada organización |
 | [0164](0164-ficha-completa.md) | La ficha dice qué le falta y distingue lo que no se sabe de lo que no hace falta; foto principal y hasta cuándo se tiene una máquina ajena |
 | [0165](0165-otros-formatos.md) | Se guardan también hojas de cálculo, planos y copias de autómatas, que solo se descargan; con macros o programas dentro se retienen |
+| [0166](0166-programas-y-condiciones.md) | De cada máquina se apunta qué programas lleva, con la copia de cada versión, y cuánto trabaja, en qué sitio y con qué energías |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

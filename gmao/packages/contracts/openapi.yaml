@@ -391,6 +391,14 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1completa~1revisada
   /api/activos/{id}/foto:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1foto
+  /api/activos/{id}/programas:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1programas
+  /api/activos/{id}/programas/{programa}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1programas~1{programa}
+  /api/activos/{id}/programas/{programa}/versiones:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1programas~1{programa}~1versiones
+  /api/activos/{id}/condiciones:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1condiciones
   /api/activos/{id}/salidas:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas
   /api/activos/{id}/salidas/{salida}:
