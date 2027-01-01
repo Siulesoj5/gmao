@@ -44,6 +44,7 @@ export const CAMPOS: Record<TipoCarga, readonly string[]> = {
   repuestos: [
     'codigo',
     'descripcion',
+    'clase',
     'familia',
     'unidad',
     'fabricante',
