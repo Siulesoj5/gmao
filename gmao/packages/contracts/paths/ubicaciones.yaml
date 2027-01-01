@@ -35,7 +35,11 @@
                       - 1
                   activos:
                     type: integer
+                  tipo:
+                    type: string
+                    description: Qué es, con el código de su clase. Vacío, sin decir
                 required:
+                  - tipo
                   - id
                   - nombre
                   - padre_id
@@ -65,6 +69,8 @@
                   - integer
                   - 'null'
               descripcion: &a4
+                type: string
+              tipo:
                 type: string
             required:
               - nombre
@@ -99,6 +105,8 @@
               nombre: *a2
               padre_id: *a3
               descripcion: *a4
+              tipo:
+                type: string
               activo:
                 type: boolean
             required:
@@ -130,3 +138,96 @@
           application/json:
             schema: *a5
       default: *a1
+/api/ubicaciones/clases:
+  get:
+    tags:
+      - ubicaciones
+    operationId: getUbicacionesClases
+    summary: Las clases de sitio, las del programa y las propias
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: [integer, 'null']
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  nivel:
+                    type: integer
+                  activo:
+                    type: integer
+                    enum: [0, 1]
+                required: [id, codigo, nombre, nivel, activo]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ubicaciones
+    operationId: postUbicacionesClases
+    summary: Añadir una clase de sitio propia
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              nivel:
+                type: integer
+            required: [codigo, nombre, nivel]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ubicaciones/clases/{id}:
+  put:
+    tags:
+      - ubicaciones
+    operationId: putUbicacionesClasesById
+    summary: Dejar de usar una clase de sitio propia o volver a usarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo:
+                type: boolean
+            required: [activo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

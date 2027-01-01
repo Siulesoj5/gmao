@@ -59,6 +59,9 @@ export const ORDEN: Omit<Fuente, 'donde'> = {
   orden: "(o.estado IN ('cerrada', 'cancelada')), o.id DESC",
 };
 
+/** Los números que tiene en otros sitios, para encontrarla por ellos. */
+const NUMEROS = "COALESCE((SELECT group_concat(z.valor, ' ') FROM activo_externos z WHERE z.activo_id = a.id), '')";
+
 export const MAQUINA: Omit<Fuente, 'donde'> = {
   id: 'a.id',
   codigo: 'a.codigo',
@@ -68,7 +71,7 @@ export const MAQUINA: Omit<Fuente, 'donde'> = {
   enlace: "'/activos/' || a.id",
   desde: `activos a LEFT JOIN ubicaciones ub ON ub.id = a.ubicacion_id LEFT JOIN ubicaciones up ON up.id = ub.padre_id
     LEFT JOIN tax_clases cl ON cl.id = a.clase_id`,
-  otros: ["COALESCE(up.nombre, '')", "COALESCE(cl.nombre, '')", 'a.fabricante', 'a.modelo', 'a.numero_serie'],
+  otros: ["COALESCE(up.nombre, '')", "COALESCE(cl.nombre, '')", 'a.fabricante', 'a.modelo', 'a.numero_serie', NUMEROS],
   orden: "(a.estado = 'baja'), a.codigo",
 };
 

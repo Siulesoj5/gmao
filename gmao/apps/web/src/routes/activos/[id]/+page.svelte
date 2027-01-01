@@ -25,6 +25,7 @@
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
   import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
   import EnlacesMaquina from '#lib/features/activos/EnlacesMaquina.svelte';
+  import NumerosMaquina from '#lib/features/activos/NumerosMaquina.svelte';
   import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
   import TecnicaMaquina from '#lib/features/activos/TecnicaMaquina.svelte';
   import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
@@ -280,6 +281,7 @@
         <PiezasMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       {/if}
       <EnlacesMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} />
+      <NumerosMaquina activo={a.id} puedeEditar={sesion.puede('activos.editar')} />
       <ComponentesMaquina activo={a} />
       <CoberturasDe activo={a.id} />
       <ProveedoresDe activo={a.id} />

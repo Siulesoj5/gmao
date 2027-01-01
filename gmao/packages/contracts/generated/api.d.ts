@@ -220,6 +220,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/externos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los números que tiene en otros sitios */
+        get: operations["getActivosByIdExternos"];
+        put?: never;
+        /** Apuntar un número que tiene en otro sitio */
+        post: operations["postActivosByIdExternos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/externos/{externo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar un número que tiene en otro sitio */
+        delete: operations["deleteActivosByIdExternosByExterno"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/habilitaciones": {
         parameters: {
             query?: never;
@@ -10815,6 +10850,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ubicaciones/clases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las clases de sitio, las del programa y las propias */
+        get: operations["getUbicacionesClases"];
+        put?: never;
+        /** Añadir una clase de sitio propia */
+        post: operations["postUbicacionesClases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ubicaciones/clases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dejar de usar una clase de sitio propia o volver a usarla */
+        put: operations["putUbicacionesClasesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/urgencias": {
         parameters: {
             query?: never;
@@ -13083,6 +13153,93 @@ export interface operations {
                         /** @enum {string} */
                         tipo: "alta" | "traslado" | "codigo" | "conjunto" | "criticidad" | "estado" | "contador" | "baja" | "reactivacion";
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdExternos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        origen: string;
+                        /** @enum {string} */
+                        tipo: "erp" | "inventario" | "etiqueta" | "fabricante" | "otro";
+                        valor: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdExternos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    origen?: string;
+                    /** @enum {string} */
+                    tipo: "erp" | "inventario" | "etiqueta" | "fabricante" | "otro";
+                    valor: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteActivosByIdExternosByExterno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                externo: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -41916,6 +42073,8 @@ export interface operations {
                         nombre: string;
                         padre_id: number | null;
                         ruta: string;
+                        /** @description Qué es, con el código de su clase. Vacío, sin decir */
+                        tipo: string;
                     }[];
                 };
             };
@@ -41935,6 +42094,7 @@ export interface operations {
                     descripcion?: string;
                     nombre: string;
                     padre_id?: number | null;
+                    tipo?: string;
                 };
             };
         };
@@ -41967,6 +42127,7 @@ export interface operations {
                     descripcion?: string;
                     nombre: string;
                     padre_id?: number | null;
+                    tipo?: string;
                 };
             };
         };
@@ -41993,6 +42154,94 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUbicacionesClases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        activo: 0 | 1;
+                        codigo: string;
+                        id: number | null;
+                        nivel: number;
+                        nombre: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUbicacionesClases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                    nivel: number;
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putUbicacionesClasesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {

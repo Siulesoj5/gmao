@@ -10,6 +10,7 @@
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
+  import ClasesDeSitio from './ClasesDeSitio.svelte';
   import { filasArbol, ICONO_NIVEL, nombreNivel } from './indice.ts';
 
   type Ubicacion = Awaited<ReturnType<typeof cargar>>[number];
@@ -35,6 +36,12 @@
   let nombre = $state('');
   let padre_id = $state(0);
   let descripcion = $state('');
+  let tipo = $state('');
+  const pedirClases = () => api('GET', '/api/ubicaciones/clases').catch(() => []);
+  let clases = $state.raw<Awaited<ReturnType<typeof pedirClases>>>([]);
+  void pedirClases().then((l) => (clases = l));
+  const clase = (codigo: string) => clases.find((k) => k.codigo === codigo)?.nombre;
+  let verClases = $state(false);
   /** Dentro de cuál se está añadiendo una nueva (0, arriba del todo; null, ninguna). */
   let anadiendoEn = $state<number | null>(null);
   let nuevoNombre = $state('');
@@ -46,7 +53,13 @@
 
   async function guardar(u: Ubicacion, cambios: Partial<{ activo: boolean }> = {}) {
     const esta = editando === u.id;
-    const antes = { nombre: u.nombre, padre_id: u.padre_id, descripcion: u.descripcion, activo: Boolean(u.activo) };
+    const antes = {
+      nombre: u.nombre,
+      padre_id: u.padre_id,
+      descripcion: u.descripcion,
+      tipo: u.tipo,
+      activo: Boolean(u.activo),
+    };
     try {
       await api('PUT', '/api/ubicaciones/{id}', {
         params: { id: u.id },
@@ -54,6 +67,7 @@
           nombre: esta ? nombre.trim() : u.nombre,
           padre_id: esta ? padre_id || null : u.padre_id,
           descripcion: esta ? descripcion : u.descripcion,
+          tipo: esta ? tipo : u.tipo,
           activo: cambios.activo ?? Boolean(u.activo),
         },
       });
@@ -70,7 +84,7 @@
   }
 
   async function borrar(u: Ubicacion) {
-    const antes = { nombre: u.nombre, padre_id: u.padre_id, descripcion: u.descripcion };
+    const antes = { nombre: u.nombre, padre_id: u.padre_id, descripcion: u.descripcion, tipo: u.tipo };
     const activo = Boolean(u.activo);
     try {
       await api('DELETE', '/api/ubicaciones/{id}', { params: { id: u.id } });
@@ -94,21 +108,25 @@
     const padre = anadiendoEn;
     void form.run(async () => {
       const { id } = await api('POST', '/api/ubicaciones', {
-        body: { nombre: nuevoNombre.trim(), padre_id: padre || null },
+        body: { nombre: nuevoNombre.trim(), padre_id: padre || null, tipo },
       });
       avisos.hecho('Ubicación añadida', () => api('DELETE', '/api/ubicaciones/{id}', { params: { id } }), cambiado);
-      nuevoNombre = '';
+      [nuevoNombre, tipo] = ['', ''];
       anadiendoEn = null;
       if (padre && plegados.plegado(String(padre))) plegados.alternar(String(padre));
       cambiado();
     });
   }
 
+  const nueva = (en: number) => {
+    [anadiendoEn, editando, tipo] = [en, null, ''];
+  };
   const empezar = (u: Ubicacion) => {
-    editando = u.id;
+    [editando, anadiendoEn] = [u.id, null];
     nombre = u.nombre;
     padre_id = u.padre_id ?? 0;
     descripcion = u.descripcion;
+    tipo = u.tipo;
   };
   const datos = $derived(Promise.all([ubicaciones, maquinas]));
 
@@ -122,7 +140,7 @@
       hacer: () => plegados.alternar(String(u.id)),
     },
     'raya',
-    { texto: 'Añadir dentro', icono: 'plus', hacer: () => (anadiendoEn = u.id) },
+    { texto: 'Añadir dentro', icono: 'plus', hacer: () => nueva(u.id) },
     { texto: 'Cambiar', icono: 'pencil', hacer: () => empezar(u) },
     {
       texto: u.activo ? 'Dar de baja' : 'Volver a poner en uso',
@@ -134,6 +152,15 @@
     { texto: 'Copiar la ruta', icono: 'copy', hacer: () => copiar(u.ruta, 'Ruta copiada') },
   ];
 </script>
+
+{#snippet elegirClase()}
+  <select aria-label="Qué es" bind:value={tipo}>
+    <option value="">Sin decir qué es</option>
+    {#each clases.filter((k) => k.activo || k.codigo === tipo) as k (k.codigo)}<option value={k.codigo}>
+        {k.nombre}
+      </option>{/each}
+  </select>
+{/snippet}
 
 {#snippet formNueva(nivel: number)}
   <tr class="nueva">
@@ -148,6 +175,7 @@
           maxlength="80"
           bind:value={nuevoNombre}
         />
+        {@render elegirClase()}
         <button class="btn primario peq" disabled={form.ocupado}>Añadir</button>
         <button class="btn sutil peq" type="button" onclick={() => (anadiendoEn = null)}>Cancelar</button>
       </form>
@@ -165,22 +193,18 @@
       q ? [] : plegadas,
     )}
     {@const filas = q ? todas.filter((f) => f.u.ruta.toLowerCase().includes(q)) : todas}
-    {@const cuenta = [0, 1, 2].map(
-      (n) => filasArbol(lista.filter((u) => u.activo)).filter((f) => f.nivel === n).length,
-    )}
+    {@const enUso = lista.filter((u) => u.activo).length}
     {@const sel = lista.find((u) => u.id === elegida)}
     <div class="cabeza-tabla">
       <p class="muted resumen-arbol">
-        {cuenta[0]}
-        {cuenta[0] === 1 ? 'nave' : 'naves'} · {cuenta[1]}
-        {cuenta[1] === 1 ? 'zona' : 'zonas'} · {cuenta[2]}
-        {cuenta[2] === 1 ? 'puesto' : 'puestos'}
+        {enUso}
+        {enUso === 1 ? 'sitio' : 'sitios'} en uso
       </p>
       <div class="herramientas">
         <input type="search" placeholder="Buscar ubicación" aria-label="Buscar ubicación" bind:value={buscar} />
         {#if lista.some((u) => !u.activo)}<Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />{/if}
-        <button class="btn primario" type="button" onclick={() => (anadiendoEn = 0)}>
-          <Icono nombre="plus" tamano={15} />Nueva nave
+        <button class="btn primario" type="button" onclick={() => nueva(0)}>
+          <Icono nombre="plus" tamano={15} />Nuevo sitio
         </button>
       </div>
     </div>
@@ -211,6 +235,7 @@
                             {p.ruta}
                           </option>{/each}
                       </select>
+                      {@render elegirClase()}
                       <input
                         class="en-fila"
                         aria-label="Descripción"
@@ -245,6 +270,7 @@
                       >
                         {u.nombre}
                       </button>
+                      {#if clase(u.tipo)}<span class="chapa gris">{clase(u.tipo)}</span>{/if}
                       {#if u.descripcion}<span class="muted descripcion">{u.descripcion}</span>{/if}
                     </div>
                   </td>
@@ -268,7 +294,7 @@
                       aria-label="Añadir dentro de {u.nombre}"
                       onclick={(e) => {
                         e.stopPropagation();
-                        anadiendoEn = u.id;
+                        nueva(u.id);
                       }}
                     >
                       <Icono nombre="plus" tamano={15} />
@@ -307,8 +333,8 @@
               <dd>{padre?.nombre ?? '—'}</dd>
             </div>
             <div>
-              <dt>Nivel</dt>
-              <dd>{nombreNivel(sel.ruta.split(' › ').length - 1)}</dd>
+              <dt>Qué es</dt>
+              <dd>{clase(sel.tipo) ?? nombreNivel(sel.ruta.split(' › ').length - 1)}</dd>
             </div>
             <div>
               <dt>Descripción</dt>
@@ -336,6 +362,14 @@
       {/if}
     </div>
     {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+    <p>
+      <button class="btn sutil" type="button" aria-expanded={verClases} onclick={() => (verClases = !verClases)}>
+        Clases de sitio
+      </button>
+    </p>
+    {#if verClases}
+      <ClasesDeSitio {clases} alCambiar={async () => (clases = await pedirClases())} />
+    {/if}
   {/snippet}
 </Cargando>
 
@@ -437,7 +471,12 @@
     margin-left: 6px;
   }
   .editor {
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .editor > * {
+    flex: 1 1 150px;
+    min-width: 0;
   }
   .en-fila {
     border: 0;
@@ -446,7 +485,9 @@
     padding: 4px 2px;
     font: inherit;
     min-width: 0;
-    flex: 1;
+  }
+  .nueva .en-fila {
+    flex: 1 1 160px;
   }
   .en-fila:focus {
     outline: none;
@@ -456,6 +497,7 @@
     background: color-mix(in srgb, var(--accent) 5%, transparent);
   }
   .nueva form {
+    flex-wrap: wrap;
     gap: 8px;
   }
   .panel-ubicacion h3 {

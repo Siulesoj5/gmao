@@ -46,3 +46,61 @@ export function comprobarPadre(filas: readonly NodoUbicacion[], id: number, padr
   if (!filas.some((f) => f.id === padreId)) fail(400, 'Esa ubicación de arriba no existe');
   if (descendientes(filas, id).has(padreId)) fail(400, 'Una ubicación no puede ir dentro de sí misma');
 }
+
+/** Una clase de sitio. Cuanto más alto el nivel, más adentro va. */
+export interface ClaseDeSitio {
+  codigo: string;
+  nombre: string;
+  nivel: number;
+}
+/** Las del programa. El hueco entre niveles deja meter otras en medio. */
+export const CLASES_DE_SITIO: readonly ClaseDeSitio[] = [
+  { codigo: 'centro', nombre: 'Centro', nivel: 10 },
+  { codigo: 'edificio', nombre: 'Edificio o nave', nivel: 20 },
+  { codigo: 'planta', nombre: 'Planta', nivel: 30 },
+  { codigo: 'zona', nombre: 'Zona', nivel: 40 },
+  { codigo: 'linea', nombre: 'Línea', nivel: 50 },
+  { codigo: 'celula', nombre: 'Célula', nivel: 60 },
+  { codigo: 'instalacion', nombre: 'Instalación', nivel: 60 },
+  { codigo: 'puesto', nombre: 'Puesto', nivel: 70 },
+];
+
+/**
+ * Un sitio no va dentro de otro que sea de más adentro: una nave no cabe en una línea. Dos de la misma clase sí, como
+ * una zona dentro de otra. De los que no dicen qué son no se sabe, así que no se miran, pero se sigue subiendo: cuenta
+ * el primero de arriba que sí lo diga, y lo mismo hacia abajo.
+ */
+export function comprobarClase(
+  filas: readonly (NodoUbicacion & { tipo: string })[],
+  clases: readonly ClaseDeSitio[],
+  sitio: { id: number; padre_id: number | null; tipo: string },
+): void {
+  const clase = (tipo: string) => clases.find((k) => k.codigo === tipo);
+  const suya = clase(sitio.tipo);
+  const porId = new Map(filas.map((f) => [f.id, f]));
+  const arriba = (desde: number | null) => {
+    const vistos = new Set<number>();
+    for (let n = porId.get(desde ?? 0); n && !vistos.has(n.id); n = porId.get(n.padre_id ?? 0)) {
+      vistos.add(n.id);
+      if (clase(n.tipo)) return n;
+    }
+    return undefined;
+  };
+  const mal = (dentro: ClaseDeSitio, fuera: ClaseDeSitio) =>
+    fail(400, `${dentro.nombre} no puede ir dentro de ${fuera.nombre.toLowerCase()}`);
+  const encima = arriba(sitio.padre_id);
+  const k = suya ?? null;
+  if (k && encima && clase(encima.tipo)!.nivel > k.nivel) mal(k, clase(encima.tipo)!);
+  // Lo que cuelga de él, con el sitio tal como va a quedar.
+  const techo = k ?? (encima && clase(encima.tipo));
+  if (!techo || !sitio.id) return;
+  const hijos = (id: number): void => {
+    for (const f of filas) {
+      if (f.padre_id !== id) continue;
+      const c = clase(f.tipo);
+      if (!c) hijos(f.id);
+      else if (c.nivel < techo.nivel) mal(c, techo);
+    }
+  };
+  hijos(sitio.id);
+}
