@@ -6955,6 +6955,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/condiciones/{condicion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar quién se encarga o para cuándo */
+        put: operations["putOrdenesByIdCondicionesByCondicion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/condiciones/{condicion}/hecha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir que ya está lo que quedaba */
+        post: operations["postOrdenesByIdCondicionesByCondicionHecha"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/continuacion": {
         parameters: {
             query?: never;
@@ -7770,6 +7804,23 @@ export interface paths {
         post?: never;
         /** Borrar un aviso a medias */
         delete: operations["deleteOrdenesBorradoresByBorrador"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/condiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que falta por hacer de órdenes ya cerradas */
+        get: operations["getOrdenesCondiciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -31828,11 +31879,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Orden"] & {
                         acciones: ("aprobar" | "rechazar" | "asignar" | "iniciar" | "pausar" | "reanudar" | "terminar" | "cerrar" | "reabrir" | "cancelar")[];
+                        /** @description Si al validarla puede quedar algo pendiente */
+                        admite_condiciones: boolean;
                         ayudantes: {
                             id: number;
                             nombre: string;
                         }[];
                         cobertura: components["schemas"]["OrdenCobertura"];
+                        condiciones: {
+                            como: string;
+                            hecha: string | null;
+                            hecha_por: string | null;
+                            id: number;
+                            limite: string;
+                            puede: boolean;
+                            que: string;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                        }[];
                         historial: {
                             a: string;
                             comentario: string;
@@ -31934,6 +31998,12 @@ export interface operations {
                     componente_id?: number;
                     /** @description Se ha puesto otra igual en su sitio (por defecto, sí) */
                     componente_nuevo?: boolean;
+                    /** @description Al cerrar, lo que queda pendiente. No vale en los trabajos con peligro o exigidos por ley */
+                    condiciones?: {
+                        limite: string;
+                        que: string;
+                        responsable_id: number;
+                    }[];
                     coste_externo?: number;
                     /** @description Otros materiales, no sacados del almacén (los repuestos del almacén se suman solos) */
                     coste_materiales?: number;
@@ -32139,6 +32209,72 @@ export interface operations {
                 content: {
                     "application/json": {
                         nueva: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdCondicionesByCondicion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condicion: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limite: string;
+                    motivo: string;
+                    responsable_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdCondicionesByCondicionHecha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                condicion: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    como: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -33988,6 +34124,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesCondiciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string;
+                        id: number;
+                        limite: string;
+                        orden_id: number;
+                        que: string;
+                        responsable: string | null;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

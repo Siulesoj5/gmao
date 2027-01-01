@@ -16,6 +16,13 @@ export type Accion =
   | 'reabrir'
   | 'cancelar';
 
+/** Algo que queda por hacer al dar por buena una orden. */
+export interface Pendiente {
+  que: string;
+  responsable_id: number;
+  limite: string;
+}
+
 export const ESTADOS: Record<Estado, string> = {
   aviso: 'Aviso',
   pendiente: 'Pendiente',

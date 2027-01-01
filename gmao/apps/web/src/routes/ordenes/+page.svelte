@@ -27,6 +27,7 @@
   import Busquedas from '#lib/features/ordenes/Busquedas.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import ApuntarUrgencia from '#lib/features/ordenes/ApuntarUrgencia.svelte';
+  import PendientesCerradas from '#lib/features/ordenes/PendientesCerradas.svelte';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
   import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
   import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
@@ -250,6 +251,7 @@
     />
   </div>
 
+  <PendientesCerradas />
   <Cargando promesa={ordenes}>
     {#snippet children(todas)}
       {@const delTipo = tipo ? todas.filter((o) => o.tipo === tipo) : todas}

@@ -475,6 +475,33 @@
                     pide_seguridad:
                       type: boolean
                       description: Hay que confirmar la consignación y los EPI antes de empezar
+                    condiciones:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          que:
+                            type: string
+                          responsable_id:
+                            type: [integer, 'null']
+                          responsable:
+                            type: [string, 'null']
+                          limite:
+                            type: string
+                          hecha:
+                            type: [string, 'null']
+                          hecha_por:
+                            type: [string, 'null']
+                          como:
+                            type: string
+                          puede:
+                            type: boolean
+                        required: [id, que, responsable_id, responsable, limite, hecha, hecha_por, como, puede]
+                    admite_condiciones:
+                      type: boolean
+                      description: Si al validarla puede quedar algo pendiente
                     validacion:
                       type: string
                       enum: [libre, otra, explicar]
@@ -492,6 +519,8 @@
                     - seguridad
                     - pide_seguridad
                     - validacion
+                    - condiciones
+                    - admite_condiciones
                     - cobertura
       default:
         $ref: ../components/responses/Error.yaml
@@ -542,6 +571,19 @@
               comentario:
                 type: string
                 description: Obligatorio al rechazar y al cancelar
+              condiciones:
+                description: Al cerrar, lo que queda pendiente. No vale en los trabajos con peligro o exigidos por ley
+                type: array
+                items:
+                  type: object
+                  properties:
+                    que:
+                      type: string
+                    responsable_id:
+                      type: integer
+                    limite:
+                      type: string
+                  required: [que, responsable_id, limite]
               motivo_espera:
                 type: string
                 description: Obligatorio al pausar
@@ -2700,6 +2742,121 @@
     responses:
       '201':
         description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/condiciones:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesCondiciones
+    summary: Lo que falta por hacer de órdenes ya cerradas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  orden_id:
+                    type: integer
+                  que:
+                    type: string
+                  responsable:
+                    type: [string, 'null']
+                  limite:
+                    type: string
+                  activo_codigo:
+                    type: string
+                required: [id, orden_id, que, responsable, limite, activo_codigo]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/condiciones/{condicion}:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdCondicionesByCondicion
+    summary: Cambiar quién se encarga o para cuándo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: condicion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              responsable_id:
+                type: integer
+              limite:
+                type: string
+              motivo:
+                type: string
+            required: [responsable_id, limite, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/condiciones/{condicion}/hecha:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdCondicionesByCondicionHecha
+    summary: Decir que ya está lo que quedaba
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: condicion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              como:
+                type: string
+            required: [como]
+    responses:
+      '200':
+        description: Correcto
         content:
           application/json:
             schema:

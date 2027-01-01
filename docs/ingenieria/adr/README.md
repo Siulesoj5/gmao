@@ -144,6 +144,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0137](0137-validar-trabajos-delicados.md) | Los trabajos con peligro o de inspección obligatoria los valida quien no ha trabajado en ellos |
 | [0138](0138-enlaces-entre-maquinas.md) | Una máquina puede alimentar, controlar, necesitar o sustituir a otra, y se ve a cuáles afecta una parada |
 | [0139](0139-clases-de-sitio-y-otros-numeros.md) | Una ubicación puede decir qué es, y una máquina guarda sus números en otros sitios |
+| [0140](0140-cerrar-con-algo-pendiente.md) | Una orden se puede dar por buena con algo pendiente si tiene quién y para cuándo; en los trabajos delicados, no |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

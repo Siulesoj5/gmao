@@ -15,17 +15,17 @@ export type Validacion = 'libre' | 'otra' | 'explicar';
 const TRABAJARON = `SELECT asignado_id FROM ordenes WHERE id = ?1 AND asignado_id IS NOT NULL
   UNION SELECT usuario_id FROM orden_ayudantes WHERE orden_id = ?1 UNION SELECT usuario_id FROM orden_partes WHERE orden_id = ?1`;
 
+/** La orden `o` tiene peligro, permiso de trabajo o es una inspección obligatoria. */
+export const DELICADA = `(o.riesgo = 1 OR o.permiso <> ''
+  OR EXISTS (SELECT 1 FROM planes p WHERE p.id = o.plan_id AND p.tipo_inspeccion IS NOT NULL))`;
+
 /** «explicar»: nadie más puede validarla, así que vale la misma persona si dice por qué. */
 export async function validacionDe(db: D1Database, u: SessionUser, o: FilaOrden): Promise<Validacion> {
   const ajustes = await ajustesDe(db, orgDe(u));
   const siempre = ajustes.validar_otra_persona === '1';
   if (!siempre && ajustes.validar_con_peligro !== '1') return 'libre';
   const x = (await db
-    .prepare(
-      `SELECT ?2 IN (${TRABAJARON}) AS trabajo, (o.riesgo = 1 OR o.permiso <> ''
-         OR EXISTS (SELECT 1 FROM planes p WHERE p.id = o.plan_id AND p.tipo_inspeccion IS NOT NULL)) AS delicada
-       FROM ordenes o WHERE o.id = ?1`,
-    )
+    .prepare(`SELECT ?2 IN (${TRABAJARON}) AS trabajo, ${DELICADA} AS delicada FROM ordenes o WHERE o.id = ?1`)
     .bind(o.id, u.id)
     .first<{ trabajo: 0 | 1; delicada: 0 | 1 }>())!;
   if (!x.trabajo || (!siempre && !x.delicada)) return 'libre';
