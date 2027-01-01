@@ -10,8 +10,9 @@ import type { MesPeriodo } from './serie.ts';
  * indicadores, no sus valores): los pone cada una, y puede no haberlos.
  */
 export type Objetivos = Partial<Record<string, number>>;
-export const objetivosDe = (lista: readonly { indicador: string; meta: number }[]): Objetivos =>
-  Object.fromEntries(lista.map((o) => [o.indicador, o.meta]));
+export const objetivosDe = (lista: readonly { indicador: string; meta: number; hasta?: number | null }[]): Objetivos =>
+  // Los que van entre dos valores no caben en una sola línea: se ven en el catálogo.
+  Object.fromEntries(lista.filter((o) => o.hasta == null).map((o) => [o.indicador, o.meta]));
 
 export const PERIODOS = {
   '12m': 'Últimos 12 meses',

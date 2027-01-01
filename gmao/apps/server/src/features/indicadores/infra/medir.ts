@@ -194,6 +194,8 @@ export interface Objetivo {
   indicador: string;
   meta: number;
   limite: number | null;
+  /** Con dos valores, el de arriba. */
+  hasta: number | null;
   desde: string;
   motivo: string;
   meses: number;
@@ -217,7 +219,7 @@ export async function objetivosDe(
 ): Promise<Map<string, Objetivo>> {
   const { results } = await db
     .prepare(
-      `SELECT indicador, meta, limite, desde, motivo, meses, activo_id, ubicacion_id FROM indicador_objetivos
+      `SELECT indicador, meta, limite, hasta, desde, motivo, meses, activo_id, ubicacion_id FROM indicador_objetivos
        WHERE organizacion_id = ? AND desde <= ? ORDER BY desde, id`,
     )
     .bind(org, dia)
@@ -233,7 +235,15 @@ export async function objetivosDe(
     for (const x of ultimos.values()) {
       if (x.meta === null) continue;
       m.set(x.indicador, {
-        ...{ indicador: x.indicador, meta: x.meta, limite: x.limite, desde: x.desde, motivo: x.motivo, meses: x.meses },
+        ...{
+          indicador: x.indicador,
+          meta: x.meta,
+          limite: x.limite,
+          hasta: x.hasta,
+          desde: x.desde,
+          motivo: x.motivo,
+          meses: x.meses,
+        },
         de: n === 0 ? null : (cadena[n]?.nombre ?? 'toda la organización'),
       });
     }

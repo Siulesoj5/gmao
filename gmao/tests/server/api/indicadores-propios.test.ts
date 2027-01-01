@@ -96,6 +96,20 @@ describe('indicadores propios', () => {
     expect(data.lista.length).toBe(CATALOGO.length + 1);
   });
 
+  it('si no mejora ni al subir ni al bajar, su objetivo solo puede estar entre dos valores', async () => {
+    const t = await taller();
+    const { id } = (await t.crear({ sentido: 'sin' })).data;
+    await t.estado(id, 'publicar');
+    const poner = (b: object) =>
+      t.s.api('PUT', '/api/indicadores/objetivos', {
+        as: t.jefe,
+        body: { indicador: `propio${id}`, meta: 1, desde: '2026-11-01', motivo: 'Lo normal', ...b },
+      });
+    expect((await poner({})).status).toBe(400);
+    expect((await poner({ hasta: 3 })).status).toBe(200);
+    expect(await t.propio()).toMatchObject([{ cumple: 'bien' }]);
+  });
+
   it('con quien lo revise, solo publica esa persona y se le avisa', async () => {
     const t = await taller();
     const revisa = await t.s.persona({ rol: 'responsable' });

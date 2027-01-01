@@ -248,13 +248,22 @@ export function resultadoPropio(d: Definicion, propia: NonNullable<Definicion['p
 }
 
 export type Cumple = 'bien' | 'aviso' | 'mal';
+/** Un objetivo. Con `hasta`, estar entre la meta y ese valor, los dos incluidos; el límite es entonces cuánto se puede salir. */
+export interface Meta {
+  meta: number;
+  limite: number | null;
+  hasta?: number | null;
+}
 /** Llegar a la meta es ir bien; pasar el límite, ir mal; entre los dos, un aviso. Sin límite no hay término medio. */
-export function cumple(
-  sentido: Sentido,
-  valor: number | null,
-  o: { meta: number; limite: number | null } | null,
-): Cumple | null {
-  if (valor === null || !o || sentido === 'sin') return null;
+export function cumple(sentido: Sentido, valor: number | null, o: Meta | null): Cumple | null {
+  if (valor === null || !o) return null;
+  if (o.hasta != null) {
+    const fuera = Math.max(o.meta - valor, valor - o.hasta);
+    if (fuera <= 0) return 'bien';
+    // Las restas de decimales dejan restos: 97,3 - 97 no da 0,3 justo.
+    return o.limite !== null && fuera <= o.limite + 1e-9 ? 'aviso' : 'mal';
+  }
+  if (sentido === 'sin') return null;
   const llega = (x: number) => (sentido === 'sube' ? valor >= x : valor <= x);
   if (llega(o.meta)) return 'bien';
   return o.limite !== null && llega(o.limite) ? 'aviso' : 'mal';

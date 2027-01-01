@@ -6,6 +6,9 @@ properties:
     type: number
   limite:
     type: [number, 'null']
+  hasta:
+    type: [number, 'null']
+    description: Si el objetivo es estar entre dos valores, el de arriba. El límite es entonces cuánto se puede salir.
   desde:
     type: string
   motivo:
@@ -14,4 +17,4 @@ properties:
     type: integer
   de:
     type: [string, 'null']
-required: [indicador, meta, limite, desde, motivo, meses, de]
+required: [indicador, meta, limite, hasta, desde, motivo, meses, de]

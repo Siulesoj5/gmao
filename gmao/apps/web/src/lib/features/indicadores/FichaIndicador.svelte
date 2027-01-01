@@ -7,7 +7,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { cifra, type Indicador } from './catalogo.ts';
+  import { cifra, type Indicador, objetivoEnPalabras } from './catalogo.ts';
 
   /** Lo que hay detrás de un indicador: cómo se calcula, de qué cifras sale, qué órdenes cuenta y su objetivo. */
   let {
@@ -32,6 +32,9 @@
   const parte = $derived(!!query.activo_id || !!query.ubicacion_id);
   let meta = $state(untrack(() => x.objetivo?.meta ?? null));
   let limite = $state(untrack(() => x.objetivo?.limite ?? null));
+  let hasta = $state(untrack(() => x.objetivo?.hasta ?? null));
+  // Lo que no mejora ni al subir ni al bajar solo puede estar entre dos valores.
+  let entre = $state(untrack(() => x.sentido === 'sin' || x.objetivo?.hasta != null));
   let meses = $state(untrack(() => x.objetivo?.meses ?? 1));
   let mirando = $state(false);
   let nota = $state('');
@@ -47,7 +50,15 @@
     void form.run(async () => {
       await api('PUT', '/api/indicadores/objetivos', {
         body: {
-          ...{ indicador: x.codigo, meta, limite: meta === null ? null : limite, desde, motivo: motivo.trim(), meses },
+          ...{
+            indicador: x.codigo,
+            meta,
+            limite: meta === null ? null : limite,
+            hasta: meta === null || !entre ? null : hasta,
+            desde,
+            motivo: motivo.trim(),
+            meses,
+          },
           ...{ activo_id: query.activo_id ?? null, ubicacion_id: query.ubicacion_id ?? null },
         },
       });
@@ -108,10 +119,11 @@
       <dt>Objetivo</dt>
       <dd>
         {#if x.objetivo}
-          {x.sentido === 'sube' ? 'Llegar a' : 'No pasar de'}
-          {cifra(x.objetivo.meta, x)}{x.objetivo.limite === null
+          {objetivoEnPalabras(x.objetivo, x)}{x.objetivo.limite === null
             ? ''
-            : `; va mal ${x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} ${cifra(x.objetivo.limite, x)}`}
+            : x.objetivo.hasta !== null
+              ? `; va mal si se sale más de ${cifra(x.objetivo.limite, x)}`
+              : `; va mal ${x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} ${cifra(x.objetivo.limite, x)}`}
           <span class="muted">
             {x.objetivo.de ? `El de ${x.objetivo.de}. ` : ''}{x.objetivo.desde > '2000-01-01'
               ? `Desde el ${fecha(x.objetivo.desde)}: `
@@ -141,13 +153,25 @@
 
   {#if cambiando}
     <form onsubmit={guardar}>
+      {#if x.sentido !== 'sin'}
+        <label>
+          El objetivo es
+          <select bind:value={entre}>
+            <option value={false}>{x.sentido === 'sube' ? 'llegar a un valor' : 'no pasar de un valor'}</option>
+            <option value={true}>estar entre dos valores</option>
+          </select>
+        </label>
+      {/if}
       <label>
-        {x.sentido === 'sube' ? 'Llegar a' : 'No pasar de'}{x.unidad ? ` (${x.unidad})` : ''}
+        {entre ? 'Desde' : x.sentido === 'sube' ? 'Llegar a' : 'No pasar de'}{x.unidad ? ` (${x.unidad})` : ''}
         <input type="number" step="any" min="0" placeholder="Vacío: sin objetivo" bind:value={meta} />
       </label>
+      {#if meta !== null && entre}
+        <label>Hasta <input type="number" required step="any" min="0" bind:value={hasta} /></label>
+      {/if}
       {#if meta !== null}
         <label>
-          Va mal {x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} (opcional)
+          Va mal {entre ? 'si se sale más de' : x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} (opcional)
           <input type="number" step="any" min="0" bind:value={limite} />
         </label>
         {#if !parte}

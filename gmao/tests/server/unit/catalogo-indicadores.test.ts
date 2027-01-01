@@ -40,6 +40,16 @@ describe('catálogo de indicadores', () => {
     expect(cumple('sin', 5, o)).toBeNull();
   });
 
+  it('entre dos valores, los dos incluidos', () => {
+    const o = { meta: 2, hasta: 4, limite: 0.3 };
+    expect([2, 3, 4, 1.7, 4.3, 1.6, 4.4].map((v) => cumple('sin', v, o))).toEqual([
+      ...['bien', 'bien', 'bien', 'aviso', 'aviso', 'mal', 'mal'],
+    ]);
+    // Aunque el indicador mejore al bajar, por debajo del intervalo también se sale.
+    expect(cumple('baja', 1, { ...o, limite: null })).toBe('mal');
+    expect(cumple('baja', null, o)).toBeNull();
+  });
+
   it('mediana y percentil 90 de 1, 2, 4, 8 y 20: 4 y 15,2', () => {
     // Percentil 90: posición (5 − 1) × 0,9 = 3,6 → 8 + 0,6 × (20 − 8) = 15,2.
     const l = [1, 2, 4, 8, 20];

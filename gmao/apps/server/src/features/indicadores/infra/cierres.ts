@@ -70,15 +70,16 @@ export async function cerrarMes(
     db
       .prepare(
         `INSERT INTO indicador_cierres
-           (organizacion_id, mes, revision, indicador, version, valor, estado, componentes, meta, motivo, usuario_id)
+           (organizacion_id, mes, revision, indicador, version, valor, estado, componentes, meta, meta_hasta, motivo, usuario_id)
          SELECT ?1, ?2, ?3, value ->> 'indicador', value ->> 'version', value ->> 'valor', value ->> 'estado',
-           value ->> 'componentes', value ->> 'meta', ?4, ?5 FROM json_each(?6)`,
+           value ->> 'componentes', value ->> 'meta', value ->> 'hasta', ?4, ?5 FROM json_each(?6)`,
       )
       .bind(
         ...[org, mes, revision, quien?.motivo ?? '', quien?.usuario ?? null],
         JSON.stringify(
           filas.map(({ d, r, o }) => ({
             ...{ indicador: d.codigo, version: d.version, valor: r.valor, estado: r.estado, meta: o?.meta ?? null },
+            hasta: o?.hasta ?? null,
             componentes: JSON.stringify(r.componentes),
           })),
         ),

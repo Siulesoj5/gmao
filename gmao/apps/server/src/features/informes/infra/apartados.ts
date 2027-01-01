@@ -69,6 +69,7 @@ const CALCULO: Record<string, (db: D1Database, x: Ambito) => Promise<Cuerpo>> = 
         t('Unidad'),
         n('Los mismos días de antes'),
         n('Objetivo'),
+        n('Objetivo, hasta'),
         t('Cómo va'),
         t('Datos'),
       ],
@@ -78,7 +79,15 @@ const CALCULO: Record<string, (db: D1Database, x: Ambito) => Promise<Cuerpo>> = 
         const o = objetivos.get(codigo) ?? null;
         const va = cumple(d.sentido, r.valor, o);
         return [
-          ...[d.nombre, r.valor, d.unidad, previo.get(codigo)?.valor ?? null, o?.meta ?? null, va ? COMO[va] : ''],
+          ...[
+            d.nombre,
+            r.valor,
+            d.unidad,
+            previo.get(codigo)?.valor ?? null,
+            o?.meta ?? null,
+            o?.hasta ?? null,
+            va ? COMO[va] : '',
+          ],
           { valido: 'Completos', parcial: 'Falta parte', no_evaluable: 'No se puede calcular' }[r.estado],
         ];
       }),

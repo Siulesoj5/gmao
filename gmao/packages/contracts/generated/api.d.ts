@@ -11825,6 +11825,8 @@ export interface components {
         ObjetivoIndicador: {
             de: string | null;
             desde: string;
+            /** @description Si el objetivo es estar entre dos valores, el de arriba. El límite es entonces cuánto se puede salir. */
+            hasta: number | null;
             indicador: string;
             limite: number | null;
             meses: number;
@@ -26632,6 +26634,7 @@ export interface operations {
                             hoy: number | null;
                             indicador: string;
                             meta: number | null;
+                            meta_hasta: number | null;
                             nombre: string;
                             otra_formula: boolean;
                             unidad: string;
@@ -26830,6 +26833,8 @@ export interface operations {
                 "application/json": {
                     activo_id?: number | null;
                     desde: string;
+                    /** @description Para un objetivo entre dos valores, el de arriba */
+                    hasta?: number | null;
                     indicador: string;
                     limite?: number | null;
                     meses?: number | null;
