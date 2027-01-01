@@ -13,6 +13,7 @@ import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES } from '../domain/cierre.ts';
 import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
+import { leerReclamaciones, rutasReclamaciones, sinResolver } from './reclamaciones.ts';
 
 /** No conformidades: lo que no sale como debe, qué se hace con ello y cómo se evita. En /api/no-conformidades. */
 export const noConformidades = new Hono<AppEnv>();
@@ -44,7 +45,10 @@ noConformidades.get('/', async (c) => {
   return reply<'getNoConformidades'>(c, results);
 });
 
-type Guardada = Omit<Ficha, 'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'puede_cambiar'> & {
+type Guardada = Omit<
+  Ficha,
+  'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'reclamaciones' | 'puede_cambiar'
+> & {
   analisis_estado: string | null;
 };
 
@@ -84,12 +88,13 @@ noConformidades.get('/:id', async (c) => {
   const db = c.env.DB;
   const { analisis_estado, ...x } = await buscar(c);
   const u = c.get('user');
-  const [acciones, lista, otras, sin_mirar, peticiones, cambios] = await Promise.all([
+  const [acciones, lista, otras, sin_mirar, peticiones, reclamaciones, cambios] = await Promise.all([
     accionesDe(db, x.id),
     leerAlcance(db, u, x.id),
     leerOtras(db, noConformidadesVisibles(u), x.id),
     sinMirar(db, x.id),
     leerPeticiones(db, u, x.id),
+    leerReclamaciones(db, x.id),
     db
       .prepare(
         `SELECT z.que, z.detalle, u.nombre AS usuario, z.creado FROM no_conformidad_cambios z
@@ -100,13 +105,14 @@ noConformidades.get('/:id', async (c) => {
   ]);
   return reply<'getNoConformidadesById'>(c, {
     ...x,
-    ...{ acciones, lista, otras, peticiones },
+    ...{ acciones, lista, otras, peticiones, reclamaciones },
     cambios: cambios.results,
     falta:
       x.estado === 'abierta'
         ? faltaParaCerrar({
             ...{ ...x, acciones, sin_mirar, sin_autorizar: sinAutorizar(x) },
             sin_contestar: peticiones.filter((p) => p.estado === 'pendiente').length,
+            sin_resolver: reclamaciones.filter((p) => p.estado === 'pendiente').length,
             analisis_abierto: analisis_estado === 'abierto',
           })
         : [],
@@ -331,6 +337,7 @@ noConformidades.post('/:id/estado', async (c) => {
       sin_autorizar: sinAutorizar(x),
       sin_mirar: await sinMirar(db, x.id),
       sin_contestar: await sinContestar(db, x.id),
+      sin_resolver: await sinResolver(db, x.id),
     });
     if (falta.length) fail(409, `Para cerrarla falta ${falta.join(', ')}`);
     detalle = optionalText(b.texto, 1000);
@@ -349,7 +356,13 @@ noConformidades.post('/:id/estado', async (c) => {
     // Lo que se había encargado sigue en la que se queda.
     ...(duplicada ? juntarAlcance(db, x.id, duplicada, u.id) : []),
     ...(duplicada
-      ? ['acciones', 'calidad_auditoria_puntos', 'controles', 'no_conformidad_peticiones'].map((t) =>
+      ? [
+          'acciones',
+          'calidad_auditoria_puntos',
+          'controles',
+          'no_conformidad_peticiones',
+          'no_conformidad_reclamaciones',
+        ].map((t) =>
           db.prepare(`UPDATE ${t} SET no_conformidad_id = ? WHERE no_conformidad_id = ?`).bind(duplicada, x.id),
         )
       : []),
@@ -363,3 +376,4 @@ noConformidades.post('/:id/estado', async (c) => {
 
 rutasAlcance(noConformidades, { buscar, apuntar });
 rutasPeticiones(noConformidades, { buscar, apuntar });
+rutasReclamaciones(noConformidades, { buscar, apuntar });

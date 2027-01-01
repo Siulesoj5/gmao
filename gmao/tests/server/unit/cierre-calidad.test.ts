@@ -8,6 +8,7 @@ const lista: ParaCerrar = {
     sin_autorizar: false,
     sin_mirar: 0,
     sin_contestar: 0,
+    sin_resolver: 0,
     acciones: [{ estado: 'hecha', eficacia: 'eficaz' }],
   },
 };

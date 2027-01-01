@@ -24,6 +24,8 @@ export interface ParaCerrar {
   sin_mirar: number;
   /** Lo que se ha pedido a otros y nadie ha contestado. */
   sin_contestar: number;
+  /** Reclamaciones de clientes o a proveedores sin respuesta. */
+  sin_resolver: number;
   acciones: readonly { estado: 'pendiente' | 'en_curso' | 'hecha' | 'descartada'; eficacia: string }[];
 }
 
@@ -41,6 +43,8 @@ export function faltaParaCerrar(x: ParaCerrar): string[] {
     x.sin_autorizar && 'autorizar que se acepte así',
     x.sin_mirar > 0 && `mirar si le pasa lo mismo a ${x.sin_mirar} ${x.sin_mirar === 1 ? 'cosa' : 'cosas'} de la lista`,
     x.sin_contestar > 0 && `que contesten a ${x.sin_contestar} ${x.sin_contestar === 1 ? 'petición' : 'peticiones'}`,
+    x.sin_resolver > 0 &&
+      `apuntar qué se contestó a ${x.sin_resolver} ${x.sin_resolver === 1 ? 'reclamación' : 'reclamaciones'}`,
     x.necesita_accion === null && 'decidir si hay que quitar la causa',
     x.necesita_accion === 1 && !vivas.length && 'encargar alguna acción para quitar la causa',
     sinHacer > 0 && (sinHacer === 1 ? 'terminar 1 acción' : `terminar ${sinHacer} acciones`),

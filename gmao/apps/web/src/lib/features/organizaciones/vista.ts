@@ -431,6 +431,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'auditorias.estado': 'Pasó una auditoría de calidad a otro paso',
   'calidad.crear': 'Apuntó una no conformidad',
   'calidad.peticion': 'Contestó a algo pedido por una no conformidad',
+  'calidad.reclamacion': 'Apuntó una reclamación de un cliente o a un proveedor',
   'calidad.autorizar': 'Autorizó aceptar algo que no cumple',
   'calidad.estado': 'Cerró o reabrió una no conformidad',
   'cargos.crear': 'Apuntó un gasto',

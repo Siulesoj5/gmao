@@ -6,6 +6,7 @@
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import Alcance from '#lib/features/calidad/Alcance.svelte';
   import Peticiones from '#lib/features/calidad/Peticiones.svelte';
+  import Reclamaciones from '#lib/features/calidad/Reclamaciones.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
   import {
     DISPOSICIONES,
@@ -192,6 +193,8 @@
       </dl>
 
       {#key x}<Peticiones ficha={x} alCambiar={() => void leer()} />{/key}
+
+      {#key x}<Reclamaciones ficha={x} alCambiar={() => void leer()} />{/key}
 
       <Alcance ficha={x} alCambiar={() => void leer()} />
 
