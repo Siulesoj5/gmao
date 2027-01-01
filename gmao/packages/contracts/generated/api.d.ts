@@ -3777,6 +3777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/{id}/enlace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si funciona el enlace al original */
+        post: operations["postDocumentosByIdEnlace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{id}/enviar": {
         parameters: {
             query?: never;
@@ -3892,6 +3909,23 @@ export interface paths {
         post: operations["postDocumentosByIdVistosByVisto"];
         /** Seguir sin el visto bueno de una persona */
         delete: operations["deleteDocumentosByIdVistosByVisto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/atender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que hay que atender de los documentos */
+        get: operations["getDocumentosAtender"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -22858,6 +22892,8 @@ export interface operations {
                             contenido: string;
                             emision: string | null;
                             enlace: string;
+                            enlace_funciona: boolean | null;
+                            enlace_mirado: string | null;
                             /** @enum {string} */
                             estado: "borrador" | "en_revision" | "publicada";
                             id: number;
@@ -23210,6 +23246,36 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postDocumentosByIdEnlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    funciona: boolean;
+                    revision_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postDocumentosByIdEnviar: {
         parameters: {
             query?: never;
@@ -23462,6 +23528,37 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getDocumentosAtender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        clave: "caducados" | "ordenes" | "enlaces_rotos" | "copias" | "sin_leer" | "revisar" | "caducan" | "enlaces_sin_mirar";
+                        lineas: {
+                            codigo: string;
+                            dato: string;
+                            enlace: string;
+                            fecha: string | null;
+                            titulo: string;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getDocumentosExigencias: {
         parameters: {
             query?: {
@@ -23489,6 +23586,7 @@ export interface operations {
                         }[];
                         id: number;
                         maquinas: number;
+                        solo_con_plan: boolean;
                         solo_criticas: boolean;
                         /** @enum {string} */
                         tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
@@ -23509,6 +23607,7 @@ export interface operations {
             content: {
                 "application/json": {
                     clase_id?: number | null;
+                    solo_con_plan?: boolean;
                     solo_criticas?: boolean;
                     /** @enum {string} */
                     tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";

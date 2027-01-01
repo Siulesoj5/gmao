@@ -18,6 +18,7 @@
   let tipo = $state<EnLista['tipo']>('manual');
   let clase = $state(0);
   let criticas = $state(false);
+  let conPlan = $state(false);
   let quitar = $state(0);
   let clases = $state.raw<{ id: number; nombre: string }[]>([]);
   void api('GET', '/api/taxonomia').then(
@@ -30,10 +31,10 @@
     e.preventDefault();
     void form.run(async () => {
       await api('POST', '/api/documentos/exigencias', {
-        body: { tipo, clase_id: clase || null, solo_criticas: criticas },
+        body: { tipo, clase_id: clase || null, solo_criticas: criticas, solo_con_plan: conPlan },
       });
       avisos.ok('Guardado');
-      [abierto, clase, criticas] = [false, 0, false];
+      [abierto, clase, criticas, conPlan] = [false, 0, false, false];
       vez++;
     });
   }
@@ -44,8 +45,8 @@
       quitar = 0;
       vez++;
     });
-  const donde = (e: { clase: string | null; solo_criticas: boolean }) =>
-    `${e.clase ? `las de clase ${e.clase}` : 'todas las máquinas'}${e.solo_criticas ? ', solo las críticas' : ''}`;
+  const donde = (e: { clase: string | null; solo_criticas: boolean; solo_con_plan: boolean }) =>
+    `${e.clase ? `las de clase ${e.clase}` : 'todas las máquinas'}${e.solo_criticas ? ', solo las críticas' : ''}${e.solo_con_plan ? ', solo las que tienen un plan en marcha' : ''}`;
 </script>
 
 <nav class="migas" aria-label="Dónde estás">
@@ -82,6 +83,13 @@
         bind:marcado={criticas}
         texto={criticas ? 'Sí, solo las de criticidad A' : 'No'}
         etiqueta="Solo las críticas"
+      />
+    </div>
+    <div class="campo">
+      <span><Icono nombre="calendar-check" tamano={16} />Solo las que tienen un plan</span><Interruptor
+        bind:marcado={conPlan}
+        texto={conPlan ? 'Sí, solo las que tienen mantenimiento preventivo en marcha' : 'No'}
+        etiqueta="Solo las que tienen un plan"
       />
     </div>
     <div class="fila">

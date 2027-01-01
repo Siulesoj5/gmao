@@ -102,7 +102,7 @@
         <section>
           <h2>Lo que vale ahora <span class="muted sub">· revisión {actual.numero}</span></h2>
           {#if d.situacion === 'caducado'}<p class="error">Caducó el {fecha(actual.caduca)}.</p>{/if}
-          <ContenidoRevision r={actual} />
+          <ContenidoRevision r={actual} documento={d.puede_editar ? d.id : 0} alCambiar={recargar} />
           <p class="muted">
             Vale desde el {fecha(actual.vigor_desde)} · lo aprobó {actual.aprobada_por ?? '—'}{actual.revisar
               ? ` · se revisa el ${fecha(actual.revisar)}`
