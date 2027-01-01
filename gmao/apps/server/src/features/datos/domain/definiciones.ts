@@ -4547,6 +4547,38 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/no-conformidades',
     enlace: "'/no-conformidades/' || x.id",
   },
+  no_conformidad_peticiones: {
+    nombre: 'Lo pedido por no conformidades',
+    uso: 'Lo que se ha pedido a otros por una no conformidad (parar, apartar, revisar) y lo que han contestado.',
+    cubre: ['no_conformidad_peticiones'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `no_conformidad_peticiones x JOIN no_conformidades nc ON nc.id = x.no_conformidad_id
+      LEFT JOIN activos a ON a.id = COALESCE(x.activo_id, nc.activo_id)`,
+    filtro: (u) => `${filtroOrg(u, 'nc')}${u.activos ? ` AND (a.id IS NULL OR (${deActivo(u)}))` : ''}`,
+    columnas: [
+      texto('No conformidad', 'nc.titulo'),
+      opcion('Qué se pide', 'x.clase', {
+        ...{ parar: 'Parar la máquina', apartar: 'Apartar material', orden: 'Una orden de trabajo' },
+        ...{ procedimiento: 'Revisar un procedimiento', formacion: 'Una formación', compra: 'Una compra' },
+        plan: 'Revisar un plan',
+      }),
+      texto('Detalle', 'x.texto'),
+      MAQUINA,
+      opcion('Estado', 'x.estado', {
+        ...{ pendiente: 'Sin contestar', hecha: 'Hecho', rechazada: 'No se hace', retirada: 'Ya no se pide' },
+      }),
+      texto('Respuesta', 'x.respuesta'),
+      texto('Orden', 'x.orden_id'),
+      persona('Quién lo pidió', 'x.pedida_por'),
+      sello('Cuándo', 'x.pedida'),
+      persona('Quién contestó', 'x.contestada_por'),
+      sello('Contestado', 'x.contestada'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/no-conformidades',
+    enlace: "'/no-conformidades/' || nc.id",
+  },
   no_conformidad_alcance: {
     nombre: 'A qué más le pasa',
     uso: 'Las máquinas, órdenes, aparatos y lotes a los que les puede pasar lo mismo que a una no conformidad, y si se han mirado.',

@@ -6625,6 +6625,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades/{id}/peticiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir algo a otros por una no conformidad */
+        post: operations["postNoConformidadesByIdPeticiones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/peticiones/{peticion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Contestar a lo que se ha pedido */
+        put: operations["putNoConformidadesByIdPeticionesByPeticion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/normas": {
         parameters: {
             query?: never;
@@ -31326,6 +31360,25 @@ export interface operations {
                             relacion: "repetida" | "relacionada" | "parecida";
                             titulo: string;
                         }[];
+                        /** @description Lo que se ha pedido a otros y lo que han contestado */
+                        peticiones: {
+                            activo_codigo: string | null;
+                            activo_id: number | null;
+                            /** @enum {string} */
+                            clase: "parar" | "apartar" | "orden" | "procedimiento" | "formacion" | "compra" | "plan";
+                            contestada: string | null;
+                            contestada_por: string | null;
+                            /** @enum {string} */
+                            estado: "pendiente" | "hecha" | "rechazada" | "retirada";
+                            id: number;
+                            orden_id: number | null;
+                            pedida: string;
+                            pedida_por: string | null;
+                            puede_contestar: boolean;
+                            puede_retirar: boolean;
+                            respuesta: string;
+                            texto: string;
+                        }[];
                         propuesta_por: number | null;
                         proveedor: string | null;
                         proveedor_id: number | null;
@@ -31521,6 +31574,70 @@ export interface operations {
                     /** @enum {string} */
                     estado: "abierta" | "cerrada" | "duplicada";
                     texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdPeticiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    /** @enum {string} */
+                    clase: "parar" | "apartar" | "orden" | "procedimiento" | "formacion" | "compra" | "plan";
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNoConformidadesByIdPeticionesByPeticion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                peticion: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    estado: "hecha" | "rechazada" | "retirada";
+                    respuesta?: string;
                 };
             };
         };

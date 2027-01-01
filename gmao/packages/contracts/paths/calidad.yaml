@@ -148,6 +148,59 @@
                       type: [string, 'null']
                     autorizada:
                       type: [string, 'null']
+                    peticiones:
+                      description: Lo que se ha pedido a otros y lo que han contestado
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          clase:
+                            type: string
+                            enum: [parar, apartar, orden, procedimiento, formacion, compra, plan]
+                          texto:
+                            type: string
+                          activo_id:
+                            type: [integer, 'null']
+                          activo_codigo:
+                            type: [string, 'null']
+                          estado:
+                            type: string
+                            enum: [pendiente, hecha, rechazada, retirada]
+                          respuesta:
+                            type: string
+                          orden_id:
+                            type: [integer, 'null']
+                          pedida_por:
+                            type: [string, 'null']
+                          pedida:
+                            type: string
+                          contestada_por:
+                            type: [string, 'null']
+                          contestada:
+                            type: [string, 'null']
+                          puede_contestar:
+                            type: boolean
+                          puede_retirar:
+                            type: boolean
+                        required:
+                          [
+                            id,
+                            clase,
+                            texto,
+                            activo_id,
+                            activo_codigo,
+                            estado,
+                            respuesta,
+                            orden_id,
+                            pedida_por,
+                            pedida,
+                            contestada_por,
+                            contestada,
+                            puede_contestar,
+                            puede_retirar,
+                          ]
                     lista:
                       description: A qué más le puede pasar lo mismo
                       type: array
@@ -286,6 +339,7 @@
                       propuesta_por,
                       autorizada_por,
                       autorizada,
+                      peticiones,
                       lista,
                       otras,
                       puede_cambiar,
@@ -521,6 +575,81 @@
         required: true
         schema:
           type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/peticiones:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdPeticiones
+    summary: Pedir algo a otros por una no conformidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              clase:
+                type: string
+                enum: [parar, apartar, orden, procedimiento, formacion, compra, plan]
+              texto:
+                type: string
+              activo_id:
+                type: [integer, 'null']
+            required: [clase, texto]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/peticiones/{peticion}:
+  put:
+    tags:
+      - calidad
+    operationId: putNoConformidadesByIdPeticionesByPeticion
+    summary: Contestar a lo que se ha pedido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: peticion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [hecha, rechazada, retirada]
+              respuesta:
+                type: string
+            required: [estado]
     responses:
       '200':
         description: Correcto

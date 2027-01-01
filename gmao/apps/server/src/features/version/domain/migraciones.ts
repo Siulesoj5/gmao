@@ -146,4 +146,5 @@ export const MIGRACIONES = [
   '0304_con_que_se_ha_medido.sql',
   '0305_corregir_sin_borrar.sql',
   '0306_contadores.sql',
+  '0307_pedir_a_otros.sql',
 ] as const;
