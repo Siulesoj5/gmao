@@ -415,6 +415,121 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/sale-mal:
+  get:
+    tags:
+      - costes
+    operationId: getCostesSaleMal
+    summary: Lo que ha costado lo que salió mal
+    parameters:
+      - name: desde
+        in: query
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                total:
+                  type: number
+                recuperado:
+                  type: number
+                de_clientes:
+                  type: number
+                partes:
+                  type: object
+                  properties:
+                    arreglar:
+                      type: number
+                    gastos:
+                      type: number
+                    repetidas:
+                      type: number
+                    material:
+                      type: number
+                  required: [arreglar, gastos, repetidas, material]
+                por_mes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                      importe:
+                        type: number
+                    required: [mes, importe]
+                no_conformidades:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      referencia:
+                        type: string
+                      titulo:
+                        type: string
+                      origen:
+                        type: string
+                      importe:
+                        type: number
+                      recuperado:
+                        type: number
+                    required: [id, referencia, titulo, origen, importe, recuperado]
+                averias_repetidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      antes_id:
+                        type: integer
+                      importe:
+                        type: number
+                    required: [orden_id, titulo, activo_codigo, antes_id, importe]
+                averias:
+                  type: number
+                resto:
+                  type: number
+                piezas:
+                  type: number
+                piezas_malas:
+                  type: number
+              required:
+                [
+                  desde,
+                  hasta,
+                  total,
+                  recuperado,
+                  de_clientes,
+                  partes,
+                  por_mes,
+                  no_conformidades,
+                  averias_repetidas,
+                  averias,
+                  resto,
+                  piezas,
+                  piezas_malas,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/costes/cargos:
   get:
     tags:
@@ -494,8 +609,16 @@
                   devuelto:
                     type: number
                     description: Lo que ya ha vuelto de este gasto
+                  no_conformidad_id:
+                    type: [integer, 'null']
+                    description: La no conformidad por la que se gastó
+                  no_conformidad:
+                    type: [string, 'null']
+                    description: Su número
                 required:
                   [
+                    no_conformidad_id,
+                    no_conformidad,
                     id,
                     fecha,
                     clase,
@@ -560,6 +683,9 @@
               de_cargo_id:
                 type: [integer, 'null']
                 description: De qué gasto vuelve el dinero. La máquina y la partida salen de él
+              no_conformidad_id:
+                type: [integer, 'null']
+                description: Por qué no conformidad se gasta o vuelve
             required: [fecha, clase, partida, concepto, importe]
     responses:
       '201':

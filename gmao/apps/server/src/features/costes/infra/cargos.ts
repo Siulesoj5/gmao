@@ -19,6 +19,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
+import { noConformidadesVisibles } from '../../calidad/infra/http.ts';
 import { type Cuota, diasDeCuota, repartir } from '../domain/cuotas.ts';
 
 /** Los gastos que no salen de una orden: cuotas, facturas sueltas y dinero que vuelve. Se monta en /api/costes. */
@@ -35,10 +36,10 @@ cargos.get('/cargos', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT x.id, x.fecha, x.clase, x.partida, x.concepto, x.importe, x.activo_id, a.codigo AS activo_codigo, x.orden_id,
        x.cobertura_id, x.documento, p.nombre AS creado_por, x.anulado, x.anulado_motivo, x.estimado, x.importe_estimado, x.inversion,
-       x.de_cargo_id, d.concepto AS de_cargo,
+       x.de_cargo_id, d.concepto AS de_cargo, x.no_conformidad_id, n.referencia AS no_conformidad,
        COALESCE((SELECT SUM(y.importe) FROM cargos y WHERE y.de_cargo_id = x.id AND y.anulado IS NULL), 0) AS devuelto
      FROM cargos x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios p ON p.id = x.creado_por
-     LEFT JOIN cargos d ON d.id = x.de_cargo_id
+     LEFT JOIN cargos d ON d.id = x.de_cargo_id LEFT JOIN no_conformidades n ON n.id = x.no_conformidad_id
      WHERE substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(c.get('user'))} ORDER BY x.fecha DESC, x.id DESC LIMIT 1000`,
   )
     .bind(String(anio))
@@ -58,7 +59,7 @@ const buscarCargo = async (db: D1Database, id: number, u: SessionUser) =>
   (await db
     .prepare(
       `SELECT x.id, x.fecha, x.clase, x.partida, x.concepto, x.importe, x.activo_id, x.orden_id, x.cobertura_id, x.estimado,
-         x.anulado FROM cargos x WHERE x.id = ? AND ${cargosVisibles(u)}`,
+         x.anulado, x.no_conformidad_id FROM cargos x WHERE x.id = ? AND ${cargosVisibles(u)}`,
     )
     .bind(id)
     .first<{
@@ -73,6 +74,7 @@ const buscarCargo = async (db: D1Database, id: number, u: SessionUser) =>
       cobertura_id: number | null;
       estimado: number;
       anulado: string | null;
+      no_conformidad_id: number | null;
     }>()) ?? fail(404, 'Ese gasto no existe');
 
 const noDelFuturo = (v: unknown): string => {
@@ -127,6 +129,18 @@ cargos.post('/cargos', async (c) => {
     const vuelto = await db.prepare(`SELECT ${DEVUELTO} AS n`).bind(origen.id).first<{ n: number }>();
     if (vuelto!.n + importe > origen.importe + 0.001) fail(400, 'No puede volver más dinero del que se gastó');
   }
+  const nc = origen ? origen.no_conformidad_id : optionalId(b.no_conformidad_id, 'No conformidad');
+  if (!origen && nc !== null) {
+    const x = await db
+      .prepare(
+        `SELECT x.estado FROM no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id
+         WHERE x.id = ? AND ${noConformidadesVisibles(u)}`,
+      )
+      .bind(nc)
+      .first<{ estado: string }>();
+    if (!x) fail(400, 'Esa no conformidad no existe');
+    if (x.estado === 'duplicada') fail(409, 'Esa no conformidad está repetida: apúntalo en la que sigue');
+  }
   const r = await db.batch([
     // Lo mismo otra vez al guardar: dos personas pueden apuntar el mismo abono a la vez.
     ...(origen
@@ -141,11 +155,12 @@ cargos.post('/cargos', async (c) => {
     db
       .prepare(
         `INSERT INTO cargos (organizacion_id, fecha, clase, partida, concepto, importe, activo_id, orden_id, documento,
-           creado_por, estimado, de_cargo_id, cobertura_id, inversion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           creado_por, estimado, de_cargo_id, cobertura_id, inversion, no_conformidad_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         ...[orgDe(u), fecha, clase, partida, concepto, importe, activo, orden],
-        ...[optionalText(b.documento, 80), u.id, estimado, de, origen?.cobertura_id ?? null, esInversion],
+        ...[optionalText(b.documento, 80), u.id, estimado, de, origen?.cobertura_id ?? null, esInversion, nc],
       ),
   ]);
   const id = r.at(-1)!.meta.last_row_id;

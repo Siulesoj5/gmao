@@ -7,12 +7,14 @@
   import { cifra } from '#lib/features/indicadores/catalogo.ts';
   import FormRevision from '#lib/features/sistema-calidad/FormRevision.svelte';
   import { APARTADOS, CIFRAS, estadoObjetivo, type FichaRevision } from '#lib/features/sistema-calidad/vista.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaHora, fechaLocal } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Una revisión por la dirección: las cifras, lo que se habla, lo que se decide y quién lo hace. */
+  const sesion = leerSesion();
   const params = $derived({ id: Number(page.params.id) });
   let ficha = $state.raw<FichaRevision | null>(null);
   let abierto = $state<'cambiar' | 'reabrir' | 'descartar' | null>(null);
@@ -148,6 +150,12 @@
         </div>
       {/each}
     </div>
+
+    {#if sesion.puede('costes.ver') && sesion.tieneModulo('costes')}
+      <p>
+        <a href="{resolve('/costes/sale-mal')}?desde={x.desde}&hasta={x.hasta}">Lo que ha costado lo que salió mal</a>
+      </p>
+    {/if}
 
     <h2>Los objetivos</h2>
     {#each x.objetivos as o (o.id)}
