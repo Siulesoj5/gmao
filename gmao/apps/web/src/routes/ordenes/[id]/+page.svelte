@@ -9,6 +9,8 @@
   import QueSeNota from '#lib/features/ordenes/QueSeNota.svelte';
   import Respuesta from '#lib/features/ordenes/Respuesta.svelte';
   import Checklist from '#lib/features/ordenes/Checklist.svelte';
+  import Condiciones from '#lib/features/ordenes/Condiciones.svelte';
+  import DejarPendiente from '#lib/features/ordenes/DejarPendiente.svelte';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
   import Materiales from '#lib/features/ordenes/Materiales.svelte';
   import Partes from '#lib/features/ordenes/Partes.svelte';
@@ -44,6 +46,7 @@
     tonoEstado,
     TIPOS,
     type Accion,
+    type Pendiente,
   } from '#lib/features/ordenes/etiquetas.ts';
   import { avisarCambioDeEstado } from '#lib/features/ordenes/deshacer.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
@@ -81,6 +84,7 @@
   const personasTodas = $derived(
     motivo_rechazo === 'otra_area' ? api('GET', '/api/turnos').then((t) => t.personas) : Promise.resolve([]),
   );
+  let pendientes = $state<Pendiente[]>([]);
   let cerrando = $state(false);
   // Antes de empezar en una máquina con riesgos o consignación, se confirma que está consignada y con los EPI.
   let confirmando = $state(false);
@@ -97,6 +101,7 @@
     });
     avisarCambioDeEstado(id, accion, r.estado, () => version++, antes);
     comentario = '';
+    pendientes = [];
     cerrando = false;
     version++;
   }
@@ -161,6 +166,10 @@
       form.error = 'Elige a quién asignarla';
       return;
     }
+    if (accion === 'cerrar' && pendientes.some((x) => !x.que.trim() || !x.responsable_id || !x.limite)) {
+      form.error = 'De lo que queda pendiente falta qué es, quién se encarga o para cuándo';
+      return;
+    }
     const pasa = motivo_rechazo === 'otra_area' ? { area: area.trim(), persona_id: encargado } : {};
     const extra =
       accion === 'asignar'
@@ -169,7 +178,9 @@
           ? { motivo_espera }
           : accion === 'rechazar'
             ? { motivo_rechazo, ...pasa }
-            : {};
+            : accion === 'cerrar' && pendientes.length
+              ? { condiciones: pendientes.map((x) => ({ ...x, que: x.que.trim() })) }
+              : {};
     void form.run(() => hacer(accion, extra));
   }
 </script>
@@ -237,6 +248,8 @@
         </div>
       {/if}
     </div>
+
+    {#if o.condiciones.length}{#key o}<Condiciones orden={o} {planifica} alCambiar={() => version++} />{/key}{/if}
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
 
@@ -431,6 +444,9 @@
             Es un trabajo delicado y lo has hecho tú. Como nadie más puede validarlo, explica en el comentario cómo has
             comprobado que está bien.
           </p>
+        {/if}
+        {#if o.acciones.includes('cerrar') && o.validacion !== 'otra' && o.admite_condiciones}
+          <DejarPendiente bind:lista={pendientes} />
         {/if}
         <label class="campo">
           <span><Icono nombre="message-square" tamano={16} />Comentario</span><input

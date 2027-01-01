@@ -78,6 +78,7 @@ import { exigirRevisada, finDeUrgencia } from './urgencias.ts';
 import { sentenciasVinculos, vinculos } from './vinculos.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { exigirValidacion, validacionDe } from './validacion.ts';
+import { condiciones, condicionesDe, sentenciasCondiciones } from './condiciones.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
 import {
   apunteHistorial,
@@ -97,6 +98,7 @@ export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
 ordenes.route('/', vinculos);
+ordenes.route('/', condiciones);
 ordenes.route('/', fechas);
 ordenes.route('/', expediente);
 ordenes.route('/', queSeNota);
@@ -277,6 +279,7 @@ ordenes.get('/:id', async (c) => {
     cobertura: await coberturaDeOrden(db, o),
     acciones,
     validacion: acciones.includes('cerrar') ? await validacionDe(db, u, o) : 'libre',
+    ...(await condicionesDe(db, u, o)),
   });
 });
 
@@ -359,6 +362,9 @@ ordenes.post('/:id/acciones', async (c) => {
   if (de === 'en_espera')
     stmts.push(db.prepare('UPDATE orden_esperas SET hasta = ? WHERE orden_id = ? AND hasta IS NULL').bind(ahora, o.id));
   if (accion === 'cerrar') await exigirValidacion(db, u, o, optionalText(b.comentario, 1000));
+  const queda =
+    accion === 'cerrar' ? await sentenciasCondiciones(db, u, o, b.condiciones) : { sentencias: [], texto: '' };
+  stmts.push(...queda.sentencias);
   if (accion === 'cerrar') await exigirAceptado(db, o.id);
   if (accion === 'cerrar') await exigirRevisada(db, o.id);
   if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
@@ -525,7 +531,8 @@ ordenes.post('/:id/acciones', async (c) => {
     );
   }
   stmts.push(db.prepare('UPDATE ordenes SET estado = ?1, espera_respuesta = NULL WHERE id = ?2').bind(a, o.id));
-  stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
+  const apunte = [optionalText(b.comentario, 1000), queda.texto].filter(Boolean).join('. ');
+  stmts.push(apunteHistorial(db, o.id, u.id, de, a, apunte));
   await db.batch(stmts);
   if (de === 'en_espera') await aplicarPausas(db, o.id);
   if (accion === 'cerrar') await sellar(db, o.id, u.id);

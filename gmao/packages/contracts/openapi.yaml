@@ -927,6 +927,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1etiquetas
   /api/ordenes/importar:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1importar
+  /api/ordenes/condiciones:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1condiciones
   /api/ordenes/{id}:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}
   /api/ordenes/{id}/acciones:
@@ -963,6 +965,10 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1seguimiento
   /api/ordenes/{id}/expediente:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1expediente
+  /api/ordenes/{id}/condiciones/{condicion}:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1condiciones~1{condicion}
+  /api/ordenes/{id}/condiciones/{condicion}/hecha:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1condiciones~1{condicion}~1hecha
   /api/ordenes/{id}/adendas:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1adendas
   /api/ordenes/{id}/prioridad:
