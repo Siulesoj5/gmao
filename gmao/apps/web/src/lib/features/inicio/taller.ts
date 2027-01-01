@@ -57,3 +57,9 @@ export function urgentesYAtrasadas<O extends OrdenTaller>(ordenes: readonly O[],
         a.creada.localeCompare(b.creada),
     );
 }
+
+/** Los pedidos que todavía tienen que llegar: primero el que antes se espera y, al final, los que no tienen fecha. */
+export const pedidosQueFaltan = <P extends { estado: string; fecha_prevista: string | null }>(l: readonly P[]): P[] =>
+  l
+    .filter((p) => p.estado === 'pedido' || p.estado === 'parcial')
+    .sort((a, b) => (a.fecha_prevista ?? '9').localeCompare(b.fecha_prevista ?? '9'));

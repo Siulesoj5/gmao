@@ -34,6 +34,7 @@
                             documentos,
                             calidad,
                             almacen,
+                            pedidos,
                             caducidades,
                             costes,
                           ]
@@ -74,6 +75,7 @@
                                   documentos,
                                   calidad,
                                   almacen,
+                                  pedidos,
                                   caducidades,
                                   costes,
                                 ]
@@ -101,6 +103,7 @@
                         documentos,
                         calidad,
                         almacen,
+                        pedidos,
                         caducidades,
                         costes,
                       ]
@@ -170,6 +173,7 @@
                           documentos,
                           calidad,
                           almacen,
+                          pedidos,
                           caducidades,
                           costes,
                         ]
@@ -234,6 +238,7 @@
                           documentos,
                           calidad,
                           almacen,
+                          pedidos,
                           caducidades,
                           costes,
                         ]
@@ -340,6 +345,7 @@
                                         documentos,
                                         calidad,
                                         almacen,
+                                        pedidos,
                                         caducidades,
                                         costes,
                                       ]
@@ -368,6 +374,7 @@
                         documentos,
                         calidad,
                         almacen,
+                        pedidos,
                         caducidades,
                         costes,
                       ]
@@ -396,6 +403,7 @@
                               documentos,
                               calidad,
                               almacen,
+                              pedidos,
                               caducidades,
                               costes,
                             ]
@@ -440,6 +448,7 @@
                           documentos,
                           calidad,
                           almacen,
+                          pedidos,
                           caducidades,
                           costes,
                         ]
@@ -507,6 +516,7 @@
                           documentos,
                           calidad,
                           almacen,
+                          pedidos,
                           caducidades,
                           costes,
                         ]

@@ -19,11 +19,31 @@ export const BLOQUES: Record<Bloque, { nombre: string; que: string; icono: Nombr
   documentos: { nombre: 'Documentos', que: 'Lo que tienes que leer o mirar', icono: 'file-text', tamano: 'estrecho' },
   calidad: { nombre: 'Calidad', que: 'Lo pendiente, primero lo que corre prisa', icono: 'calidad', tamano: 'ancho' },
   almacen: { nombre: 'Almacén', que: 'Lo que se acaba', icono: 'repuestos', tamano: 'estrecho' },
+  pedidos: { nombre: 'Pedidos a proveedores', que: 'Lo que tiene que llegar', icono: 'truck', tamano: 'ancho' },
   caducidades: { nombre: 'Lo que caduca', que: 'Carnés y calibraciones', icono: 'calendar-check', tamano: 'estrecho' },
   costes: { nombre: 'Coste del mes', que: 'Y lo de proveedores', icono: 'costes', tamano: 'estrecho' },
 };
 
 export const TAMANOS: Record<Tamano, string> = { entero: 'De lado a lado', ancho: 'Ancho', estrecho: 'Estrecho' };
+
+/** Paneles ya pensados para cada trabajo, para empezar por uno y cambiarlo. */
+export const MODELOS = {
+  almacen: { nombre: 'Almacén', bloques: ['almacen', 'pedidos', 'por_hacer', 'caducidades'] },
+  compras: { nombre: 'Compras', bloques: ['pedidos', 'almacen', 'costes', 'documentos'] },
+  calidad: { nombre: 'Calidad', bloques: ['calidad', 'documentos', 'caducidades', 'por_hacer'] },
+  planificacion: {
+    nombre: 'Planificación',
+    bloques: ['cifras', 'urgentes', 'preventivo', 'maquinas', 'caducidades', 'por_hacer'],
+  },
+  administracion: { nombre: 'Administración', bloques: ['accesos', 'costes', 'indicadores', 'pedidos', 'documentos'] },
+} as const satisfies Record<string, { nombre: string; bloques: readonly Bloque[] }>;
+export type Modelo = keyof typeof MODELOS;
+
+/** Las piezas de un modelo que la persona puede poner, cada una con el ancho que mejor le va. */
+export const piezasDeModelo = (m: Modelo, disponibles: readonly Bloque[]): Pieza[] =>
+  MODELOS[m].bloques
+    .filter((b) => disponibles.includes(b))
+    .map((bloque) => ({ bloque, tamano: BLOQUES[bloque].tamano, fijo: false }));
 
 /** El panel que se abre: el elegido o, si no hay ninguno, el de la organización. */
 export const loQueVe = (p: MiPanel): { id: number | null; nombre: string; piezas: Pieza[] } => {

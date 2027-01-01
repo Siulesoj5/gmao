@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasAtraso, tramosAbiertas, urgentesYAtrasadas } from '#lib/features/inicio/taller.ts';
+import { diasAtraso, pedidosQueFaltan, tramosAbiertas, urgentesYAtrasadas } from '#lib/features/inicio/taller.ts';
 
 const o = (id: number, estado: string, extra: Partial<Parameters<typeof urgentesYAtrasadas>[0][number]> = {}) => ({
   id,
@@ -44,4 +44,16 @@ describe('panel del taller', () => {
     );
     expect(l.map((x) => x.id)).toEqual([3, 2, 4, 1]);
   });
+});
+
+it('los pedidos que faltan, primero el que antes se espera', () => {
+  const p = (id: number, estado: string, fecha_prevista: string | null) => ({ id, estado, fecha_prevista });
+  const l = [
+    p(1, 'pedido', null),
+    p(2, 'parcial', '2027-02-01'),
+    p(3, 'recibido', '2027-01-01'),
+    p(4, 'pedido', '2027-01-15'),
+    p(5, 'borrador', null),
+  ];
+  expect(pedidosQueFaltan(l).map((x) => x.id)).toEqual([4, 2, 1]);
 });

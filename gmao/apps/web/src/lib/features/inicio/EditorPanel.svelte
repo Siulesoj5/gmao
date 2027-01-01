@@ -1,6 +1,16 @@
 <script lang="ts">
   import Icono from '#lib/features/marco/Icono.svelte';
-  import { type Bloque, BLOQUES, mover, type Pieza, type Tamano, TAMANOS } from './panel.ts';
+  import {
+    type Bloque,
+    BLOQUES,
+    MODELOS,
+    type Modelo,
+    mover,
+    piezasDeModelo,
+    type Pieza,
+    type Tamano,
+    TAMANOS,
+  } from './panel.ts';
 
   /** Qué sale en el panel, en qué orden y a qué ancho. */
   let {
@@ -17,6 +27,15 @@
   const cambiar = (i: number, c: Partial<Pieza>) => (piezas = piezas.map((x, j) => (j === i ? { ...x, ...c } : x)));
 </script>
 
+<p class="modelos">
+  <span>Empezar por uno ya hecho:</span>
+  {#each Object.entries(MODELOS) as [m, x] (m)}
+    {@const suyas = piezasDeModelo(m as Modelo, disponibles)}
+    {#if suyas.length > 1}<button class="btn sutil" type="button" onclick={() => (piezas = suyas)}>
+        {x.nombre}
+      </button>{/if}
+  {/each}
+</p>
 <ol>
   {#each piezas as p, i (p.bloque)}
     {@const b = BLOQUES[p.bloque]}
@@ -92,6 +111,13 @@
 {/if}
 
 <style>
+  .modelos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 14px 0 4px;
+  }
   ol {
     list-style: none;
     padding: 0;

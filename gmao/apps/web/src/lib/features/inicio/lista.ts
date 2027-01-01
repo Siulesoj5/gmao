@@ -2,7 +2,7 @@ import { resolve } from '$app/paths';
 import { api } from '#lib/api/client.ts';
 import { fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
 import type { Bloque } from './panel.ts';
-import { diasAtraso, urgentesYAtrasadas } from './taller.ts';
+import { diasAtraso, pedidosQueFaltan, urgentesYAtrasadas } from './taller.ts';
 
 export type BloqueLista = Exclude<
   Bloque,
@@ -124,6 +124,26 @@ const CARGAR: Record<BloqueLista, () => Promise<Contenido>> = {
       })),
       vacio: 'No falta nada.',
       todo: { ruta: resolve('/almacen'), texto: 'Ver almacén' },
+    };
+  },
+  async pedidos() {
+    const hoy = fechaLocal();
+    const l = pedidosQueFaltan(await api('GET', '/api/almacen/pedidos'));
+    const tarde = l.filter((p) => p.fecha_prevista && p.fecha_prevista < hoy).length;
+    return {
+      cuentas: [cuenta(l.length, 'por llegar'), cuenta(tarde, 'con retraso', 'rojo')],
+      filas: l.slice(0, FILAS).map((p) => ({
+        clave: String(p.id),
+        texto: `${p.proveedor}${p.referencia ? ` · ${p.referencia}` : ''}`,
+        ruta: resolve('/almacen/pedidos/[id]', { id: String(p.id) }),
+        detalle: p.fecha_prevista ? fecha(p.fecha_prevista) : 'sin fecha',
+        tono: p.fecha_prevista && p.fecha_prevista < hoy ? 'rojo' : '',
+      })),
+      vacio: 'No se espera ninguno.',
+      todo: {
+        ruta: `${resolve('/almacen')}?pestana=pedidos`,
+        texto: l.length > FILAS ? `Ver los ${l.length}` : 'Ver pedidos',
+      },
     };
   },
   async caducidades() {

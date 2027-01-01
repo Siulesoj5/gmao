@@ -14,6 +14,7 @@
 - Cada cambio de un panel de la organización es una versión nueva y no se ve hasta que se publica. Volver atrás es publicar una versión de antes. Solo hay uno publicado por perfil.
 - Una pieza se puede poner fija: cada persona la puede mover, pero no quitar.
 - Cada persona puede tener hasta 10 paneles suyos en cada organización y elige cuál se abre. Volver al de la organización no borra los suyos.
+- Hay paneles ya pensados para almacén, compras, calidad, planificación y administración. Son un punto de partida al hacer un panel: ponen sus piezas, sin las que la persona no puede ver, y desde ahí se cambia. No son un perfil ni dan permisos.
 - La prueba de cómo queda enseña los datos de quien la mira, nunca los de otra persona. Además dice qué piezas no le saldrán a ese perfil.
 
 ## Consecuencias

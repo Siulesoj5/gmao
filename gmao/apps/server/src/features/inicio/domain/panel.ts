@@ -15,6 +15,7 @@ export const BLOQUES = {
   documentos: { permiso: 'documentos.ver' },
   calidad: { permiso: 'ordenes.ver_todas', modulo: 'mejora' },
   almacen: { permiso: 'panel.ver', tambien: 'almacen.ver', modulo: 'almacen' },
+  pedidos: { permiso: 'almacen.ver', modulo: 'almacen' },
   caducidades: { permiso: 'panel.ver' },
   costes: { permiso: 'panel.ver', tambien: 'costes.ver', modulo: 'costes' },
 } as const satisfies Record<string, { permiso?: Permiso; tambien?: Permiso; modulo?: Modulo }>;
