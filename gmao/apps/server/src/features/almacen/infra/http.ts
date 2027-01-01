@@ -46,6 +46,7 @@ import {
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
 import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
+import { equivalentes, equivalentesDe } from './equivalentes.ts';
 import { caracteristicas } from './caracteristicas.ts';
 import { ciclo } from './ciclo.ts';
 import { inventarios } from './inventarios.ts';
@@ -89,6 +90,7 @@ almacen.route('/', prevision);
 almacen.route('/', parecidos);
 almacen.route('/', repetidos);
 almacen.route('/', caracteristicas);
+almacen.route('/', equivalentes);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -850,7 +852,6 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
 // ─── Proveedores del repuesto, equivalentes y lista de compra ───
 
 type Opcion = OpResponse<'getAlmacenRepuestosByIdProveedores'>[number];
-type Equivalente = OpResponse<'getAlmacenRepuestosByIdEquivalentes'>[number];
 
 /**
  * Las opciones de compra de unos repuestos: cada proveedor con su marca, sus referencias, su precio, su plazo (el
@@ -901,42 +902,6 @@ async function aTiempoPorProveedor(db: D1Database, org: number, ids: readonly nu
     .all<PedidoParaEstadistica & { proveedor_id: number }>();
   for (const id of ids) {
     fuera.set(id, estadisticasPedidos(results.filter((p) => p.proveedor_id === id)).a_tiempo_pct);
-  }
-  return fuera;
-}
-
-/** Los equivalentes de unos repuestos, con lo disponible (existencias menos lo reservado) en la organización. */
-async function equivalentesDe(
-  db: D1Database,
-  org: number,
-  repuestos: readonly number[],
-): Promise<Map<number, Equivalente[]>> {
-  const fuera = new Map<number, Equivalente[]>();
-  if (!repuestos.length) return fuera;
-  const marcas = repuestos.map(() => '?').join(', ');
-  const { results } = await db
-    .prepare(
-      `SELECT q.de, ${columnasRepuesto(org)} ${DESDE_REPUESTO}
-       JOIN (SELECT repuesto_a AS de, repuesto_b AS otro FROM repuesto_equivalentes WHERE repuesto_a IN (${marcas})
-             UNION SELECT repuesto_b, repuesto_a FROM repuesto_equivalentes WHERE repuesto_b IN (${marcas})) q
-         ON q.otro = r.id
-       ORDER BY r.codigo`,
-    )
-    .bind(...repuestos, ...repuestos)
-    .all<FilaBase & { de: number }>();
-  for (const { de, ...r } of results) {
-    const lista = fuera.get(de) ?? [];
-    lista.push({
-      id: r.id,
-      codigo: r.codigo,
-      descripcion: r.descripcion,
-      fabricante: r.fabricante,
-      referencia_fabricante: r.referencia_fabricante,
-      unidad: r.unidad ?? 'ud',
-      disponible: Math.round((r.existencias - r.reservado) * 1000) / 1000,
-      hueco: r.hueco ?? '',
-    });
-    fuera.set(de, lista);
   }
   return fuera;
 }
@@ -1009,36 +974,6 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
       .bind(habitual?.proveedor_id ?? null, habitual?.referencia_proveedor ?? '', id),
   ]);
   return reply<'putAlmacenRepuestosByIdProveedores'>(c, { ok: true });
-});
-
-almacen.get('/repuestos/:id/equivalentes', async (c) => {
-  const id = param(c);
-  await existeRepuesto(c.env.DB, id);
-  const mapa = await equivalentesDe(c.env.DB, orgDe(c.get('user')), [id]);
-  return reply<'getAlmacenRepuestosByIdEquivalentes'>(c, mapa.get(id) ?? []);
-});
-
-/** Los equivalentes del repuesto, enteros (sustituye a los anteriores). La relación vale en los dos sentidos. */
-almacen.put('/repuestos/:id/equivalentes', async (c) => {
-  requirePermiso(c, 'almacen.gestionar');
-  requireCatalogoComun(c);
-  const id = param(c);
-  const db = c.env.DB;
-  await existeRepuesto(db, id);
-  const b = await readOpBody<'putAlmacenRepuestosByIdEquivalentes'>(c);
-  if (!Array.isArray(b.repuestos)) fail(400, 'Falta la lista de repuestos');
-  const otros = [...new Set(b.repuestos.map((r) => optionalId(r, 'Repuesto') ?? fail(400, 'Falta el repuesto')))];
-  if (otros.includes(id)) fail(400, 'Un repuesto no es equivalente de sí mismo');
-  for (const o of otros) await existeRepuesto(db, o);
-  await db.batch([
-    db.prepare('DELETE FROM repuesto_equivalentes WHERE repuesto_a = ? OR repuesto_b = ?').bind(id, id),
-    ...otros.map((o) =>
-      db
-        .prepare('INSERT INTO repuesto_equivalentes (repuesto_a, repuesto_b) VALUES (?, ?)')
-        .bind(Math.min(id, o), Math.max(id, o)),
-    ),
-  ]);
-  return reply<'putAlmacenRepuestosByIdEquivalentes'>(c, { ok: true });
 });
 
 /**

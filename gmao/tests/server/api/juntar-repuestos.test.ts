@@ -120,7 +120,12 @@ describe('juntar repuestos repetidos', () => {
       )
       .bind(a, torno, b, torno, b, fresa)
       .run();
-    await s.db.prepare('INSERT INTO repuesto_equivalentes VALUES (?, ?), (?, ?)').bind(a, b, b, c).run();
+    await s.db
+      .prepare(
+        `INSERT INTO repuesto_equivalentes (repuesto_a, repuesto_b, sentido) VALUES (?, ?, 'ambos'), (?, ?, 'b_por_a')`,
+      )
+      .bind(a, b, b, c)
+      .run();
     const p = (await mirar()).data;
     expect(p.pasa).toEqual([{ que: 'Máquinas en las que va', cuantos: 2 }]);
     expect(p.ojo).toEqual(['En TOR-01 están los dos: se queda la cantidad de ROD-1']);
@@ -140,9 +145,9 @@ describe('juntar repuestos repetidos', () => {
       { numero: 1, n: 2 },
       { numero: 2, n: 1 },
     ]);
-    expect((await s.db.prepare('SELECT * FROM repuesto_equivalentes').all()).results).toEqual([
-      { repuesto_a: a, repuesto_b: c },
-    ]);
+    expect(
+      (await s.db.prepare('SELECT repuesto_a, repuesto_b, sentido FROM repuesto_equivalentes').all()).results,
+    ).toEqual([{ repuesto_a: a, repuesto_b: c, sentido: 'b_por_a' }]);
   });
 
   it('con lotes, cada uno conserva el suyo y los del mismo código se suman', async () => {

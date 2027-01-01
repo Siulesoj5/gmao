@@ -261,10 +261,11 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .all<D['ayudantes'][number]>(),
     db
       .prepare(
-        `SELECT x.repuesto_id, r.codigo, r.descripcion, r.unidad, x.cantidad,
+        `SELECT x.repuesto_id, r.codigo, r.descripcion, r.unidad, x.cantidad, q.codigo AS en_lugar_de,
            COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m WHERE m.orden_id = x.orden_id
              AND m.repuesto_id = x.repuesto_id), 0) AS sacada
-         FROM orden_reservas x JOIN repuestos r ON r.id = x.repuesto_id WHERE x.orden_id = ? ORDER BY r.codigo`,
+         FROM orden_reservas x JOIN repuestos r ON r.id = x.repuesto_id LEFT JOIN repuestos q ON q.id = x.en_lugar_de
+         WHERE x.orden_id = ? ORDER BY r.codigo`,
       )
       .bind(o.id)
       .all<D['reservas'][number]>(),

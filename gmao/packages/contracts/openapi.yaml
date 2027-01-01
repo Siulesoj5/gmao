@@ -759,6 +759,10 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1proveedores
   /api/almacen/repuestos/{id}/equivalentes:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1equivalentes
+  /api/almacen/repuestos/{id}/equivalentes/{otro}:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1equivalentes~1{otro}
+  /api/almacen/repuestos/{id}/equivalentes/{otro}/estado:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1equivalentes~1{otro}~1estado
   /api/almacen/compra:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1compra
   /api/analisis:
@@ -1359,6 +1363,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1aprobar-gasto
   /api/ordenes/{id}/rechazar-gasto:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1rechazar-gasto
+  /api/ordenes/{id}/equivalentes:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1equivalentes
   /api/ordenes/{id}/reservas:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1reservas
   /api/ordenes/{id}/reservas/{repuesto}:

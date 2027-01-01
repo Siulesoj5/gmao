@@ -1847,11 +1847,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Los repuestos que sirven igual, con lo que hay disponible de cada uno */
+        /** Los repuestos que sirven en su lugar o al revés, con sus condiciones y quién los dio por buenos */
         get: operations["getAlmacenRepuestosByIdEquivalentes"];
-        /** Cambia la lista de equivalentes del repuesto (sustituye a la anterior) */
-        put: operations["putAlmacenRepuestosByIdEquivalentes"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/equivalentes/{otro}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Proponer que otro repuesto sirva, o cambiar lo propuesto */
+        put: operations["putAlmacenRepuestosByIdEquivalentesByOtro"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/equivalentes/{otro}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Darlo por bueno, rechazarlo o dejar de darlo por bueno */
+        post: operations["postAlmacenRepuestosByIdEquivalentesByOtroEstado"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8161,6 +8194,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/equivalentes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que falta para la orden y qué se puede poner en su lugar */
+        get: operations["getOrdenesByIdEquivalentes"];
+        put?: never;
+        /** Reservar un equivalente en lugar de lo que falta */
+        post: operations["postOrdenesByIdEquivalentes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/etiquetas": {
         parameters: {
             query?: never;
@@ -13423,12 +13474,16 @@ export interface components {
         /** @description Un repuesto que sirve igual que otro, con lo que hay disponible en la organización. */
         Equivalente: {
             codigo: string;
+            /** @description Con qué condiciones sirve; vacío si ninguna */
+            condiciones: string;
             descripcion: string;
             disponible: number;
             fabricante: string;
             hueco: string;
             id: number;
             referencia_fabricante: string;
+            /** @description Los códigos de las máquinas en las que vale; vacío si vale en todas */
+            solo_en: string;
             unidad: string;
         };
         /** @description Código de la tabla maestra de especialidades, o '' si el rol no lleva. */
@@ -19379,25 +19434,93 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Equivalente"][];
+                    "application/json": {
+                        equivalentes: {
+                            codigo: string;
+                            condiciones: string;
+                            decidida: string | null;
+                            decidio: string | null;
+                            descripcion: string;
+                            disponible: number;
+                            /** @enum {string} */
+                            estado: "propuesta" | "valida" | "rechazada" | "revocada";
+                            fabricante: string;
+                            hasta: string | null;
+                            hueco: string;
+                            id: number;
+                            maquinas: {
+                                codigo: string;
+                                id: number;
+                            }[];
+                            motivo: string;
+                            ordenes: number[];
+                            otras_maquinas: number;
+                            propuesta: string | null;
+                            propuso: string | null;
+                            referencia_fabricante: string;
+                            /** @enum {string} */
+                            sentido: "ambos" | "sirve" | "al_reves";
+                            unidad: string;
+                            vale: boolean;
+                        }[];
+                        puede_decidir: boolean;
+                        puede_proponer: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
         };
     };
-    putAlmacenRepuestosByIdEquivalentes: {
+    putAlmacenRepuestosByIdEquivalentesByOtro: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: number;
+                otro: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": {
-                    repuestos: number[];
+                    activos?: number[];
+                    condiciones?: string;
+                    hasta?: string | null;
+                    /** @enum {string} */
+                    sentido: "ambos" | "sirve" | "al_reves";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepuestosByIdEquivalentesByOtroEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                otro: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "validar" | "rechazar" | "revocar";
+                    motivo?: string;
                 };
             };
         };
@@ -36557,6 +36680,8 @@ export interface operations {
                             cantidad: number;
                             codigo: string;
                             descripcion: string;
+                            /** @description El repuesto al que sustituye */
+                            en_lugar_de: string | null;
                             repuesto_id: number;
                             sacada: number;
                             unidad: string;
@@ -37116,6 +37241,67 @@ export interface operations {
                         /** @constant */
                         ok: true;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        equivalentes: components["schemas"]["Equivalente"][];
+                        hay: number;
+                        pide: number;
+                        repuesto_id: number;
+                        unidad: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdEquivalentes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones: string;
+                    equivalente_id: number;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

@@ -1869,24 +1869,128 @@
     tags:
       - almacen
     operationId: getAlmacenRepuestosByIdEquivalentes
-    summary: Los repuestos que sirven igual, con lo que hay disponible de cada uno
-    parameters: *id_ruta
+    summary: Los repuestos que sirven en su lugar o al revés, con sus condiciones y quién los dio por buenos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto
         content:
           application/json:
             schema:
-              type: array
-              items:
-                $ref: ../components/schemas/Equivalente.yaml
-      default: *a1
+              type: object
+              properties:
+                equivalentes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      fabricante:
+                        type: string
+                      referencia_fabricante:
+                        type: string
+                      unidad:
+                        type: string
+                      disponible:
+                        type: number
+                      hueco:
+                        type: string
+                      condiciones:
+                        type: string
+                      sentido:
+                        type: string
+                        enum: [ambos, sirve, al_reves]
+                      estado:
+                        type: string
+                        enum: [propuesta, valida, rechazada, revocada]
+                      vale:
+                        type: boolean
+                      hasta:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                      propuesta:
+                        type: [string, 'null']
+                      propuso:
+                        type: [string, 'null']
+                      decidida:
+                        type: [string, 'null']
+                      decidio:
+                        type: [string, 'null']
+                      maquinas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            codigo:
+                              type: string
+                          required: [id, codigo]
+                      otras_maquinas:
+                        type: integer
+                      ordenes:
+                        type: array
+                        items:
+                          type: integer
+                    required:
+                      [
+                        id,
+                        codigo,
+                        descripcion,
+                        fabricante,
+                        referencia_fabricante,
+                        unidad,
+                        disponible,
+                        hueco,
+                        condiciones,
+                        sentido,
+                        estado,
+                        vale,
+                        hasta,
+                        motivo,
+                        propuesta,
+                        propuso,
+                        decidida,
+                        decidio,
+                        maquinas,
+                        otras_maquinas,
+                        ordenes,
+                      ]
+                puede_proponer:
+                  type: boolean
+                puede_decidir:
+                  type: boolean
+              required: [equivalentes, puede_proponer, puede_decidir]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/equivalentes/{otro}:
   put:
     tags:
       - almacen
-    operationId: putAlmacenRepuestosByIdEquivalentes
-    summary: Cambia la lista de equivalentes del repuesto (sustituye a la anterior)
-    parameters: *id_ruta
+    operationId: putAlmacenRepuestosByIdEquivalentesByOtro
+    summary: Proponer que otro repuesto sirva, o cambiar lo propuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: otro
+        in: path
+        required: true
+        schema:
+          type: integer
     requestBody:
       required: true
       content:
@@ -1894,19 +1998,66 @@
           schema:
             type: object
             properties:
-              repuestos:
+              sentido:
+                type: string
+                enum: [ambos, sirve, al_reves]
+              condiciones:
+                type: string
+              hasta:
+                type: [string, 'null']
+              activos:
                 type: array
                 items:
                   type: integer
-            required:
-              - repuestos
+            required: [sentido]
     responses:
       '200':
         description: Correcto
         content:
           application/json:
-            schema: *a5
-      default: *a1
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/equivalentes/{otro}/estado:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepuestosByIdEquivalentesByOtroEstado
+    summary: Darlo por bueno, rechazarlo o dejar de darlo por bueno
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: otro
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [validar, rechazar, revocar]
+              motivo:
+                type: string
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/almacen/compra:
   get:
     tags:
