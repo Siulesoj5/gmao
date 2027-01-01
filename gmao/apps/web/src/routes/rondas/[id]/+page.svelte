@@ -63,7 +63,9 @@
                   : `${numero(p.ultimo_valor)} ${p.unidad} (${fecha(p.ultima_fecha)})`} · alerta {p.valor_alerta ===
                 null
                   ? '—'
-                  : numero(p.valor_alerta)} · alarma {numero(p.valor_alarma)}
+                  : numero(p.valor_alerta)} · alarma {numero(p.valor_alarma)}{p.alarma_contraria === null
+                  ? ''
+                  : ` y ${numero(p.alarma_contraria)}`}
                 {p.unidad}
               </p>
               {#if h?.orden}

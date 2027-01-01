@@ -20,12 +20,17 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarParaMedir, enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
-import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
+import { estadoPunto, nivel, pasa, type Sentido, sinMedirDesde, tendencia } from '../domain/condicion.ts';
 import { medidasDeHoja } from './medidas-de-hoja.ts';
 import { generarCondicionales, lecturasVigentes, lecturasVigentesDe } from './generar.ts';
 
 export type Punto = OpResponse<'getPuntos'>[number];
-export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto> | 'ultimas_medidas'>;
+export type PuntoBase = Omit<Punto, keyof ReturnType<typeof estadoPunto> | 'ultimas_medidas' | 'sin_medir_desde'> & {
+  medido: string;
+};
+
+/** El día de la última medida de un punto `p`, valga o no para la tendencia. Sin ninguna, el día en que se creó. */
+export const ULTIMA_MEDIDA = 'COALESCE((SELECT MAX(l.fecha) FROM lecturas l WHERE l.punto_id = p.id), date(p.creado))';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -40,9 +45,9 @@ puntos.route('/', medidasDeHoja);
 export const COLUMNAS_PUNTO = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.elemento_id,
   CASE WHEN e.id IS NULL THEN NULL ELSE su.nombre || ' › ' || e.nombre END AS elemento, p.nombre, p.magnitud,
   m.nombre AS magnitud_nombre, m.unidad, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
-  p.antelacion_dias, p.especialidad, p.instrucciones, p.activo,
+  p.alerta_contraria, p.alarma_contraria, p.muestras, p.antelacion_dias, p.especialidad, p.instrucciones, p.activo,
   (SELECT o.id FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada')
-   ORDER BY o.id DESC LIMIT 1) AS orden_abierta`;
+   ORDER BY o.id DESC LIMIT 1) AS orden_abierta, ${ULTIMA_MEDIDA} AS medido`;
 export const DESDE_PUNTO = `FROM puntos_medida p JOIN activos a ON a.id = p.activo_id JOIN magnitudes m ON m.codigo = p.magnitud
   LEFT JOIN tax_elementos e ON e.id = p.elemento_id LEFT JOIN tax_subunidades su ON su.id = e.subunidad_id`;
 
@@ -52,9 +57,15 @@ export async function conEstado(db: D1Database, puntos: readonly PuntoBase[]): P
     db,
     puntos.map((p) => p.id),
   );
-  return puntos.map((p) => {
+  return puntos.map(({ medido, ...p }) => {
     const lecturas = porPunto.get(p.id) ?? [];
-    return { ...p, ...estadoPunto(p, lecturas, hoy()), ultimas_medidas: lecturas.slice(-6).map((l) => l.valor) };
+    const sin_medir_desde = p.activo ? sinMedirDesde(medido, p.frecuencia_dias, hoy()) : null;
+    return {
+      ...p,
+      ...estadoPunto(p, lecturas, hoy()),
+      sin_medir_desde,
+      ultimas_medidas: lecturas.slice(-6).map((l) => l.valor),
+    };
   });
 }
 
@@ -100,7 +111,8 @@ puntos.get('/:id', async (c) => {
     correccionesDe(db, 'punto_id', p.id),
     db
       .prepare(
-        `SELECT x.hasta, x.sentido, x.valor_alerta, x.valor_alarma, x.motivo, u.nombre AS usuario
+        `SELECT x.hasta, x.sentido, x.valor_alerta, x.valor_alarma, x.alerta_contraria,
+           x.alarma_contraria, x.motivo, u.nombre AS usuario
          FROM punto_limites x LEFT JOIN usuarios u ON u.id = x.usuario_id WHERE x.punto_id = ? ORDER BY x.hasta, x.id`,
       )
       .bind(p.id)
@@ -127,6 +139,18 @@ async function campos(db: D1Database, b: Record<string, unknown>, especialidadAc
   if (valor_alerta !== null && pasa(sentido, valor_alerta, valor_alarma) && valor_alerta !== valor_alarma) {
     fail(400, 'La alerta tiene que llegar antes que la alarma');
   }
+  const alarma_contraria = optionalNumber(b.alarma_contraria, 'Alarma por el otro lado', -1e9, 1e9);
+  const alerta_contraria = optionalNumber(b.alerta_contraria, 'Alerta por el otro lado', -1e9, 1e9);
+  if (alerta_contraria !== null && alarma_contraria === null) fail(400, 'Falta la alarma por el otro lado');
+  // De un lado al otro: alarma, alerta, lo normal, alerta y alarma, sin cruzarse.
+  const lados = [alarma_contraria, alerta_contraria, valor_alerta, valor_alarma].filter((x) => x !== null);
+  const sube = (x: number, y: number) => (sentido === 'sube' ? x <= y : x >= y);
+  if (
+    alarma_contraria !== null &&
+    (!lados.every((x, i) => i === 0 || sube(lados[i - 1]!, x)) ||
+      (alerta_contraria ?? alarma_contraria) === (valor_alerta ?? valor_alarma))
+  )
+    fail(400, 'Los límites de un lado se cruzan con los del otro');
   const magnitud = text(b.magnitud, 'la magnitud', 20);
   if (!(await db.prepare('SELECT 1 FROM magnitudes WHERE codigo = ?').bind(magnitud).first())) {
     fail(400, 'Esa magnitud no existe');
@@ -138,6 +162,9 @@ async function campos(db: D1Database, b: Record<string, unknown>, especialidadAc
     sentido,
     valor_alerta,
     valor_alarma,
+    alerta_contraria,
+    alarma_contraria,
+    muestras: optionalInteger(b.muestras, 'Medidas seguidas', 1, 5) ?? 1,
     frecuencia_dias: optionalInteger(b.frecuencia_dias, 'Frecuencia', 1, 3650) ?? 30,
     antelacion_dias: optionalInteger(b.antelacion_dias, 'Antelación', 0, 3650) ?? 14,
     especialidad: await comprobarEspecialidad(db, b.especialidad, especialidadActual),
@@ -166,6 +193,9 @@ const COLS = [
   'sentido',
   'valor_alerta',
   'valor_alarma',
+  'alerta_contraria',
+  'alarma_contraria',
+  'muestras',
   'frecuencia_dias',
   'antelacion_dias',
   'especialidad',
@@ -173,7 +203,7 @@ const COLS = [
   'activo',
 ] as const;
 
-const LIMITES = ['sentido', 'valor_alerta', 'valor_alarma'] as const;
+const LIMITES = ['sentido', 'valor_alerta', 'valor_alarma', 'alerta_contraria', 'alarma_contraria'] as const;
 
 puntos.post('/', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
@@ -208,17 +238,18 @@ puntos.put('/:id', async (c) => {
   await db.batch([
     exigir(
       db,
-      'EXISTS (SELECT 1 FROM puntos_medida WHERE id = ? AND sentido = ? AND valor_alerta IS ? AND valor_alarma = ?)',
-      ...[p.id, p.sentido, p.valor_alerta, p.valor_alarma],
+      `EXISTS (SELECT 1 FROM puntos_medida WHERE id = ? AND ${LIMITES.map((k) => `${k} IS ?`).join(' AND ')})`,
+      p.id,
+      ...LIMITES.map((k) => p[k]),
     ),
     ...(limites
       ? [
           db
             .prepare(
-              `INSERT INTO punto_limites (punto_id, hasta, sentido, valor_alerta, valor_alarma, motivo, usuario_id)
-               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO punto_limites (punto_id, hasta, motivo, usuario_id, ${LIMITES.join(', ')})
+               VALUES (?, ?, ?, ?, ${LIMITES.map(() => '?').join(', ')})`,
             )
-            .bind(p.id, hoy(), p.sentido, p.valor_alerta, p.valor_alarma, motivo, c.get('user').id),
+            .bind(p.id, hoy(), motivo, c.get('user').id, ...LIMITES.map((k) => p[k])),
         ]
       : []),
     db

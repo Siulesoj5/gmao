@@ -554,14 +554,17 @@
             <b>{enUsoP.filter((p) => p.fecha_alarma_prevista).length}</b> con alarma prevista
           </span>
           <span><b>{enUsoP.filter((p) => p.toca_medir).length}</b> toca medir</span>
+          <span class:alerta={enUsoP.some((p) => p.sin_medir_desde)}>
+            <b>{enUsoP.filter((p) => p.sin_medir_desde).length}</b> sin medir
+          </span>
         </p>
         <FiltrosColumnas lista={columnasPuntos} filas={coinciden} />
         <div class="tabla-ancha">
           <table class="fija">
             <colgroup>
-              <col /><col style:width="145px" /><col style:width="190px" /><col style:width="120px" /><col
-                style:width="155px"
-              /><col style:width="190px" />
+              <col /><col style:width="120px" /><col style:width="170px" /><col style:width="130px" /><col
+                style:width="130px"
+              /><col style:width="160px" />
             </colgroup>
             <thead>
               <tr>
@@ -599,10 +602,19 @@
                     {/if}
                   </td>
                   <td>
-                    <Tendencia valores={p.ultimas_medidas ?? []} alerta={p.valor_alerta} alarma={p.valor_alarma} />
+                    <Tendencia
+                      valores={p.ultimas_medidas ?? []}
+                      alerta={p.valor_alerta}
+                      alarma={p.valor_alarma}
+                      alarmaContraria={p.alarma_contraria}
+                    />
                   </td>
                   <td>
                     <span class="chapa {NIVELES[p.nivel].tono}">{NIVELES[p.nivel].nombre}</span>
+                    {#if p.por_confirmar}<span class="sub">Por confirmar</span>{/if}
+                    {#if p.sin_medir_desde}
+                      <span class="sub">Sin medir desde {diaCorto(p.sin_medir_desde)}</span>
+                    {/if}
                     {#if p.orden_abierta}
                       <span class="sub">
                         <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta}</a>

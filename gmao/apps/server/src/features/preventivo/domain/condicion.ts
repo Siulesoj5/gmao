@@ -25,6 +25,11 @@ export interface PuntoCondicion {
   sentido: Sentido;
   valor_alerta: number | null;
   valor_alarma: number;
+  /** Los límites por el otro lado, si también es malo por ahí (una presión que ni suba ni baje). */
+  alerta_contraria?: number | null;
+  alarma_contraria?: number | null;
+  /** Cuántas medidas seguidas en alarma hacen falta para crear la orden. */
+  muestras?: number;
   frecuencia_dias: number;
   antelacion_dias: number;
 }
@@ -50,10 +55,15 @@ const dias = (desde: string, hasta: string) =>
 export const pasa = (sentido: Sentido, valor: number, limite: number): boolean =>
   sentido === 'sube' ? valor >= limite : valor <= limite;
 
+const contrario = (s: Sentido): Sentido => (s === 'sube' ? 'baja' : 'sube');
+
 export function nivel(p: PuntoCondicion, valor: number | null): Nivel {
   if (valor === null) return 'sin_datos';
-  if (pasa(p.sentido, valor, p.valor_alarma)) return 'alarma';
-  if (p.valor_alerta !== null && pasa(p.sentido, valor, p.valor_alerta)) return 'alerta';
+  const contra = contrario(p.sentido);
+  const llega = (lado: Sentido, limite: number | null | undefined) =>
+    typeof limite === 'number' && pasa(lado, valor, limite);
+  if (llega(p.sentido, p.valor_alarma) || llega(contra, p.alarma_contraria)) return 'alarma';
+  if (llega(p.sentido, p.valor_alerta) || llega(contra, p.alerta_contraria)) return 'alerta';
   return 'normal';
 }
 
@@ -82,10 +92,11 @@ export function tendencia(lecturas: readonly Lectura[]): Recta | null {
  * Se redondea al día siguiente: la previsión no adelanta lo que la recta no ha alcanzado.
  */
 export function fechaAlarma(p: PuntoCondicion, r: Recta | null): string | null {
-  if (!r) return null;
+  if (!r || r.b === 0) return null;
   const empeora = p.sentido === 'sube' ? r.b > 0 : r.b < 0;
-  if (!empeora) return null;
-  return sumarDias(r.origen, Math.ceil((p.valor_alarma - r.a) / r.b));
+  const limite = empeora ? p.valor_alarma : (p.alarma_contraria ?? null);
+  if (limite === null) return null;
+  return sumarDias(r.origen, Math.ceil((limite - r.a) / r.b));
 }
 
 export interface EstadoPunto {
@@ -97,6 +108,15 @@ export interface EstadoPunto {
   fecha_alarma_prevista: string | null;
   proxima_medida: string | null;
   toca_medir: boolean;
+  /** Cuántas medidas más en alarma faltan para crear la orden. 0 si no está en alarma o ya está confirmada. */
+  por_confirmar: number;
+}
+
+/** De las últimas medidas, las que van seguidas en alarma, y cuántas faltan para las que pide el punto. */
+function porConfirmar(p: PuntoCondicion, orden: readonly Lectura[]): number {
+  const buena = orden.findLastIndex((l) => nivel(p, l.valor) !== 'alarma');
+  const seguidas = orden.length - 1 - buena;
+  return seguidas ? Math.max(0, (p.muestras ?? 1) - seguidas) : 0;
 }
 
 /** `lecturas`: las que cuentan, desde el último mantenimiento de ese punto. `hoy` en AAAA-MM-DD. */
@@ -113,12 +133,26 @@ export function estadoPunto(p: PuntoCondicion, lecturas: readonly Lectura[], hoy
     fecha_alarma_prevista: fechaAlarma(p, r),
     proxima_medida: proxima,
     toca_medir: proxima === null || hoy >= proxima,
+    por_confirmar: porConfirmar(p, orden),
   };
 }
 
-/** Qué orden hay que generar: condicional si ya está en alarma, predictiva si llegará antes de la antelación. */
+/** Como mucho, estos días de margen después de que toque medir antes de dar un punto por abandonado. */
+export const MARGEN_SIN_MEDIR = 30;
+
+/**
+ * Desde cuándo no llega ninguna medida de un punto, si ya es demasiado: ha pasado el día en que tocaba y, además, otro
+ * periodo entero (30 días como mucho, para los que se miden una vez al año). Null si está al día. `desde` es la última
+ * medida que hay, aunque sea de antes del último mantenimiento, o el día en que se creó el punto.
+ */
+export const sinMedirDesde = (desde: string, frecuencia: number, hoy: string): string | null =>
+  hoy > sumarDias(desde, frecuencia + Math.min(frecuencia, MARGEN_SIN_MEDIR)) ? desde : null;
+
+/**
+ * Qué orden hay que generar: condicional si ya está en alarma (con las medidas seguidas que pida el punto), predictiva si llegará antes de la antelación.
+ */
 export function ordenNecesaria(p: PuntoCondicion, e: EstadoPunto, hoy: string): 'condicional' | 'predictivo' | null {
-  if (e.nivel === 'alarma') return 'condicional';
+  if (e.nivel === 'alarma') return e.por_confirmar ? null : 'condicional';
   if (e.fecha_alarma_prevista && e.fecha_alarma_prevista <= sumarDias(hoy, p.antelacion_dias)) return 'predictivo';
   return null;
 }

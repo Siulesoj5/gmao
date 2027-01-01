@@ -18,7 +18,7 @@ const PLAN = `titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_v
   gama_id, tipo_inspeccion, proveedor_id, coste_servicio, cada_horas, fija, dia_mes, antelacion_dias, margen_dias, aplazado_a, emision, origen,
   evita, plantilla_id, plantilla_revision`;
 const PUNTO = `elemento_id, nombre, magnitud, sentido, valor_alerta, valor_alarma, frecuencia_dias, antelacion_dias,
-  especialidad, instrucciones, activo`;
+  especialidad, instrucciones, activo, alerta_contraria, alarma_contraria, muestras`;
 const COMPONENTE = `elemento_id, repuesto_id, nombre, numero_serie, montado, horas_montaje, horas_previas, notas`;
 
 /**

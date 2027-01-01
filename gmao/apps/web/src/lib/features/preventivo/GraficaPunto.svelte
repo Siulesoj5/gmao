@@ -12,6 +12,8 @@
     unidad,
     valorAlerta,
     valorAlarma,
+    alertaContraria = null,
+    alarmaContraria = null,
     tendencia,
     fechaAlarma,
   }: {
@@ -19,6 +21,8 @@
     unidad: string;
     valorAlerta: number | null;
     valorAlarma: number;
+    alertaContraria?: number | null;
+    alarmaContraria?: number | null;
     tendencia: { origen: string; a: number; b: number; desde: string } | null;
     fechaAlarma: string | null;
   } = $props();
@@ -41,7 +45,7 @@
   const valores = $derived([
     ...orden.map((l) => l.valor),
     valorAlarma,
-    ...(valorAlerta === null ? [] : [valorAlerta]),
+    ...[valorAlerta, alertaContraria, alarmaContraria].filter((x) => x !== null),
     ...(tendencia && finTendencia !== null ? [enTendencia(t(tendencia.desde)), enTendencia(finTendencia)] : []),
   ]);
   const marcas = $derived(marcasLineales(Math.min(...valores), Math.max(...valores), 4));
@@ -56,17 +60,18 @@
   const umbrales = $derived(
     [
       { clase: 'alarma', nombre: 'Alarma', valor: valorAlarma },
-      ...(valorAlerta === null ? [] : [{ clase: 'alerta', nombre: 'Alerta', valor: valorAlerta }]),
-    ].map((u) => ({ ...u, y: py(u.valor) })),
+      { clase: 'alerta', nombre: 'Alerta', valor: valorAlerta },
+      { clase: 'alarma', nombre: 'Alarma', valor: alarmaContraria },
+      { clase: 'alerta', nombre: 'Alerta', valor: alertaContraria },
+    ].flatMap((u) => (u.valor === null ? [] : [{ ...u, valor: u.valor, y: py(u.valor) }])),
   );
-  /** Si las dos etiquetas de umbral se pisan, la de alerta baja o sube lo justo. */
-  const yEtiqueta = (i: number) => {
-    const u = umbrales[i]!;
-    if (i === 0 || umbrales.length < 2) return u.y + 4;
-    const otra = umbrales[0]!.y + 4;
-    const y = u.y + 4;
-    return Math.abs(y - otra) >= 14 ? y : y > otra ? otra + 14 : otra - 14;
-  };
+  /** Si dos etiquetas de umbral se pisan, la de más abajo baja lo justo. */
+  const yEtiquetas = $derived.by(() => {
+    const ys = umbrales.map((u) => u.y + 4);
+    let antes = -Infinity;
+    for (const i of [...ys.keys()].sort((a, b) => ys[a]! - ys[b]!)) ys[i] = antes = Math.max(ys[i]!, antes + 14);
+    return ys;
+  });
 </script>
 
 <figure>
@@ -91,9 +96,9 @@
           {fecha(new Date(ms).toISOString())}
         </text>
       {/each}
-      {#each umbrales as u, i (u.clase)}
+      {#each umbrales as u, i (i)}
         <line class="umbral {u.clase}" x1={M.izquierda} x2={ANCHO - M.derecha} y1={u.y} y2={u.y} />
-        <text class="etiqueta" x={ANCHO - M.derecha + 6} y={yEtiqueta(i)}>{u.nombre} {fmt(u.valor)}</text>
+        <text class="etiqueta" x={ANCHO - M.derecha + 6} y={yEtiquetas[i]}>{u.nombre} {fmt(u.valor)}</text>
       {/each}
       {#if tendencia && finTendencia !== null}
         {@const desde = t(tendencia.desde)}

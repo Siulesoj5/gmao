@@ -26,6 +26,7 @@ const FICHAS = [
   '/modelos/[id]',
   '/no-conformidades/[id]',
   '/preventivo/planes/[id]',
+  '/preventivo/puntos/[id]',
   '/proveedores/[id]',
   '/proveedores/revisiones/[id]',
   '/proyectos/[id]',

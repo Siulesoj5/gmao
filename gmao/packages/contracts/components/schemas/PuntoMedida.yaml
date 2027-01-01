@@ -35,6 +35,22 @@ properties:
       - 'null'
   valor_alarma:
     type: number
+  alerta_contraria:
+    type:
+      - number
+      - 'null'
+    description: La alerta por el otro lado, por abajo si empeora al subir
+  alarma_contraria:
+    type:
+      - number
+      - 'null'
+    description: La alarma por el otro lado, si también es malo por ahí
+  muestras:
+    type: integer
+    description: Cuántas medidas seguidas en alarma hacen falta para crear la orden
+  por_confirmar:
+    type: integer
+    description: Cuántas medidas más en alarma faltan para crear la orden. 0 si no está en alarma o ya está confirmada
   frecuencia_dias:
     type: integer
   antelacion_dias:
@@ -83,6 +99,11 @@ properties:
       - 'null'
   toca_medir:
     type: boolean
+  sin_medir_desde:
+    type:
+      - string
+      - 'null'
+    description: El día de la última medida, si hace demasiado que no llega ninguna
   ultimas_medidas:
     type: array
     items:
@@ -102,6 +123,10 @@ required:
   - sentido
   - valor_alerta
   - valor_alarma
+  - alerta_contraria
+  - alarma_contraria
+  - muestras
+  - por_confirmar
   - frecuencia_dias
   - antelacion_dias
   - especialidad
@@ -115,3 +140,4 @@ required:
   - fecha_alarma_prevista
   - proxima_medida
   - toca_medir
+  - sin_medir_desde

@@ -126,11 +126,26 @@
         </div>
       </div>
 
+      {#if p.por_confirmar}
+        <p class="alerta" role="status">
+          Está en alarma, pero la orden se crea con {p.muestras} medidas seguidas: falta{p.por_confirmar === 1
+            ? ' una'
+            : `n ${p.por_confirmar}`}.
+        </p>
+      {/if}
+      {#if p.sin_medir_desde}
+        <p class="alerta" role="status">
+          No llega ninguna medida desde el {fecha(p.sin_medir_desde)}: lo que dice este punto puede no ser verdad ya.
+        </p>
+      {/if}
+
       <GraficaPunto
         lecturas={p.lecturas}
         unidad={p.unidad}
         valorAlerta={p.valor_alerta}
         valorAlarma={p.valor_alarma}
+        alertaContraria={p.alerta_contraria}
+        alarmaContraria={p.alarma_contraria}
         tendencia={p.tendencia}
         fechaAlarma={p.fecha_alarma_prevista}
       />
@@ -151,6 +166,21 @@
         <div>
           <dt>Alarma</dt>
           <dd>{numero(p.valor_alarma)} {p.unidad}</dd>
+        </div>
+        {#if p.alarma_contraria !== null}
+          <div>
+            <dt>Si {p.sentido === 'sube' ? 'baja' : 'sube'}</dt>
+            <dd>
+              {p.alerta_contraria === null ? '' : `alerta ${numero(p.alerta_contraria)}, `}alarma {numero(
+                p.alarma_contraria,
+              )}
+              {p.unidad}
+            </dd>
+          </div>
+        {/if}
+        <div>
+          <dt>Crea la orden</dt>
+          <dd>{p.muestras === 1 ? 'con la primera medida en alarma' : `con ${p.muestras} seguidas en alarma`}</dd>
         </div>
         <div>
           <dt>Se mide cada</dt>
@@ -173,7 +203,9 @@
               <li>
                 Hasta el {fecha(x.hasta)}: {x.valor_alerta === null ? '' : `alerta ${numero(x.valor_alerta)}, `}alarma
                 {numero(x.valor_alarma)}
-                {p.unidad}{x.sentido === p.sentido
+                {p.unidad}{x.alarma_contraria === null
+                  ? ''
+                  : ` y ${numero(x.alarma_contraria)} por el otro lado`}{x.sentido === p.sentido
                   ? ''
                   : x.sentido === 'sube'
                     ? ', empeoraba al subir'

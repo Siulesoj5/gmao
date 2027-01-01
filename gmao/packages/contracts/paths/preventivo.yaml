@@ -1060,6 +1060,14 @@
                   - 'null'
               valor_alarma:
                 type: number
+              alerta_contraria:
+                type: [number, 'null']
+              alarma_contraria:
+                type: [number, 'null']
+              muestras:
+                type: integer
+                minimum: 1
+                maximum: 5
               frecuencia_dias:
                 type: integer
                 minimum: 1
@@ -1172,11 +1180,25 @@
                             type: [number, 'null']
                           valor_alarma:
                             type: number
+                          alerta_contraria:
+                            type: [number, 'null']
+                          alarma_contraria:
+                            type: [number, 'null']
                           motivo:
                             type: string
                           usuario:
                             type: [string, 'null']
-                        required: [hasta, sentido, valor_alerta, valor_alarma, motivo, usuario]
+                        required:
+                          [
+                            hasta,
+                            sentido,
+                            valor_alerta,
+                            valor_alarma,
+                            alerta_contraria,
+                            alarma_contraria,
+                            motivo,
+                            usuario,
+                          ]
                     correcciones:
                       type: array
                       items:

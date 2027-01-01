@@ -168,4 +168,5 @@ export const MIGRACIONES = [
   '0326_tarifas_y_clases_de_hora.sql',
   '0327_gasto_o_inversion.sql',
   '0328_cargar_planes.sql',
+  '0329_limites_por_los_dos_lados.sql',
 ] as const;

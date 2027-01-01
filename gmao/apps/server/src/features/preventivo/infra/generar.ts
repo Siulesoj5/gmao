@@ -149,7 +149,7 @@ export async function lecturasVigentesDe(db: D1Database, puntos: readonly number
 }
 
 const COLUMNAS_PUNTO = `p.id, p.activo_id, a.organizacion_id, p.nombre, p.sentido, p.valor_alerta, p.valor_alarma, p.frecuencia_dias,
-  p.antelacion_dias, p.especialidad, p.instrucciones, m.unidad`;
+  p.alerta_contraria, p.alarma_contraria, p.muestras, p.antelacion_dias, p.especialidad, p.instrucciones, m.unidad`;
 
 /**
  * Crea una orden preventiva condicional o predictiva por cada punto de medida activo que la necesita y que no tiene
@@ -185,7 +185,7 @@ export async function generarCondicionales(
     if (!modalidad) continue;
     reparto ??= await repartoDe(db, hoy);
     const por = reparto(p.organizacion_id, null);
-    const medida = `${e.ultimo_valor} ${p.unidad} el ${e.ultima_fecha} (alarma: ${p.valor_alarma} ${p.unidad})`;
+    const medida = `${e.ultimo_valor} ${p.unidad} el ${e.ultima_fecha} (alarma: ${p.valor_alarma}${typeof p.alarma_contraria === 'number' ? ` y ${p.alarma_contraria}` : ''} ${p.unidad})`;
     const titulo =
       modalidad === 'condicional'
         ? `${p.nombre}: medida en alarma`
