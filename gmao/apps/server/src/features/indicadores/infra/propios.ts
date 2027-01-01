@@ -46,6 +46,7 @@ interface FilaPublicada {
   version: number;
   formula: string;
   porcentaje: number;
+  responsable: string | null;
 }
 type Ficha = Omit<FilaPublicada, 'porcentaje' | 'id'> & { id: number | null; porcentaje: boolean };
 
@@ -66,7 +67,7 @@ function definir(f: Ficha, antes: readonly ClaveCifra[] = []): Definicion {
     con_objetivo: true,
     por_maquina: usa.every((k) => !cifra(k).solo_todo),
     permiso: permisos.includes('costes.ver') ? 'costes.ver' : (permisos[0] ?? 'indicadores.ver'),
-    propia: { arbol, porcentaje: f.porcentaje, cifras: [...new Set([...usa, ...antes])] },
+    propia: { arbol, porcentaje: f.porcentaje, cifras: [...new Set([...usa, ...antes])], responsable: f.responsable },
   };
 }
 
@@ -74,8 +75,10 @@ function definir(f: Ficha, antes: readonly ClaveCifra[] = []): Definicion {
 export async function definicionesPropias(db: D1Database, org: number, retirados = false): Promise<Definicion[]> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.nombre, p.para_que, p.sentido, p.decimales, p.nivel, f.version, f.formula, f.porcentaje
+      `SELECT p.id, p.nombre, p.para_que, p.sentido, p.decimales, p.nivel, f.version, f.formula, f.porcentaje,
+         q.nombre AS responsable
        FROM indicadores_propios p JOIN indicador_formulas f ON f.indicador_id = p.id
+         LEFT JOIN usuarios q ON q.id = p.responsable_id
        WHERE p.organizacion_id = ? AND f.estado = 'publicada' ${retirados ? '' : 'AND p.retirado IS NULL'}
        ORDER BY p.nombre, p.id, f.version DESC`,
     )
@@ -195,6 +198,7 @@ function leerCuenta(
   const cuenta = { formula: text(b.formula, 'la cuenta', 500), porcentaje: b.porcentaje === true };
   const definicion = definir({
     ...{ id: null, nombre: 'Prueba', para_que: '', sentido: 'sin', decimales: 2, nivel: 'tactico', version: 0 },
+    responsable: null,
     ...cuenta,
   });
   const no = definicion.propia!.cifras.find((k) => !veCifra(u, k));

@@ -149,4 +149,5 @@ export const MIGRACIONES = [
   '0307_pedir_a_otros.sql',
   '0308_limites_y_medidas_de_hoja.sql',
   '0309_reparto_de_costes.sql',
+  '0310_indicadores_favoritos.sql',
 ] as const;

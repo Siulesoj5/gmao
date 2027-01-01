@@ -5235,6 +5235,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/{codigo}/favorito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poner o quitar un indicador de mis favoritos */
+        put: operations["putIndicadoresByCodigoFavorito"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/alertas/{id}": {
         parameters: {
             query?: never;
@@ -27700,6 +27717,35 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putIndicadoresByCodigoFavorito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    favorito: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putIndicadoresAlertasById: {
         parameters: {
             query?: never;
@@ -27778,6 +27824,7 @@ export interface operations {
                             /** @enum {string} */
                             estado: "valido" | "parcial" | "no_evaluable";
                             familia: string;
+                            favorito: boolean;
                             formula: string;
                             fuera: string;
                             /** @enum {string} */
@@ -27787,6 +27834,8 @@ export interface operations {
                             nota: string;
                             objetivo: components["schemas"]["ObjetivoIndicador"] | null;
                             por_maquina: boolean;
+                            /** @description Quién lo lleva, si es de los propios */
+                            responsable: string | null;
                             /** @enum {string} */
                             sentido: "sube" | "baja" | "sin";
                             sin_datos: string;

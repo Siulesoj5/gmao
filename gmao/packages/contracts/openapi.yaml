@@ -791,6 +791,8 @@ paths:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1propios~1{id}~1estado
   /api/indicadores/cierres:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1cierres
+  /api/indicadores/{codigo}/favorito:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1{codigo}~1favorito
   /api/indicadores/{codigo}/detalle:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1{codigo}~1detalle
   /api/informes:
