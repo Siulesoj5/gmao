@@ -40,6 +40,18 @@ export interface EstadoRepuesto {
   enLotes: number;
 }
 
+/** Uno que se juntó con otro ya no se mueve ni se vuelve a usar: se dice cuál es ahora. */
+export async function sinJuntar(db: D1Database, ...repuestos: readonly number[]): Promise<void> {
+  const f = await db
+    .prepare(
+      `SELECT q.codigo AS quita, r.codigo AS queda FROM json_each(?) j JOIN repuesto_fusiones f ON f.quita_id = j.value
+         JOIN repuestos q ON q.id = f.quita_id JOIN repuestos r ON r.id = f.queda_id LIMIT 1`,
+    )
+    .bind(JSON.stringify(repuestos))
+    .first<{ quita: string; queda: string }>();
+  if (f) fail(409, `${f.quita} se juntó con ${f.queda}: usa ${f.queda}`);
+}
+
 /** El repuesto y sus existencias, comprobando que el almacén es de la organización en la que se trabaja. */
 export async function estadoRepuesto(
   db: D1Database,
@@ -71,6 +83,7 @@ export async function estadosRepuestos(
     .bind(almacenId, JSON.stringify(repuestos))
     .all<EstadoRepuesto>();
   if (!results.length) fail(400, 'Ese repuesto no existe');
+  await sinJuntar(db, ...repuestos);
   if (
     !(await db.prepare('SELECT 1 FROM almacenes WHERE id = ? AND organizacion_id = ?').bind(almacenId, org).first())
   ) {

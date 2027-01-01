@@ -30,7 +30,7 @@
   import Cargando from '#lib/ui/Cargando.svelte';
   import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { euros, fechaLocal, numero } from '#lib/ui/formato.ts';
+  import { euros, fecha, fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
 
@@ -214,9 +214,16 @@
     {:else}
       <div class="documento">
         <article>
+          {#if r.juntado_en}
+            <p class="aviso" role="status">
+              Estaba repetido: ahora es
+              <a href={resolve('/almacen/[id]', { id: String(r.juntado_en.id) })}>{r.juntado_en.codigo}</a>. Aquí solo
+              queda lo que pasó antes.
+            </p>
+          {/if}
           <div class="doc-titulo">
             <h1>{r.descripcion}</h1>
-            {#if gestiona}
+            {#if gestiona && !r.juntado_en}
               <span class="fila">
                 <button class="btn" type="button" onclick={() => abrir('entrada')}>
                   <Icono nombre="arrow-down-left" tamano={15} />Entrada
@@ -256,7 +263,7 @@
                   <Icono nombre="pencil" tamano={15} />
                 </button>
               </span>
-            {:else if sesion.puede('almacen.consumir')}
+            {:else if sesion.puede('almacen.consumir') && !r.juntado_en}
               <a class="btn" href="{resolve('/almacen/solicitudes')}?repuesto={r.id}">
                 <Icono nombre="shopping-cart" tamano={15} />Pedir que se compre
               </a>
@@ -504,6 +511,17 @@
             <p class="muted">Ningún movimiento todavía.</p>
           {/if}
           {#if r.notas}<p class="muted">{r.notas}</p>{/if}
+          {#each r.juntados as j (j.id)}
+            <p class="muted">
+              Aquí está también lo de <a href={resolve('/almacen/[id]', { id: String(j.id) })}>{j.codigo}</a>, que
+              estaba repetido. {j.quien ?? 'Alguien'} los juntó el {fecha(j.creado)}: {j.motivo}
+            </p>
+          {/each}
+          {#if sesion.puede('catalogos.gestionar') && gestiona && r.activo}
+            <p>
+              <a href="{resolve('/almacen/repetidos')}?queda={r.id}">Está repetido: juntarlo con otro</a>
+            </p>
+          {/if}
           {#if r.parecido_motivo}<p class="muted">Se parece a otro. En qué se diferencia: {r.parecido_motivo}</p>{/if}
         </article>
 

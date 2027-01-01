@@ -334,6 +334,152 @@
                     enum: [codigo, referencia, descripcion]
                 required: [id, codigo, descripcion, fabricante, referencia_fabricante, activo, porque]
       default: *a1
+/api/almacen/repetidos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepetidos
+    summary: Repuestos del catálogo que parecen el mismo
+    description: Sin contar los de baja ni los que ya se dijo en qué se diferencian. Como mucho cien parejas.
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                parejas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      a:
+                        $ref: ../components/schemas/RepuestoRepetido.yaml
+                      b:
+                        $ref: ../components/schemas/RepuestoRepetido.yaml
+                      porque:
+                        type: string
+                        enum: [codigo, referencia, descripcion]
+                    required: [a, b, porque]
+              required: [total, parejas]
+      default: *a1
+/api/almacen/repetidos/juntar:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepetidosJuntar
+    summary: Qué pasaría al juntar dos repuestos
+    description: No cambia nada. Dice lo que se mueve, lo que hay que mirar y lo que lo impide.
+    parameters:
+      - name: queda
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: quita
+        in: query
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                queda:
+                  $ref: ../components/schemas/RepuestoRepetido.yaml
+                quita:
+                  $ref: ../components/schemas/RepuestoRepetido.yaml
+                precio:
+                  type: number
+                  description: El precio medio que tendría el que se queda
+                impide:
+                  type: array
+                  items:
+                    type: string
+                pasa:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      que:
+                        type: string
+                      cuantos:
+                        type: number
+                    required: [que, cuantos]
+                ojo:
+                  type: array
+                  items:
+                    type: string
+              required: [queda, quita, precio, impide, pasa, ojo]
+      default: *a1
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepetidosJuntar
+    summary: Juntar dos repuestos en uno
+    description: 'Quien cuida los catálogos comunes. Pasa al que se queda lo que está vivo (existencias, listas de piezas, órdenes abiertas, pedidos sin recibir); el otro queda de baja con su historia. No se puede deshacer.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              queda_id:
+                type: integer
+              quita_id:
+                type: integer
+              motivo:
+                type: string
+                maxLength: 300
+                description: Por qué son el mismo
+            required: [queda_id, quita_id, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema: *a3
+      default: *a1
+/api/almacen/repetidos/distintos:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepetidosDistintos
+    summary: Decir que un repuesto no es el mismo que otro parecido
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              motivo:
+                type: string
+                maxLength: 300
+                description: En qué se diferencia
+            required: [repuesto_id, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default: *a1
 /api/almacen/repuestos/{id}:
   get:
     tags:
@@ -356,6 +502,36 @@
                 - $ref: ../components/schemas/Repuesto.yaml
                 - type: object
                   properties:
+                    juntado_en:
+                      type: [object, 'null']
+                      description: El repuesto con el que se juntó este, si se quitó por repetido
+                      properties:
+                        id:
+                          type: integer
+                        codigo:
+                          type: string
+                        motivo:
+                          type: string
+                      required: [id, codigo, motivo]
+                    juntados:
+                      type: array
+                      description: Los repetidos que se han juntado en este
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          codigo:
+                            type: string
+                          descripcion:
+                            type: string
+                          motivo:
+                            type: string
+                          creado:
+                            type: string
+                          quien:
+                            type: [string, 'null']
+                        required: [id, codigo, descripcion, motivo, creado, quien]
                     parecido_motivo:
                       type: string
                       description: En qué se diferencia del que se le parecía al darlo de alta
@@ -515,6 +691,8 @@
                         - 'null'
                       description: z · σ · √plazo, con un nivel de servicio del 95 %
                   required:
+                    - juntado_en
+                    - juntados
                     - parecido_motivo
                     - por_almacen
                     - movimientos

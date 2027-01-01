@@ -1529,6 +1529,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repetidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Repuestos del catálogo que parecen el mismo
+         * @description Sin contar los de baja ni los que ya se dijo en qué se diferencian. Como mucho cien parejas.
+         */
+        get: operations["getAlmacenRepetidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repetidos/distintos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir que un repuesto no es el mismo que otro parecido */
+        post: operations["postAlmacenRepetidosDistintos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repetidos/juntar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué pasaría al juntar dos repuestos
+         * @description No cambia nada. Dice lo que se mueve, lo que hay que mirar y lo que lo impide.
+         */
+        get: operations["getAlmacenRepetidosJuntar"];
+        put?: never;
+        /**
+         * Juntar dos repuestos en uno
+         * @description Quien cuida los catálogos comunes. Pasa al que se queda lo que está vivo (existencias, listas de piezas, órdenes abiertas, pedidos sin recibir); el otro queda de baja con su historia. No se puede deshacer.
+         */
+        post: operations["postAlmacenRepetidosJuntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos": {
         parameters: {
             query?: never;
@@ -13686,6 +13747,17 @@ export interface components {
             /** @description Cada cuántos meses se cambia, según el fabricante */
             vida_meses: number | null;
         };
+        RepuestoRepetido: {
+            codigo: string;
+            descripcion: string;
+            /** @description En todos los almacenes */
+            existencias: number;
+            fabricante: string;
+            id: number;
+            precio: number;
+            referencia_fabricante: string;
+            unidad: string;
+        };
         RespuestaEvento: {
             estado: components["schemas"]["EstadoEventoIntegracion"];
             id: number;
@@ -17911,6 +17983,131 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepetidos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        parejas: {
+                            a: components["schemas"]["RepuestoRepetido"];
+                            b: components["schemas"]["RepuestoRepetido"];
+                            /** @enum {string} */
+                            porque: "codigo" | "referencia" | "descripcion";
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepetidosDistintos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description En qué se diferencia */
+                    motivo: string;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepetidosJuntar: {
+        parameters: {
+            query: {
+                queda: number;
+                quita: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        impide: string[];
+                        ojo: string[];
+                        pasa: {
+                            cuantos: number;
+                            que: string;
+                        }[];
+                        /** @description El precio medio que tendría el que se queda */
+                        precio: number;
+                        queda: components["schemas"]["RepuestoRepetido"];
+                        quita: components["schemas"]["RepuestoRepetido"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepetidosJuntar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Por qué son el mismo */
+                    motivo: string;
+                    queda_id: number;
+                    quita_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenRepuestos: {
         parameters: {
             query?: {
@@ -18011,6 +18208,21 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Repuesto"] & {
                         consumo_12_meses: number;
+                        /** @description El repuesto con el que se juntó este, si se quitó por repetido */
+                        juntado_en: {
+                            codigo: string;
+                            id: number;
+                            motivo: string;
+                        } | null;
+                        /** @description Los repetidos que se han juntado en este */
+                        juntados: {
+                            codigo: string;
+                            creado: string;
+                            descripcion: string;
+                            id: number;
+                            motivo: string;
+                            quien: string | null;
+                        }[];
                         maquinas: {
                             activo_id: number;
                             cantidad: number;

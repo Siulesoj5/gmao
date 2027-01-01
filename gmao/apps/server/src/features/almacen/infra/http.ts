@@ -48,6 +48,7 @@ import { analisis } from './analisis.ts';
 import { inventarios } from './inventarios.ts';
 import { comprobarParecidos, parecidos } from './parecidos.ts';
 import { prevision } from './prevision.ts';
+import { juntadosDe, repetidos } from './repetidos.ts';
 import { recuentos } from './recuentos.ts';
 import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
 import { reparaciones } from './reparaciones.ts';
@@ -57,7 +58,7 @@ import { traslados } from './traslados.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
 import { leerLotes } from '../domain/lotes.ts';
 import { comprobarLotes, lotes, loteQueSale, quedaDeLote } from './lotes.ts';
-import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento } from './stock.ts';
+import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento, sinJuntar } from './stock.ts';
 
 type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 
@@ -82,6 +83,7 @@ almacen.route('/', reparaciones);
 almacen.route('/', lotes);
 almacen.route('/', prevision);
 almacen.route('/', parecidos);
+almacen.route('/', repetidos);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -243,7 +245,7 @@ almacen.get('/repuestos/:id', async (c) => {
       .bind(id)
       .first<FilaBase & { plazo_entrega_dias: number | null; parecido_motivo: string }>()) ??
     fail(404, 'Ese repuesto no existe');
-  const [existencias, movimientos, maquinas, porDia] = await Promise.all([
+  const [existencias, movimientos, maquinas, porDia, juntados] = await Promise.all([
     db
       .prepare(
         `SELECT a.id AS almacen_id, a.codigo AS almacen_codigo, a.nombre AS almacen, a.tipo AS almacen_tipo,
@@ -272,6 +274,7 @@ almacen.get('/repuestos/:id', async (c) => {
       )
       .bind(id, org)
       .all<{ dia: string; salidas: number }>(),
+    juntadosDe(db, id),
   ]);
   const { plazo_entrega_dias, parecido_motivo, ...base } = r;
   const salidas = porDia.results.reduce((s, d) => s + d.salidas, 0);
@@ -280,6 +283,7 @@ almacen.get('/repuestos/:id', async (c) => {
   return reply<'getAlmacenRepuestosById'>(c, {
     ...completar(base),
     parecido_motivo,
+    ...juntados,
     por_almacen: existencias.results,
     movimientos,
     maquinas: maquinas.results,
@@ -453,6 +457,7 @@ almacen.put('/repuestos/:id', async (c) => {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
   await referenciaLibre(c.env.DB, f, id);
+  if (f.activo) await sinJuntar(c.env.DB, id);
   const r = await c.env.DB.prepare(
     `UPDATE repuestos SET ${CAMPOS_REPUESTO.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
   )
