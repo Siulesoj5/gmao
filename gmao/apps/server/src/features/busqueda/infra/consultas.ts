@@ -1,3 +1,4 @@
+import { sqlSinonimos } from '../../maestros/infra/fichas.ts';
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
 import { noConformidadesVisibles } from '../../calidad/infra/http.ts';
 import { filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
@@ -99,7 +100,11 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       enlace: "'/almacen/' || r.id",
       desde: 'repuestos r LEFT JOIN familias_repuesto fa ON fa.codigo = r.familia',
       donde: '1 = 1',
-      otros: ["COALESCE(fa.nombre, '')", 'r.referencia_proveedor'],
+      otros: [
+        "COALESCE(fa.nombre, '')",
+        'r.referencia_proveedor',
+        `COALESCE(${sqlSinonimos('familias', 'r.familia')}, '')`,
+      ],
       orden: 'r.activo DESC, r.codigo',
     };
     f.pedido = {

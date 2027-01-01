@@ -11,12 +11,13 @@ import { leerPreferencias } from '../../identidad/domain/reglas.ts';
 import { ORGANIZACION_CENTRAL } from '../../usuarios/domain/roles.ts';
 import { activoDe, type EstadoMaestro, NOMBRE_ESTADO } from '../domain/gobierno.ts';
 import { consultaUsos, type Lista } from '../domain/listas.ts';
-import { normalizar, repetido } from '../domain/normalizar.ts';
+import { normalizar } from '../domain/normalizar.ts';
 import {
   ambitoDe,
   codigoVisible,
   leerTabla,
   listaDe,
+  nombreLibre,
   puedeCambiar,
   requireCambiar,
   sentenciaFicha,
@@ -75,6 +76,7 @@ maestros.get('/:lista', async (c) => {
         sustituido_por: f.sustituido_por,
         externos: f.externos,
         traducciones: f.traducciones,
+        sinonimos: f.sinonimos,
         conversion: f.conversion,
         puede_cambiar: puedeCambiar(u, f),
       })),
@@ -185,8 +187,7 @@ maestros.post('/:lista', async (c) => {
   if (todas.some((f) => f.codigo.toLowerCase() === codigo.toLowerCase())) fail(409, `Ya existe el código ${codigo}`);
   // El nombre no se repite en lo que se ve desde aquí; otra organización puede tener el suyo igual.
   const vistas = visibles(todas, ambito).filter((f) => f.estado !== 'archivado');
-  const igual = repetido(nombre, vistas);
-  if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
+  nombreLibre(nombre, vistas);
   const detalle = detalleDe(l, b);
   simboloLibre(l, detalle, todas);
   const x = extras(l, b, detalle);
@@ -223,8 +224,7 @@ maestros.put('/:lista/:codigo', async (c) => {
   const b = await readOpBody<'putMaestrosByListaByCodigo'>(c);
   const nombre = text(b.nombre, 'el nombre', 120);
   const otras = visibles(todas, ambito).filter((f) => f.codigo !== codigo && f.estado !== 'archivado');
-  const igual = repetido(nombre, otras);
-  if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
+  nombreLibre(nombre, otras);
   // Un código que ya se usa, si la instalación pide validar los maestros, no cambia de nombre sin que otra persona lo acepte.
   if (nombre !== actual.nombre && actual.usos && (await validarMaestros(db)))
     fail(
@@ -328,6 +328,7 @@ maestros.delete('/:lista/:codigo', async (c) => {
     db.prepare('DELETE FROM maestro_fichas WHERE lista = ? AND codigo = ?').bind(l.clave, codigo),
     db.prepare('DELETE FROM maestro_codigos_externos WHERE lista = ? AND codigo = ?').bind(l.clave, codigo),
     db.prepare('DELETE FROM maestro_traducciones WHERE lista = ? AND codigo = ?').bind(l.clave, codigo),
+    db.prepare('DELETE FROM maestro_sinonimos WHERE lista = ? AND codigo = ?').bind(l.clave, codigo),
     apunteMaestro(c, l, 'borrado', codigo),
   ]);
   return reply<'deleteMaestrosByListaByCodigo'>(c, { ok: true });

@@ -94,6 +94,11 @@
                         type: object
                         additionalProperties:
                           type: string
+                      sinonimos:
+                        type: array
+                        description: Otras formas de llamarlo, para encontrarlo
+                        items:
+                          type: string
                       conversion:
                         type:
                           - object
@@ -127,6 +132,7 @@
                       - sustituido_por
                       - externos
                       - traducciones
+                      - sinonimos
                       - conversion
                       - puede_cambiar
                 validar:

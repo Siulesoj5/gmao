@@ -6,13 +6,13 @@ import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalText, text } from '../../../shared/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { ORGANIZACION_CENTRAL } from '../../usuarios/domain/roles.ts';
-import { repetido } from '../domain/normalizar.ts';
 import {
   ambitoDe,
   codigoVisible,
   type FilaMaestra,
   leerTabla,
   listaDe,
+  nombreLibre,
   type ListaElegida,
   puedeCambiar,
   requireCambiar,
@@ -53,8 +53,7 @@ function comprobarNombre(
   if (f.usos && l.tabla === 'epis')
     fail(409, `«${f.nombre}» ya se usa y no se puede cambiar de nombre: añade otro EPI y da este de baja`);
   const otras = visibles(todas, ambito).filter((x) => x.codigo !== f.codigo && x.estado !== 'archivado');
-  const igual = repetido(nombre, otras);
-  if (igual) fail(409, `Ya existe «${igual.nombre}» con el código ${igual.codigo}`);
+  nombreLibre(nombre, otras);
 }
 
 /** Avisa a quien puede aceptar la propuesta: la central para el catálogo común, o quien administra la organización. */

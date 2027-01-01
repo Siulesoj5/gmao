@@ -50,6 +50,7 @@ export function opcionesDe(s: HTMLSelectElement): EntradaMenu[] {
       ? null
       : {
           texto: o.textContent?.trim() || '—',
+          otros: o.dataset.otros,
           marcada: o.selected,
           desactivada: o.disabled,
           hacer: () => ponerValor(s, o.value),

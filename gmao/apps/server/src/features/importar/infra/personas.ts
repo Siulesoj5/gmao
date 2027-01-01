@@ -1,3 +1,4 @@
+import { sqlSinonimos } from '../../maestros/infra/fichas.ts';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requirePermiso } from '../../../shared/acceso.ts';
@@ -61,7 +62,11 @@ export async function cargarPersonas(c: Context<AppEnv>) {
   const emails = JSON.stringify(filas.map((f) => (typeof f.email === 'string' ? f.email.trim().toLowerCase() : '')));
   const ahora = nowStamp();
   const [especialidades, tipologias, responsables, ocupados, l] = await Promise.all([
-    db.prepare('SELECT codigo AS id, codigo, nombre FROM especialidades WHERE activo = 1').all<Opcion>(),
+    db
+      .prepare(
+        `SELECT codigo AS id, codigo, nombre, ${sqlSinonimos('especialidades', 'especialidades.codigo')} AS otros FROM especialidades WHERE activo = 1`,
+      )
+      .all<Opcion>(),
     db
       .prepare('SELECT codigo AS id, codigo, nombre FROM tipologias_usuario WHERE activo = 1 AND codigo <> ?')
       .bind(TIPOLOGIA_TECNICA)

@@ -400,3 +400,33 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/maestros/{lista}/{codigo}/sinonimos:
+  put:
+    tags:
+      - maestros-gobierno
+    operationId: putMaestrosByListaByCodigoSinonimos
+    summary: Poner las otras formas de llamar al código (sustituyen a las que había)
+    parameters:
+      - *lista
+      - *codigo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              sinonimos:
+                type: array
+                items:
+                  type: string
+            required: [sinonimos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -8,6 +8,8 @@ import { contiene, normalizar } from './texto.ts';
 export interface OpcionMenu {
   texto: string;
   icono?: NombreIcono;
+  /** Otros nombres por los que también se encuentra, uno en cada línea. No se ven. */
+  otros?: string | undefined;
   /** A la derecha, en gris: un atajo de teclado o un dato. */
   pista?: string;
   /** Con marca: la opción elegida de un desplegable o algo que está puesto. */
@@ -66,7 +68,7 @@ export function filtrar(entradas: readonly EntradaLimpia[], busca: string): Entr
   for (const e of entradas) {
     if (e === 'raya') titulo = null;
     else if (esTitulo(e)) titulo = e;
-    else if (contiene(`${titulo?.titulo ?? ''} ${e.texto}`, busca)) {
+    else if (contiene(`${titulo?.titulo ?? ''} ${e.texto} ${e.otros ?? ''}`, busca)) {
       if (titulo && !out.includes(titulo)) out.push('raya', titulo);
       out.push(e);
     }
@@ -81,7 +83,12 @@ export function filtrar(entradas: readonly EntradaLimpia[], busca: string): Entr
 export function entradaCrear(c: Creador, entradas: readonly EntradaLimpia[], busca: string): EntradaMenu[] {
   const t = busca.trim();
   const n = normalizar(t);
-  const esta = n && entradas.some((e) => e !== 'raya' && !esTitulo(e) && normalizar(e.texto) === n);
+  const esta =
+    n &&
+    entradas.some(
+      (e) =>
+        e !== 'raya' && !esTitulo(e) && [e.texto, ...(e.otros?.split('\n') ?? [])].some((x) => normalizar(x) === n),
+    );
   const pie: EntradaMenu[] = [];
   if (c.impedido) {
     if (t && !esta) pie.push({ texto: c.impedido, icono: 'info', desactivada: true, pie: 'crear' });
