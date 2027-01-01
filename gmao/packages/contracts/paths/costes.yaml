@@ -2045,3 +2045,137 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/prevision:
+  get:
+    tags:
+      - costes
+    operationId: getCostesPrevision
+    summary: Lo que costará el mantenimiento los tres próximos años, a precios de hoy
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                anios:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/AnioPrevisto.yaml
+                presupuestos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      anio:
+                        type: integer
+                      importe:
+                        type: number
+                    required: [anio, importe]
+                mirados:
+                  type: array
+                  items:
+                    type: integer
+                preventivo_medio:
+                  type: [number, 'null']
+                sin_precio:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, activo_codigo]
+                sin_fecha:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, activo_codigo]
+                guardadas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      notas:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      anios:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/AnioPrevisto.yaml
+                      escenarios:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/EscenarioGasto.yaml
+                    required: [id, notas, usuario, creado, anios, escenarios]
+              required: [hoy, anios, presupuestos, mirados, preventivo_medio, sin_precio, sin_fecha, guardadas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesPrevision
+    summary: Guardar las cuentas de hoy con lo que se ha supuesto en cada caso
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              notas:
+                type: string
+              escenarios:
+                type: array
+                items:
+                  $ref: ../components/schemas/EscenarioGasto.yaml
+            required: [escenarios]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/prevision/{id}:
+  delete:
+    tags:
+      - costes
+    operationId: deleteCostesPrevisionById
+    summary: Quitar una previsión guardada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

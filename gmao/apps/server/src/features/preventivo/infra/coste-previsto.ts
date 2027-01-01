@@ -7,6 +7,7 @@ import type { SessionUser } from '../../../shared/user.ts';
 import { SQL_COSTE_TOTAL, tarifaDe } from '../../costes/domain/coste.ts';
 import { equipoTecnico } from '../../costes/infra/tarifas.ts';
 import { costeCadaVez, type CosteCadaVez, hayQueMirar, separacion } from '../domain/coste-previsto.ts';
+import { COLUMNAS, DESDE } from './columnas.ts';
 import { capacidadPorMes, mesesDesde, type PlanPrevision, vecesPrevistas } from '../domain/prevision.ts';
 
 interface Fila extends PlanPrevision {
@@ -271,4 +272,27 @@ export async function desviacionesPlanes(c: Context<AppEnv>, columnas: string, d
     c,
     filas.sort((x, y) => Number(y.mirar) - Number(x.mirar) || y.veces - x.veces),
   );
+}
+
+/** Lo que costarán los planes en uso cada año, a precios de hoy, y de cuáles no se sabe el precio o cuándo tocan. */
+export async function preventivoPorAnios(db: D1Database, u: SessionUser, anios: readonly number[]) {
+  const hoy = hoyEs();
+  const { planes } = await leerPlanes(db, u, COLUMNAS, DESDE);
+  const hasta = `${Math.max(...anios)}-12-31`;
+  // Uno diario toca unas 1.460 veces en cuatro años.
+  const con = planes.map((p) => ({ p, dias: vecesPrevistas(p, hoy, hasta, 1500) }));
+  const corto = ({ id, titulo, activo_codigo }: ConCoste) => ({ id, titulo, activo_codigo });
+  const veces = (dias: readonly string[] | null, anio: number) =>
+    (dias ?? []).filter((d) => d.startsWith(`${anio}-`)).length;
+  return {
+    anios: anios.map((anio) => {
+      const partida = (k: 'mano_obra' | 'materiales' | 'servicio') =>
+        suma(con.map((x) => veces(x.dias, anio) * x.p.cada_vez[k]));
+      return { anio, mano_obra: partida('mano_obra'), materiales: partida('materiales'), externo: partida('servicio') };
+    }),
+    sin_precio: con
+      .filter((x) => x.p.cada_vez.falta.length && anios.some((a) => veces(x.dias, a)))
+      .map((x) => corto(x.p)),
+    sin_fecha: con.filter((x) => !x.dias).map((x) => corto(x.p)),
+  };
 }

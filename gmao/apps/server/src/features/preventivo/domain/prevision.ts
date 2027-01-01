@@ -15,12 +15,12 @@ export interface PlanPrevision extends PlanVencimiento {
  * Los días en que tocará un plan de `hoy` a `hasta`, ambos incluidos. Lo atrasado cuenta hoy. Null si va solo por horas y no
  * se sabe cuánto se usa la máquina.
  */
-export function vecesPrevistas(plan: PlanPrevision, hoy: string, hasta: string): string[] | null {
+export function vecesPrevistas(plan: PlanPrevision, hoy: string, hasta: string, tope = 1000): string[] | null {
   const { horas_uso, horas_dia } = plan;
   const p: PlanVencimiento = { ...plan };
   const dias: string[] = [];
   let desde = hoy;
-  while (dias.length < 1000) {
+  while (dias.length < tope) {
     const n = proxima(p);
     const porHoras = n.horas === null ? null : diaDeHoras(n.horas, horas_uso, horas_dia, hoy);
     if (n.fecha === null && porHoras === null) return horas_dia > 0 || dias.length ? dias : null;

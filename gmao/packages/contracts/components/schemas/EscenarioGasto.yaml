@@ -1,0 +1,15 @@
+type: object
+properties:
+  nombre:
+    type: string
+  mano_obra:
+    type: number
+  materiales:
+    type: number
+  externo:
+    type: number
+  averias:
+    type: number
+  imprevistos:
+    type: number
+required: [nombre, mano_obra, materiales, externo, averias, imprevistos]

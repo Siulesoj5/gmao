@@ -1,0 +1,20 @@
+type: object
+properties:
+  anio:
+    type: integer
+  lineas:
+    type: array
+    items:
+      type: object
+      properties:
+        concepto:
+          type: string
+          enum: [preventivo, contratos, averias, mejoras, otros]
+        mano_obra:
+          type: number
+        materiales:
+          type: number
+        externo:
+          type: number
+      required: [concepto, mano_obra, materiales, externo]
+required: [anio, lineas]
