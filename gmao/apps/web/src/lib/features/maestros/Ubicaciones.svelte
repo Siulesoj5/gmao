@@ -11,6 +11,7 @@
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { copiar } from '#lib/ui/portapapeles.ts';
   import ClasesDeSitio from './ClasesDeSitio.svelte';
+  import MoverUbicacion from './MoverUbicacion.svelte';
   import { filasArbol, ICONO_NIVEL, nombreNivel } from './indice.ts';
 
   type Ubicacion = Awaited<ReturnType<typeof cargar>>[number];
@@ -34,7 +35,6 @@
   let elegida = $state<number | null>(null);
   let editando = $state<number | null>(null);
   let nombre = $state('');
-  let padre_id = $state(0);
   let descripcion = $state('');
   let tipo = $state('');
   const pedirClases = () => api('GET', '/api/ubicaciones/clases').catch(() => []);
@@ -42,6 +42,8 @@
   void pedirClases().then((l) => (clases = l));
   const clase = (codigo: string) => clases.find((k) => k.codigo === codigo)?.nombre;
   let verClases = $state(false);
+  /** La que se va a mover o a juntar con otra. */
+  let moviendo = $state(0);
   /** Dentro de cuál se está añadiendo una nueva (0, arriba del todo; null, ninguna). */
   let anadiendoEn = $state<number | null>(null);
   let nuevoNombre = $state('');
@@ -65,7 +67,7 @@
         params: { id: u.id },
         body: {
           nombre: esta ? nombre.trim() : u.nombre,
-          padre_id: esta ? padre_id || null : u.padre_id,
+          padre_id: u.padre_id,
           descripcion: esta ? descripcion : u.descripcion,
           tipo: esta ? tipo : u.tipo,
           activo: cambios.activo ?? Boolean(u.activo),
@@ -124,9 +126,12 @@
   const empezar = (u: Ubicacion) => {
     [editando, anadiendoEn] = [u.id, null];
     nombre = u.nombre;
-    padre_id = u.padre_id ?? 0;
     descripcion = u.descripcion;
     tipo = u.tipo;
+  };
+  const mover = (u: Ubicacion) => {
+    [moviendo, editando, anadiendoEn] = [u.id, null, null];
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const datos = $derived(Promise.all([ubicaciones, maquinas]));
 
@@ -142,6 +147,7 @@
     'raya',
     { texto: 'Añadir dentro', icono: 'plus', hacer: () => nueva(u.id) },
     { texto: 'Cambiar', icono: 'pencil', hacer: () => empezar(u) },
+    { texto: 'Mover o juntar', icono: 'map-pin', hacer: () => mover(u) },
     {
       texto: u.activo ? 'Dar de baja' : 'Volver a poner en uso',
       icono: u.activo ? 'eye-off' : 'eye',
@@ -208,7 +214,22 @@
         </button>
       </div>
     </div>
-    <div class="arbol" class:con-panel={!!sel}>
+    {@const va = lista.find((x) => x.id === moviendo)}
+    {#if va}
+      {#key va.id}
+        <MoverUbicacion
+          u={va}
+          {lista}
+          alGuardar={() => {
+            moviendo = 0;
+            elegida = null;
+            cambiado();
+          }}
+          alCancelar={() => (moviendo = 0)}
+        />
+      {/key}
+    {/if}
+    <div class="arbol">
       <div class="tabla-ancha">
         <table class="fija">
           <colgroup><col /><col style:width="88px" /><col style:width="68px" /><col style:width="96px" /></colgroup>
@@ -229,12 +250,6 @@
                   <td style:padding-left="{14 + f.nivel * 26}px">
                     <div class="fila editor">
                       <input class="en-fila" aria-label="Nombre" bind:value={nombre} />
-                      <select aria-label="Dentro de" bind:value={padre_id}>
-                        <option value={0}>(en lo más alto)</option>
-                        {#each lista.filter((x) => x.id !== u.id) as p (p.id)}<option value={p.id}>
-                            {p.ruta}
-                          </option>{/each}
-                      </select>
                       {@render elegirClase()}
                       <input
                         class="en-fila"
@@ -355,9 +370,8 @@
             {/each}
             {#if aqui.length > 8}<li class="muted">y {aqui.length - 8} más</li>{/if}
           </ul>
-          <p class="muted nota">
-            Para moverla de sitio, cámbiala y elige dónde está. Una ubicación con máquinas no se borra: se da de baja.
-          </p>
+          <p class="muted nota">Una ubicación con máquinas no se borra: se da de baja.</p>
+          <button class="btn" type="button" onclick={() => mover(sel)}>Mover o juntar</button>
         </aside>
       {/if}
     </div>
@@ -385,13 +399,19 @@
   .resumen-arbol {
     margin: 0;
   }
+  /* La ficha va al lado si cabe; si no, debajo: la tabla nunca se queda sin sitio para los nombres. */
   .arbol {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: 24px;
-    align-items: start;
+    align-items: flex-start;
   }
-  .arbol.con-panel {
-    grid-template-columns: minmax(0, 1fr) 260px;
+  .arbol > .tabla-ancha {
+    flex: 1 1 520px;
+    min-width: 0;
+  }
+  .arbol > aside {
+    flex: 0 1 260px;
   }
   .fija {
     table-layout: fixed;
@@ -554,10 +574,5 @@
   }
   .nota {
     font-size: 13px;
-  }
-  @media (max-width: 1100px) {
-    .arbol.con-panel {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

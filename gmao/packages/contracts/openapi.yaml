@@ -1355,6 +1355,8 @@ paths:
     $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1clases
   /api/ubicaciones/clases/{id}:
     $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1clases~1{id}
+  /api/ubicaciones/{id}/mover:
+    $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1{id}~1mover
   /api/ubicaciones/{id}:
     $ref: ./paths/ubicaciones.yaml#/~1api~1ubicaciones~1{id}
   /api/usuarios:

@@ -12542,6 +12542,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ubicaciones/{id}/mover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que pasaría al mover una ubicación o al juntarla con otra, sin cambiar nada */
+        get: operations["getUbicacionesByIdMover"];
+        put?: never;
+        /** Mover una ubicación con todo lo que tiene dentro, o juntarla con otra */
+        post: operations["postUbicacionesByIdMover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ubicaciones/clases": {
         parameters: {
             query?: never;
@@ -48874,6 +48892,79 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUbicacionesByIdMover: {
+        parameters: {
+            query: {
+                /** @description Dentro de cuál va, o con cuál se junta. Con 0, a lo más alto */
+                destino: number;
+                /** @description Con 1 se juntan las dos, y se queda la de destino */
+                juntar?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacenes: number;
+                        antes: string;
+                        areas: number;
+                        despues: string;
+                        impide: string | null;
+                        instrumentos: number;
+                        maquinas: number;
+                        objetivos: string[];
+                        pantallas: string[];
+                        puestos: number;
+                        sitios: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUbicacionesByIdMover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    destino: number;
+                    juntar?: boolean;
+                    maquinas: number;
+                    motivo: string;
+                    sitios: number;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
