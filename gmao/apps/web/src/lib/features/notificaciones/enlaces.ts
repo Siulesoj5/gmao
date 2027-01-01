@@ -19,6 +19,7 @@ const FICHAS = [
   '/controles/[id]',
   '/documentos/[id]',
   '/entregas/[id]',
+  '/informes/[id]',
   '/instrumentos/[id]',
   '/maletines/[id]',
   '/modelos/[id]',

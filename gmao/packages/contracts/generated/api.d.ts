@@ -4861,6 +4861,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/informes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las plantillas y los informes preparados */
+        get: operations["getInformes"];
+        put?: never;
+        /** Preparar el informe de un periodo que ya ha acabado */
+        post: operations["postInformes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un informe con sus cifras, comentarios y revisiones */
+        get: operations["getInformesById"];
+        /** Escribir las conclusiones de un borrador */
+        put: operations["putInformesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/{id}/comentarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comentar un apartado */
+        post: operations["postInformesByIdComentarios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandar a revisar, devolver o aprobar un informe */
+        post: operations["postInformesByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/{id}/rectificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a calcular un informe aprobado en otra revisión */
+        post: operations["postInformesByIdRectificar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/plantillas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear una plantilla de informe */
+        post: operations["postInformesPlantillas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/informes/plantillas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una plantilla de informe */
+        put: operations["putInformesPlantillasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/instrumentos": {
         parameters: {
             query?: never;
@@ -25563,6 +25684,354 @@ export interface operations {
                         mtbf: number | null;
                         mttr: number | null;
                         porcentaje_preventivo: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInformes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apartados: {
+                            clave: string;
+                            nombre: string;
+                        }[];
+                        informes: {
+                            creado: string;
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "borrador" | "revision" | "aprobado" | "sustituido";
+                            hasta: string;
+                            id: number;
+                            nombre: string;
+                            plantilla_id: number;
+                            revision: number;
+                        }[];
+                        plantillas: {
+                            activa: boolean;
+                            apartados: string[];
+                            destinatarios: number[];
+                            id: number;
+                            introduccion: string;
+                            nombre: string;
+                            /** @enum {string} */
+                            periodo: "dia" | "semana" | "mes" | "trimestre" | "anio";
+                            sola: boolean;
+                            version: number;
+                        }[];
+                        puede_gestionar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInformes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dia?: string | null;
+                    plantilla_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInformesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apartados: {
+                            clave: string;
+                            columnas: {
+                                nombre: string;
+                                numero: boolean;
+                            }[];
+                            filas: (string | number | null)[][];
+                            nombre: string;
+                            nota: string;
+                        }[];
+                        comentarios: {
+                            apartado: string;
+                            creado: string;
+                            id: number;
+                            texto: string;
+                            usuario: string | null;
+                        }[];
+                        informe: {
+                            aprobado: string | null;
+                            aprueba: string | null;
+                            conclusiones: string;
+                            creado: string;
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "borrador" | "revision" | "aprobado" | "sustituido";
+                            hasta: string;
+                            id: number;
+                            introduccion: string;
+                            motivo: string;
+                            nombre: string;
+                            organizacion: string;
+                            plantilla_version: number;
+                            prepara: string | null;
+                            revision: number;
+                        };
+                        ocultos: number;
+                        puede_gestionar: boolean;
+                        revisiones: {
+                            /** @enum {string} */
+                            estado: "borrador" | "revision" | "aprobado" | "sustituido";
+                            id: number;
+                            motivo: string;
+                            revision: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInformesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    conclusiones: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInformesByIdComentarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    apartado: string;
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInformesByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    /** @enum {string} */
+                    paso: "revisar" | "devolver" | "aprobar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInformesByIdRectificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postInformesPlantillas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    apartados: string[];
+                    destinatarios?: number[];
+                    introduccion?: string;
+                    nombre: string;
+                    /** @enum {string} */
+                    periodo: "dia" | "semana" | "mes" | "trimestre" | "anio";
+                    sola?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putInformesPlantillasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activa?: boolean;
+                    apartados: string[];
+                    destinatarios?: number[];
+                    introduccion?: string;
+                    nombre: string;
+                    /** @enum {string} */
+                    periodo: "dia" | "semana" | "mes" | "trimestre" | "anio";
+                    sola?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
