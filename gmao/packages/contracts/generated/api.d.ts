@@ -6711,6 +6711,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades/{id}/reclamaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una reclamación de un cliente o a un proveedor */
+        post: operations["postNoConformidadesByIdReclamaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/reclamaciones/{reclamacion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar qué se contestó a una reclamación */
+        put: operations["putNoConformidadesByIdReclamacionesByReclamacion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/normas": {
         parameters: {
             query?: never;
@@ -31613,6 +31647,23 @@ export interface operations {
                         proveedor: string | null;
                         proveedor_id: number | null;
                         puede_cambiar: boolean;
+                        /** @description Lo que reclama un cliente o se reclama a un proveedor */
+                        reclamaciones: {
+                            contestada: string | null;
+                            creado_por: string | null;
+                            /** @enum {string} */
+                            de: "cliente" | "proveedor";
+                            /** @enum {string} */
+                            estado: "pendiente" | "aceptada" | "parcial" | "rechazada" | "retirada";
+                            fecha: string;
+                            id: number;
+                            limite: string | null;
+                            proveedor_id: number | null;
+                            quien: string;
+                            referencia: string;
+                            respuesta: string;
+                            texto: string;
+                        }[];
                         requisito: string;
                     };
                 };
@@ -31868,6 +31919,75 @@ export interface operations {
                     /** @enum {string} */
                     estado: "hecha" | "rechazada" | "retirada";
                     respuesta?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdReclamaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cliente?: string;
+                    /** @enum {string} */
+                    de: "cliente" | "proveedor";
+                    fecha: string;
+                    limite?: string | null;
+                    proveedor_id?: number | null;
+                    referencia?: string;
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNoConformidadesByIdReclamacionesByReclamacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                reclamacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    contestada: string;
+                    /** @enum {string} */
+                    estado: "aceptada" | "parcial" | "rechazada" | "retirada";
+                    respuesta: string;
                 };
             };
         };

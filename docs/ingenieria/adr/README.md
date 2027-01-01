@@ -155,6 +155,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0148](0148-reparto-de-costes.md) | El coste de una orden se puede repartir entre máquinas o centros de coste sin cambiar el total |
 | [0149](0149-como-va-el-almacen.md) | Las cifras del almacén se ven por partes, comparadas con el periodo anterior, y sin datos no ponen cero |
 | [0150](0150-indicadores-favoritos.md) | El catálogo de indicadores se filtra por tema, estado y quién lo lleva, y cada persona marca los suyos |
+| [0151](0151-reclamaciones-de-calidad.md) | Lo que reclama un cliente, o se reclama a un proveedor, se apunta en la no conformidad y hay que contestarlo para cerrarla |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

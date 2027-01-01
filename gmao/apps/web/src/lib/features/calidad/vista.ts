@@ -89,3 +89,11 @@ export const ESTADOS_PETICION: Record<Peticion['estado'], { nombre: string; tono
   rechazada: { nombre: 'No se hace', tono: 'alerta' },
   retirada: { nombre: 'Ya no se pide', tono: 'gris' },
 };
+export type Reclamacion = Ficha['reclamaciones'][number];
+export const ESTADOS_RECLAMACION: Record<Reclamacion['estado'], { nombre: string; tono: string }> = {
+  pendiente: { nombre: 'Sin contestar', tono: 'aviso' },
+  aceptada: { nombre: 'Aceptada', tono: 'bien' },
+  parcial: { nombre: 'Aceptada en parte', tono: 'bien' },
+  rechazada: { nombre: 'Rechazada', tono: 'alerta' },
+  retirada: { nombre: 'Retirada', tono: 'gris' },
+};

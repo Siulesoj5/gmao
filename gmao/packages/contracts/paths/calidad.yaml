@@ -148,6 +148,53 @@
                       type: [string, 'null']
                     autorizada:
                       type: [string, 'null']
+                    reclamaciones:
+                      description: Lo que reclama un cliente o se reclama a un proveedor
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          de:
+                            type: string
+                            enum: [cliente, proveedor]
+                          quien:
+                            type: string
+                          proveedor_id:
+                            type: [integer, 'null']
+                          referencia:
+                            type: string
+                          texto:
+                            type: string
+                          fecha:
+                            type: string
+                          limite:
+                            type: [string, 'null']
+                          estado:
+                            type: string
+                            enum: [pendiente, aceptada, parcial, rechazada, retirada]
+                          respuesta:
+                            type: string
+                          contestada:
+                            type: [string, 'null']
+                          creado_por:
+                            type: [string, 'null']
+                        required:
+                          [
+                            id,
+                            de,
+                            quien,
+                            proveedor_id,
+                            referencia,
+                            texto,
+                            fecha,
+                            limite,
+                            estado,
+                            respuesta,
+                            contestada,
+                            creado_por,
+                          ]
                     peticiones:
                       description: Lo que se ha pedido a otros y lo que han contestado
                       type: array
@@ -339,6 +386,7 @@
                       propuesta_por,
                       autorizada_por,
                       autorizada,
+                      reclamaciones,
                       peticiones,
                       lista,
                       otras,
@@ -650,6 +698,91 @@
               respuesta:
                 type: string
             required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/reclamaciones:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdReclamaciones
+    summary: Apuntar una reclamación de un cliente o a un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              de:
+                type: string
+                enum: [cliente, proveedor]
+              cliente:
+                type: string
+              proveedor_id:
+                type: [integer, 'null']
+              referencia:
+                type: string
+              texto:
+                type: string
+              fecha:
+                type: string
+              limite:
+                type: [string, 'null']
+            required: [de, texto, fecha]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/reclamaciones/{reclamacion}:
+  put:
+    tags:
+      - calidad
+    operationId: putNoConformidadesByIdReclamacionesByReclamacion
+    summary: Apuntar qué se contestó a una reclamación
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: reclamacion
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              estado:
+                type: string
+                enum: [aceptada, parcial, rechazada, retirada]
+              respuesta:
+                type: string
+              contestada:
+                type: string
+            required: [estado, respuesta, contestada]
     responses:
       '200':
         description: Correcto

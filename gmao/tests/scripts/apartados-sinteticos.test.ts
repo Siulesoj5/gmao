@@ -243,6 +243,7 @@ describe('apartados generados', () => {
         'no_conformidad_cambios',
         'no_conformidad_alcance',
         'no_conformidad_peticiones',
+        'no_conformidad_reclamaciones',
         'activo_enlaces',
         'activo_externos',
         'ubicacion_tipos',
