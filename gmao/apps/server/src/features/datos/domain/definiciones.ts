@@ -8128,6 +8128,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
   },
   calidad_auditorias: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   calidad_auditoria_puntos: { reservado: 'Con quién se habló: solo lo ve el equipo que audita, en su ficha' },
+  activo_borradores: { datos: 'Lo escrito a medias: se ve al seguir con la ficha' },
   no_conformidad_datos: { campo_id: 'Sale su nombre, el que tenía al rellenarlo' },
   no_conformidades: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   plan_versiones: {
