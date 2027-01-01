@@ -56,6 +56,23 @@ export const SQL_COSTE_TOTAL = `(${SQL_MANO_OBRA} + COALESCE(o.coste_materiales,
 /** Presupuesto de un mes: el anual entre 12. */
 export const presupuestoMensual = (anual: number): number => r2(anual / 12);
 
+/**
+ * Lo que toca cada mes con un reparto en % que suma 100. Se redondea lo acumulado, no cada mes: así los doce suman el
+ * presupuesto entero, sin perder céntimos.
+ */
+export function presupuestoPorMeses(anual: number, pct: readonly number[] | null): number[] {
+  if (!pct) return Array.from({ length: 12 }, () => presupuestoMensual(anual));
+  let suma = 0;
+  let puesto = 0;
+  return pct.map((p, i) => {
+    suma += p;
+    const hasta = i === 11 ? r2(anual) : r2((anual * suma) / 100);
+    const mes = r2(hasta - puesto);
+    puesto = hasta;
+    return mes;
+  });
+}
+
 /** Desviación frente al presupuesto, en %: positiva si se gasta más. null si no hay presupuesto. */
 export const desviacion = (real: number, presupuesto: number): number | null =>
   presupuesto > 0 ? Math.round(((real - presupuesto) / presupuesto) * 1000) / 10 : null;

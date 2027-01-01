@@ -40,6 +40,15 @@ export function totalPresupuesto(lineas: readonly Linea[], de: (l: Linea) => num
   return (taller ? de(taller) : 0) || lineas.filter((l) => l.activo_id !== null).reduce((s, l) => s + de(l), 0);
 }
 
+/** Qué % del año toca cada mes, o null si es a partes iguales. */
+export async function repartoDe(db: D1Database, org: number, anio: number): Promise<number[] | null> {
+  const { results } = await db
+    .prepare('SELECT pct FROM presupuesto_meses WHERE organizacion_id = ? AND anio = ? ORDER BY mes')
+    .bind(org, anio)
+    .all<{ pct: number }>();
+  return results.length === 12 ? results.map((x) => x.pct) : null;
+}
+
 const leerAnio = (v: unknown) => optionalNumber(v, 'Año', 2000, 2100) ?? fail(400, 'Falta el año');
 const aprobado = async (db: D1Database, org: number, anio: number) =>
   Boolean(
@@ -147,6 +156,43 @@ presupuestos.delete('/presupuestos/:id', async (c) => {
   if (await aprobado(db, org, x.anio)) fail(409, 'El presupuesto ya está aprobado: ponlo a cero diciendo por qué');
   await db.prepare('DELETE FROM presupuestos WHERE id = ?').bind(x.id).run();
   return reply<'deleteCostesPresupuestosById'>(c, { ok: true });
+});
+
+/** Cómo se reparte el año por meses. Sin meses, vuelve a ser a partes iguales. El total no cambia. */
+presupuestos.put('/presupuestos/meses', async (c) => {
+  requirePermiso(c, 'costes.gestionar');
+  const db = c.env.DB;
+  const org = orgDe(c.get('user'));
+  const b = await readOpBody<'putCostesPresupuestosMeses'>(c);
+  const anio = leerAnio(b.anio);
+  const meses = Array.isArray(b.meses) ? b.meses : null;
+  if (meses) {
+    if (meses.length !== 12 || !meses.every((x) => typeof x === 'number' && x >= 0 && x <= 100))
+      fail(400, 'Hacen falta los doce meses, cada uno de 0 a 100');
+    if (Math.abs(meses.reduce((s, x) => s + x, 0) - 100) > 0.05) fail(400, 'Los doce meses tienen que sumar 100 %');
+  }
+  const motivo = optionalText(b.motivo, 300);
+  if (!motivo && (await aprobado(db, org, anio)))
+    fail(400, 'El presupuesto ya está aprobado: di por qué se cambia el reparto');
+  await db.batch([
+    db.prepare('DELETE FROM presupuesto_meses WHERE organizacion_id = ? AND anio = ?').bind(org, anio),
+    ...(meses
+      ? [
+          db
+            .prepare(
+              `INSERT INTO presupuesto_meses (organizacion_id, anio, mes, pct)
+               SELECT ?, ?, key + 1, value FROM json_each(?)`,
+            )
+            .bind(org, anio, JSON.stringify(meses)),
+        ]
+      : []),
+    auditar(c, {
+      ...{ accion: 'costes.presupuesto_meses', modulo: 'costes', objeto: `presupuesto:${anio}` },
+      detalle: meses ? `${anio}: ${meses.map((x) => `${x} %`).join(', ')}` : `${anio}: a partes iguales`,
+      motivo,
+    }),
+  ]);
+  return reply<'putCostesPresupuestosMeses'>(c, { ok: true });
 });
 
 /** Si está aprobado, cuánto era al aprobarlo y qué ha cambiado desde entonces. */

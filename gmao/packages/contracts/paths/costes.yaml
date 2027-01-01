@@ -110,6 +110,11 @@
                         type: string
                     required:
                       [id, mes, total, ajuste, motivo, creado, creado_por, reabierto, reabierto_por, reabierto_motivo]
+                meses_pct:
+                  type: [array, 'null']
+                  description: Qué % del año toca cada mes. Null si es a partes iguales
+                  items:
+                    type: number
                 por_mes:
                   type: array
                   items:
@@ -277,6 +282,7 @@
                     - mejora
                     - general
               required:
+                - meses_pct
                 - presupuesto_inicial
                 - despues_de_cerrar
                 - cierres
@@ -1167,6 +1173,38 @@
               motivo:
                 type: string
             required: [partes, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/presupuestos/meses:
+  put:
+    tags:
+      - costes
+    operationId: putCostesPresupuestosMeses
+    summary: Decir qué parte del presupuesto del año toca cada mes
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              meses:
+                description: Doce porcentajes que suman 100. Null, a partes iguales
+                type: [array, 'null']
+                items:
+                  type: number
+              motivo:
+                type: string
+            required: [anio, meses]
     responses:
       '200':
         description: Correcto

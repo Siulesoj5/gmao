@@ -15,6 +15,31 @@ export function fraccionAnio(anio: number, hoy: string): number {
 }
 
 /**
+ * Qué parte del presupuesto debería llevarse gastada hoy, de 0 a 1, con lo que toca cada mes. Del mes en curso cuenta
+ * lo que lleva. Sin presupuesto, como si fuera a partes iguales.
+ */
+export function fraccionPrevista(porMes: readonly number[], anio: number, hoy: string): number {
+  const total = porMes.reduce((s, x) => s + x, 0);
+  const lineal = fraccionAnio(anio, hoy);
+  if (!total || lineal === 0 || lineal === 1) return lineal;
+  const mes = Number(hoy.slice(5, 7));
+  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const pasados = porMes.slice(0, mes - 1).reduce((s, x) => s + x, 0);
+  return (pasados + (porMes[mes - 1]! * Number(hoy.slice(8, 10))) / dias) / total;
+}
+
+/** Un reparto en % como lo que se gastó cada mes, con un decimal y sumando 100. Sin gasto, null. */
+export function repartoComo(gastado: readonly number[]): number[] | null {
+  const limpio = gastado.map((x) => Math.max(0, x));
+  const total = limpio.reduce((s, x) => s + x, 0);
+  if (!total) return null;
+  const decimas = limpio.map((x) => Math.round((x / total) * 1000));
+  // Lo que se va al redondear, al mes que más pesa.
+  decimas[decimas.indexOf(Math.max(...decimas))]! += 1000 - decimas.reduce((s, x) => s + x, 0);
+  return decimas.map((x) => x / 10);
+}
+
+/**
  * Lo que se habrá gastado al acabar el año si se sigue al mismo ritmo (lo gastado entre la parte del año que ha
  * pasado). Es una extrapolación lineal: no sabe de paradas grandes previstas. Las cuotas de los contratos no siguen
  * ese ritmo, porque ya se sabe cuántas quedan: se suman las pagadas y las que faltan. Sin año empezado, null.

@@ -739,6 +739,8 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1costes~1ordenes~1{id}~1reparto
   /api/costes/presupuestos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos
+  /api/costes/presupuestos/meses:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1meses
   /api/costes/presupuestos/aprobacion:
     $ref: ./paths/costes.yaml#/~1api~1costes~1presupuestos~1aprobacion
   /api/costes/presupuestos/aprobar:

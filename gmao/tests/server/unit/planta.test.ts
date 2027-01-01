@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { horasDesdeContador } from '../../../apps/server/src/features/activos/domain/reglas.ts';
 import { leerArchivo, nombreLimpio, tipoReal } from '../../../apps/server/src/features/adjuntos/domain/archivo.ts';
-import { desviacion, partidas, presupuestoMensual } from '../../../apps/server/src/features/costes/domain/coste.ts';
+import {
+  desviacion,
+  partidas,
+  presupuestoMensual,
+  presupuestoPorMeses,
+} from '../../../apps/server/src/features/costes/domain/coste.ts';
 import { buscarOpcion, leerFilas, numeroCelda, siNo } from '../../../apps/server/src/features/importar/domain/filas.ts';
 import { leerIshikawa, leerPorques } from '../../../apps/server/src/features/mejora/domain/analisis.ts';
 import { resultadoTarea } from '../../../apps/server/src/features/ordenes/domain/trabajo.ts';
@@ -89,6 +94,12 @@ describe('costes de una orden', () => {
   });
   it('presupuesto mensual y desviación', () => {
     expect(presupuestoMensual(30_000)).toBe(2500);
+    expect(presupuestoPorMeses(30_000, null)).toEqual(Array(12).fill(2500));
+    // 1000 € en doce partes de 8,3 u 8,4 %: los céntimos no se pierden.
+    const pct = [8.3, 8.3, 8.4, 8.3, 8.3, 8.4, 8.3, 8.3, 8.4, 8.3, 8.3, 8.4];
+    const meses = presupuestoPorMeses(1000.01, pct);
+    expect(meses.slice(0, 3)).toEqual([83, 83, 84]);
+    expect(Math.round(meses.reduce((s, x) => s + x, 0) * 100) / 100).toBe(1000.01);
     // Gastado 33 000 € con 30 000 € previstos: (33 000 − 30 000) / 30 000 = +10 %.
     expect(desviacion(33_000, 30_000)).toBe(10);
     expect(desviacion(27_000, 30_000)).toBe(-10);

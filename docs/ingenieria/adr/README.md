@@ -157,6 +157,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0150](0150-indicadores-favoritos.md) | El catálogo de indicadores se filtra por tema, estado y quién lo lleva, y cada persona marca los suyos |
 | [0151](0151-reclamaciones-de-calidad.md) | Lo que reclama un cliente, o se reclama a un proveedor, se apunta en la no conformidad y hay que contestarlo para cerrarla |
 | [0152](0152-averias-que-vuelven.md) | La orden dice si la avería ya había pasado, cómo se arregló y si la reparación sigue en garantía |
+| [0153](0153-presupuesto-por-meses.md) | El presupuesto del año se puede repartir por meses, y el gasto se compara con lo que tocaba |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
