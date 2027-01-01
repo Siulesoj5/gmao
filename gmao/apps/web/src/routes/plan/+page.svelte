@@ -130,7 +130,7 @@
         p.ordenes.some((o) => o.fecha_programada === d && o.asignado_id) ||
         p.personas.some((x) => libres(x, d) > 0),
     );
-  /** Las horas con las que se puede contar ese día: su turno, sin el descanso ni las ausencias. */
+  /** Las horas con las que se puede contar ese día: su turno, sin el descanso, las otras tareas ni las ausencias. */
   const deDia = (x: Pick<Plan['personas'][number], 'dias'>, d: string) => x.dias.find((y) => y.dia === d);
   const libres = (x: Pick<Plan['personas'][number], 'dias'>, d: string) => deDia(x, d)?.libres ?? 0;
   const MOTIVOS = { no_esta: 'No está', cerrado: 'Cerrado', libra: 'Libra' } as const;
@@ -488,6 +488,7 @@
                         {@const horas = horasDe(lista)}
                         {@const capacidad = libres(per, d)}
                         {@const motivo = deDia(per, d)?.motivo}
+                        {@const otras = deDia(per, d)?.otras}
                         <td
                           class="casilla"
                           class:sobre={sobre === `${per.id}-${d}`}
@@ -501,6 +502,7 @@
                           {#if motivo}
                             <div class={lista.length ? 'rojo' : 'muted'}>{MOTIVOS[motivo]}</div>
                           {/if}
+                          {#if otras}<div class="muted">{numero(otras)} h en otras tareas</div>{/if}
                           {#each lista as o (o.id)}
                             <a
                               title="{o.activo_codigo} · {o.titulo}"

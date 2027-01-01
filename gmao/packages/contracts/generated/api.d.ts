@@ -59,6 +59,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actividades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las reuniones y otras tareas de un mes
+         * @description Quien no planifica solo recibe las suyas.
+         */
+        get: operations["getActividades"];
+        put?: never;
+        /** Apuntar una reunión u otra tarea */
+        post: operations["postActividades"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actividades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una reunión u otra tarea */
+        delete: operations["deleteActividadesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos": {
         parameters: {
             query?: never;
@@ -13151,7 +13189,7 @@ export interface components {
             vence: string | null;
         };
         /** @enum {string} */
-        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "motivos_planificar" | "etiquetas" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "motivos_planificar" | "tipos_actividad" | "etiquetas" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
@@ -14090,6 +14128,116 @@ export interface operations {
                         codigo_fuente: string | null;
                         nombre_taller: string;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActividades: {
+        parameters: {
+            query?: {
+                /** @description Como 2027-01. Si falta, este mes */
+                mes?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        actividades: {
+                            dia: string;
+                            /** @description De cada persona */
+                            horas: number;
+                            id: number;
+                            nombre: string;
+                            personas: {
+                                id: number;
+                                nombre: string;
+                            }[];
+                            /** @description La misma en las que se apuntaron a la vez */
+                            serie: string;
+                            /** @description Si se repite más adelante */
+                            siguen: boolean;
+                            /** @description Si quien la ve puede quitarla */
+                            suya: boolean;
+                            tipo: string;
+                            tipo_nombre: string;
+                        }[];
+                        tipos: {
+                            codigo: string;
+                            nombre: string;
+                        }[];
+                        /** @description Si se ven las de todas las personas */
+                        todas: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActividades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    dia: string;
+                    horas: number;
+                    nombre: string;
+                    personas: number[];
+                    /** @description Cuántas semanas seguidas, el mismo día. Si falta, una */
+                    semanas?: number;
+                    tipo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteActividadesById: {
+        parameters: {
+            query?: {
+                /** @description Solo la de ese día, o también las siguientes */
+                cuales?: "esta" | "siguientes";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -41102,6 +41250,8 @@ export interface operations {
                                 libres: number;
                                 /** @enum {string|null} */
                                 motivo: "no_esta" | "cerrado" | "libra" | null;
+                                /** @description Las que se van en reuniones, cursos y otras tareas */
+                                otras: number;
                             }[];
                             especialidad: string;
                             horas_dia: number;
@@ -46564,6 +46714,8 @@ export interface operations {
                             libres: number;
                             /** @enum {string|null} */
                             motivo: "no_esta" | "cerrado" | "libra" | null;
+                            /** @description Las que se van en reuniones, cursos y otras tareas */
+                            otras: number;
                             tramos: {
                                 a: string;
                                 de: string;

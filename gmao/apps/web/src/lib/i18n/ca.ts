@@ -28,6 +28,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Unidades de obra': 'Unitats d’obra',
   'Costes y presupuestos': 'Costos i pressupostos',
   Ausencias: 'Absències',
+  'Reuniones y otras tareas': 'Reunions i altres tasques',
   'Turnos y guardias': 'Torns i guàrdies',
   'Competencias y formación': 'Competències i formació',
   'Herramientas y EPI': 'Eines i EPI',

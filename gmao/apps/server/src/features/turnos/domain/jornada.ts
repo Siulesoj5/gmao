@@ -20,6 +20,8 @@ export interface Persona {
   turnos: readonly Asignado[];
   cambios: readonly { dia: string; tramos: Tramo[] }[];
   ausencias: readonly { desde: string; hasta: string }[];
+  /** Reuniones, cursos y otras tareas que no son órdenes, con las horas que llevan en total. */
+  ocupaciones?: readonly { desde: string; hasta: string; horas: number }[];
 }
 
 export interface Jornada {
@@ -27,7 +29,9 @@ export interface Jornada {
   tramos: Tramo[];
   /** Las horas de su turno. */
   horas: number;
-  /** Con las que se puede contar: sin el descanso ni los días que no está. */
+  /** Las que se van en reuniones, cursos y otras tareas. */
+  otras: number;
+  /** Con las que se puede contar: sin el descanso, las otras tareas ni los días que no está. */
   libres: number;
   motivo: 'no_esta' | 'cerrado' | 'libra' | null;
 }
@@ -40,6 +44,23 @@ const redondo = (n: number) => Math.round(n * 100) / 100;
 /** Qué semana del turno toca ese día, desde 0. Cambia cada lunes. */
 export const semanaDelTurno = (t: Pick<Asignado, 'desde' | 'semana' | 'semanas'>, dia: string): number =>
   (t.semana + Math.round((lunes(dia) - lunes(t.desde)) / (7 * DIA))) % t.semanas.length;
+
+const UN_DIA = (d: string) => new Date(Date.parse(d) + DIA).toISOString().slice(0, 10);
+
+/**
+ * Las horas de una ocupación que tocan un día. Un curso de varios días se reparte por igual entre los de lunes a viernes,
+ * o entre todos si solo cae en fin de semana.
+ */
+export function horasDelDia(o: { desde: string; hasta: string; horas: number }, dia: string): number {
+  if (dia < o.desde || dia > o.hasta) return 0;
+  let [laborables, todos] = [0, 0];
+  for (let d = o.desde; d <= o.hasta && todos < 366; d = UN_DIA(d)) {
+    todos++;
+    if (deSemana(d) < 5) laborables++;
+  }
+  if (!laborables) return o.horas / todos;
+  return deSemana(dia) < 5 ? o.horas / laborables : 0;
+}
 
 /**
  * La jornada de un día. Manda el cambio de ese día; después, su turno; y si no tiene, sus horas a la semana repartidas de
@@ -65,12 +86,14 @@ export function jornada(p: Persona, k: Calendario | null, dia: string): Jornada 
     if (especial) horas = Math.min(horas, suman(especial));
   }
   const fuera = p.ausencias.some((a) => a.desde <= dia && dia <= a.hasta);
+  const otras = fuera ? 0 : (p.ocupaciones ?? []).reduce((s, o) => s + horasDelDia(o, dia), 0);
   const pausa = horas > 0 ? (turno?.pausa_min ?? 0) / 60 : 0;
   return {
     dia,
     tramos,
     horas: redondo(horas),
-    libres: fuera ? 0 : redondo(Math.max(0, horas - pausa)),
+    otras: redondo(otras),
+    libres: fuera ? 0 : redondo(Math.max(0, horas - pausa - otras)),
     motivo: fuera ? 'no_esta' : horas > 0 ? null : cerrado ? 'cerrado' : 'libra',
   };
 }

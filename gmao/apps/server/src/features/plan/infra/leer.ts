@@ -180,7 +180,7 @@ export async function leerPlan(
     hasta,
     personas: personas.map((p) => ({
       ...{ ...p, horas_dia: capacidadDiaria(p.horas_semana) },
-      dias: dias.get(p.id)!.map(({ dia, horas, libres, motivo }) => ({ dia, horas, libres, motivo })),
+      dias: dias.get(p.id)!.map(({ dia, horas, otras, libres, motivo }) => ({ dia, horas, otras, libres, motivo })),
     })),
     ordenes,
     reserva: Number(ajustes.hueco_urgencias) || 0,

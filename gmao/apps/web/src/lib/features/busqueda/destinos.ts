@@ -43,6 +43,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/entregas': 'epi equipos proteccion prestamo entregar devolver dotacion casco guantes botas talla quien tiene',
   '/competencias': 'nivel sabe hacer matriz polivalencia curso evaluar perfil puesto brecha aprender',
   '/turnos': 'horario jornada noche rotativo guardia localizable descanso libra cuadrante',
+  '/actividades': 'reunión limpieza papeleo oficina horas sin orden tiempo improductivo curso',
   '/ausencias': 'vacaciones bajas suplente sustituto no está falta permiso',
   '/usuarios': 'usuarios técnicos operarios trabajadores cuentas roles permisos habilitaciones',
   '/almacen/solicitudes': 'pedir comprar compras necesidad aprobar solicitud',

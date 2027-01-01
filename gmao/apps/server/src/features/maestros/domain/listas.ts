@@ -166,6 +166,12 @@ export const LISTAS = {
     detalle: null,
     usos: ['SELECT COUNT(*) FROM orden_turnos WHERE motivo = ?'],
   },
+  tipos_actividad: {
+    tabla: 'tipos_actividad',
+    nombre: 'Tipos de tarea sin orden',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM actividades WHERE tipo = ?'],
+  },
   etiquetas: {
     tabla: 'etiquetas_orden',
     nombre: 'Etiquetas de las órdenes',

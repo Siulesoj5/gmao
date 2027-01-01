@@ -85,7 +85,7 @@
       {/each}
     </ul>
     <p class="muted">
-      Las horas del equipo ya quitan descansos, fiestas y ausencias{d.reserva
+      Las horas del equipo ya quitan descansos, fiestas, ausencias y otras tareas{d.reserva
         ? `, y se avisa si no queda el ${d.reserva} % para urgencias`
         : ''}. Lo atrasado cuenta en el primero. Lo que hace un proveedor no cuenta.
     </p>

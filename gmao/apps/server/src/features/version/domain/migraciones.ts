@@ -176,4 +176,5 @@ export const MIGRACIONES = [
   '0334_repuestos_parecidos.sql',
   '0335_juntar_repuestos.sql',
   '0336_contar_por_partes.sql',
+  '0337_otras_tareas.sql',
 ] as const;

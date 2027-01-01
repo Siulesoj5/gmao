@@ -170,6 +170,8 @@ tags:
     description: Lo que llega y hay que mirar antes de usarlo
   - name: atencion
     description: Prioridad de las averías y plazos para atenderlas
+  - name: actividades
+    description: Reuniones y otras tareas que no son de ninguna máquina
   - name: ausencias
     description: Quién no está unos días y quién le sustituye
   - name: calendario
@@ -759,6 +761,10 @@ paths:
     $ref: ./paths/mejora.yaml#/~1api~1analisis~1{id}
   /api/asignables:
     $ref: ./paths/usuarios.yaml#/~1api~1asignables
+  /api/actividades:
+    $ref: ./paths/actividades.yaml#/~1api~1actividades
+  /api/actividades/{id}:
+    $ref: ./paths/actividades.yaml#/~1api~1actividades~1{id}
   /api/ausencias:
     $ref: ./paths/ausencias.yaml#/~1api~1ausencias
   /api/ausencias/{id}:

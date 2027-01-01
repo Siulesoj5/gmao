@@ -28,6 +28,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Unidades de obra': 'Work units',
   'Costes y presupuestos': 'Costs and budgets',
   Ausencias: 'Absences',
+  'Reuniones y otras tareas': 'Meetings and other tasks',
   'Turnos y guardias': 'Shifts and on-call',
   'Competencias y formación': 'Skills and training',
   'Herramientas y EPI': 'Tools and PPE',

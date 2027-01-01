@@ -59,6 +59,7 @@ export const RUTAS_MENU = [
   '/maestros',
   '/administracion',
   '/ausencias',
+  '/actividades',
   '/turnos',
   '/competencias',
   '/entregas',
