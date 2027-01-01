@@ -1,0 +1,55 @@
+type: object
+properties:
+  id:
+    type: integer
+  si_falla:
+    type: string
+    enum: [para, peor, sigue]
+  peligro:
+    type: boolean
+  apano:
+    type: boolean
+  plazo:
+    type: string
+    enum: [dias, semanas, meses]
+  maquina:
+    type: string
+    enum: [A, B, C]
+  nivel:
+    type: string
+    enum: [alta, media, baja]
+  porque:
+    type: string
+  estado:
+    type: string
+    enum: [propuesta, vale, rechazada]
+  revisar:
+    type: [string, 'null']
+  creado:
+    type: string
+  usuario:
+    type: [string, 'null']
+  decidido_por:
+    type: [string, 'null']
+  decidido:
+    type: [string, 'null']
+  motivo:
+    type: string
+required:
+  [
+    id,
+    si_falla,
+    peligro,
+    apano,
+    plazo,
+    maquina,
+    nivel,
+    porque,
+    estado,
+    revisar,
+    creado,
+    usuario,
+    decidido_por,
+    decidido,
+    motivo,
+  ]

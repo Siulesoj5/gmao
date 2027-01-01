@@ -1260,6 +1260,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/importancia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuánto importa cada repuesto en las máquinas en las que va */
+        get: operations["getAlmacenImportancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/importancia/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Da por buena o no la importancia que alguien ha propuesto */
+        post: operations["postAlmacenImportanciaByIdDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/inventarios": {
         parameters: {
             query?: never;
@@ -1921,6 +1955,41 @@ export interface paths {
         /** Cambiar cómo hay que guardar un repuesto */
         put: operations["putAlmacenRepuestosByIdGuardado"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/importancia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuánto importa el repuesto en cada máquina, por qué y qué se recomienda */
+        get: operations["getAlmacenRepuestosByIdImportancia"];
+        put?: never;
+        /** Apunta o propone cuánto importa el repuesto en una máquina */
+        post: operations["postAlmacenRepuestosByIdImportancia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/importancia/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pone en la ficha si es crítico y cuánto tiene que haber siempre */
+        post: operations["postAlmacenRepuestosByIdImportanciaAplicar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13804,6 +13873,28 @@ export interface components {
                 nombre: string;
             }[];
         };
+        ImportanciaRepuesto: {
+            apano: boolean;
+            creado: string;
+            decidido: string | null;
+            decidido_por: string | null;
+            /** @enum {string} */
+            estado: "propuesta" | "vale" | "rechazada";
+            id: number;
+            /** @enum {string} */
+            maquina: "A" | "B" | "C";
+            motivo: string;
+            /** @enum {string} */
+            nivel: "alta" | "media" | "baja";
+            peligro: boolean;
+            /** @enum {string} */
+            plazo: "dias" | "semanas" | "meses";
+            porque: string;
+            revisar: string | null;
+            /** @enum {string} */
+            si_falla: "para" | "peor" | "sigue";
+            usuario: string | null;
+        };
         Instrumento: {
             /** @enum {string} */
             aptitud: "apto" | "restringido" | "pendiente" | "vencido" | "no_apto" | "fuera_servicio" | "retirado";
@@ -17955,6 +18046,71 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenImportancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        critico: boolean;
+                        descripcion: string;
+                        id: number;
+                        maquinas: number;
+                        /** @enum {string|null} */
+                        nivel: "alta" | "media" | "baja" | null;
+                        propuestas: number;
+                        recomendado: number;
+                        revisar: string | null;
+                        sin_mirar: number;
+                        stock_critico: number;
+                        unidad: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenImportanciaByIdDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    vale: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenInventarios: {
         parameters: {
             query?: never;
@@ -19995,6 +20151,123 @@ export interface operations {
                     }[];
                     temp_max?: number | null;
                     temp_min?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdImportancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        critico: boolean;
+                        maquinas: {
+                            activo_id: number;
+                            antes: components["schemas"]["ImportanciaRepuesto"][];
+                            cantidad: number;
+                            codigo: string;
+                            /** @enum {string} */
+                            criticidad: "A" | "B" | "C";
+                            nombre: string;
+                            propuesta: components["schemas"]["ImportanciaRepuesto"] | null;
+                            vale: components["schemas"]["ImportanciaRepuesto"] | null;
+                        }[];
+                        /** @enum {string|null} */
+                        nivel: "alta" | "media" | "baja" | null;
+                        otras: number;
+                        puede_aplicar: boolean;
+                        puede_decidir: boolean;
+                        puede_proponer: boolean;
+                        recomendado: {
+                            critico: boolean;
+                            meses: number;
+                            stock_critico: number;
+                        } | null;
+                        stock_critico: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepuestosByIdImportancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id: number;
+                    apano?: boolean;
+                    peligro?: boolean;
+                    /** @enum {string} */
+                    plazo: "dias" | "semanas" | "meses";
+                    porque?: string;
+                    /** @enum {string} */
+                    si_falla: "para" | "peor" | "sigue";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        nivel: "alta" | "media" | "baja";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenRepuestosByIdImportanciaAplicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    critico: boolean;
+                    stock_critico: number;
                 };
             };
         };

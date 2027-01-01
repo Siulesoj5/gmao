@@ -45,6 +45,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { importancia } from './importancia.ts';
 import { precios, sentenciaPrecios } from './precios.ts';
 import { cuentas } from './cuentas.ts';
 import { cuadro } from './cuadro.ts';
@@ -100,6 +101,7 @@ almacen.route('/', equivalentes);
 almacen.route('/', sitio);
 almacen.route('/', cuentas);
 almacen.route('/', precios);
+almacen.route('/', importancia);
 
 // ─── Almacenes (tabla maestra) ───
 

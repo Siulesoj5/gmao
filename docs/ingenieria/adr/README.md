@@ -211,3 +211,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0204](0204-otros-nombres.md) | Apuntar de qué otras formas se llama a un código, para encontrarlo |
 | [0205](0205-marcas.md) | Una ficha por marca, con sus otros nombres, quién la fabrica y quién la vende o la repara |
 | [0206](0206-gastos-de-todas.md) | Los gastos sin máquina se reparten entre todas según una regla; cada reparto se guarda |
+| [0207](0207-importancia-de-repuestos.md) | La importancia de un repuesto se mira en cada máquina; la ficha solo la cambia una persona |
