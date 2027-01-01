@@ -5856,7 +5856,7 @@ export interface paths {
         put?: never;
         /**
          * Cargar repuestos
-         * @description Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
+         * @description Columnas: codigo, descripcion, clase, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas, parecido_motivo. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
          */
         post: operations["postImportarRepuestos"];
         delete?: never;
@@ -30526,6 +30526,8 @@ export interface operations {
                 "application/json": {
                     /** @description Nombre del archivo, para reconocer la carga en el historial */
                     archivo?: string;
+                    /** @description Cambiar también los repuestos que ya están, con lo que trae escrito su fila. Una celda vacía no borra nada */
+                    cambiar?: boolean;
                     /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
                     correspondencia_id?: number;
                     filas: {

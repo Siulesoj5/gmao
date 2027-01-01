@@ -7,6 +7,7 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { filaDeMaquina, filaDeRepuesto } from '#lib/features/importar/los-que-hay.ts';
   import { aObjetos, type Celda, leerCsv, leerXlsx, textoDeCsv } from '#lib/features/importar/hoja.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -68,6 +69,7 @@
       columnas: [
         'codigo',
         'descripcion',
+        'clase',
         'familia',
         'unidad',
         'fabricante',
@@ -85,6 +87,7 @@
       ejemplo: [
         '6205-2RS',
         'Rodamiento rígido de bolas 6205-2RS',
+        'repuesto',
         'ROD',
         'ud',
         'SKF',
@@ -299,8 +302,9 @@
   let resultado = $state<Awaited<ReturnType<typeof enviar>> | null>(null);
   const form = new EstadoForm();
 
-  /** Las máquinas que ya están cambian con lo que trae escrito su fila. */
+  /** Las fichas que ya están cambian con lo que trae escrito su fila. */
   let cambiar = $state(false);
+  const SE_CAMBIAN: Tipo[] = ['activos', 'repuestos'];
   const repasar = () => {
     if (crudas.length)
       void form.run(async () => {
@@ -314,7 +318,7 @@
     if (tipo === 'personas') return api('POST', '/api/importar/personas', { body });
     return tipo === 'activos'
       ? api('POST', '/api/importar/activos', { body: { ...body, cambiar } })
-      : api('POST', '/api/importar/repuestos', { body });
+      : api('POST', '/api/importar/repuestos', { body: { ...body, cambiar } });
   }
 
   function leer(e: Event) {
@@ -341,7 +345,7 @@
         avisos.ok(
           [
             resultado.creadas && `Creados: ${resultado.creadas} ${PLANTILLAS[tipo].nombre}`,
-            resultado.cambiadas && `Cambiadas: ${resultado.cambiadas}`,
+            resultado.cambiadas && `${tipo === 'activos' ? 'Cambiadas' : 'Cambiados'}: ${resultado.cambiadas}`,
           ]
             .filter(Boolean)
             .join('. '),
@@ -355,6 +359,21 @@
     const p = PLANTILLAS[tipo];
     descargarCsv(`plantilla-${p.nombre}.csv`, p.columnas, [p.ejemplo]);
   }
+  /** Los que hay, con los títulos de la plantilla: se cambian las celdas que hagan falta y se vuelve a subir. */
+  function descargarLosQueHay() {
+    void form.run(async () => {
+      const filasHoy =
+        tipo === 'activos'
+          ? (await api('GET', '/api/activos')).filter((a) => a.estado !== 'baja').map(filaDeMaquina)
+          : (await api('GET', '/api/almacen/repuestos')).filter((r) => r.activo).map(filaDeRepuesto);
+      const titulos = PLANTILLAS[tipo].columnas.filter((t) => !t.endsWith('_motivo'));
+      descargarCsv(
+        `${PLANTILLAS[tipo].nombre}.csv`,
+        titulos,
+        filasHoy.map((f) => titulos.map((t) => f[t] ?? null)),
+      );
+    });
+  }
   const columnas = $derived(filas.length ? Object.keys(filas[0]!) : []);
   let filtro = $state<'todas' | 'errores' | 'bien'>('todas');
   const cambiarTipo = (t: Tipo) => (
@@ -363,7 +382,8 @@
     (resultado = null),
     (archivo = ''),
     (correspondenciaId = null),
-    (editando = null)
+    (editando = null),
+    (cambiar = false)
   );
   const TIPOS = $derived(
     [
@@ -444,8 +464,12 @@
       {/each}
     </select>
   </label>
-  {#if tipo === 'activos'}
-    <Interruptor texto="Cambiar también las que ya están" bind:marcado={cambiar} cambiar={repasar} />
+  {#if SE_CAMBIAN.includes(tipo)}
+    <Interruptor
+      texto={tipo === 'activos' ? 'Cambiar también las que ya están' : 'Cambiar también los que ya están'}
+      bind:marcado={cambiar}
+      cambiar={repasar}
+    />
   {/if}
   <button class="btn" type="button" onclick={() => (editando = 'nueva')}>Migrar desde otro programa</button>
   {#if elegida}
@@ -493,7 +517,12 @@
           se dan después, desde Personal.
         {:else}
           La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no. Si uno
-          se parece a otro que ya está, di en «parecido_motivo» en qué se diferencia.
+          se parece a otro que ya está, di en «parecido_motivo» en qué se diferencia. La clase es repuesto, consumible,
+          herramienta, instrumento o epi.
+          {#if cambiar}
+            El que ya está se busca por su código y cambia lo que traiga escrito su fila: una celda vacía no borra nada.
+            El precio no se cambia aquí, porque lo calculan las entradas.
+          {/if}
         {/if}
       </p>
       <div class="fila">
@@ -504,6 +533,11 @@
         <button class="btn" type="button" onclick={plantilla}>
           <Icono nombre="download" tamano={15} />Plantilla de {PLANTILLAS[tipo].nombre}
         </button>
+        {#if cambiar && SE_CAMBIAN.includes(tipo)}
+          <button class="btn" type="button" onclick={descargarLosQueHay} disabled={form.ocupado}>
+            <Icono nombre="download" tamano={15} />{tipo === 'activos' ? 'Las que hay' : 'Los que hay'}, para cambiar
+          </button>
+        {/if}
       </div>
     </div>
   </div>
@@ -554,7 +588,7 @@
   <p class="resumen">
     <span><b>{resultado.total}</b> filas</span>
     <span class="bien"><b>{resultado.validas}</b> correctas</span>
-    {#if cambiar && tipo === 'activos'}
+    {#if cambiar && SE_CAMBIAN.includes(tipo)}
       <span><b>{resultado.nuevas}</b> nuevas</span>
       <span><b>{resultado.cambios.length}</b> cambian</span>
     {/if}
@@ -583,14 +617,13 @@
     <table>
       <thead>
         <tr>
-          <th>Fila</th>{#each columnas as c (c)}<th>{c}</th>{/each}<th>{cambiar ? 'Qué pasa' : 'Qué falla'}</th>
+          <th>Fila</th><th>{cambiar ? 'Qué pasa' : 'Qué falla'}</th>{#each columnas as c (c)}<th>{c}</th>{/each}
         </tr>
       </thead>
       <tbody>
         {#each visibles as x (x.n)}
           <tr class:mal={conError.has(x.n)}>
             <td class="muted">{x.n}</td>
-            {#each columnas as c (c)}<td>{x.f[c] ?? ''}</td>{/each}
             <td class="rojo">
               {#if conError.has(x.n)}<span class="error-fila">
                   <Icono nombre="circle-alert" tamano={14} /><b>{conClase.get(x.n)}:</b>
@@ -599,6 +632,7 @@
                   Cambia: {queCambia.get(x.n)}
                 </span>{/if}
             </td>
+            {#each columnas as c (c)}<td>{x.f[c] ?? ''}</td>{/each}
           </tr>
         {:else}
           <tr><td colspan={columnas.length + 2} class="muted">Ninguna.</td></tr>

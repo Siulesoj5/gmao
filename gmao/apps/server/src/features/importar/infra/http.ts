@@ -4,23 +4,19 @@ import { Hono } from 'hono';
 import { nowStamp } from '../../../shared/http.ts';
 import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
-import { orgDe, requireCatalogoComun, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { ApiException, fail } from '../../../shared/errors.ts';
-import { optionalText } from '../../../shared/http.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
-import { CAMPOS_REPUESTO, leerCamposRepuesto } from '../../almacen/infra/http.ts';
-import { elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 import { listarActivos } from '../../activos/infra/d1-repo.ts';
-import { numeroCelda, type Opcion, siNo } from '../domain/filas.ts';
+import { numeroCelda, type Opcion } from '../domain/filas.ts';
 import { CARGAS, TIPOS_CARGA } from '../domain/correspondencia.ts';
 import { cambiosDeHoja, MAX_CAMBIOS, sentenciasCambiar, serieDeOtra } from './cambiar.ts';
 import { filasDe, nombreArchivo, opcion, terminar, validarFilas } from './carga.ts';
 import { correspondencias } from './correspondencias.ts';
-import { mensajeParecido } from '../../almacen/domain/parecidos.ts';
-import { catalogo } from '../../almacen/infra/parecidos.ts';
 import { cargarPersonas } from './personas.ts';
 import { cargarPlanes } from './planes.ts';
+import { cargarRepuestos } from './repuestos.ts';
 
 /**
  * Cargar máquinas, repuestos, planes y personas desde una hoja de cálculo. Con `validar: true` es una simulación: solo comprueba y da el
@@ -30,6 +26,7 @@ import { cargarPlanes } from './planes.ts';
 export const importar = new Hono<AppEnv>();
 importar.route('/correspondencias', correspondencias);
 importar.post('/planes', cargarPlanes);
+importar.post('/repuestos', cargarRepuestos);
 importar.post('/personas', cargarPersonas);
 
 async function ubicaciones(db: D1Database, org: number): Promise<Opcion[]> {
@@ -154,94 +151,6 @@ importar.post('/activos', async (c) => {
     ],
   });
   return reply<'postImportarActivos'>(c, r);
-});
-
-/**
- * Columnas: codigo, descripcion, familia (código o nombre), unidad, fabricante, referencia_fabricante, proveedor
- * (código o nombre), referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico (sí/no), notas y
- * parecido_motivo (en qué se diferencia, si se parece a otro: ADR 0180).
- */
-importar.post('/repuestos', async (c) => {
-  requirePermiso(c, 'almacen.gestionar');
-  requireCatalogoComun(c);
-  const db = c.env.DB;
-  const b = await readOpBody<'postImportarRepuestos'>(c);
-  const { filas, correspondencia } = await filasDe(c, 'repuestos', b);
-  const [familias, proveedores, unidades, existentes, parecidos] = await Promise.all([
-    db.prepare('SELECT codigo AS id, codigo, nombre FROM familias_repuesto WHERE activo = 1').all<Opcion>(),
-    db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
-    leerUnidades(db),
-    db.prepare('SELECT codigo, fabricante, referencia_fabricante FROM repuestos').all<{
-      codigo: string;
-      fabricante: string;
-      referencia_fabricante: string;
-    }>(),
-    catalogo(db),
-  ]);
-  const ocupados = new Set(existentes.results.map((r) => r.codigo.toUpperCase()));
-  const refs = new Set(
-    existentes.results
-      .filter((r) => r.referencia_fabricante)
-      .map((r) => `${r.fabricante.toUpperCase()}|${r.referencia_fabricante.toUpperCase()}`),
-  );
-  const { buenas, errores } = validarFilas(
-    filas,
-    (f) => {
-      // La familia, el proveedor y la unidad salen de los que se acaban de leer: no hace falta buscarlos en cada fila.
-      const r = leerCamposRepuesto({
-        ...f,
-        familia: opcion(f.familia, familias.results, 'familia'),
-        proveedor_id: opcion(f.proveedor, proveedores.results, 'proveedor'),
-        stock_minimo: numeroCelda(f.stock_minimo),
-        stock_maximo: numeroCelda(f.stock_maximo),
-        punto_pedido: numeroCelda(f.punto_pedido),
-        critico: siNo(f.critico),
-        activo: true,
-      });
-      r.unidad = elegirUnidad(unidades, r.unidad) || 'ud';
-      if (ocupados.has(r.codigo)) throw new ApiException(409, `Ya hay un repuesto con el código ${r.codigo}`);
-      if (
-        r.referencia_fabricante &&
-        refs.has(`${r.fabricante.toUpperCase()}|${r.referencia_fabricante.toUpperCase()}`)
-      ) {
-        throw new ApiException(
-          409,
-          `Ya hay un repuesto con la referencia ${r.referencia_fabricante} de ese fabricante`,
-        );
-      }
-      const precio = Number(numeroCelda(f.precio) ?? 0);
-      if (!Number.isFinite(precio) || precio < 0 || precio > 1_000_000) throw new ApiException(400, 'Precio no válido');
-      const parecido_motivo = optionalText(f.parecido_motivo, 300);
-      const otros = parecidos.buscar(r);
-      if (otros.length && !parecido_motivo)
-        throw new ApiException(409, `${mensajeParecido(otros.map((o) => o.x.codigo))} en la columna parecido_motivo`);
-      // Las filas que vienen detrás también se comparan con esta.
-      parecidos.poner({ ...r, id: 0, activo: 1 });
-      return { ...r, precio, parecido_motivo: otros.length ? parecido_motivo : '' };
-    },
-    (r) => r.codigo,
-  );
-  const res = await terminar(c, {
-    tipo: 'repuestos',
-    buscar: (codigos) =>
-      db.prepare('SELECT codigo FROM repuestos WHERE codigo IN (SELECT value FROM json_each(?))').bind(codigos),
-    validar: b.validar === true,
-    archivo: nombreArchivo(b.archivo),
-    total: filas.length,
-    buenas: buenas.map(({ fila, x }) => ({ fila, codigo: x.codigo })),
-    errores,
-    correspondencia,
-    sentencias: () =>
-      buenas.map(({ x: r }) =>
-        db
-          .prepare(
-            `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio, parecido_motivo)
-           VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?, ?)`,
-          )
-          .bind(...CAMPOS_REPUESTO.map((k) => r[k]), r.precio, r.parecido_motivo),
-      ),
-  });
-  return reply<'postImportarRepuestos'>(c, res);
 });
 
 /** Las cargas consolidadas de la organización, las últimas primero, con su conciliación. */

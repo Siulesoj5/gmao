@@ -54,7 +54,7 @@
       - importar
     operationId: postImportarRepuestos
     summary: Cargar repuestos
-    description: 'Columnas: codigo, descripcion, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
+    description: 'Columnas: codigo, descripcion, clase, familia, unidad, fabricante, referencia_fabricante, proveedor, referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico, notas, parecido_motivo. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
     requestBody:
       required: true
       content:
@@ -75,6 +75,9 @@
               validar:
                 type: boolean
                 description: Solo comprobar, sin crear nada
+              cambiar:
+                type: boolean
+                description: Cambiar también los repuestos que ya están, con lo que trae escrito su fila. Una celda vacía no borra nada
               archivo:
                 type: string
                 maxLength: 200
