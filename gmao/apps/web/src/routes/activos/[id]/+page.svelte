@@ -227,6 +227,7 @@
       <p class="fila">
         {#if sesion.puede('activos.editar')}
           <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar la ficha</button>
+          <a class="btn" href="{resolve('/activos')}?nueva=1&como={a.id}">Otra como esta</a>
           {#if a.modelo_id}
             <button class="btn" type="button" onclick={traerDelModelo}>Traer repuestos y planes del modelo</button>
           {/if}

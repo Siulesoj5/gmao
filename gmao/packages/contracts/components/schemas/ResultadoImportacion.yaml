@@ -32,7 +32,27 @@ properties:
       referencias:
         type: integer
     required: [datos, duplicados, referencias]
+  nuevas:
+    type: integer
+    description: Filas que crean una ficha
+  cambios:
+    type: array
+    description: Filas de fichas que ya estaban y cambian, con el nombre de lo que cambia
+    items:
+      type: object
+      properties:
+        fila:
+          type: integer
+        codigo:
+          type: string
+        campos:
+          type: array
+          items:
+            type: string
+      required: [fila, codigo, campos]
   creadas:
+    type: integer
+  cambiadas:
     type: integer
   importacion_id:
     type: [integer, 'null']
@@ -63,4 +83,5 @@ properties:
         items:
           type: string
     required: [id, nombre, sin_usar]
-required: [total, validas, errores, resumen, creadas, importacion_id, conciliacion, correspondencia]
+required:
+  [total, validas, errores, resumen, creadas, cambiadas, nuevas, cambios, importacion_id, conciliacion, correspondencia]

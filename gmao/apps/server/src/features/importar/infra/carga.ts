@@ -67,6 +67,8 @@ interface Carga {
   archivo: string;
   total: number;
   buenas: { fila: number; codigo: string }[];
+  /** Las filas de fichas que ya estaban, con lo que cambia en cada una; sin nada, se queda igual. */
+  estaban?: { fila: number; codigo: string; campos: string[] }[];
   errores: ErrorFila[];
   correspondencia: Resultado['correspondencia'];
   sentencias: () => D1PreparedStatement[];
@@ -102,14 +104,20 @@ export async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado>
     duplicados: k.errores.filter((e) => e.tipo === 'duplicado').length,
     referencias: k.errores.filter((e) => e.tipo === 'referencia').length,
   };
+  const estaban = k.estaban ?? [];
+  const cambios = estaban.filter((x) => x.campos.length);
   const base = {
     total: k.total,
-    validas: k.buenas.length,
+    validas: k.buenas.length + estaban.length,
+    nuevas: k.buenas.length,
+    cambios,
     errores: k.errores,
     resumen,
     correspondencia: k.correspondencia,
   };
-  if (k.validar || k.errores.length > 0) return { ...base, creadas: 0, importacion_id: null, conciliacion: null };
+  if (k.validar || k.errores.length > 0)
+    return { ...base, creadas: 0, cambiadas: 0, importacion_id: null, conciliacion: null };
+  if (!k.buenas.length && !cambios.length) throw new ApiException(409, 'La hoja no cambia nada: todo está ya así');
   const org = orgDe(u);
   const altas = JSON.stringify(k.buenas.map((b) => [b.fila, b.codigo]));
   // Dentro del lote, la importación recién creada es la última: el lote no deja entrar a otra petición en medio.
@@ -118,10 +126,20 @@ export async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado>
     ...k.sentencias(),
     db
       .prepare(
-        `INSERT INTO importaciones (organizacion_id, tipo, archivo, filas, creadas, creada, creada_por, correspondencia_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO importaciones (organizacion_id, tipo, archivo, filas, creadas, cambiadas, creada, creada_por,
+           correspondencia_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(org, k.tipo, k.archivo, k.total, k.buenas.length, nowStamp(), u.id, k.correspondencia?.id ?? null),
+      .bind(
+        org,
+        k.tipo,
+        k.archivo,
+        k.total,
+        k.buenas.length,
+        cambios.length,
+        nowStamp(),
+        u.id,
+        k.correspondencia?.id ?? null,
+      ),
     db
       .prepare(
         `INSERT INTO importacion_altas (importacion_id, fila, codigo)
@@ -144,11 +162,12 @@ export async function terminar(c: Context<AppEnv>, k: Carga): Promise<Resultado>
     accion: 'importacion.consolidar',
     modulo: CARGAS[k.tipo].modulo,
     objeto: `importacion:${String(id)}`,
-    detalle: `${String(k.buenas.length)} ${k.tipo} desde ${k.archivo || 'una hoja'}${k.correspondencia ? ` con «${k.correspondencia.nombre}»` : ''}${faltan.length ? `; faltan ${String(faltan.length)}` : ''}`,
+    detalle: `${String(k.buenas.length)} ${k.tipo}${cambios.length ? ` y ${String(cambios.length)} cambiadas` : ''} desde ${k.archivo || 'una hoja'}${k.correspondencia ? ` con «${k.correspondencia.nombre}»` : ''}${faltan.length ? `; faltan ${String(faltan.length)}` : ''}`,
   }).run();
   return {
     ...base,
     creadas: k.buenas.length,
+    cambiadas: cambios.length,
     importacion_id: id,
     conciliacion: { esperadas: k.buenas.length, encontradas: k.buenas.length - faltan.length, faltan },
   };

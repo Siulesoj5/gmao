@@ -6,12 +6,14 @@ import { comprobarCuotaAlta } from '../../derechos/infra/repo.ts';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireCatalogoComun, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
-import { ApiException } from '../../../shared/errors.ts';
+import { ApiException, fail } from '../../../shared/errors.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
 import { CAMPOS_REPUESTO, leerCamposRepuesto } from '../../almacen/infra/http.ts';
 import { elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
+import { listarActivos } from '../../activos/infra/d1-repo.ts';
 import { numeroCelda, type Opcion, siNo } from '../domain/filas.ts';
 import { CARGAS, TIPOS_CARGA } from '../domain/correspondencia.ts';
+import { cambiosDeHoja, MAX_CAMBIOS, sentenciasCambiar, serieDeOtra } from './cambiar.ts';
 import { filasDe, nombreArchivo, opcion, terminar, validarFilas } from './carga.ts';
 import { correspondencias } from './correspondencias.ts';
 import { cargarPlanes } from './planes.ts';
@@ -44,19 +46,23 @@ async function ubicaciones(db: D1Database, org: number): Promise<Opcion[]> {
 /**
  * Columnas: codigo, nombre, clase (código o nombre de la clase de equipo), ubicacion (nombre o ruta), criticidad,
  * fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas,
- * titularidad, fecha_compra, coste_compra, serie_motivo.
+ * titularidad, fecha_compra, coste_compra, serie_motivo. Con `cambiar`, la fila de una máquina que ya está cambia lo que
+ * trae escrito: una celda vacía no borra nada (ADR 0175).
  */
 importar.post('/activos', async (c) => {
   requirePermiso(c, 'activos.editar');
   const db = c.env.DB;
   const b = await readOpBody<'postImportarActivos'>(c);
   const { filas, correspondencia } = await filasDe(c, 'activos', b);
-  const [clases, ubis, existentes] = await Promise.all([
+  const cambiar = b.cambiar === true;
+  const [clases, ubis, existentes, estan] = await Promise.all([
     db.prepare('SELECT id, codigo, nombre FROM tax_clases').all<Opcion & { id: number }>(),
     ubicaciones(db, orgDe(c.get('user'))),
     db.prepare('SELECT codigo FROM activos UNION SELECT codigo FROM activo_alias').all<{ codigo: string }>(),
+    cambiar ? listarActivos(db, c.get('user')) : [],
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
+  const porCodigo = new Map(estan.map((a) => [a.codigo.toUpperCase(), a]));
   const conSerie = await db
     .prepare(
       "SELECT fabricante, numero_serie FROM activos WHERE organizacion_id = ? AND numero_serie <> '' AND estado <> 'baja'",
@@ -66,9 +72,20 @@ importar.post('/activos', async (c) => {
   const series = new Set(conSerie.results.map((a) => `${a.fabricante}|${a.numero_serie}`.toLowerCase()));
   // Un campo restringido (ADR 0031) solo se carga si se puede cambiar.
   const l = await limites(db, c.get('user'), 'activos');
-  const { buenas, errores } = validarFilas(
+  const motivo = `De una hoja de cálculo${b.archivo ? `: ${nombreArchivo(b.archivo)}` : ''}`.slice(0, 300);
+  const { buenas: todas, errores } = validarFilas(
     filas,
     (f) => {
+      const codigo = typeof f.codigo === 'number' ? String(f.codigo) : f.codigo;
+      const ya = typeof codigo === 'string' ? porCodigo.get(codigo.trim().toUpperCase()) : undefined;
+      if (ya) {
+        const x = cambiosDeHoja(ya, f, { clases: clases.results, ubis, l });
+        const serie = `${x.nueva.fabricante}|${x.nueva.numero_serie}`.toLowerCase();
+        const otra = serie !== `${ya.fabricante}|${ya.numero_serie}`.toLowerCase();
+        if (x.nueva.numero_serie && otra && !x.nueva.serie_motivo && series.has(serie)) throw serieDeOtra();
+        if (x.nueva.numero_serie) series.add(serie);
+        return { ...x.nueva, ya: x };
+      }
       const a = comprobarEscritura(
         'activos',
         camposActivo({
@@ -95,16 +112,17 @@ importar.post('/activos', async (c) => {
       if (a.clase_id === null) throw new ApiException(400, 'Falta la clase de equipo');
       if (ocupados.has(a.codigo)) throw new ApiException(409, `Ya hay una máquina con el código ${a.codigo}`);
       const serie = `${a.fabricante}|${a.numero_serie}`.toLowerCase();
-      if (a.numero_serie && !a.serie_motivo && series.has(serie))
-        throw new ApiException(
-          409,
-          'Otra máquina tiene el mismo número de serie: si son dos distintas, di por qué en serie_motivo',
-        );
+      if (a.numero_serie && !a.serie_motivo && series.has(serie)) throw serieDeOtra();
       if (a.numero_serie) series.add(serie);
-      return a;
+      return { ...a, ya: null };
     },
     (a) => a.codigo,
   );
+  const buenas = todas.filter(({ x }) => !x.ya);
+  const estaban = todas.flatMap(({ fila, x }) => (x.ya ? [{ fila, ...x.ya }] : []));
+  const cambian = estaban.filter((x) => x.cambios.length);
+  if (cambian.length > MAX_CAMBIOS)
+    fail(400, `Como mucho, ${String(MAX_CAMBIOS)} máquinas que cambian de una vez: divide la hoja`);
   if (buenas.length)
     await comprobarCuotaAlta(db, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10), buenas.length);
   const r = await terminar(c, {
@@ -115,10 +133,12 @@ importar.post('/activos', async (c) => {
     archivo: nombreArchivo(b.archivo),
     total: filas.length,
     buenas: buenas.map(({ fila, x }) => ({ fila, codigo: x.codigo })),
+    estaban: estaban.map((x) => ({ fila: x.fila, codigo: x.antes.codigo, campos: x.cambios.map((k) => k.nombre) })),
     errores,
     correspondencia,
-    sentencias: () =>
-      buenas.map(({ x: a }) =>
+    sentencias: () => [
+      ...sentenciasCambiar(c, cambian, motivo),
+      ...buenas.map(({ x: a }) =>
         db
           .prepare(
             `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
@@ -126,6 +146,7 @@ importar.post('/activos', async (c) => {
           )
           .bind(...COLUMNAS_ACTIVO.map((k) => a[k]), orgDe(c.get('user'))),
       ),
+    ],
   });
   return reply<'postImportarActivos'>(c, r);
 });
@@ -215,7 +236,7 @@ importar.get('/historial', async (c) => {
   const u = c.get('user');
   if (!TIPOS_CARGA.some((t) => tiene(u, CARGAS[t].permiso))) requirePermiso(c, 'activos.editar');
   const { results } = await c.env.DB.prepare(
-    `SELECT i.id, i.tipo, i.archivo, i.filas, i.creadas, i.encontradas, i.creada, p.nombre AS creada_por,
+    `SELECT i.id, i.tipo, i.archivo, i.filas, i.creadas, i.cambiadas, i.encontradas, i.creada, p.nombre AS creada_por,
             k.nombre AS correspondencia
        FROM importaciones i LEFT JOIN usuarios p ON p.id = i.creada_por
        LEFT JOIN correspondencias_importacion k ON k.id = i.correspondencia_id

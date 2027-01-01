@@ -102,6 +102,34 @@ export const COLUMNAS_ACTIVO = [
   'titularidad_notas',
 ] as const;
 
+/** Los campos de la ficha de una máquina que se apuntan en el historial, con su nombre. */
+export const CAMPOS_HISTORIAL_ACTIVO: Record<string, string> = {
+  codigo: 'Código',
+  nombre: 'Nombre',
+  fabricante: 'Fabricante',
+  modelo: 'Modelo',
+  anio: 'Año',
+  ubicacion: 'Ubicación',
+  conjunto: 'Conjunto',
+  criticidad: 'Criticidad',
+  estado: 'Estado',
+  notas: 'Notas',
+  numero_serie: 'Número de serie',
+  fecha_puesta_servicio: 'Puesta en servicio',
+  garantia_hasta: 'Garantía hasta',
+  valor_reposicion: 'Valor de reposición',
+  ciclo_ideal_s: 'Ciclo ideal (s)',
+  centro_coste: 'Centro de coste',
+  responsable: 'Quién la mantiene',
+  operativo: 'Quién responde de su uso',
+  titularidad: 'De quién es',
+  titularidad_hasta: 'Hasta cuándo',
+  titularidad_notas: 'Quién la tiene que mantener',
+  fecha_compra: 'Fecha de compra',
+  coste_compra: 'Lo que costó',
+  serie_motivo: 'Por qué tiene el mismo número de serie que otra',
+};
+
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */
 export function horasDeUso(v: unknown): number {
   const h = optionalNumber(v, 'Horas', 0.1, 24) ?? fail(400, 'Faltan las horas');

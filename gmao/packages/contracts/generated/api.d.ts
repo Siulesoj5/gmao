@@ -13597,6 +13597,13 @@ export interface components {
         };
         /** @description El informe previo de una carga y, si se ha consolidado, su conciliación. Cada problema dice su clase: dato (un valor no válido), duplicado (el código se repite en la hoja o ya existe) o referencia (un desplegable con un valor que no existe). */
         ResultadoImportacion: {
+            cambiadas: number;
+            /** @description Filas de fichas que ya estaban y cambian, con el nombre de lo que cambia */
+            cambios: {
+                campos: string[];
+                codigo: string;
+                fila: number;
+            }[];
             /** @description Después de consolidar, cuántas de las creadas se han vuelto a encontrar y qué códigos faltan */
             conciliacion: {
                 encontradas: number;
@@ -13619,6 +13626,8 @@ export interface components {
             }[];
             /** @description La importación guardada, si se ha consolidado */
             importacion_id: number | null;
+            /** @description Filas que crean una ficha */
+            nuevas: number;
             resumen: {
                 datos: number;
                 duplicados: number;
@@ -29206,6 +29215,8 @@ export interface operations {
                 "application/json": {
                     /** @description Nombre del archivo, para reconocer la carga en el historial */
                     archivo?: string;
+                    /** @description Cambiar también las máquinas que ya están, con lo que trae escrito su fila. Una celda vacía no borra nada */
+                    cambiar?: boolean;
                     /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
                     correspondencia_id?: number;
                     filas: {
@@ -29414,6 +29425,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         archivo: string;
+                        cambiadas: number;
                         /** @description La correspondencia con la que se hizo, si se usó una */
                         correspondencia: string | null;
                         creada: string;

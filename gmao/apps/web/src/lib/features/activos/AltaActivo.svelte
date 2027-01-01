@@ -16,6 +16,7 @@
   import { normalizar } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { CRITICIDADES, ESTADOS_ACTIVO, TITULARIDADES } from './etiquetas.ts';
+  import { otraComo } from './otra-igual.ts';
   import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
 
   /**
@@ -26,12 +27,15 @@
   let {
     activo = null,
     aMedias = null,
+    igualQue = null,
     alGuardar,
     alCancelar,
   }: {
     activo?: Esquema<'Activo'> | null;
     /** La ficha a medias que se sigue rellenando. */
     aMedias?: Respuesta<'/api/activos/borradores'>[number] | null;
+    /** La máquina que se copia para dar de alta otra como ella. */
+    igualQue?: Esquema<'Activo'> | null;
     alGuardar: (id: number) => void;
     alCancelar?: () => void;
   } = $props();
@@ -39,7 +43,8 @@
   const a = untrack(() => activo);
   const borrador = untrack(() => aMedias);
   /** Lo que ya está escrito: de la máquina o de la ficha a medias. */
-  const escrito = a ?? (borrador?.datos as Partial<Esquema<'Activo'>> | undefined);
+  const escrito =
+    a ?? (borrador?.datos as Partial<Esquema<'Activo'>> | undefined) ?? untrack(() => igualQue && otraComo(igualQue));
   let codigo = $state(escrito?.codigo ?? '');
   let nombre = $state(escrito?.nombre ?? '');
   let clase_id = $state<number | ''>(escrito?.clase_id ?? '');
@@ -210,7 +215,7 @@
 <PaginaFormulario
   icono="activos"
   seccion={a ? undefined : 'Máquinas'}
-  titulo={a ? 'Cambiar la ficha' : 'Nueva máquina'}
+  titulo={a ? 'Cambiar la ficha' : igualQue ? `Otra como ${igualQue.codigo}` : 'Nueva máquina'}
   accion={a ? 'Guardar' : 'Dar de alta'}
   ocupado={form.ocupado}
   error={form.error}

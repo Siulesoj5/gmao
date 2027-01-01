@@ -4,6 +4,7 @@
   import EditorCorrespondencia from '#lib/features/importar/EditorCorrespondencia.svelte';
   import CabeceraMaestros from '#lib/features/maestros/CabeceraMaestros.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
+  import Interruptor from '#lib/ui/Interruptor.svelte';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
   import { aObjetos, type Celda, leerCsv, leerXlsx, textoDeCsv } from '#lib/features/importar/hoja.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -241,11 +242,20 @@
   let resultado = $state<Awaited<ReturnType<typeof enviar>> | null>(null);
   const form = new EstadoForm();
 
+  /** Las máquinas que ya están cambian con lo que trae escrito su fila. */
+  let cambiar = $state(false);
+  const repasar = () => {
+    if (crudas.length)
+      void form.run(async () => {
+        resultado = await enviar(true);
+      });
+  };
+
   function enviar(validar: boolean) {
     const body = { filas, validar, archivo, ...(elegida ? { correspondencia_id: elegida.id } : {}) };
     if (tipo === 'planes') return api('POST', '/api/importar/planes', { body });
     return tipo === 'activos'
-      ? api('POST', '/api/importar/activos', { body })
+      ? api('POST', '/api/importar/activos', { body: { ...body, cambiar } })
       : api('POST', '/api/importar/repuestos', { body });
   }
 
@@ -267,10 +277,17 @@
   function cargar() {
     void form.run(async () => {
       resultado = await enviar(false);
-      if (resultado.creadas) {
-        conciliada = { ...resultado.conciliacion!, archivo };
+      if (resultado.creadas || resultado.cambiadas) {
+        conciliada = resultado.creadas ? { ...resultado.conciliacion!, archivo } : null;
         version++;
-        avisos.ok(`Creados ${resultado.creadas} ${PLANTILLAS[tipo].nombre}`);
+        avisos.ok(
+          [
+            resultado.creadas && `Creados: ${resultado.creadas} ${PLANTILLAS[tipo].nombre}`,
+            resultado.cambiadas && `Cambiadas: ${resultado.cambiadas}`,
+          ]
+            .filter(Boolean)
+            .join('. '),
+        );
         crudas = [];
         archivo = '';
       }
@@ -303,7 +320,7 @@
   );
   const NOMBRES: Record<Tipo, string> = { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' };
   /** En qué paso va: 1 elegir qué, 2 subir, 3 revisar, 4 cargado. */
-  const paso = $derived(resultado && filas.length ? 3 : resultado?.creadas ? 4 : 2);
+  const paso = $derived(resultado && filas.length ? 3 : resultado?.creadas || resultado?.cambiadas ? 4 : 2);
   function descargarErrores() {
     const errores = resultado?.errores ?? [];
     descargarCsv(
@@ -320,6 +337,7 @@
     void version;
     return api('GET', '/api/importar/historial').catch(() => []);
   });
+  const queCambia = $derived(new Map((resultado?.cambios ?? []).map((x) => [x.fila, x.campos.join(', ')])));
   const conClase = $derived(new Map((resultado?.errores ?? []).map((x) => [x.fila, CLASES[x.tipo]])));
   const conError = $derived(new Map((resultado?.errores ?? []).map((x) => [x.fila, x.error])));
 </script>
@@ -356,6 +374,9 @@
       {/each}
     </select>
   </label>
+  {#if tipo === 'activos'}
+    <Interruptor texto="Cambiar también las que ya están" bind:marcado={cambiar} cambiar={repasar} />
+  {/if}
   <button class="btn" type="button" onclick={() => (editando = 'nueva')}>Migrar desde otro programa</button>
   {#if elegida}
     <button class="btn" type="button" onclick={() => (editando = elegida)}>Cambiarla</button>
@@ -389,6 +410,9 @@
         {#if tipo === 'activos'}
           La clase de equipo es obligatoria. Ella y la ubicación tienen que existir ya (la ubicación vale con su nombre
           o con la ruta, «Nave 1 › Torneado»).
+          {#if cambiar}
+            La que ya está se busca por su código y cambia lo que traiga escrito su fila: una celda vacía no borra nada.
+          {/if}
         {:else if tipo === 'planes'}
           Una fila por plan. La máquina va por su código o su nombre y tiene que existir ya, igual que la gama, la
           especialidad, la inspección y el proveedor. Cada cuánto toca se escribe con número y unidad (3 y meses) o
@@ -450,6 +474,10 @@
   <p class="resumen">
     <span><b>{resultado.total}</b> filas</span>
     <span class="bien"><b>{resultado.validas}</b> correctas</span>
+    {#if cambiar && tipo === 'activos'}
+      <span><b>{resultado.nuevas}</b> nuevas</span>
+      <span><b>{resultado.cambios.length}</b> cambian</span>
+    {/if}
     {#if malas}<span class="alerta"><b>{malas}</b> con errores</span>{/if}
     {#if resultado.resumen.datos}<span>{resultado.resumen.datos} con datos no válidos</span>{/if}
     {#if resultado.resumen.duplicados}<span>{resultado.resumen.duplicados} duplicadas</span>{/if}
@@ -475,7 +503,7 @@
     <table>
       <thead>
         <tr>
-          <th>Fila</th>{#each columnas as c (c)}<th>{c}</th>{/each}<th>Qué falla</th>
+          <th>Fila</th>{#each columnas as c (c)}<th>{c}</th>{/each}<th>{cambiar ? 'Qué pasa' : 'Qué falla'}</th>
         </tr>
       </thead>
       <tbody>
@@ -487,6 +515,8 @@
               {#if conError.has(x.n)}<span class="error-fila">
                   <Icono nombre="circle-alert" tamano={14} /><b>{conClase.get(x.n)}:</b>
                   {conError.get(x.n)}
+                </span>{:else if queCambia.has(x.n)}<span class="error-fila cambia">
+                  Cambia: {queCambia.get(x.n)}
                 </span>{/if}
             </td>
           </tr>
@@ -518,7 +548,9 @@
       <table>
         <thead>
           <tr>
-            <th>Fecha</th><th>Qué</th><th>Archivo</th><th>Filas</th><th>Creadas</th><th>Conciliación</th><th>Quién</th>
+            <th>Fecha</th><th>Qué</th><th>Archivo</th><th>Filas</th><th>Creadas</th><th>Cambiadas</th><th>
+              Conciliación
+            </th><th>Quién</th>
           </tr>
         </thead>
         <tbody>
@@ -531,6 +563,7 @@
               </td>
               <td>{i.filas}</td>
               <td>{i.creadas}</td>
+              <td>{i.cambiadas || '—'}</td>
               <td class:rojo={i.encontradas !== i.creadas}>
                 {i.encontradas === null ? 'Sin hacer' : `${i.encontradas} de ${i.creadas} encontradas`}
               </td>
@@ -637,6 +670,9 @@
   .error-fila {
     display: block;
     min-width: 220px;
+  }
+  .cambia {
+    color: var(--text);
   }
   .pie {
     margin-top: 14px;
