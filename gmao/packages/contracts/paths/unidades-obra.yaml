@@ -1,0 +1,461 @@
+/api/costes/unidades:
+  get:
+    tags:
+      - unidades-obra
+    operationId: getCostesUnidades
+    summary: El catálogo de unidades de obra, con el precio que vale
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  unidad:
+                    type: string
+                  alcance:
+                    type: string
+                  activo:
+                    type: boolean
+                  version:
+                    type: [integer, 'null']
+                  precio:
+                    type: [number, 'null']
+                  aprobado:
+                    type: [string, 'null']
+                  borrador:
+                    type: boolean
+                required: [id, codigo, nombre, unidad, alcance, activo, version, precio, aprobado, borrador]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - unidades-obra
+    operationId: postCostesUnidades
+    summary: Crear una unidad de obra, en borrador
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              unidad:
+                type: string
+              alcance:
+                type: string
+              gama_id:
+                type: [integer, 'null']
+              recursos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clase:
+                      type: string
+                      enum: [mano_obra, material, servicio, equipo, otro, unidad]
+                    concepto:
+                      type: string
+                    especialidad:
+                      type: string
+                    repuesto_id:
+                      type: [integer, 'null']
+                    componente_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+                    unidad:
+                      type: string
+                    merma:
+                      type: number
+                    precio:
+                      type: [number, 'null']
+                  required: [clase, cantidad]
+              precio_manual:
+                type: [number, 'null']
+              motivo_precio:
+                type: string
+              motivo:
+                type: string
+            required: [codigo, nombre, unidad]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/unidades/importar:
+  post:
+    tags:
+      - unidades-obra
+    operationId: postCostesUnidadesImportar
+    summary: Traer unidades de obra de una hoja, o solo mirar si valen
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+            required: [filas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nuevas:
+                  type: integer
+                repetidas:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      error:
+                        type: string
+                    required: [fila, error]
+              required: [nuevas, repetidas, errores]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/unidades/{id}:
+  get:
+    tags:
+      - unidades-obra
+    operationId: getCostesUnidadesById
+    summary: Una unidad de obra, con sus versiones y lo que lleva cada una
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                nombre:
+                  type: string
+                unidad:
+                  type: string
+                alcance:
+                  type: string
+                gama_id:
+                  type: [integer, 'null']
+                gama:
+                  type: [string, 'null']
+                activo:
+                  type: boolean
+                versiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      version:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [borrador, vigente, sustituida]
+                      precio:
+                        type: [number, 'null']
+                      calculado:
+                        type: [number, 'null']
+                      precio_manual:
+                        type: [number, 'null']
+                      motivo_precio:
+                        type: string
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                      aprobado:
+                        type: [string, 'null']
+                      aprobado_por:
+                        type: [string, 'null']
+                      recursos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            clase:
+                              type: string
+                              enum: [mano_obra, material, servicio, equipo, otro, unidad]
+                            concepto:
+                              type: string
+                            especialidad:
+                              type: string
+                            repuesto_id:
+                              type: [integer, 'null']
+                            repuesto:
+                              type: [string, 'null']
+                            componente_id:
+                              type: [integer, 'null']
+                            componente:
+                              type: [string, 'null']
+                            cantidad:
+                              type: number
+                            unidad:
+                              type: string
+                            merma:
+                              type: number
+                            precio:
+                              type: [number, 'null']
+                            importe:
+                              type: [number, 'null']
+                          required:
+                            [
+                              clase,
+                              concepto,
+                              especialidad,
+                              repuesto_id,
+                              repuesto,
+                              componente_id,
+                              componente,
+                              cantidad,
+                              unidad,
+                              merma,
+                              precio,
+                              importe,
+                            ]
+                    required:
+                      [
+                        id,
+                        version,
+                        estado,
+                        precio,
+                        calculado,
+                        precio_manual,
+                        motivo_precio,
+                        motivo,
+                        creado,
+                        creado_por,
+                        aprobado,
+                        aprobado_por,
+                        recursos,
+                      ]
+                usada_en:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
+              required: [id, codigo, nombre, unidad, alcance, gama_id, gama, activo, versiones, usada_en]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - unidades-obra
+    operationId: putCostesUnidadesById
+    summary: Cambiar el nombre, el alcance o si está en uso
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              alcance:
+                type: string
+              gama_id:
+                type: [integer, 'null']
+              activo:
+                type: boolean
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/unidades/{id}/borrador:
+  put:
+    tags:
+      - unidades-obra
+    operationId: putCostesUnidadesByIdBorrador
+    summary: Escribir la versión siguiente
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              recursos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    clase:
+                      type: string
+                      enum: [mano_obra, material, servicio, equipo, otro, unidad]
+                    concepto:
+                      type: string
+                    especialidad:
+                      type: string
+                    repuesto_id:
+                      type: [integer, 'null']
+                    componente_id:
+                      type: [integer, 'null']
+                    cantidad:
+                      type: number
+                    unidad:
+                      type: string
+                    merma:
+                      type: number
+                    precio:
+                      type: [number, 'null']
+                  required: [clase, cantidad]
+              precio_manual:
+                type: [number, 'null']
+              motivo_precio:
+                type: string
+              motivo:
+                type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/unidades/{id}/aprobar:
+  post:
+    tags:
+      - unidades-obra
+    operationId: postCostesUnidadesByIdAprobar
+    summary: Aprobar el borrador y dejar apuntados sus precios
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                precio:
+                  type: number
+              required: [version, precio]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/unidades/{id}/copiar:
+  post:
+    tags:
+      - unidades-obra
+    operationId: postCostesUnidadesByIdCopiar
+    summary: Hacer otra igual con otro código
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+            required: [codigo, nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml

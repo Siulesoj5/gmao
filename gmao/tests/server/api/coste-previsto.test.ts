@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
+import { tarifaDe } from '../../../apps/server/src/features/costes/domain/coste.ts';
 import {
   costeCadaVez,
   hayQueMirar,
   separacion,
-  tarifaDe,
 } from '../../../apps/server/src/features/preventivo/domain/coste-previsto.ts';
 import { sumarDias } from '../../../apps/server/src/features/preventivo/domain/vencimiento.ts';
 import { createTestServer } from '../support/server.ts';

@@ -457,6 +457,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'material.respuesta': 'Dijo si había recibido bien lo entregado',
   'material.suceso': 'Apuntó qué pasó con algo entregado',
   'costes.resolver_exceso': 'Apuntó cómo se arregló un encargo sin presupuesto',
+  'costes.aprobar_unidad': 'Aprobó el precio de una unidad de obra',
+  'costes.importar_unidades': 'Trajo unidades de obra de una hoja',
   'costes.cerrar_mes': 'Cerró un mes de gasto',
   'costes.reabrir_mes': 'Volvió a abrir un mes de gasto',
   'costes.aprobar_presupuesto': 'Aprobó el presupuesto',

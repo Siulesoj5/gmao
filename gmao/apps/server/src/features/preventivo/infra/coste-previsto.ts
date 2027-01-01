@@ -4,8 +4,9 @@ import { filtroActivos, orgDe, requireModulo, requirePermiso } from '../../../sh
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
-import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
-import { costeCadaVez, type CosteCadaVez, hayQueMirar, separacion, tarifaDe } from '../domain/coste-previsto.ts';
+import { SQL_COSTE_TOTAL, tarifaDe } from '../../costes/domain/coste.ts';
+import { equipoTecnico } from '../../costes/infra/tarifas.ts';
+import { costeCadaVez, type CosteCadaVez, hayQueMirar, separacion } from '../domain/coste-previsto.ts';
 import { capacidadPorMes, mesesDesde, type PlanPrevision, vecesPrevistas } from '../domain/prevision.ts';
 
 interface Fila extends PlanPrevision {
@@ -39,7 +40,7 @@ function comprobarMeses(valor: unknown, porDefecto: number): number {
 
 /** Los planes en uso que ve la persona con lo que cuesta cada vez, y las horas a la semana del equipo. */
 async function leerPlanes(db: D1Database, u: SessionUser, columnas: string, desde: string) {
-  const [{ results: filas }, { results: equipo }, { results: materiales }] = await Promise.all([
+  const [{ results: filas }, equipo, { results: materiales }] = await Promise.all([
     db
       .prepare(
         `SELECT ${columnas}, p.coste_servicio, COALESCE(NULLIF(p.especialidad, ''), g.especialidad, '') AS especialidad,
@@ -47,15 +48,7 @@ async function leerPlanes(db: D1Database, u: SessionUser, columnas: string, desd
          WHERE p.activo = 1 AND a.estado != 'baja' AND ${filtroActivos(u)} ORDER BY a.codigo, p.titulo`,
       )
       .all<Fila>(),
-    db
-      .prepare(
-        `SELECT COALESCE(u.especialidad, '') AS especialidad, COALESCE(u.coste_hora, 0) AS coste_hora,
-           COALESCE(u.horas_semana, 0) AS horas FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
-         WHERE u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ? AND r.estado = 'activa'
-           AND (r.hasta IS NULL OR r.hasta > datetime('now')) AND r.rol = 'tecnico'`,
-      )
-      .bind(orgDe(u))
-      .all<{ especialidad: string; coste_hora: number; horas: number }>(),
+    equipoTecnico(db, orgDe(u)),
     db
       .prepare(
         `SELECT gr.gama_id, gr.repuesto_id, gr.cantidad, r.precio FROM gama_repuestos gr

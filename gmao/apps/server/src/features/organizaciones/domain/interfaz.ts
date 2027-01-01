@@ -47,6 +47,7 @@ export const RUTAS_MENU = [
   '/produccion',
   '/indicadores',
   '/costes',
+  '/costes/unidades',
   '/informe',
   '/taxonomia',
   '/maestros',
