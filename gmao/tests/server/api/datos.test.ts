@@ -5,6 +5,7 @@ import {
   INTERNAS,
   TABLAS,
 } from '../../../apps/server/src/features/datos/domain/definiciones.ts';
+import { juntar, SEGUIDAS } from '../../../apps/server/src/features/datos/domain/tabla.ts';
 import { LISTAS } from '../../../apps/server/src/features/maestros/domain/listas.ts';
 import { createTestServer } from '../support/server.ts';
 
@@ -79,6 +80,21 @@ describe('todos los datos se ven desde Maestros', () => {
       for (const f of entera.data.filas) expect(f.celdas).toHaveLength(entera.data.columnas.length);
     }
   }, 60_000);
+
+  it('buscar en muchas columnas no pasa de los 100 niveles que admite D1', async () => {
+    const s = createTestServer();
+    const columnas = Array.from({ length: 120 }, (_, i) => `'t${i}'`);
+    const sql = juntar(columnas);
+    // Dentro de cada paréntesis no hay más de las seguidas que se admiten (cada una lleva su separador).
+    const niveles = [0];
+    for (const [t] of sql.matchAll(/'[^']*'|char\(31\)|\|\||[()]/g)) {
+      if (t === '(') niveles.push(0);
+      else if (t === ')') niveles.pop();
+      else if (t === '||') expect(++niveles[niveles.length - 1]!).toBeLessThan(SEGUIDAS * 2);
+    }
+    const r = await s.env.DB.prepare(`SELECT ${sql} AS todo`).first<{ todo: string }>();
+    expect(r!.todo.split('\x1f')).toEqual(columnas.map((c) => c.slice(1, -1)));
+  });
 
   it('cada fila lleva a su ficha, se busca por lo que se lee y va por páginas', async () => {
     const s = createTestServer();
