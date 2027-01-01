@@ -2,11 +2,12 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
+  import ContadoEnHoja from '#lib/features/almacen/ContadoEnHoja.svelte';
   import { conSigno } from '#lib/features/almacen/vistas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fechaHora, numero } from '#lib/ui/formato.ts';
+  import { euros, fechaHora, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
 
@@ -31,6 +32,9 @@
   let escrito = $state<Record<number, number | null>>({});
   let guardando = $state(0);
   let justificacion = $state('');
+  let conHoja = $state(false);
+  let explicando = $state(0);
+  let motivo = $state('');
   let otro = $state(0);
   const repuestos = cuenta ? api('GET', '/api/almacen/repuestos').catch(() => []) : Promise.resolve([]);
 
@@ -41,6 +45,7 @@
         `${l.codigo} ${l.descripcion} ${l.hueco}`.toLowerCase().includes(buscar.trim().toLowerCase()),
     ),
   );
+  const raros = $derived(rec?.lineas.filter((l) => l.por_explicar && !l.motivo).length ?? 0);
   const faltan = $derived(rec ? rec.total - rec.contadas : 0);
 
   async function apuntar(e: SubmitEvent, repuesto: number) {
@@ -62,6 +67,19 @@
       avisos.error(mensajeDeError(err));
     } finally {
       guardando = 0;
+    }
+  }
+  async function explicar(e: SubmitEvent, repuesto: number) {
+    e.preventDefault();
+    try {
+      await api('PUT', '/api/almacen/recuentos/{id}/repuestos/{repuesto}/motivo', {
+        params: { id, repuesto },
+        body: { motivo: motivo.trim() },
+      });
+      explicando = 0;
+      await leer();
+    } catch (err) {
+      avisos.error(mensajeDeError(err));
     }
   }
   function cerrar(e: SubmitEvent) {
@@ -110,8 +128,30 @@
         <div class="muted">
           El programa decía {numero(l.habia)}{l.anterior !== null
             ? `. La vez anterior se contaron ${numero(l.anterior)}`
-            : ''}{l.contada_por ? ` · ${l.contada_por}` : ''}
+            : ''}{l.contada_por ? ` · ${l.contada_por}` : ''}{l.importe ? ` · ${euros(l.importe)}` : ''}
         </div>
+        {#if l.motivo}<div>«{l.motivo}»</div>
+        {:else if l.por_explicar && gestiona}
+          {#if explicando === l.repuesto_id}
+            <form class="contar motivo" onsubmit={(e) => explicar(e, l.repuesto_id)}>
+              <input
+                required
+                maxlength="300"
+                aria-label="Por qué no coincide {l.descripcion}"
+                placeholder="Qué ha pasado"
+                bind:value={motivo}
+              />
+              <button class="btn peq">Guardar</button>
+            </form>
+          {:else}
+            <span class="chapa aviso">
+              {l.por_explicar === 'reservas' ? 'Hay órdenes que lo tienen reservado' : 'Diferencia grande'}
+            </span>
+            <button class="btn peq" type="button" onclick={() => ((explicando = l.repuesto_id), (motivo = ''))}>
+              Explicar
+            </button>
+          {/if}
+        {/if}
       </div>
     {/if}
     {#if abierto && cuenta}
@@ -120,14 +160,18 @@
   </li>
 {/snippet}
 
-<p><a href={resolve('/almacen/recuentos')}>← Recuentos</a></p>
+<p>
+  {#if rec?.inventario_id}
+    <a href={resolve('/almacen/inventarios/[id]', { id: String(rec.inventario_id) })}>← {rec.inventario}</a>
+  {:else}<a href={resolve('/almacen/recuentos')}>← Recuentos</a>{/if}
+</p>
 <Cargando promesa={carga}>
   {#if rec}
     {@const abierto = rec.estado === 'abierto'}
     <h1>{rec.nombre}</h1>
     <p>
       <span class="chapa {abierto ? 'aviso' : 'bien'}">{abierto ? 'Abierto' : 'Cerrado'}</span>
-      {rec.almacen} · {rec.contadas} de {rec.total} contados · {rec.diferencias}
+      {rec.almacen}{rec.zona ? `, zona ${rec.zona}` : ''} · {rec.contadas} de {rec.total} contados · {rec.diferencias}
       {rec.diferencias === 1 ? 'no coincide' : 'no coinciden'}
     </p>
     {#if rec.cerrado}
@@ -136,6 +180,15 @@
           ? `. «${rec.justificacion}»`
           : ''}
       </p>
+    {/if}
+    {#if conHoja}
+      <ContadoEnHoja
+        recuento={rec}
+        alGuardar={() => ((conHoja = false), void leer())}
+        alCancelar={() => (conHoja = false)}
+      />
+    {:else if abierto && cuenta}
+      <p><button class="btn" type="button" onclick={() => (conHoja = true)}>Contar con una hoja de cálculo</button></p>
     {/if}
     <div class="herramientas segunda">
       <select aria-label="Qué se ve" bind:value={ver}>
@@ -175,6 +228,12 @@
             : 'No hay nada que ajustar.'}
           {#if faltan}Lo que no se ha contado se queda como está.{/if}
         </p>
+        {#if raros}
+          <p>
+            {raros === 1 ? 'Hay 1 diferencia que explicar' : `Hay ${raros} diferencias que explicar`} antes de cerrar.
+            <button class="btn peq" type="button" onclick={() => (ver = 'distintos')}>Verlas</button>
+          </p>
+        {/if}
         {#if faltan}
           <label>
             Por qué se cierra sin contar {faltan === 1 ? 'el que falta' : `los ${faltan} que faltan`}
@@ -212,6 +271,10 @@
   }
   .contar input {
     width: 90px;
+  }
+  .contar.motivo input {
+    width: 100%;
+    min-width: 0;
   }
   .otro {
     display: flex;

@@ -45,7 +45,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/almacen/solicitudes': 'pedir comprar compras necesidad aprobar solicitud',
   '/almacen/revisiones': 'recepción inspección cuarentena calidad material llegado',
   '/almacen/analisis': 'abc rotación obsoleto parado sobra gasto análisis cobertura',
-  '/almacen/recuentos': 'contar inventario físico almacén recuento',
+  '/almacen/recuentos': 'contar inventario físico almacén recuento anual fin de año campaña',
   '/almacen': 'stock existencias piezas recambios repuestos inventario',
   '/proveedores': 'servicios externos subcontratas empresas homologación valoración evaluación nota',
   '/costes': 'gastos dinero euros presupuesto',

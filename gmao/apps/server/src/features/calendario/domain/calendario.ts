@@ -80,6 +80,13 @@ export function sumarHorario(c: Calendario, desde: string, cuantos: number): str
   return sello(cursor);
 }
 
+/** El momento en que acaba un día (`YYYY-MM-DD`) con el reloj de la zona, en UTC: `YYYY-MM-DD HH:MM:SS`. */
+export function finDelDia(zona: string, dia: string): string {
+  const f = reloj(zona);
+  const local = Date.parse(dia) + DIA;
+  return sello(local - desfase(f, local - desfase(f, local)) - 1000);
+}
+
 /** Los minutos de horario del taller que hay entre dos momentos (`YYYY-MM-DD HH:MM:SS`, UTC). */
 export function minutosDeHorario(c: Calendario, desde: string, hasta: string): number {
   const f = reloj(c.zona);

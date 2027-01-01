@@ -43,6 +43,7 @@ import {
   puntoEfectivo,
 } from '../domain/valoracion.ts';
 import { analisis } from './analisis.ts';
+import { inventarios } from './inventarios.ts';
 import { recuentos } from './recuentos.ts';
 import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
 import { solicitudes } from './solicitudes.ts';
@@ -64,6 +65,7 @@ export const almacen = new Hono<AppEnv>();
 almacen.use('*', conPermiso('almacen.ver'));
 almacen.route('/', datosTecnicos);
 almacen.route('/', recuentos);
+almacen.route('/', inventarios);
 almacen.route('/', analisis);
 almacen.route('/', traslados);
 almacen.route('/', solicitudes);

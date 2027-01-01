@@ -116,6 +116,8 @@ tags:
     description: Papeles que se piden a los proveedores
   - name: alcance
     description: Qué máquinas puede atender cada proveedor
+  - name: inventarios-almacen
+    description: contar el almacén en varios días, con su avance y lo que había al corte
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -377,8 +379,26 @@ paths:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}
   /api/almacen/recuentos/{id}/repuestos/{repuesto}:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1repuestos~1{repuesto}
+  /api/almacen/recuentos/{id}/repuestos/{repuesto}/motivo:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1repuestos~1{repuesto}~1motivo
+  /api/almacen/recuentos/{id}/importar:
+    $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1importar
   /api/almacen/recuentos/{id}/cerrar:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1recuentos~1{id}~1cerrar
+  /api/almacen/inventarios:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios
+  /api/almacen/inventarios/{id}:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}
+  /api/almacen/inventarios/{id}/jornadas:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}~1jornadas
+  /api/almacen/inventarios/{id}/jornadas/{jornada}:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}~1jornadas~1{jornada}
+  /api/almacen/inventarios/{id}/jornadas/{jornada}/empezar:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}~1jornadas~1{jornada}~1empezar
+  /api/almacen/inventarios/{id}/cerrar:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}~1cerrar
+  /api/almacen/inventarios/{id}/informe:
+    $ref: ./paths/inventarios-almacen.yaml#/~1api~1almacen~1inventarios~1{id}~1informe
   /api/almacen/traslados:
     $ref: ./paths/recuentos.yaml#/~1api~1almacen~1traslados
   /api/almacen/movimientos/{id}/corregir:

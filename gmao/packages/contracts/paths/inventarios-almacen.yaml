@@ -1,0 +1,551 @@
+/api/almacen/inventarios:
+  get:
+    tags:
+      - inventarios-almacen
+    operationId: getAlmacenInventarios
+    summary: Los inventarios del almacén
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  desde:
+                    type: string
+                  hasta:
+                    type: string
+                  corte:
+                    type: string
+                  tolerancia:
+                    type: [number, 'null']
+                  estado:
+                    type: string
+                    enum: [abierto, cerrado]
+                  motivo:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type: [string, 'null']
+                  cerrado:
+                    type: [string, 'null']
+                  cerrado_por:
+                    type: [string, 'null']
+                  jornadas_total:
+                    type: integer
+                  jornadas_hechas:
+                    type: integer
+                  total:
+                    type: integer
+                  contadas:
+                    type: integer
+                required:
+                  [
+                    id,
+                    nombre,
+                    desde,
+                    hasta,
+                    corte,
+                    tolerancia,
+                    estado,
+                    motivo,
+                    creado,
+                    creado_por,
+                    cerrado,
+                    cerrado_por,
+                    jornadas_total,
+                    jornadas_hechas,
+                    total,
+                    contadas,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - inventarios-almacen
+    operationId: postAlmacenInventarios
+    summary: Preparar un inventario
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              desde:
+                type: string
+              hasta:
+                type: string
+              corte:
+                type: string
+              tolerancia:
+                type: [number, 'null']
+              copia_de:
+                type: [integer, 'null']
+            required: [nombre, desde, hasta, corte, tolerancia]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}:
+  get:
+    tags:
+      - inventarios-almacen
+    operationId: getAlmacenInventariosById
+    summary: Un inventario con sus jornadas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                corte:
+                  type: string
+                tolerancia:
+                  type: [number, 'null']
+                estado:
+                  type: string
+                  enum: [abierto, cerrado]
+                motivo:
+                  type: string
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                cerrado:
+                  type: [string, 'null']
+                cerrado_por:
+                  type: [string, 'null']
+                jornadas_total:
+                  type: integer
+                jornadas_hechas:
+                  type: integer
+                total:
+                  type: integer
+                contadas:
+                  type: integer
+                copia_de:
+                  type: [integer, 'null']
+                se_puede_cerrar:
+                  type: boolean
+                sin_contar:
+                  type: integer
+                jornadas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      zona:
+                        type: string
+                      dia:
+                        type: string
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      recuento_id:
+                        type: [integer, 'null']
+                      estado:
+                        type: string
+                        enum: [sin_empezar, contando, hecha]
+                      tarde:
+                        type: boolean
+                      total:
+                        type: integer
+                      contadas:
+                        type: integer
+                      diferencias:
+                        type: integer
+                      importe:
+                        type: number
+                    required:
+                      [
+                        id,
+                        almacen_id,
+                        almacen,
+                        zona,
+                        dia,
+                        responsable_id,
+                        responsable,
+                        recuento_id,
+                        estado,
+                        tarde,
+                        total,
+                        contadas,
+                        diferencias,
+                        importe,
+                      ]
+              required:
+                [
+                  id,
+                  nombre,
+                  desde,
+                  hasta,
+                  corte,
+                  tolerancia,
+                  estado,
+                  motivo,
+                  creado,
+                  creado_por,
+                  cerrado,
+                  cerrado_por,
+                  jornadas_total,
+                  jornadas_hechas,
+                  total,
+                  contadas,
+                  copia_de,
+                  se_puede_cerrar,
+                  sin_contar,
+                  jornadas,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - inventarios-almacen
+    operationId: putAlmacenInventariosById
+    summary: Cambiar las fechas de un inventario
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              desde:
+                type: string
+              hasta:
+                type: string
+              corte:
+                type: string
+              tolerancia:
+                type: [number, 'null']
+            required: [nombre, desde, hasta, corte, tolerancia]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - inventarios-almacen
+    operationId: deleteAlmacenInventariosById
+    summary: Borrar un inventario que no se ha empezado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}/jornadas:
+  post:
+    tags:
+      - inventarios-almacen
+    operationId: postAlmacenInventariosByIdJornadas
+    summary: Añadir una jornada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              zona:
+                type: string
+              dia:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+            required: [almacen_id, zona, dia, responsable_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}/jornadas/{jornada}:
+  put:
+    tags:
+      - inventarios-almacen
+    operationId: putAlmacenInventariosByIdJornadasByJornada
+    summary: Cambiar el día o la persona de una jornada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: jornada
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              responsable_id:
+                type: [integer, 'null']
+            required: [dia, responsable_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - inventarios-almacen
+    operationId: deleteAlmacenInventariosByIdJornadasByJornada
+    summary: Quitar una jornada sin empezar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: jornada
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}/jornadas/{jornada}/empezar:
+  post:
+    tags:
+      - inventarios-almacen
+    operationId: postAlmacenInventariosByIdJornadasByJornadaEmpezar
+    summary: Empezar a contar una jornada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: jornada
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recuento_id:
+                  type: integer
+              required: [recuento_id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}/cerrar:
+  post:
+    tags:
+      - inventarios-almacen
+    operationId: postAlmacenInventariosByIdCerrar
+    summary: Cerrar el inventario y guardar lo que había al corte
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/inventarios/{id}/informe:
+  get:
+    tags:
+      - inventarios-almacen
+    operationId: getAlmacenInventariosByIdInforme
+    summary: Lo que había al corte
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                duenos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      dueno:
+                        type: [string, 'null']
+                      lineas:
+                        type: integer
+                      libro:
+                        type: number
+                      valor:
+                        type: number
+                      falta:
+                        type: number
+                      sobra:
+                        type: number
+                    required: [dueno, lineas, libro, valor, falta, sobra]
+                lineas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      dueno:
+                        type: [string, 'null']
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      libro:
+                        type: number
+                      diferencia:
+                        type: [number, 'null']
+                      hay:
+                        type: number
+                      precio:
+                        type: number
+                      valor:
+                        type: number
+                    required:
+                      [
+                        almacen_id,
+                        almacen,
+                        dueno,
+                        repuesto_id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        libro,
+                        diferencia,
+                        hay,
+                        precio,
+                        valor,
+                      ]
+              required: [duenos, lineas]
+      default:
+        $ref: ../components/responses/Error.yaml

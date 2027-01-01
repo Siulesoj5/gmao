@@ -5,6 +5,7 @@ import { avisosDeHabilitaciones } from '../../habilitaciones/infra/avisos.ts';
 import { avisosDeNormas } from '../../normas/infra/avisos.ts';
 import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
+import { revisarInventarios } from '../../almacen/infra/inventarios.ts';
 import { avisosDeEntregas } from '../../entregas/infra/avisos.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { DIAS_SIN_RESPUESTA } from '../../servicios/domain/reglas.ts';
@@ -349,6 +350,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
   ns.push(
     ...(await avisosDeCalidad(db, hoy)),
     ...(await avisosDeEntregas(db, hoy)),
+    ...(await revisarInventarios(db, hoy)),
     ...(await avisosDeCompetencias(db, hoy)),
     ...(await avisosDeHabilitaciones(db, hoy)),
     ...(await avisosDeNormas(db, hoy)),

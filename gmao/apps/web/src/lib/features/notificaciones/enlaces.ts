@@ -5,6 +5,7 @@ const FICHAS = [
   '/ordenes/[id]',
   '/almacen/pedidos/[id]',
   '/almacen/solicitudes/[id]',
+  '/almacen/inventarios/[id]',
   '/almacen/[id]',
   '/activos/[id]',
   '/amfe/[id]',
@@ -63,6 +64,6 @@ export function rutaDeAviso(enlace: string): string {
   const q = consulta ? `?${new URLSearchParams(consulta).toString()}` : '';
   const [, base, id] = ruta.match(/^(.+)\/(\d+)$/) ?? [];
   const ficha = FICHAS.find((f) => f === `${base}/[id]`);
-  if (ficha) return resolve(ficha, { id: id! }) + q;
+  if (ficha) return resolve(ficha as '/usuarios/[id]', { id: id! }) + q;
   return PAGINAS.includes(ruta) ? resolve(ruta as '/') + q : resolve('/');
 }
