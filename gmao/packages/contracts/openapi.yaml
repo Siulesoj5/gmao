@@ -130,6 +130,8 @@ tags:
     description: Piezas que se arreglan y vuelven al almacén
   - name: documentos-distribucion
     description: Quién lee los documentos y qué copias en papel hay
+  - name: documentos-vistos
+    description: Vistos buenos, documentos que no pueden faltar y a qué afecta cambiar uno
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -563,6 +565,14 @@ paths:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos
   /api/documentos:
     $ref: ./paths/documentos.yaml#/~1api~1documentos
+  /api/documentos/exigencias:
+    $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1exigencias
+  /api/documentos/exigencias/{id}:
+    $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1exigencias~1{id}
+  /api/documentos/{id}/afecta:
+    $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1{id}~1afecta
+  /api/documentos/{id}/vistos/{visto}:
+    $ref: ./paths/documentos-vistos.yaml#/~1api~1documentos~1{id}~1vistos~1{visto}
   /api/documentos/{id}/distribucion:
     $ref: ./paths/documentos-distribucion.yaml#/~1api~1documentos~1{id}~1distribucion
   /api/documentos/{id}/lecturas:

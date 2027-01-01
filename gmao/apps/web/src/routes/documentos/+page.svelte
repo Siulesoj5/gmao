@@ -17,6 +17,7 @@
   const edita = sesion.puede('documentos.editar');
   const veTodo = edita || sesion.puede('documentos.aprobar');
   const lista = api('GET', '/api/documentos');
+  const exigencias = api('GET', '/api/documentos/exigencias');
   const nuevo = new PaginaAlta('documento', page.url.searchParams.get('nueva') === '1' && edita);
   const activoId = Number(page.url.searchParams.get('activo')) || null;
   let buscar = $state('');
@@ -71,9 +72,12 @@
           (d) =>
             (!tipo || d.tipo === tipo) &&
             (!ver || FILTROS[ver]!.vale(d)) &&
-            contiene(`${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras}`, buscar),
+            contiene(
+              `${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras} ${d.codigos_antes}`,
+              buscar,
+            ),
         )
-        .sort((a, b) => Number(b.por_leer) - Number(a.por_leer))}
+        .sort((a, b) => Number(b.por_leer || b.por_mirar) - Number(a.por_leer || a.por_mirar))}
       {#if veTodo}
         {@const porAprobar = docs.filter(FILTROS['aprobar']!.vale).length}
         {@const porRevisar = docs.filter(FILTROS['revisar']!.vale).length}
@@ -81,6 +85,14 @@
           <span><b>{docs.filter((d) => d.situacion === 'vigente').length}</b> valen</span>
           <span class:alerta={porAprobar > 0}><b>{porAprobar}</b> por aprobar</span>
           <span class:alerta={porRevisar > 0}><b>{porRevisar}</b> por revisar o caducados</span>
+          {#await exigencias then l}
+            {@const faltan = l.reduce((n, e) => n + e.faltan.length, 0)}
+            <span class:alerta={faltan > 0}>
+              <a href={resolve('/documentos/obligatorios')}>
+                {l.length ? `${faltan} que faltan en máquinas` : 'Los que no pueden faltar'}
+              </a>
+            </span>
+          {/await}
         </p>
       {/if}
       {#if visibles.length}
@@ -96,6 +108,7 @@
                     <a href={resolve('/documentos/[id]', { id: String(d.id) })}>{d.titulo}</a>
                     <span class="codigo">{d.codigo}</span>
                     {#if d.por_leer}<span class="chapa aviso">Tienes que leerlo</span>{/if}
+                    {#if d.por_mirar}<span class="chapa aviso">Te piden tu visto bueno</span>{/if}
                   </td>
                   <td>{TIPOS[d.tipo]}</td>
                   <td class="para">{d.general ? 'Todo' : d.para}</td>

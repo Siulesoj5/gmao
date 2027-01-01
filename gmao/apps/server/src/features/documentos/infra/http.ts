@@ -33,12 +33,16 @@ import {
   valeHoy,
 } from '../domain/documento.ts';
 import { filtroDocumentos, veTodo } from './acceso.ts';
+import { coberturas } from './cobertura.ts';
 import { distribucion, sentenciasLecturas } from './distribucion.ts';
+import { aQuienToca, avisarVisto, leerRevisores, vistos, vistosDe } from './vistos.ts';
 
 /** Documentos con revisiones, aprobación y vigencia. Se monta en /api/documentos. */
 export const documentos = new Hono<AppEnv>();
 documentos.use('*', conPermiso('documentos.ver'));
+documentos.route('/', coberturas);
 documentos.route('/', distribucion);
+documentos.route('/', vistos);
 
 const hoy = () => nowStamp().slice(0, 10);
 
@@ -52,6 +56,7 @@ interface Documento {
   fabricante: string;
   referencia: string;
   palabras: string;
+  codigos_antes: string;
   general: 0 | 1;
   critico: 0 | 1;
   responsable_id: number | null;
@@ -80,7 +85,7 @@ interface Revision {
   aprobada_por: string | null;
 }
 
-const COLUMNAS = `d.id, d.codigo, d.titulo, d.tipo, d.procedencia, d.idioma, d.fabricante, d.referencia, d.palabras,
+const COLUMNAS = `d.id, d.codigo, d.titulo, d.tipo, d.procedencia, d.idioma, d.fabricante, d.referencia, d.palabras, d.codigos_antes,
   d.general, d.critico, d.responsable_id, p.nombre AS responsable, d.retirado, d.retirado_motivo, d.version`;
 const DESDE = 'documentos d LEFT JOIN usuarios p ON p.id = d.responsable_id';
 const REVISION = `r.id, r.documento_id, r.numero, r.estado, r.cambios, r.contenido, r.enlace, r.emision, r.vigor_desde,
@@ -233,11 +238,15 @@ documentos.get('/', async (c) => {
          WHERE x.documento_id = d.id) AS para,
          EXISTS (SELECT 1 FROM documento_revisiones r JOIN documento_lecturas l ON l.revision_id = r.id
            WHERE r.documento_id = d.id AND l.usuario_id = ${Number(u.id)} AND l.leido IS NULL AND l.quitada IS NULL
-             AND ${valeHoy('r')}) AS por_leer
+             AND ${valeHoy('r')}) AS por_leer,
+         EXISTS (SELECT 1 FROM documento_revisiones r JOIN documento_vistos v ON v.revision_id = r.id
+           WHERE r.documento_id = d.id AND r.estado = 'en_revision' AND v.usuario_id = ${Number(u.id)} AND v.dado IS NULL
+             AND NOT EXISTS (SELECT 1 FROM documento_vistos o WHERE o.revision_id = r.id AND o.dado IS NULL
+               AND o.orden < v.orden)) AS por_mirar
        FROM ${DESDE} WHERE ${filtroDocumentos(u)} ${deMaquina} ORDER BY d.general, d.titulo`,
     )
     .bind(...(activo ? [activo] : []))
-    .all<Documento & { para: string | null; por_leer: number }>();
+    .all<Documento & { para: string | null; por_leer: number; por_mirar: number }>();
   const { results: revs } = await db
     .prepare(
       `SELECT r.id, r.documento_id, r.numero, r.estado, r.vigor_desde, r.vigor_hasta, r.revisar, r.caduca
@@ -263,12 +272,14 @@ documentos.get('/', async (c) => {
         fabricante: d.fabricante,
         referencia: d.referencia,
         palabras: d.palabras,
+        codigos_antes: d.codigos_antes,
         general: d.general === 1,
         critico: d.critico === 1,
         responsable: d.responsable,
         para: d.para ?? '',
         situacion: situacion(d, suyas, dia),
         por_leer: d.por_leer === 1,
+        por_mirar: d.por_mirar === 1,
         vigente: actual ? actual.numero : null,
         revisar: actual?.revisar ?? null,
         caduca: actual?.caduca ?? null,
@@ -284,7 +295,10 @@ documentos.get('/:id', async (c) => {
   const d = await buscar(c);
   const todas = await revisionesDe(db, d.id);
   const dia = hoy();
-  const revisiones = veTodo(u) ? todas : todas.filter((r) => vale(r, dia));
+  const pedidos = await vistosDe(db, d.id);
+  const meToca = (r: Revision) =>
+    r.estado === 'en_revision' && pedidos.some((v) => v.revision_id === r.id && v.usuario_id === u.id);
+  const revisiones = veTodo(u) ? todas : todas.filter((r) => vale(r, dia) || meToca(r));
   const [archivos, amb, eventos] = await Promise.all([
     db
       .prepare(
@@ -326,6 +340,8 @@ documentos.get('/:id', async (c) => {
       : null,
   ]);
   const abierta = todas.find((r) => r.estado === 'en_revision');
+  const suyos = pedidos.filter((v) => v.revision_id === abierta?.id);
+  const toca = new Set(aQuienToca(suyos));
   return reply<'getDocumentosById'>(c, {
     ...d,
     general: d.general === 1,
@@ -351,13 +367,17 @@ documentos.get('/:id', async (c) => {
       publicada: r.publicada,
       aprobada_por: r.aprobada_por,
       vale: vale(r, dia),
+      vistos: pedidos
+        .filter((v) => v.revision_id === r.id)
+        .map(({ id, usuario_id, persona, dado }) => ({ id, usuario_id, persona, dado })),
       archivos: archivos.results
         .filter((a) => a.entidad_id === r.id)
         .map(({ id, nombre, tipo, huella }) => ({ id, nombre, tipo, huella })),
     })),
     eventos: eventos?.results ?? [],
     puede_editar: tiene(u, 'documentos.editar'),
-    no_puede_aprobar: abierta ? await porQueNoAprueba(c, d, abierta) : '',
+    no_puede_aprobar: abierta ? (await porQueNoAprueba(c, d, abierta)) || faltanVistos(suyos) : '',
+    mi_visto: [...toca].find((v) => v.usuario_id === u.id)?.id ?? null,
   });
 });
 
@@ -400,6 +420,14 @@ documentos.put('/:id', async (c) => {
     db
       .prepare(`UPDATE documentos SET ${CAMPOS.map((x) => `${x} = ?`).join(', ')} WHERE id = ?`)
       .bind(...f.valores, d.id),
+    // El código de antes puede estar escrito en un papel o en una orden: se sigue encontrando por él.
+    ...(f.valores[0] === d.codigo
+      ? []
+      : [
+          db
+            .prepare('UPDATE documentos SET codigos_antes = substr(trim(? || ? || codigos_antes), 1, 300) WHERE id = ?')
+            .bind(d.codigo, ' ', d.id),
+        ]),
     // Las máquinas que esta persona no ve se quedan como estaban.
     db
       .prepare(
@@ -508,7 +536,8 @@ documentos.post('/:id/enviar', async (c) => {
   const db = c.env.DB;
   const yo = c.get('user').id;
   const d = await buscar(c);
-  comprobarVersion(d, (await readOpBody<'postDocumentosByIdEnviar'>(c)).version);
+  const b = await readOpBody<'postDocumentosByIdEnviar'>(c);
+  comprobarVersion(d, b.version);
   const r = await abiertaEn(db, d, 'borrador');
   const { results } = await db
     .prepare(
@@ -519,13 +548,22 @@ documentos.post('/:id/enviar', async (c) => {
   if (!results.length && !r.contenido && !r.enlace) fail(409, 'Está vacío: añade un archivo, un texto o un enlace');
   const malo = results.find((a) => a.retenido);
   if (malo) fail(409, `«${malo.nombre}» está retenido: permite abrirlo o quítalo antes de enviarlo`);
+  const revisores = await leerRevisores(c, b.revisores);
+  const primeros = b.en_orden ? revisores.slice(0, 1) : revisores;
   await db.batch([
     ...alCambiar(db, d),
+    ...revisores.map((p, i) =>
+      db
+        .prepare('INSERT INTO documento_vistos (revision_id, usuario_id, orden) VALUES (?, ?, ?)')
+        .bind(r.id, p, b.en_orden ? i + 1 : 1),
+    ),
     db
       .prepare("UPDATE documento_revisiones SET estado = 'en_revision', enviada = ?, enviada_por = ? WHERE id = ?")
       .bind(nowStamp(), yo, r.id),
     evento(c, d.id, r.numero, 'enviada', r.cambios),
-    ...avisar(c, d, 'documentos.aprobar', `Hay que aprobar ${d.codigo} «${d.titulo}», revisión ${r.numero}`),
+    ...(revisores.length
+      ? avisarVisto(db, d, r.numero, primeros)
+      : avisar(c, d, 'documentos.aprobar', `Hay que aprobar ${d.codigo} «${d.titulo}», revisión ${r.numero}`)),
   ]);
   return reply<'postDocumentosByIdEnviar'>(c, { ok: true });
 });
@@ -541,11 +579,17 @@ documentos.post('/:id/devolver', async (c) => {
   await db.batch([
     ...alCambiar(db, d),
     db.prepare("UPDATE documento_revisiones SET estado = 'borrador' WHERE id = ?").bind(r.id),
+    db.prepare('DELETE FROM documento_vistos WHERE revision_id = ?').bind(r.id),
     evento(c, d.id, r.numero, 'devuelta', motivo),
     ...avisar(c, d, r.enviada_por ? [r.enviada_por] : [], `Hay que corregir ${d.codigo} «${d.titulo}»: ${motivo}`),
   ]);
   return reply<'postDocumentosByIdDevolver'>(c, { ok: true });
 });
+
+const faltanVistos = (suyos: { persona: string; dado: string | null }[]): string => {
+  const quien = suyos.filter((v) => !v.dado).map((v) => v.persona);
+  return quien.length ? `Falta el visto bueno de ${quien.join(', ')}` : '';
+};
 
 /** Por qué esta persona no puede aprobar la revisión, o ''. En un documento de seguridad no vale aprobar lo propio. */
 async function porQueNoAprueba(c: Context<AppEnv>, d: Documento, r: Revision): Promise<string> {
@@ -573,6 +617,8 @@ documentos.post('/:id/aprobar', async (c) => {
   const r = await abiertaEn(db, d, 'en_revision');
   const no = await porQueNoAprueba(c, d, r);
   if (no) fail(403, no);
+  const faltan = faltanVistos((await vistosDe(db, d.id)).filter((v) => v.revision_id === r.id));
+  if (faltan) fail(409, faltan);
   const fechas = {
     vigor_desde: optionalDate(b.vigor_desde, 'Desde cuándo vale') ?? hoy(),
     revisar: optionalDate(b.revisar, 'Próxima revisión'),

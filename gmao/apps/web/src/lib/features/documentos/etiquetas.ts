@@ -54,4 +54,6 @@ export const EVENTOS: Record<Documento['eventos'][number]['tipo'], string> = {
   publicada: 'Aprobada',
   retirado: 'Retirado',
   descartada: 'Descartada',
+  visto: 'Visto bueno',
+  sin_visto: 'Se sigue sin el visto bueno de',
 };

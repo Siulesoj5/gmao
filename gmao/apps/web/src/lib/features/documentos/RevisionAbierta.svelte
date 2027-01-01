@@ -7,8 +7,11 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fechaLocal } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import Afecta from './Afecta.svelte';
   import ContenidoRevision from './ContenidoRevision.svelte';
   import type { Documento, Revision } from './etiquetas.ts';
+  import PedirVistos from './PedirVistos.svelte';
+  import Vistos from './Vistos.svelte';
 
   /** La revisión que se está preparando: escribirla y enviarla, o aprobarla y devolverla. */
   let {
@@ -28,6 +31,13 @@
   let caduca = $state('');
   let devuelve = $state(false);
   let motivo = $state('');
+  // Se propone a quien miró la revisión de antes.
+  let revisores = $state<number[]>(
+    untrack(() => d.revisiones.find((x) => x !== r)?.vistos.map((x) => x.usuario_id) ?? []).filter(
+      (x) => x !== untrack(() => yo),
+    ),
+  );
+  let enOrden = $state(false);
   const form = new EstadoForm();
   const params = $derived({ id: d.id });
   const cambiado = $derived(
@@ -50,7 +60,7 @@
         if (enviar)
           await api('POST', '/api/documentos/{id}/enviar', {
             params,
-            body: { version: d.version + (guarda ? 1 : 0) },
+            body: { version: d.version + (guarda ? 1 : 0), revisores, en_orden: enOrden },
           });
       } catch (x) {
         // Lo escrito ya está guardado: se recarga para que no parezca que lo ha cambiado otra persona.
@@ -60,7 +70,7 @@
         }
         throw x;
       }
-      avisos.ok(enviar ? 'Enviado: falta que lo aprueben' : 'Borrador guardado');
+      avisos.ok(enviar ? 'Enviado: ya les ha llegado el aviso' : 'Borrador guardado');
       alGuardar();
     });
   }
@@ -134,6 +144,7 @@
       <label class="campo">
         <span><Icono nombre="calendar" tamano={16} />Fecha del documento</span><CampoFecha bind:value={emision} />
       </label>
+      <PedirVistos {yo} bind:elegidos={revisores} bind:enOrden />
       <div class="fila">
         <button class="btn primario" value="enviar" disabled={form.ocupado}>Enviar a aprobar</button>
         <button class="btn" value="guardar" disabled={form.ocupado || !cambiado}>Guardar borrador</button>
@@ -149,9 +160,11 @@
     </p>
     <ContenidoRevision {r} />
     {#if r.estado === 'en_revision'}
+      <Vistos {d} {r} {alGuardar} />
       {#if d.no_puede_aprobar}
         <p class="muted">{d.no_puede_aprobar}.</p>
       {:else if !devuelve}
+        <Afecta id={d.id} />
         <form class="formulario" onsubmit={aprobar}>
           <label class="campo">
             <span><Icono nombre="calendar" tamano={16} />Vale desde</span><CampoFecha bind:value={desde} />

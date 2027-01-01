@@ -1,0 +1,239 @@
+/api/documentos/exigencias:
+  get:
+    tags:
+      - documentos-vistos
+    operationId: getDocumentosExigencias
+    summary: Qué documentos no pueden faltar y en qué máquinas faltan
+    parameters:
+      - name: activo_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum:
+                      [
+                        manual,
+                        plano,
+                        esquema,
+                        ficha,
+                        certificado,
+                        instruccion,
+                        procedimiento,
+                        protocolo,
+                        software,
+                        registro,
+                        normativa,
+                        otro,
+                      ]
+                  clase_id:
+                    type: [integer, 'null']
+                  clase:
+                    type: [string, 'null']
+                  solo_criticas:
+                    type: boolean
+                  maquinas:
+                    type: integer
+                  faltan:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        codigo:
+                          type: string
+                        nombre:
+                          type: string
+                      required: [id, codigo, nombre]
+                required: [id, tipo, clase_id, clase, solo_criticas, maquinas, faltan]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - documentos-vistos
+    operationId: postDocumentosExigencias
+    summary: Decir que un tipo de documento no puede faltar
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  [
+                    manual,
+                    plano,
+                    esquema,
+                    ficha,
+                    certificado,
+                    instruccion,
+                    procedimiento,
+                    protocolo,
+                    software,
+                    registro,
+                    normativa,
+                    otro,
+                  ]
+              clase_id:
+                type: [integer, 'null']
+              solo_criticas:
+                type: boolean
+            required: [tipo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/exigencias/{id}:
+  delete:
+    tags:
+      - documentos-vistos
+    operationId: deleteDocumentosExigenciasById
+    summary: Dejar de pedir ese tipo de documento
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/afecta:
+  get:
+    tags:
+      - documentos-vistos
+    operationId: getDocumentosByIdAfecta
+    summary: A qué afecta cambiar o retirar un documento
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maquinas:
+                  type: integer
+                ordenes:
+                  type: integer
+                copias:
+                  type: integer
+                procesos:
+                  type: integer
+                normas:
+                  type: integer
+              required: [maquinas, ordenes, copias, procesos, normas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/{id}/vistos/{visto}:
+  post:
+    tags:
+      - documentos-vistos
+    operationId: postDocumentosByIdVistosByVisto
+    summary: Dar el visto bueno o devolverlo para corregir
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: visto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              bien:
+                type: boolean
+              comentario:
+                type: string
+            required: [bien]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - documentos-vistos
+    operationId: deleteDocumentosByIdVistosByVisto
+    summary: Seguir sin el visto bueno de una persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: visto
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

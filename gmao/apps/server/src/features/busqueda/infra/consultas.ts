@@ -215,7 +215,7 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       enlace: "'/documentos/' || d.id",
       desde: 'documentos d',
       donde: filtroDocumentos(u),
-      otros: ['d.palabras'],
+      otros: ['d.palabras', 'd.codigos_antes'],
       orden: 'd.titulo',
     };
   // Un archivo suelto se ve si se ve la máquina o la orden a la que está unido.
