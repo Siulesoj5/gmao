@@ -951,6 +951,14 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
   /api/activos/{id}/modelo:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/costes/maquinas:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1maquinas
+  /api/costes/maquinas/{id}/comparaciones:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1maquinas~1{id}~1comparaciones
+  /api/costes/comparaciones/{id}:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1comparaciones~1{id}
+  /api/costes/comparaciones/{id}/decidir:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1comparaciones~1{id}~1decidir
   /api/costes/paradas:
     $ref: ./paths/costes.yaml#/~1api~1costes~1paradas
   /api/costes/paradas/tarifas:

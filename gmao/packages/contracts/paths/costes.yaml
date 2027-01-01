@@ -1104,6 +1104,347 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/maquinas:
+  get:
+    tags:
+      - costes
+    operationId: getCostesMaquinas
+    summary: Lo que ha costado tener cada máquina en los últimos años
+    description: Sin contar lo aceptado como inversión, que va aparte. Lo recuperado no está restado.
+    parameters:
+      - name: anios
+        in: query
+        description: De 1 a 10. Si falta, 3
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      criticidad:
+                        type: string
+                      correctiva:
+                        type: number
+                      preventiva:
+                        type: number
+                      mejora:
+                        type: number
+                      gastos:
+                        type: number
+                      total:
+                        type: number
+                      recuperado:
+                        type: number
+                      inversion:
+                        type: number
+                      averias:
+                        type: number
+                      anios:
+                        type: number
+                      al_anio:
+                        type: number
+                      horas:
+                        type: number
+                      piezas:
+                        type: number
+                      por_hora:
+                        type: [number, 'null']
+                      por_pieza:
+                        type: [number, 'null']
+                      valor_reposicion:
+                        type: [number, 'null']
+                      pct_valor:
+                        type: [number, 'null']
+                    required:
+                      [
+                        id,
+                        codigo,
+                        nombre,
+                        criticidad,
+                        correctiva,
+                        preventiva,
+                        mejora,
+                        gastos,
+                        total,
+                        recuperado,
+                        inversion,
+                        averias,
+                        anios,
+                        al_anio,
+                        horas,
+                        piezas,
+                        por_hora,
+                        por_pieza,
+                        valor_reposicion,
+                        pct_valor,
+                      ]
+              required: [desde, hasta, maquinas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/maquinas/{id}/comparaciones:
+  get:
+    tags:
+      - costes
+    operationId: getCostesMaquinasByIdComparaciones
+    summary: Las veces que se ha comparado seguir con una máquina o cambiarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  interes:
+                    type: number
+                    description: Real, % al año
+                  seguir_arreglo:
+                    type: number
+                    description: Lo que cuesta arreglarla ahora
+                  seguir_venta:
+                    type: number
+                    description: Lo que darían hoy por ella
+                  seguir_anual:
+                    type: number
+                    description: Mantenerla un año
+                  seguir_sube:
+                    type: number
+                    description: Cuánto sube (%) cada año ese mantenimiento
+                  seguir_anios:
+                    type: integer
+                    description: Cuántos años más aguantaría
+                  cambiar_precio:
+                    type: number
+                    description: La nueva, puesta en marcha
+                  cambiar_anual:
+                    type: number
+                    description: Mantener la nueva un año
+                  cambiar_anios:
+                    type: integer
+                    description: Cuántos años duraría
+                  cambiar_final:
+                    type: number
+                    description: Lo que valdría entonces
+                  notas:
+                    type: string
+                  creado:
+                    type: string
+                  usuario:
+                    type: [string, 'null']
+                  decision:
+                    type: [string, 'null']
+                    enum: [seguir, cambiar, null]
+                  decision_motivo:
+                    type: string
+                  decidido:
+                    type: [string, 'null']
+                  decidido_por:
+                    type: [string, 'null']
+                  resultado:
+                    type: object
+                    properties:
+                      seguir:
+                        type: number
+                        description: Lo que cuesta al año seguir con ella
+                      cambiar:
+                        type: number
+                        description: Lo que cuesta al año cambiarla
+                      sale:
+                        type: string
+                        enum: [seguir, cambiar, parecido]
+                      empate:
+                        type: [number, 'null']
+                        description: Con cuánto al año de mantenimiento de la vieja daría igual
+                      dudas:
+                        type: array
+                        description: Qué saldría si cada número fuera un 20 % menor o mayor
+                        items:
+                          type: object
+                          properties:
+                            clave:
+                              type: string
+                              enum: [seguir_anual, seguir_arreglo, cambiar_precio, cambiar_anual, interes]
+                            menos:
+                              type: string
+                              enum: [seguir, cambiar, parecido]
+                            mas:
+                              type: string
+                              enum: [seguir, cambiar, parecido]
+                          required: [clave, menos, mas]
+                    required: [seguir, cambiar, sale, empate, dudas]
+                required:
+                  [
+                    id,
+                    interes,
+                    seguir_arreglo,
+                    seguir_venta,
+                    seguir_anual,
+                    seguir_sube,
+                    seguir_anios,
+                    cambiar_precio,
+                    cambiar_anual,
+                    cambiar_anios,
+                    cambiar_final,
+                    notas,
+                    creado,
+                    usuario,
+                    decision,
+                    decision_motivo,
+                    decidido,
+                    decidido_por,
+                    resultado,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesMaquinasByIdComparaciones
+    summary: Comparar seguir con una máquina o cambiarla
+    description: Todo en euros de hoy.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              interes:
+                type: number
+                description: Real, % al año
+              seguir_arreglo:
+                type: number
+                description: Lo que cuesta arreglarla ahora
+              seguir_venta:
+                type: number
+                description: Lo que darían hoy por ella
+              seguir_anual:
+                type: number
+                description: Mantenerla un año
+              seguir_sube:
+                type: number
+                description: Cuánto sube (%) cada año ese mantenimiento
+              seguir_anios:
+                type: integer
+                description: Cuántos años más aguantaría
+              cambiar_precio:
+                type: number
+                description: La nueva, puesta en marcha
+              cambiar_anual:
+                type: number
+                description: Mantener la nueva un año
+              cambiar_anios:
+                type: integer
+                description: Cuántos años duraría
+              cambiar_final:
+                type: number
+                description: Lo que valdría entonces
+              notas:
+                type: string
+            required: [seguir_anual, seguir_anios, cambiar_precio, cambiar_anual, cambiar_anios]
+    responses:
+      '201':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/comparaciones/{id}:
+  delete:
+    tags:
+      - costes
+    operationId: deleteCostesComparacionesById
+    summary: Quitar una comparación sin decidir
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/comparaciones/{id}/decidir:
+  post:
+    tags:
+      - costes
+    operationId: postCostesComparacionesByIdDecidir
+    summary: Decidir si se sigue con la máquina o se cambia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [seguir, cambiar]
+              motivo:
+                type: string
+            required: [decision, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/costes/paradas:
   get:
     tags:
