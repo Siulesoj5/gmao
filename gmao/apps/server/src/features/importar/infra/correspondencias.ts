@@ -5,16 +5,19 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalText, param, text } from '../../../shared/http.ts';
-import { type Correspondencia, leerCorrespondencia, type TipoCarga } from '../domain/correspondencia.ts';
+import {
+  CARGAS,
+  type Correspondencia,
+  leerCorrespondencia,
+  type TipoCarga,
+  TIPOS_CARGA,
+} from '../domain/correspondencia.ts';
 
 /**
  * Las correspondencias de la organización para migrar desde otro programa (ADR 0200). Las de máquinas las gestiona
- * quien edita máquinas; las de repuestos, quien gestiona el almacén. Se montan en /api/importar/correspondencias.
+ * quien edita máquinas; las de repuestos, quien gestiona el almacén; las de planes, quien gestiona el preventivo. Se montan en /api/importar/correspondencias.
  */
 export const correspondencias = new Hono<AppEnv>();
-
-const TIPOS = ['activos', 'repuestos'] as const;
-const PERMISO = { activos: 'activos.editar', repuestos: 'almacen.gestionar' } as const;
 
 type Fila = {
   id: number;
@@ -61,8 +64,7 @@ export async function correspondenciaDe(
     .bind(id, orgDe(c.get('user')))
     .first<{ id: number; tipo: TipoCarga; nombre: string; columnas: string; valores: string; fijos: string }>();
   if (!f) fail(404, 'Esa correspondencia no existe o está retirada');
-  if (f.tipo !== tipo)
-    fail(400, `Esa correspondencia es para cargar ${f.tipo === 'activos' ? 'máquinas' : 'repuestos'}`);
+  if (f.tipo !== tipo) fail(400, `Esa correspondencia es para cargar ${CARGAS[f.tipo].nombre}`);
   return {
     id: f.id,
     nombre: f.nombre,
@@ -74,7 +76,7 @@ export async function correspondenciaDe(
 
 correspondencias.get('/', async (c) => {
   const u = c.get('user');
-  const tipos = TIPOS.filter((t) => tiene(u, PERMISO[t]));
+  const tipos = TIPOS_CARGA.filter((t) => tiene(u, CARGAS[t].permiso));
   if (!tipos.length) requirePermiso(c, 'activos.editar');
   const { results } = await c.env.DB.prepare(
     `${SELECT} WHERE k.organizacion_id = ? AND k.retirada IS NULL
@@ -87,10 +89,10 @@ correspondencias.get('/', async (c) => {
 
 correspondencias.post('/', async (c) => {
   // Quien no puede hacer ninguna carga no llega a que se mire lo que manda.
-  if (!TIPOS.some((t) => tiene(c.get('user'), PERMISO[t]))) requirePermiso(c, 'activos.editar');
+  if (!TIPOS_CARGA.some((t) => tiene(c.get('user'), CARGAS[t].permiso))) requirePermiso(c, 'activos.editar');
   const b = await readOpBody<'postImportarCorrespondencia'>(c);
-  const tipo = oneOf(b.tipo, TIPOS, 'Tipo');
-  requirePermiso(c, PERMISO[tipo]);
+  const tipo = oneOf(b.tipo, TIPOS_CARGA, 'Tipo');
+  requirePermiso(c, CARGAS[tipo].permiso);
   const nombre = text(b.nombre, 'el nombre', 80);
   const origen = optionalText(b.origen, 80);
   const k = leerCorrespondencia(tipo, b);
@@ -123,7 +125,7 @@ correspondencias.post('/', async (c) => {
     .first<{ id: number }>();
   await auditar(c, {
     accion: 'importacion.correspondencia',
-    modulo: tipo === 'activos' ? 'activos' : 'almacen',
+    modulo: CARGAS[tipo].modulo,
     objeto: `correspondencia:${String(r!.id)}`,
     organizacion_id: org,
     detalle: `Nueva «${nombre}»: ${String(Object.keys(k.columnas).length)} columnas`,
@@ -140,7 +142,7 @@ async function propia(c: Context<AppEnv>) {
     .bind(id, orgDe(c.get('user')))
     .first<{ id: number; tipo: TipoCarga; nombre: string; version: number }>();
   if (!f) fail(404, 'Esa correspondencia no existe o está retirada');
-  requirePermiso(c, PERMISO[f.tipo]);
+  requirePermiso(c, CARGAS[f.tipo].permiso);
   return f;
 }
 
@@ -186,7 +188,7 @@ correspondencias.put('/:id', async (c) => {
   if (!r.meta.changes) fail(409, 'Otra persona la ha cambiado mientras la editabas: vuelve a abrirla');
   await auditar(c, {
     accion: 'importacion.correspondencia',
-    modulo: f.tipo === 'activos' ? 'activos' : 'almacen',
+    modulo: CARGAS[f.tipo].modulo,
     objeto: `correspondencia:${String(f.id)}`,
     organizacion_id: orgDe(u),
     detalle: `Cambiada «${nombre}» (versión ${String(version + 1)})`,
@@ -202,7 +204,7 @@ correspondencias.post('/:id/retirar', async (c) => {
     .run();
   await auditar(c, {
     accion: 'importacion.correspondencia',
-    modulo: f.tipo === 'activos' ? 'activos' : 'almacen',
+    modulo: CARGAS[f.tipo].modulo,
     objeto: `correspondencia:${String(f.id)}`,
     organizacion_id: orgDe(u),
     detalle: `Retirada «${f.nombre}»`,

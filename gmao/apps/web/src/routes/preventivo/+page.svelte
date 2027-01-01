@@ -314,6 +314,9 @@
           <Icono nombre="refresh-cw" tamano={15} />Generar las que tocan
         </button>
         {#if pestana === 'sistematico'}
+          <a class="btn" href="{resolve('/importar')}?que=planes">
+            <Icono nombre="file-spreadsheet" tamano={15} />Traer de una hoja
+          </a>
           <button class="btn primario" type="button" onclick={() => nuevo.abrir()}>
             <Icono nombre="plus" tamano={15} />Nuevo plan
           </button>
