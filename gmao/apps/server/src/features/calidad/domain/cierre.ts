@@ -22,6 +22,8 @@ export interface ParaCerrar {
   sin_autorizar: boolean;
   /** Cosas a las que les puede pasar lo mismo y que nadie ha mirado. */
   sin_mirar: number;
+  /** Lo que se ha pedido a otros y nadie ha contestado. */
+  sin_contestar: number;
   acciones: readonly { estado: 'pendiente' | 'en_curso' | 'hecha' | 'descartada'; eficacia: string }[];
 }
 
@@ -38,6 +40,7 @@ export function faltaParaCerrar(x: ParaCerrar): string[] {
     !x.disposicion && 'decidir qué se hace con lo que está mal',
     x.sin_autorizar && 'autorizar que se acepte así',
     x.sin_mirar > 0 && `mirar si le pasa lo mismo a ${x.sin_mirar} ${x.sin_mirar === 1 ? 'cosa' : 'cosas'} de la lista`,
+    x.sin_contestar > 0 && `que contesten a ${x.sin_contestar} ${x.sin_contestar === 1 ? 'petición' : 'peticiones'}`,
     x.necesita_accion === null && 'decidir si hay que quitar la causa',
     x.necesita_accion === 1 && !vivas.length && 'encargar alguna acción para quitar la causa',
     sinHacer > 0 && (sinHacer === 1 ? 'terminar 1 acción' : `terminar ${sinHacer} acciones`),

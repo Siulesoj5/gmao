@@ -65,3 +65,27 @@ export const QUE: Record<Ficha['cambios'][number]['que'], string> = {
 /** ¿Tenía que estar cerrada ya? */
 export const tarde = (x: Pick<NoConformidad, 'estado' | 'fecha_objetivo'>, hoy: string): boolean =>
   x.estado === 'abierta' && x.fecha_objetivo !== null && x.fecha_objetivo < hoy;
+export type Peticion = Ficha['peticiones'][number];
+/** Lo que se puede pedir, a quién le llega y qué escribir. */
+export const PETICIONES: Record<Peticion['clase'], { nombre: string; quien: string; ejemplo: string }> = {
+  parar: { nombre: 'Parar la máquina', quien: 'quien lleva las máquinas', ejemplo: 'No usarla hasta medir el husillo' },
+  apartar: { nombre: 'Apartar el material', quien: 'quien lleva el almacén', ejemplo: 'Lote 2407, los 12 que quedan' },
+  orden: { nombre: 'Hacer una orden de trabajo', quien: 'quien planifica', ejemplo: 'Ajustar el husillo' },
+  procedimiento: {
+    ...{ nombre: 'Revisar un procedimiento', quien: 'quien lleva los documentos' },
+    ejemplo: 'Añadir la comprobación de la medida al final',
+  },
+  formacion: { nombre: 'Dar una formación', quien: 'quien planifica', ejemplo: 'Uso del micrómetro, turno de noche' },
+  compra: { nombre: 'Comprar algo', quien: 'quien lleva el almacén', ejemplo: 'Un micrómetro de 25 a 50 mm' },
+  plan: {
+    nombre: 'Revisar un plan de mantenimiento',
+    quien: 'quien lleva el preventivo',
+    ejemplo: 'Engrasar cada mes',
+  },
+};
+export const ESTADOS_PETICION: Record<Peticion['estado'], { nombre: string; tono: string }> = {
+  pendiente: { nombre: 'Sin contestar', tono: 'aviso' },
+  hecha: { nombre: 'Hecho', tono: 'bien' },
+  rechazada: { nombre: 'No se hace', tono: 'alerta' },
+  retirada: { nombre: 'Ya no se pide', tono: 'gris' },
+};

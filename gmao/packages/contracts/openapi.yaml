@@ -227,6 +227,10 @@ paths:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1alcance~1{linea}
   /api/no-conformidades/{id}/autorizacion:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1autorizacion
+  /api/no-conformidades/{id}/peticiones:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1peticiones
+  /api/no-conformidades/{id}/peticiones/{peticion}:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1peticiones~1{peticion}
   /api/no-conformidades/{id}/estado:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1estado
   /api/auditorias-calidad:

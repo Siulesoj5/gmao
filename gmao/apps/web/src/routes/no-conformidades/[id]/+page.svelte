@@ -5,6 +5,7 @@
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import Alcance from '#lib/features/calidad/Alcance.svelte';
+  import Peticiones from '#lib/features/calidad/Peticiones.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
   import {
     DISPOSICIONES,
@@ -189,6 +190,8 @@
           <dd><a href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a></dd>
         {/if}
       </dl>
+
+      {#key x}<Peticiones ficha={x} alCambiar={() => void leer()} />{/key}
 
       <Alcance ficha={x} alCambiar={() => void leer()} />
 
