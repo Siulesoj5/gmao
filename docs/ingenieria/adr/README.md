@@ -122,6 +122,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0115](0115-reparar-piezas-del-almacen.md) | Una pieza arreglada no cuenta en el almacén hasta que se comprueba, y entra a lo que ha costado |
 | [0116](0116-lecturas-y-copias-de-documentos.md) | Se pide leer cada revisión y se vuelve a pedir con la nueva; las copias en papel se numeran y se recogen |
 | [0117](0117-vistos-buenos-y-documentos-obligatorios.md) | Una revisión puede pedir el visto bueno de otras personas antes de aprobarse, y se dice qué documentos no pueden faltar en cada máquina |
+| [0118](0118-panel-a-medida.md) | «Mi resumen» se compone de piezas: la organización prepara un panel por perfil, con versiones, y cada persona se puede hacer el suyo |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

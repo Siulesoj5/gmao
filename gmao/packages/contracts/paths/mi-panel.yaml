@@ -1,0 +1,569 @@
+/api/mi-panel:
+  get:
+    tags:
+      - mi-panel
+    operationId: getMiPanel
+    summary: Qué sale en «Mi resumen» y en qué orden
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                organizacion:
+                  type: [string, 'null']
+                base:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      bloque:
+                        type: string
+                        enum:
+                          [
+                            cifras,
+                            por_hacer,
+                            mis_avisos,
+                            preventivo,
+                            indicadores,
+                            accesos,
+                            urgentes,
+                            maquinas,
+                            documentos,
+                            calidad,
+                            almacen,
+                            caducidades,
+                            costes,
+                          ]
+                      tamano:
+                        type: string
+                        enum: [entero, ancho, estrecho]
+                      fijo:
+                        type: boolean
+                    required: [bloque, tamano, fijo]
+                vistas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      elegida:
+                        type: boolean
+                      bloques:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            bloque:
+                              type: string
+                              enum:
+                                [
+                                  cifras,
+                                  por_hacer,
+                                  mis_avisos,
+                                  preventivo,
+                                  indicadores,
+                                  accesos,
+                                  urgentes,
+                                  maquinas,
+                                  documentos,
+                                  calidad,
+                                  almacen,
+                                  caducidades,
+                                  costes,
+                                ]
+                            tamano:
+                              type: string
+                              enum: [entero, ancho, estrecho]
+                            fijo:
+                              type: boolean
+                          required: [bloque, tamano, fijo]
+                    required: [id, nombre, elegida, bloques]
+                disponibles:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      [
+                        cifras,
+                        por_hacer,
+                        mis_avisos,
+                        preventivo,
+                        indicadores,
+                        accesos,
+                        urgentes,
+                        maquinas,
+                        documentos,
+                        calidad,
+                        almacen,
+                        caducidades,
+                        costes,
+                      ]
+              required: [organizacion, base, vistas, disponibles]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - mi-panel
+    operationId: putMiPanel
+    summary: Elegir el panel que se abre, uno propio o el de la organización
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vista_id:
+                type: [integer, 'null']
+            required: [vista_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/mi-panel/vistas:
+  post:
+    tags:
+      - mi-panel
+    operationId: postMiPanelVistas
+    summary: Guardar un panel propio
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              bloques:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bloque:
+                      type: string
+                      enum:
+                        [
+                          cifras,
+                          por_hacer,
+                          mis_avisos,
+                          preventivo,
+                          indicadores,
+                          accesos,
+                          urgentes,
+                          maquinas,
+                          documentos,
+                          calidad,
+                          almacen,
+                          caducidades,
+                          costes,
+                        ]
+                    tamano:
+                      type: string
+                      enum: [entero, ancho, estrecho]
+                    fijo:
+                      type: boolean
+                  required: [bloque, tamano, fijo]
+            required: [nombre, bloques]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/mi-panel/vistas/{id}:
+  put:
+    tags:
+      - mi-panel
+    operationId: putMiPanelVistasById
+    summary: Cambiar un panel propio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              bloques:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bloque:
+                      type: string
+                      enum:
+                        [
+                          cifras,
+                          por_hacer,
+                          mis_avisos,
+                          preventivo,
+                          indicadores,
+                          accesos,
+                          urgentes,
+                          maquinas,
+                          documentos,
+                          calidad,
+                          almacen,
+                          caducidades,
+                          costes,
+                        ]
+                    tamano:
+                      type: string
+                      enum: [entero, ancho, estrecho]
+                    fijo:
+                      type: boolean
+                  required: [bloque, tamano, fijo]
+            required: [nombre, bloques]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - mi-panel
+    operationId: deleteMiPanelVistasById
+    summary: Borrar un panel propio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paneles:
+  get:
+    tags:
+      - mi-panel
+    operationId: getPaneles
+    summary: Los paneles que ha preparado la organización, con sus versiones
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plantillas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      perfil:
+                        type: string
+                        enum: ['', administrador, responsable, tecnico, operador, consulta]
+                      publicada:
+                        type: [integer, 'null']
+                      versiones:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            numero:
+                              type: integer
+                            creado:
+                              type: string
+                            persona:
+                              type: [string, 'null']
+                            bloques:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  bloque:
+                                    type: string
+                                    enum:
+                                      [
+                                        cifras,
+                                        por_hacer,
+                                        mis_avisos,
+                                        preventivo,
+                                        indicadores,
+                                        accesos,
+                                        urgentes,
+                                        maquinas,
+                                        documentos,
+                                        calidad,
+                                        almacen,
+                                        caducidades,
+                                        costes,
+                                      ]
+                                  tamano:
+                                    type: string
+                                    enum: [entero, ancho, estrecho]
+                                  fijo:
+                                    type: boolean
+                                required: [bloque, tamano, fijo]
+                          required: [numero, creado, persona, bloques]
+                    required: [id, nombre, perfil, publicada, versiones]
+                bloques:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      [
+                        cifras,
+                        por_hacer,
+                        mis_avisos,
+                        preventivo,
+                        indicadores,
+                        accesos,
+                        urgentes,
+                        maquinas,
+                        documentos,
+                        calidad,
+                        almacen,
+                        caducidades,
+                        costes,
+                      ]
+                perfiles:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      perfil:
+                        type: string
+                        enum: ['', administrador, responsable, tecnico, operador, consulta]
+                      ve:
+                        type: array
+                        items:
+                          type: string
+                          enum:
+                            [
+                              cifras,
+                              por_hacer,
+                              mis_avisos,
+                              preventivo,
+                              indicadores,
+                              accesos,
+                              urgentes,
+                              maquinas,
+                              documentos,
+                              calidad,
+                              almacen,
+                              caducidades,
+                              costes,
+                            ]
+                    required: [perfil, ve]
+              required: [plantillas, bloques, perfiles]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - mi-panel
+    operationId: postPaneles
+    summary: Preparar un panel para los demás
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              perfil:
+                type: string
+                enum: ['', administrador, responsable, tecnico, operador, consulta]
+              bloques:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bloque:
+                      type: string
+                      enum:
+                        [
+                          cifras,
+                          por_hacer,
+                          mis_avisos,
+                          preventivo,
+                          indicadores,
+                          accesos,
+                          urgentes,
+                          maquinas,
+                          documentos,
+                          calidad,
+                          almacen,
+                          caducidades,
+                          costes,
+                        ]
+                    tamano:
+                      type: string
+                      enum: [entero, ancho, estrecho]
+                    fijo:
+                      type: boolean
+                  required: [bloque, tamano, fijo]
+            required: [nombre, perfil, bloques]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paneles/{id}:
+  put:
+    tags:
+      - mi-panel
+    operationId: putPanelesById
+    summary: Cambiar un panel de la organización
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              perfil:
+                type: string
+                enum: ['', administrador, responsable, tecnico, operador, consulta]
+              bloques:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    bloque:
+                      type: string
+                      enum:
+                        [
+                          cifras,
+                          por_hacer,
+                          mis_avisos,
+                          preventivo,
+                          indicadores,
+                          accesos,
+                          urgentes,
+                          maquinas,
+                          documentos,
+                          calidad,
+                          almacen,
+                          caducidades,
+                          costes,
+                        ]
+                    tamano:
+                      type: string
+                      enum: [entero, ancho, estrecho]
+                    fijo:
+                      type: boolean
+                  required: [bloque, tamano, fijo]
+              version:
+                type: integer
+            required: [nombre, perfil, bloques]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+              required: [version]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/paneles/{id}/publicar:
+  post:
+    tags:
+      - mi-panel
+    operationId: postPanelesByIdPublicar
+    summary: Enseñar una versión a la gente o dejar de enseñarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: [integer, 'null']
+            required: [version]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

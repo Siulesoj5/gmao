@@ -526,6 +526,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'inventario.cierre': 'Cerró un inventario',
   'inventario.reapertura': 'Volvió a abrir un inventario',
   'criticidad.metodo': 'Cambió los criterios de criticidad',
+  'organizacion.panel': 'Cambió un panel de la organización',
   'documento.ficha': 'Cambió la ficha de un documento',
   'documento.descartado': 'Descartó una revisión sin publicar',
   'documento.aprobado': 'Aprobó un documento',

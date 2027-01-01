@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { api, mensajeDeError } from '#lib/api/client.ts';
   import { BLOQUES } from '#lib/features/marco/menu.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -67,7 +68,11 @@
     <form class="formulario" onsubmit={guardar}>
       <p class="muted">
         Quita del menú las pantallas que aquí no se usan y elige con cuál se entra. No quita ningún permiso: quien puede
-        hacer algo lo sigue pudiendo hacer, aunque no lo vea en el menú.
+        hacer algo lo sigue pudiendo hacer, aunque no lo vea en el menú. Lo que sale en «Mi resumen» se prepara en <a
+          href={resolve('/paneles')}
+        >
+          los paneles de la organización
+        </a>.
       </p>
       <label>
         Para
