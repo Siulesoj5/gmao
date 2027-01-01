@@ -70,7 +70,17 @@
                         properties:
                           tipo:
                             type: string
-                            enum: [no_conformidad, proyecto, analisis, amfe, autoevaluacion, riesgo, revision]
+                            enum:
+                              [
+                                no_conformidad,
+                                proyecto,
+                                analisis,
+                                amfe,
+                                autoevaluacion,
+                                riesgo,
+                                revision,
+                                externalizacion,
+                              ]
                           id:
                             type: integer
                         required: [tipo, id]

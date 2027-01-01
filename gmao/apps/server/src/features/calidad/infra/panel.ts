@@ -82,8 +82,10 @@ panelCalidad.get('/', async (c) => {
                WHEN x.amfe_fila_id IS NOT NULL THEN 'amfe' WHEN x.autoevaluacion_id IS NOT NULL THEN 'autoevaluacion'
                WHEN x.sgc_riesgo_id IS NOT NULL THEN 'riesgo'
                WHEN x.sgc_revision_id IS NOT NULL THEN 'revision'
+               WHEN x.externalizacion_id IS NOT NULL THEN 'externalizacion'
                WHEN x.analisis_id IS NOT NULL THEN 'analisis' END AS de_tipo,
              COALESCE(x.no_conformidad_id, x.proyecto_id, f.amfe_id, x.autoevaluacion_id, x.sgc_riesgo_id, x.sgc_revision_id,
+               x.externalizacion_id,
                x.analisis_id) AS de_id
            FROM acciones x LEFT JOIN usuarios r ON r.id = x.responsable_id
            LEFT JOIN proyectos_mejora p ON p.id = x.proyecto_id LEFT JOIN amfe_filas f ON f.id = x.amfe_fila_id

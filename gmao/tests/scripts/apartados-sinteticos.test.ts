@@ -188,6 +188,7 @@ describe('apartados generados', () => {
         'estudio_limites',
         'valoracion_modelos',
         'valoraciones',
+        'externalizacion_revisiones',
         'excelencia_modelos',
         'autoevaluaciones',
         'autoevaluacion_notas',

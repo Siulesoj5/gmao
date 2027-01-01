@@ -144,6 +144,22 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       clave: `contrato:${x.id}:${vence}`,
     });
   }
+  const { results: repasar } = await db
+    .prepare(
+      `SELECT x.id, x.organizacion_id, x.proxima, p.nombre FROM externalizacion_revisiones x
+       JOIN proveedores p ON p.id = x.proveedor_id
+       WHERE x.estado = 'aprobada' AND x.proxima <= ? AND p.activo = 1 AND NOT EXISTS (
+         SELECT 1 FROM externalizacion_revisiones z WHERE z.proveedor_id = x.proveedor_id AND z.id > x.id
+           AND z.organizacion_id = x.organizacion_id AND z.cobertura_id IS x.cobertura_id AND z.estado <> 'descartada')`,
+    )
+    .bind(hoy)
+    .all<{ id: number; organizacion_id: number; proxima: string; nombre: string }>();
+  for (const x of repasar)
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'contrato' },
+      texto: `Toca mirar si compensa seguir encargando trabajos a ${x.nombre}`.slice(0, 300),
+      ...{ enlace: `/proveedores/revisiones/${x.id}`, clave: `externalizacion:${x.id}:${x.proxima}` },
+    });
   for (const x of await calibracionesQueVencen(db, limite))
     ns.push({
       ...{ para: x.custodio_id ? [x.custodio_id] : 'preventivo.gestionar', organizacion: x.organizacion_id },

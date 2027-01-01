@@ -1,0 +1,474 @@
+/api/externalizacion:
+  get:
+    tags:
+      - externalizacion
+    operationId: getExternalizacion
+    summary: Las revisiones de lo que se encarga fuera y los proveedores que toca mirar
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revisiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      cobertura_id:
+                        type: [integer, 'null']
+                      contrato:
+                        type: [string, 'null']
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      decision:
+                        type: string
+                        enum: [seguir, cambiar, otro, dentro]
+                      proxima:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [propuesta, aprobada, descartada]
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        proveedor_id,
+                        proveedor,
+                        cobertura_id,
+                        contrato,
+                        desde,
+                        hasta,
+                        decision,
+                        proxima,
+                        estado,
+                        creado,
+                        creado_por,
+                      ]
+                sin_revisar:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      trabajos:
+                        type: integer
+                      proxima:
+                        type: [string, 'null']
+                    required: [id, nombre, trabajos, proxima]
+              required: [revisiones, sin_revisar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - externalizacion
+    operationId: postExternalizacion
+    summary: Guardar una revisión con sus cifras y lo que se propone
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              cobertura_id:
+                type: [integer, 'null']
+              desde:
+                type: [string, 'null']
+              hasta:
+                type: [string, 'null']
+              riesgos:
+                type: string
+              decision:
+                type: string
+                enum: [seguir, cambiar, otro, dentro]
+              motivo:
+                type: string
+              proxima:
+                type: [string, 'null']
+            required: [proveedor_id, decision, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/externalizacion/cifras:
+  get:
+    tags:
+      - externalizacion
+    operationId: getExternalizacionCifras
+    summary: Cómo ha ido un proveedor al lado del personal propio y de los demás
+    parameters:
+      - name: proveedor_id
+        in: query
+        schema:
+          type: integer
+      - name: cobertura_id
+        in: query
+        schema:
+          type: integer
+      - name: desde
+        in: query
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                resultado:
+                  type: object
+                  properties:
+                    suyo:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    propio:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    otros:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    maquinas:
+                      type: integer
+                    criticas:
+                      type: integer
+                    cuotas:
+                      type: [number, 'null']
+                  required: [suyo, propio, otros, maquinas, criticas, cuotas]
+              required: [desde, hasta, resultado]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/externalizacion/{id}:
+  get:
+    tags:
+      - externalizacion
+    operationId: getExternalizacionById
+    summary: Una revisión, con sus acciones y la anterior
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                proveedor_id:
+                  type: integer
+                proveedor:
+                  type: string
+                cobertura_id:
+                  type: [integer, 'null']
+                contrato:
+                  type: [string, 'null']
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                decision:
+                  type: string
+                  enum: [seguir, cambiar, otro, dentro]
+                proxima:
+                  type: [string, 'null']
+                estado:
+                  type: string
+                  enum: [propuesta, aprobada, descartada]
+                creado:
+                  type: string
+                creado_por:
+                  type: [string, 'null']
+                resultado:
+                  type: object
+                  properties:
+                    suyo:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    propio:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    otros:
+                      type: object
+                      properties:
+                        trabajos:
+                          type: integer
+                        coste:
+                          type: [number, 'null']
+                        coste_medio:
+                          type: [number, 'null']
+                        parada_media:
+                          type: [number, 'null']
+                        repite_pct:
+                          type: [number, 'null']
+                        plazos_pct:
+                          type: [number, 'null']
+                      required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                    maquinas:
+                      type: integer
+                    criticas:
+                      type: integer
+                    cuotas:
+                      type: [number, 'null']
+                  required: [suyo, propio, otros, maquinas, criticas, cuotas]
+                riesgos:
+                  type: string
+                motivo:
+                  type: string
+                respuesta:
+                  type: string
+                decidida:
+                  type: [string, 'null']
+                decidida_por:
+                  type: [string, 'null']
+                acciones:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/Accion.yaml
+                antes:
+                  type: [object, 'null']
+                  properties:
+                    id:
+                      type: integer
+                    desde:
+                      type: string
+                    hasta:
+                      type: string
+                    decision:
+                      type: string
+                      enum: [seguir, cambiar, otro, dentro]
+                    resultado:
+                      type: object
+                      properties:
+                        suyo:
+                          type: object
+                          properties:
+                            trabajos:
+                              type: integer
+                            coste:
+                              type: [number, 'null']
+                            coste_medio:
+                              type: [number, 'null']
+                            parada_media:
+                              type: [number, 'null']
+                            repite_pct:
+                              type: [number, 'null']
+                            plazos_pct:
+                              type: [number, 'null']
+                          required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                        propio:
+                          type: object
+                          properties:
+                            trabajos:
+                              type: integer
+                            coste:
+                              type: [number, 'null']
+                            coste_medio:
+                              type: [number, 'null']
+                            parada_media:
+                              type: [number, 'null']
+                            repite_pct:
+                              type: [number, 'null']
+                            plazos_pct:
+                              type: [number, 'null']
+                          required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                        otros:
+                          type: object
+                          properties:
+                            trabajos:
+                              type: integer
+                            coste:
+                              type: [number, 'null']
+                            coste_medio:
+                              type: [number, 'null']
+                            parada_media:
+                              type: [number, 'null']
+                            repite_pct:
+                              type: [number, 'null']
+                            plazos_pct:
+                              type: [number, 'null']
+                          required: [trabajos, coste, coste_medio, parada_media, repite_pct, plazos_pct]
+                        maquinas:
+                          type: integer
+                        criticas:
+                          type: integer
+                        cuotas:
+                          type: [number, 'null']
+                      required: [suyo, propio, otros, maquinas, criticas, cuotas]
+                  required: [id, desde, hasta, decision, resultado]
+                puede_aprobar:
+                  type: boolean
+                puede_encargar:
+                  type: boolean
+              required:
+                [
+                  id,
+                  proveedor_id,
+                  proveedor,
+                  cobertura_id,
+                  contrato,
+                  desde,
+                  hasta,
+                  decision,
+                  proxima,
+                  estado,
+                  creado,
+                  creado_por,
+                  resultado,
+                  riesgos,
+                  motivo,
+                  respuesta,
+                  decidida,
+                  decidida_por,
+                  acciones,
+                  antes,
+                  puede_aprobar,
+                  puede_encargar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/externalizacion/{id}/estado:
+  post:
+    tags:
+      - externalizacion
+    operationId: postExternalizacionByIdEstado
+    summary: Aprobar o descartar lo que propone una revisión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [aprobar, descartar]
+              respuesta:
+                type: string
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

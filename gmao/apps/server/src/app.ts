@@ -39,6 +39,7 @@ import { coberturas } from './features/coberturas/infra/http.ts';
 import { proveedores } from './features/proveedores/infra/http.ts';
 import { alcance } from './features/proveedores/infra/alcance.ts';
 import { papeles } from './features/proveedores/infra/papeles.ts';
+import { externalizacion } from './features/proveedores/infra/externalizacion.ts';
 import { valoraciones } from './features/proveedores/infra/valoraciones.ts';
 import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
@@ -153,6 +154,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/alcance', alcance);
   app.route('/api/papeles', papeles);
   app.route('/api/valoraciones', valoraciones);
+  app.route('/api/externalizacion', externalizacion);
   app.route('/api/coberturas', coberturas);
   app.route('/api/almacen', almacen);
   app.route('/api', correctivo);
