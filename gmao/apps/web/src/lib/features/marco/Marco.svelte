@@ -102,6 +102,12 @@
         hacer: () => cambiar(o.id),
       })),
     {
+      nombre: 'Mis avisos',
+      icono: 'clock' as const,
+      sinonimos: 'avisos notificaciones campana alertas aplazar posponer silenciar historial',
+      hacer: () => irDesdeBusqueda(resolve('/cuenta/avisos')),
+    },
+    {
       nombre: 'Soporte',
       icono: 'life-buoy' as const,
       sinonimos: 'soporte ayuda incidencia problema expediente consulta petición avería del programa',

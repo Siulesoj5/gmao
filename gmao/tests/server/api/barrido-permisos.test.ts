@@ -13,6 +13,7 @@ import { createTestServer } from '../support/server.ts';
 const PROPIAS: Record<string, string> = {
   'POST /api/salir': 'Cerrar la propia sesión',
   'POST /api/notificaciones/leidas': 'Marcar como leídas las propias notificaciones',
+  'PUT /api/notificaciones/preferencias': 'Elegir qué avisos salen en la propia campana',
   'PUT /api/yo/preferencias': 'Las propias preferencias de pantalla',
   'DELETE /api/ver-como': 'Dejar de ver como otra persona (si no se estaba, no cambia nada)',
   'PUT /api/mi-panel': 'Elegir el propio panel',

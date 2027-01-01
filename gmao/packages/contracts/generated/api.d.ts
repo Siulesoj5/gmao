@@ -6220,7 +6220,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mis avisos (los 50 últimos) */
+        /** Mis avisos de la campana (como mucho, 50) */
         get: operations["getNotificaciones"];
         put?: never;
         post?: never;
@@ -6247,6 +6247,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notificaciones/{id}/aplazar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dejar un aviso para más tarde, o volver a tenerlo ya (sin fecha) */
+        put: operations["putNotificacionesByIdAplazar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notificaciones/{id}/no-leida": {
         parameters: {
             query?: never;
@@ -6258,6 +6275,23 @@ export interface paths {
         put?: never;
         /** Dejar un aviso propio como no leído */
         post: operations["postNotificacionesByIdNoLeida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notificaciones/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todos mis avisos, también los dejados para más tarde */
+        get: operations["getNotificacionesHistorial"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6278,6 +6312,24 @@ export interface paths {
          * @description Sin ids, todos.
          */
         post: operations["postNotificacionesLeidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notificaciones/preferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué avisos salen en mi campana */
+        get: operations["getNotificacionesPreferencias"];
+        /** Elegir qué avisos no salen en mi campana */
+        put: operations["putNotificacionesPreferencias"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -29612,10 +29664,16 @@ export interface operations {
                 content: {
                     "application/json": {
                         lista: {
+                            aplazada_hasta: string | null;
+                            aplazada_motivo: string;
                             creada: string;
                             enlace: string;
+                            /** @enum {string} */
+                            gravedad: "critica" | "alta" | "advertencia" | "informativa";
                             id: number;
                             leida: string | null;
+                            resuelto: boolean;
+                            se_puede_aplazar: boolean;
                             texto: string;
                             tipo: string;
                         }[];
@@ -29649,6 +29707,38 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putNotificacionesByIdAplazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    hasta: string | null;
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postNotificacionesByIdNoLeida: {
         parameters: {
             query?: never;
@@ -29667,6 +29757,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNotificacionesHistorial: {
+        parameters: {
+            query?: {
+                desde?: string;
+                gravedad?: "critica" | "alta" | "advertencia" | "informativa";
+                hasta?: string;
+                pagina?: number;
+                tipo?: string;
+                ver?: "todos" | "sin_leer" | "leidos" | "aplazados" | "resueltos";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lista: {
+                            aplazada_hasta: string | null;
+                            aplazada_motivo: string;
+                            creada: string;
+                            enlace: string;
+                            /** @enum {string} */
+                            gravedad: "critica" | "alta" | "advertencia" | "informativa";
+                            id: number;
+                            leida: string | null;
+                            resuelto: boolean;
+                            se_puede_aplazar: boolean;
+                            texto: string;
+                            tipo: string;
+                        }[];
+                        paginas: number;
+                        total: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -29694,6 +29829,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNotificacionesPreferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        en_campana: boolean;
+                        /** @enum {string} */
+                        gravedad: "critica" | "alta" | "advertencia" | "informativa";
+                        nombre: string;
+                        se_puede_quitar: boolean;
+                        tipo: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNotificacionesPreferencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fuera: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

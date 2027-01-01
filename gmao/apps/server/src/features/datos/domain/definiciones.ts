@@ -3,6 +3,7 @@ import { filtroActivos, filtroOrg, orgDe, tiene } from '../../../shared/acceso.t
 import type { SessionUser } from '../../../shared/user.ts';
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
 import { CATALOGO } from '../../indicadores/domain/catalogo.ts';
+import { TIPOS } from '../../notificaciones/domain/tipos.ts';
 import { METRICAS } from '../../derechos/domain/reglas.ts';
 import {
   accion,
@@ -21,6 +22,8 @@ import {
 } from './tabla.ts';
 
 const NOMBRES_INDICADOR = Object.fromEntries(CATALOGO.map((d) => [d.codigo, d.nombre]));
+/** Nombres de los tipos de aviso. */
+const TIPOS_AVISO = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, v.nombre]));
 /** Nombres de las métricas de las cuotas, para enseñarlas. */
 const METRICAS_DATOS = Object.fromEntries(Object.entries(METRICAS).map(([k, v]) => [k, v.nombre]));
 
@@ -6413,6 +6416,18 @@ const REGISTROS: Record<string, TablaDatos> = {
     pantalla: '/instrumentos',
     enlace: "'/instrumentos/' || i.id",
   },
+  notificacion_silencios: {
+    nombre: 'Avisos que no quiero en la campana',
+    uso: 'Los tipos de aviso que has quitado de tu campana. Los de otras personas no se enseñan.',
+    cubre: ['notificacion_silencios'],
+    permiso: 'maestros.gestionar',
+    desde: 'notificacion_silencios x',
+    filtro: (u) => `x.usuario_id = ${Math.trunc(u.viendo_por ? 0 : u.id)}`,
+    columnas: [opcion('Tipo', 'x.tipo', TIPOS_AVISO)],
+    orden: 'x.id',
+    pantalla: '/cuenta/avisos',
+    enlace: "'/cuenta/avisos'",
+  },
   notificaciones: {
     nombre: 'Mis avisos',
     uso: 'Los avisos que te ha mandado el programa. Los de otras personas no se enseñan.',
@@ -6422,23 +6437,11 @@ const REGISTROS: Record<string, TablaDatos> = {
     filtro: (u) => `x.usuario_id = ${Math.trunc(u.viendo_por ? 0 : u.id)}`,
     columnas: [
       sello('Fecha', 'x.creada'),
-      opcion('Tipo', 'x.tipo', {
-        averia_urgente: 'Avería urgente',
-        asignada: 'Orden asignada',
-        alarma: 'Alarma',
-        stock: 'Existencias',
-        pedido_tarde: 'Pedido con retraso',
-        contrato: 'Contrato o garantía que se acaba',
-        indicador: 'Indicador lejos de su objetivo',
-        plan: 'Cambio de un plan de mantenimiento',
-        inspeccion: 'Inspección',
-        accion: 'Acción de mejora',
-        parte_por_validar: 'Parte por validar',
-        conversacion: 'Sobre un aviso',
-        plazo: 'Plazo de una avería',
-      }),
+      opcion('Tipo', 'x.tipo', TIPOS_AVISO),
       texto('Aviso', 'x.texto'),
       sello('Leído', 'x.leida'),
+      sello('Para más tarde, hasta', 'x.aplazada_hasta'),
+      texto('Por qué se dejó', 'x.aplazada_motivo'),
     ],
     orden: 'x.id DESC',
     pantalla: '/',

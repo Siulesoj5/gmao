@@ -851,6 +851,12 @@ paths:
     $ref: ./paths/datos.yaml#/~1api~1datos~1{tabla}
   /api/notificaciones:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones
+  /api/notificaciones/historial:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1historial
+  /api/notificaciones/preferencias:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1preferencias
+  /api/notificaciones/{id}/aplazar:
+    $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1{id}~1aplazar
   /api/notificaciones/leidas:
     $ref: ./paths/notificaciones.yaml#/~1api~1notificaciones~1leidas
   /api/notificaciones/{id}:
