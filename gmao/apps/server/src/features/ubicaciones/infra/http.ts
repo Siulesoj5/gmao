@@ -1,20 +1,13 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
-import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
+import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, optionalId, optionalInteger, optionalText, param, text } from '../../../shared/http.ts';
 import { repetido } from '../../maestros/domain/normalizar.ts';
-import {
-  CLASES_DE_SITIO,
-  type ClaseDeSitio,
-  comprobarClase,
-  comprobarPadre,
-  type NodoUbicacion,
-  rutas,
-} from '../domain/arbol.ts';
-
-type Ubicacion = OpResponse<'getUbicaciones'>[number];
+import { comprobarClase, comprobarPadre } from '../domain/arbol.ts';
+import { clasesDe, comprobarNombre, todas } from './arbol.ts';
+import { mudanza } from './mudanza.ts';
 
 /**
  * Ubicaciones de las máquinas y de los almacenes (tabla maestra en árbol). Cada organización tiene las suyas.
@@ -22,39 +15,7 @@ type Ubicacion = OpResponse<'getUbicaciones'>[number];
  */
 export const ubicaciones = new Hono<AppEnv>();
 ubicaciones.use('*', conPermiso('activos.ver'));
-
-async function todas(db: D1Database, org: number): Promise<Ubicacion[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT u.id, u.nombre, u.padre_id, u.descripcion, u.activo, u.tipo,
-         (SELECT COUNT(*) FROM activos a WHERE a.ubicacion_id = u.id) AS activos
-       FROM ubicaciones u WHERE u.organizacion_id = ?`,
-    )
-    .bind(org)
-    .all<Omit<Ubicacion, 'ruta'>>();
-  const r = rutas(results);
-  return results
-    .map((u) => ({ ...u, ruta: r.get(u.id) ?? u.nombre }))
-    .sort((a, b) => a.ruta.localeCompare(b.ruta, 'es'));
-}
-
-/** Dos ubicaciones que cuelgan del mismo sitio no pueden llamarse igual (sin mirar tildes ni mayúsculas). */
-function comprobarNombre(filas: readonly NodoUbicacion[], nombre: string, padreId: number | null, id = 0): void {
-  const hermanas = filas.filter((f) => f.padre_id === padreId && f.id !== id);
-  const igual = repetido(nombre, hermanas);
-  if (igual) fail(409, `Ya existe la ubicación «${igual.nombre}» en ese sitio`);
-}
-
-/** Las clases de sitio que valen en una organización: las del programa y las suyas. */
-async function clasesDe(db: D1Database, org: number): Promise<(ClaseDeSitio & { id: number | null; activo: 0 | 1 })[]> {
-  const { results } = await db
-    .prepare('SELECT id, codigo, nombre, nivel, activo FROM ubicacion_tipos WHERE organizacion_id = ?')
-    .bind(org)
-    .all<ClaseDeSitio & { id: number; activo: 0 | 1 }>();
-  return [...CLASES_DE_SITIO.map((k) => ({ ...k, id: null, activo: 1 as const })), ...results].sort(
-    (a, b) => a.nivel - b.nivel || a.nombre.localeCompare(b.nombre, 'es'),
-  );
-}
+ubicaciones.route('/', mudanza);
 
 /** Lo que se ha dicho que es. Sin decirlo, se queda `antes`. Una de baja solo vale si ya la tenía. */
 function leerTipo(v: unknown, clases: Awaited<ReturnType<typeof clasesDe>>, antes = ''): string {

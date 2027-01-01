@@ -231,3 +231,114 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/ubicaciones/{id}/mover:
+  get:
+    tags:
+      - ubicaciones
+    operationId: getUbicacionesByIdMover
+    summary: Lo que pasaría al mover una ubicación o al juntarla con otra, sin cambiar nada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: destino
+        in: query
+        required: true
+        description: Dentro de cuál va, o con cuál se junta. Con 0, a lo más alto
+        schema:
+          type: integer
+      - name: juntar
+        in: query
+        description: Con 1 se juntan las dos, y se queda la de destino
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                antes:
+                  type: string
+                despues:
+                  type: string
+                impide:
+                  type: [string, 'null']
+                sitios:
+                  type: integer
+                maquinas:
+                  type: integer
+                almacenes:
+                  type: integer
+                puestos:
+                  type: integer
+                instrumentos:
+                  type: integer
+                areas:
+                  type: integer
+                objetivos:
+                  type: array
+                  items:
+                    type: string
+                pantallas:
+                  type: array
+                  items:
+                    type: string
+              required:
+                [
+                  antes,
+                  despues,
+                  impide,
+                  sitios,
+                  maquinas,
+                  almacenes,
+                  puestos,
+                  instrumentos,
+                  areas,
+                  objetivos,
+                  pantallas,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ubicaciones
+    operationId: postUbicacionesByIdMover
+    summary: Mover una ubicación con todo lo que tiene dentro, o juntarla con otra
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              destino:
+                type: integer
+              juntar:
+                type: boolean
+              motivo:
+                type: string
+              sitios:
+                type: integer
+              maquinas:
+                type: integer
+            required: [destino, motivo, sitios, maquinas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
