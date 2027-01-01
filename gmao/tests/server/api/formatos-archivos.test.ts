@@ -41,8 +41,8 @@ describe('hojas de cálculo, planos y copias de autómatas', () => {
     expect(r.retenido).toContain('macros');
     expect((await s.request('GET', `/api/adjuntos/${r.id}`, { as: jefe })).status).toBe(403);
     const plano = (await (await subir('a.dwg', 'AC1032')).json()) as { id: number };
-    const f = await s.request('PUT', `/api/activos/${maquina}/foto`, { as: jefe, body: { foto_id: plano.id } });
-    expect(f.status).toBeGreaterThanOrEqual(400);
+    const f = await s.request('PUT', `/api/activos/${maquina}/foto`, { as: jefe, body: { adjunto_id: plano.id } });
+    expect(f.status).toBe(400);
   });
 
   it('un programa no entra, ni con otro nombre', async () => {
