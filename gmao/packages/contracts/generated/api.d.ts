@@ -1961,6 +1961,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/repuestos/{id}/precios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los precios y plazos que ha tenido el repuesto con cada proveedor, el más nuevo primero */
+        get: operations["getAlmacenRepuestosByIdPrecios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos/{id}/prevision": {
         parameters: {
             query?: never;
@@ -19991,6 +20008,43 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenRepuestosByIdPrecios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambio_pct: number | null;
+                        desde: string;
+                        envase: string;
+                        id: number;
+                        lote: number;
+                        marca: string;
+                        origen: string;
+                        plazo_dias: number | null;
+                        precio: number | null;
+                        proveedor: string;
+                        proveedor_id: number;
+                        referencia_fabricante: string;
+                        usuario: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenRepuestosByIdPrevision: {
         parameters: {
             query?: {
@@ -20093,6 +20147,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: date
+                     * @description Desde qué día valen los precios que cambian. Si falta, desde hoy
+                     */
+                    precios_desde?: string;
+                    /** @description De dónde salen, como la tarifa del año o una oferta */
+                    precios_origen?: string;
                     proveedores: {
                         envase?: string;
                         habitual?: boolean;

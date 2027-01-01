@@ -207,3 +207,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
+| [0203](0203-historial-de-precios-de-compra.md) | Guardar los precios y plazos que ha tenido cada proveedor, con su fecha y su origen |
