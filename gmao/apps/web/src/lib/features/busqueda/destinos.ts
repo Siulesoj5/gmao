@@ -73,7 +73,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/indicadores': 'kpi mtbf mttr disponibilidad pareto gráficas',
   '/informe': 'pdf imprimir mes report',
   '/maestros': 'catálogos listas',
-  '/importar': 'xlsx csv hoja importar subir traer planes maquinas repuestos',
+  '/importar': 'xlsx csv hoja importar subir traer planes maquinas repuestos personas personal',
   '/administracion': 'empresas plantas módulos permisos soporte',
   '/configuracion': 'ajustes opciones preferencias',
 };

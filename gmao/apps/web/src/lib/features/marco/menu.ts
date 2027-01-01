@@ -264,7 +264,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
           ruta: '/importar',
           nombre: 'Cargar desde Excel',
           permiso: 'activos.editar',
-          tambien: ['almacen.gestionar', 'preventivo.gestionar'],
+          tambien: ['almacen.gestionar', 'preventivo.gestionar', 'usuarios.gestionar'],
         },
       ],
     },

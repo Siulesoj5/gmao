@@ -18,7 +18,7 @@
     guardada,
     cerrar,
   }: {
-    tipo: 'activos' | 'repuestos' | 'planes';
+    tipo: 'activos' | 'repuestos' | 'planes' | 'personas';
     campos: readonly string[];
     titulos: readonly string[];
     existente?: Existente | null;

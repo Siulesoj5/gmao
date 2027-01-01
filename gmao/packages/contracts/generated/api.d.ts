@@ -5569,6 +5569,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/importar/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cargar personas
+         * @description Columnas: nombre, email, rol, especialidad, tipologia, fin_acceso, responsable, telefono, puesto, email_contacto, funciones, coste_hora, horas_semana, notas. El rol es obligatorio y la hoja no lleva contraseñas: cada persona queda dada de alta pero no puede entrar hasta que se le da una. Un email que ya tiene cuenta es un duplicado. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
+         */
+        post: operations["postImportarPersonas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/importar/planes": {
         parameters: {
             query?: never;
@@ -13366,6 +13386,11 @@ export interface components {
             rol: components["schemas"]["Rol"];
             /** @description Su rol propio en esta organización, si tiene uno (el rol es su plantilla). */
             rol_propio_id: number | null;
+            /**
+             * @description 1 si todavía no se le ha dado una contraseña y no puede entrar
+             * @enum {integer}
+             */
+            sin_contrasena: 0 | 1;
             /** @enum {integer} */
             tecnica: 0 | 1;
             telefono: string;
@@ -29329,7 +29354,7 @@ export interface operations {
                         /** @description De dónde vienen los datos, para reconocerla */
                         origen: string;
                         /** @enum {string} */
-                        tipo: "activos" | "repuestos" | "planes";
+                        tipo: "activos" | "repuestos" | "planes" | "personas";
                         /** @description Cuántas cargas se han hecho con ella */
                         usada: number;
                         /** @description Campo → (valor de origen → valor de aquí) */
@@ -29367,7 +29392,7 @@ export interface operations {
                     /** @description De dónde vienen los datos, para reconocerla */
                     origen?: string;
                     /** @enum {string} */
-                    tipo: "activos" | "repuestos" | "planes";
+                    tipo: "activos" | "repuestos" | "planes" | "personas";
                     /** @description Campo → (valor de origen → valor de aquí) */
                     valores?: {
                         [key: string]: {
@@ -29492,8 +29517,43 @@ export interface operations {
                         filas: number;
                         id: number;
                         /** @enum {string} */
-                        tipo: "activos" | "repuestos" | "planes";
+                        tipo: "activos" | "repuestos" | "planes" | "personas";
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postImportarPersonas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Nombre del archivo, para reconocer la carga en el historial */
+                    archivo?: string;
+                    /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
+                    correspondencia_id?: number;
+                    filas: {
+                        [key: string]: string | number | boolean | null;
+                    }[];
+                    /** @description Solo comprobar, sin crear nada */
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoImportacion"];
                 };
             };
             default: components["responses"]["Error"];

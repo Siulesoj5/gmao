@@ -18,6 +18,7 @@
     comoEstaba,
   } from '#lib/features/usuarios/personas.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import SinContrasena from '#lib/features/usuarios/SinContrasena.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
@@ -317,6 +318,9 @@
         {#each Object.entries(nombresEsp) as [c, n] (c)}<option value={c}>{n}</option>{/each}
       </select>
       <Interruptor bind:marcado={soloActivas} texto="Solo activas" borde />
+      <a class="btn" href="{resolve('/importar')}?que=personas">
+        <Icono nombre="file-spreadsheet" tamano={15} />Traer de una hoja
+      </a>
       <button class="btn primario" type="button" onclick={() => alta.abrir()}>
         <Icono nombre="plus" tamano={15} />Nueva persona
       </button>
@@ -344,6 +348,7 @@
         <span><b>{pronto}</b> caducan en 30 días</span>
       </p>
 
+      <SinContrasena personas={todas} hecho={() => version++} />
       <FiltrosColumnas lista={columnas} filas={coinciden} />
 
       {#if vista.valor === 'lista'}
@@ -359,9 +364,9 @@
               <div class="tabla-ancha">
                 <table class="fija">
                   <colgroup>
-                    <col style:width="26%" /><col style:width="190px" /><col /><col style:width="170px" /><col
-                      style:width="155px"
-                    /><col style:width="95px" />
+                    <col style:width="26%" /><col style:width="150px" /><col /><col style:width="145px" /><col
+                      style:width="145px"
+                    /><col style:width="85px" />
                   </colgroup>
                   <thead>
                     <tr>
@@ -402,6 +407,7 @@
                                 {p.puesto || ROLES[p.rol]}
                                 {#if p.relacion_estado === 'baja'}· ya no trabaja aquí
                                 {:else if p.estado_cuenta !== 'activa'}· cuenta {p.estado_cuenta}
+                                {:else if p.sin_contrasena}· sin contraseña
                                 {:else if p.tipologia === 'externo'}· externa
                                 {/if}
                                 {#if !p.principal && p.relacion_estado === 'activa'}· de otra organización{/if}
@@ -578,6 +584,7 @@
     color: var(--danger);
   }
   .carga {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 8px;
