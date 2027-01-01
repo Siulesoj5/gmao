@@ -7,6 +7,7 @@ const NOMBRES: Record<string, string> = {
   gama_id: 'Gama',
   tipo_inspeccion: 'Inspección obligatoria',
   proveedor_id: 'Proveedor',
+  coste_servicio: 'Lo que cobra el proveedor',
   frecuencia: 'Cada cuánto',
   ultima_fecha: 'Última vez',
   ultimas_horas: 'Horas de la última vez',
@@ -18,7 +19,7 @@ const NOMBRES: Record<string, string> = {
   evita: 'Qué evita',
 };
 /** Estos se dicen sin sus valores: son textos largos o números internos. */
-const SIN_VALOR = new Set(['instrucciones', 'gama_id', 'proveedor_id']);
+const SIN_VALOR = new Set(['instrucciones', 'gama_id', 'proveedor_id', 'coste_servicio']);
 
 type Plan = Record<string, unknown>;
 const UNIDADES: Record<string, string> = { dias: 'días', horas: 'horas de uso' };

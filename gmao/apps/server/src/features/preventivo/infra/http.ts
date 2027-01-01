@@ -1,9 +1,16 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { conPermiso, filtroActivos, orgDe, requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
+import {
+  conPermiso,
+  filtroActivos,
+  orgDe,
+  requireCatalogoComun,
+  requirePermiso,
+  tiene,
+} from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { optionalDate, optionalText, param, readBody, text } from '../../../shared/http.ts';
+import { optionalDate, optionalNumber, optionalText, param, readBody, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import {
@@ -20,6 +27,7 @@ import {
 import { cambiosDe } from '../domain/cambios.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
+import { costePrevisto, desviacionesPlanes, probarPlanes } from './coste-previsto.ts';
 import { prevision } from './prevision.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
@@ -47,6 +55,20 @@ async function extrasPlan(db: D1Database, b: Record<string, unknown>, gamaActual
   return { gama_id, tipo_inspeccion: tipo, proveedor_id };
 }
 
+/** Lo que cobra el proveedor cada vez. Solo lo pone quien ve los costes, y sin proveedor no hay. */
+function costeServicio(
+  c: Context<AppEnv>,
+  b: Record<string, unknown>,
+  proveedor: number | null,
+  actual: number | null,
+) {
+  if (b.coste_servicio === undefined) return proveedor ? actual : null;
+  requirePermiso(c, 'costes.ver');
+  const coste = optionalNumber(b.coste_servicio, 'Lo que cobra cada vez', 0, 10_000_000);
+  if (coste !== null && !proveedor) fail(400, 'Elige el proveedor que lo hace');
+  return coste;
+}
+
 type Plan = OpResponse<'getPlanes'>[number];
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -60,7 +82,7 @@ const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
   p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id AND v.estado = 'pendiente') AS por_aprobar,
   p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
-  ti.normativa, p.proveedor_id, pr.nombre AS proveedor,
+  ti.normativa, p.proveedor_id, pr.nombre AS proveedor, p.coste_servicio,
   (SELECT o.resultado_inspeccion FROM ordenes o WHERE o.plan_id = p.id AND o.estado IN ('terminada', 'cerrada')
     ORDER BY o.fin DESC LIMIT 1) AS ultimo_resultado,
   (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')
@@ -79,10 +101,12 @@ type Fila = PlanVencimiento &
     horas_dia: number | null;
   };
 
-function conFechas({ hechas, horas_dia, ...p }: Fila, d: string): Plan {
+/** Con sus fechas, y sin lo que cobra el proveedor si quien lo pide no ve los costes. */
+function conFechas({ hechas, horas_dia, ...p }: Fila, d: string, veCostes: boolean): Plan {
   const n = proxima(p);
   return {
     ...p,
+    coste_servicio: veCostes ? p.coste_servicio : null,
     hechas: hechas ? hechas.split(',').sort() : [],
     proxima_fecha: n.fecha,
     proximas_horas: n.horas,
@@ -98,12 +122,15 @@ planes.get('/', async (c) => {
   const d = hoy();
   return reply<'getPlanes'>(
     c,
-    results.map((p) => conFechas(p, d)),
+    results.map((p) => conFechas(p, d, tiene(c.get('user'), 'costes.ver'))),
   );
 });
 
 /** Lo que va a tocar en los próximos meses: horas de trabajo y repuestos. */
 planes.get('/prevision', (c) => prevision(c, COLUMNAS, DESDE));
+planes.get('/costes', (c) => costePrevisto(c, COLUMNAS, DESDE));
+planes.post('/probar', (c) => probarPlanes(c, COLUMNAS, DESDE));
+planes.get('/desviaciones', (c) => desviacionesPlanes(c, COLUMNAS, DESDE));
 
 /** La ficha de un plan: cuándo toca, sus órdenes con si se hicieron a tiempo y todo lo que se le ha cambiado. */
 planes.get('/:id', async (c) => {
@@ -143,7 +170,7 @@ planes.get('/:id', async (c) => {
       .all<Ficha['versiones'][number]>(),
   ]);
   return reply<'getPlanesById'>(c, {
-    ...conFechas(p, hoy()),
+    ...conFechas(p, hoy(), tiene(c.get('user'), 'costes.ver')),
     ordenes: ordenes.results,
     cambios: cambios.results,
     versiones: versiones.results,
@@ -168,14 +195,15 @@ planes.post('/', async (c) => {
   const f = camposPlan(b);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad);
   const x = await extrasPlan(c.env.DB, b);
+  const coste = costeServicio(c, b, x.proveedor_id, null);
   const ultima = f.ultima_fecha ?? hoy();
   const org = orgDe(c.get('user'));
   const aprobar = await conAprobacion(c.env.DB, org);
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
        ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes,
-       antelacion_dias, margen_dias, origen, evita, version)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       antelacion_dias, margen_dias, origen, evita, version, coste_servicio)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -198,6 +226,7 @@ planes.post('/', async (c) => {
       f.origen ?? '',
       f.evita ?? '',
       aprobar ? 0 : 1,
+      coste,
     )
     .first<{ id: number }>();
   const db = c.env.DB;
@@ -227,8 +256,9 @@ planes.put('/:id', async (c) => {
   const p = await planVisible(c);
   const especialidad = await comprobarEspecialidad(c.env.DB, b.especialidad, p.especialidad);
   const x = await extrasPlan(c.env.DB, b, p.gama_id);
+  const coste_servicio = costeServicio(c, b, x.proveedor_id, p.coste_servicio);
   const n = {
-    ...{ titulo: f.titulo, instrucciones: f.instrucciones, especialidad, ...x },
+    ...{ titulo: f.titulo, instrucciones: f.instrucciones, especialidad, ...x, coste_servicio },
     ...{ frecuencia_tipo: f.frecuencia_tipo, frecuencia_valor: f.frecuencia_valor, activo: f.activo ? 1 : 0 },
     ...{ ultima_fecha: f.ultima_fecha ?? p.ultima_fecha, ultimas_horas: f.ultimas_horas ?? p.ultimas_horas },
     cada_horas: f.cada_horas === undefined ? p.cada_horas : f.cada_horas,
@@ -258,10 +288,10 @@ planes.put('/:id', async (c) => {
   await db.batch([
     db
       .prepare(
-        `UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, proveedor_id = ?, activo = ?, dia_mes = ? WHERE id = ?`,
+        `UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, proveedor_id = ?, coste_servicio = ?, activo = ?, dia_mes = ? WHERE id = ?`,
       )
       .bind(
-        ...[n.ultima_fecha, n.ultimas_horas, n.proveedor_id, activoYa],
+        ...[n.ultima_fecha, n.ultimas_horas, n.proveedor_id, n.coste_servicio, activoYa],
         ...[seMueve || p.dia_mes === null ? Number(n.ultima_fecha.slice(8)) : p.dia_mes, p.id],
       ),
     ...(cambios ? [apuntar(c, p.id, 'cambiado', cambios, motivo)] : []),
@@ -286,7 +316,7 @@ async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
     `SELECT p.id, p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
          AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
-       p.origen, p.evita, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
+       p.coste_servicio,       p.origen, p.evita, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
      FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
   )
@@ -303,6 +333,7 @@ async function planVisible(c: Context<AppEnv>) {
         gama_id: number | null;
         tipo_inspeccion: string | null;
         proveedor_id: number | null;
+        coste_servicio: number | null;
         origen: (typeof ORIGENES)[number];
         evita: string;
         horas_uso: number;

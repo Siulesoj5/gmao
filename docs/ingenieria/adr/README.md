@@ -113,6 +113,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0106](0106-materiales-y-pendientes-de-proveedores.md) | Lo que trae y se lleva un proveedor se apunta en la orden y no mueve el almacén |
 | [0107](0107-inventarios-del-almacen-por-jornadas.md) | El inventario del almacén se reparte en jornadas y tiene su propio día |
 | [0108](0108-encargos-que-no-caben-en-el-presupuesto.md) | Un encargo que no cabe en el presupuesto se avisa o se para |
+| [0109](0109-coste-previsto-de-los-planes.md) | Lo que costarán los planes se calcula, y lo que no se sabe se dice |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

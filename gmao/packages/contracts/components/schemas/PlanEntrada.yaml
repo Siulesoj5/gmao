@@ -38,6 +38,11 @@ properties:
     type:
       - integer
       - 'null'
+  coste_servicio:
+    type:
+      - number
+      - 'null'
+    description: Lo que cobra el proveedor cada vez. Sin decirlo, se queda como estaba
   cada_horas:
     type:
       - number

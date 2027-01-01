@@ -45,6 +45,325 @@
               $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/costes:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesCostes
+    summary: Lo que costarán los planes en uso en los próximos meses
+    description: Supone que cada vez se hace el día que toca. Lo que no se sabe no vale cero, se dice que falta.
+    parameters:
+      - name: meses
+        in: query
+        description: Cuántos meses, de 1 a 12
+        schema:
+          type: integer
+      - name: especialidad
+        in: query
+        description: Solo los de esta especialidad
+        schema:
+          type: string
+      - name: activo_id
+        in: query
+        description: Solo los de esta máquina
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                hasta:
+                  type: string
+                meses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                      mano_obra:
+                        type: number
+                      materiales:
+                        type: number
+                      servicio:
+                        type: number
+                      total:
+                        type: number
+                      sin_datos:
+                        type: integer
+                    required: [mes, mano_obra, materiales, servicio, total, sin_datos]
+                planes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      especialidad:
+                        type: string
+                      proveedor:
+                        type: [string, 'null']
+                      horas:
+                        type: number
+                      veces:
+                        type: integer
+                      cada_vez:
+                        type: object
+                        properties:
+                          mano_obra:
+                            type: number
+                          materiales:
+                            type: number
+                          servicio:
+                            type: number
+                          total:
+                            type: number
+                          falta:
+                            type: array
+                            items:
+                              type: string
+                              enum: [horas, tarifa, precio, servicio]
+                        required: [mano_obra, materiales, servicio, total, falta]
+                      total:
+                        type: number
+                      frecuencia_tipo:
+                        type: string
+                        enum: [dias, meses, horas]
+                      frecuencia_valor:
+                        type: number
+                    required:
+                      [
+                        id,
+                        titulo,
+                        activo_id,
+                        activo_codigo,
+                        especialidad,
+                        proveedor,
+                        horas,
+                        veces,
+                        cada_vez,
+                        total,
+                        frecuencia_tipo,
+                        frecuencia_valor,
+                      ]
+                sin_uso:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, activo_codigo]
+                anio:
+                  type: object
+                  properties:
+                    anio:
+                      type: integer
+                    real:
+                      type: number
+                    en_marcha:
+                      type: number
+                    previsto:
+                      type: number
+                    sin_datos:
+                      type: integer
+                  required: [anio, real, en_marcha, previsto, sin_datos]
+              required: [hoy, hasta, meses, planes, sin_uso, anio]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/probar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesProbar
+    summary: Qué pasaría con otras frecuencias u otras horas del equipo
+    description: No guarda nada ni cambia los planes.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              meses:
+                type: integer
+              horas_semana:
+                type: [number, 'null']
+              cambios:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    plan_id:
+                      type: integer
+                    frecuencia_tipo:
+                      type: string
+                      enum: [dias, meses, horas]
+                    frecuencia_valor:
+                      type: number
+                  required: [plan_id, frecuencia_tipo, frecuencia_valor]
+            required: [cambios]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                horas_semana:
+                  type: number
+                meses:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mes:
+                        type: string
+                      antes:
+                        type: object
+                        properties:
+                          horas:
+                            type: number
+                          coste:
+                            type: number
+                          capacidad:
+                            type: number
+                        required: [horas, coste, capacidad]
+                      despues:
+                        type: object
+                        properties:
+                          horas:
+                            type: number
+                          coste:
+                            type: number
+                          capacidad:
+                            type: number
+                        required: [horas, coste, capacidad]
+                    required: [mes, antes, despues]
+                planes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      falta:
+                        type: array
+                        items:
+                          type: string
+                          enum: [horas, tarifa, precio, servicio]
+                      antes:
+                        type: object
+                        properties:
+                          veces:
+                            type: integer
+                          coste:
+                            type: number
+                        required: [veces, coste]
+                      despues:
+                        type: object
+                        properties:
+                          veces:
+                            type: integer
+                          coste:
+                            type: number
+                        required: [veces, coste]
+                      obligado:
+                        type: boolean
+                    required: [id, titulo, activo_codigo, falta, antes, despues, obligado]
+              required: [horas_semana, meses, planes]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/desviaciones:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesDesviaciones
+    summary: Lo que se tarda y se gasta de verdad en cada plan, frente a lo que dice su gama
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  activo_codigo:
+                    type: string
+                  gama_id:
+                    type: [integer, 'null']
+                  veces:
+                    type: integer
+                  horas:
+                    type: object
+                    properties:
+                      previsto:
+                        type: [number, 'null']
+                      real:
+                        type: [number, 'null']
+                      separacion:
+                        type: [integer, 'null']
+                    required: [previsto, real, separacion]
+                  coste:
+                    type: object
+                    properties:
+                      previsto:
+                        type: [number, 'null']
+                      real:
+                        type: [number, 'null']
+                      separacion:
+                        type: [integer, 'null']
+                    required: [previsto, real, separacion]
+                  materiales:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        codigo:
+                          type: string
+                        descripcion:
+                          type: string
+                        unidad:
+                          type: string
+                        previsto:
+                          type: number
+                        real:
+                          type: number
+                      required: [id, codigo, descripcion, unidad, previsto, real]
+                  mirar:
+                    type: boolean
+                required: [id, titulo, activo_codigo, gama_id, veces, horas, coste, materiales, mirar]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/planes/prevision:
   get:
     tags:

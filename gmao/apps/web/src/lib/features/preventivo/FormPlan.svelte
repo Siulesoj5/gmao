@@ -4,6 +4,8 @@
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
+  import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
@@ -22,6 +24,11 @@
   let instrucciones = $state(p?.instrucciones ?? '');
   let especialidad = $state(p?.especialidad ?? '');
   let gama_id = $state(p?.gama_id ?? 0);
+  let proveedor_id = $state(p?.proveedor_id ?? 0);
+  let coste_servicio = $state<number | null>(p?.coste_servicio ?? null);
+  const sesion = leerSesion();
+  const conProveedores = sesion.puede('proveedores.ver');
+  const veCostes = sesion.puede('costes.ver');
   let origen = $state(p?.origen ?? '');
   let evita = $state(p?.evita ?? '');
   let frecuencia_tipo = $state(p?.frecuencia_tipo ?? 'dias');
@@ -46,6 +53,8 @@
       const body = {
         ...(p ? cuerpoDe(p) : {}),
         ...{ titulo: titulo.trim(), instrucciones, especialidad, gama_id: gama_id || null, origen, evita },
+        ...(conProveedores ? { proveedor_id: proveedor_id || null } : {}),
+        ...(veCostes ? { coste_servicio: proveedor_id ? coste_servicio : null } : {}),
         ...{ frecuencia_tipo, frecuencia_valor: frecuencia_valor ?? 0, margen_dias: margen_dias ?? 0 },
         ...(porHoras ? {} : { cada_horas, fija, antelacion_dias: antelacion_dias ?? 0 }),
         ...(ultima_fecha && !porHoras ? { ultima_fecha } : {}),
@@ -110,6 +119,18 @@
     <span><Icono nombre="wrench" tamano={16} />Especialidad</span>
     <SelectorMaestro lista="especialidades" vacio="Cualquiera" bind:valor={especialidad} />
   </label>
+  {#if conProveedores}
+    <label class="campo">
+      <span><Icono nombre="externos" tamano={16} />Lo hace</span>
+      <SelectorProveedor servicio vacio="Nuestro equipo" bind:valor={proveedor_id} />
+    </label>
+  {/if}
+  {#if proveedor_id && veCostes}
+    <label class="campo">
+      <span><Icono nombre="wallet" tamano={16} />Cobra cada vez (€)</span>
+      <input type="number" min="0" step="any" placeholder="No se sabe" bind:value={coste_servicio} />
+    </label>
+  {/if}
   <label class="campo">
     <span><Icono nombre="list-checks" tamano={16} />Instrucciones</span><textarea
       placeholder="Añadir"

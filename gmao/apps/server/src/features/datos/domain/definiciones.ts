@@ -6423,7 +6423,10 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     plantilla_id: 'La plantilla de la que sale; se ve en el plan',
     plantilla_revision: 'La versión de esa plantilla; se ve en el plan',
   },
-  planes: { dia_mes: 'El día del mes de los de fecha fija' },
+  planes: {
+    dia_mes: 'El día del mes de los de fecha fija',
+    coste_servicio: 'Solo lo ve quien ve los costes: está en lo que costarán los planes',
+  },
   solicitudes_compra: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   pedido_lineas: { solicitud_linea_id: 'De qué solicitud salió: se ve en el pedido' },
   orden_plazos: {

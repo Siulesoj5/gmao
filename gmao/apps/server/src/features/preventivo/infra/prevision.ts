@@ -16,6 +16,7 @@ interface Fila extends PlanPrevision {
   especialidad: string;
   gama_id: number | null;
   horas: number | null;
+  proveedor_id: number | null;
   orden_abierta: number | null;
 }
 
@@ -66,9 +67,11 @@ export async function prevision(c: Context<AppEnv>, columnas: string, desde: str
     const veces = meses.map((m) => dias.filter((d) => d.startsWith(m)).length);
     planes.push({ ...quien, especialidad, horas: f.horas, primera: dias[0]!, veces });
     const oficio = oficios.get(especialidad) ?? meses.map(() => 0);
+    // Lo que hace un proveedor no le quita horas al equipo.
+    const propias = f.proveedor_id === null ? (f.horas ?? 0) : 0;
     veces.forEach((n, i) => {
-      horas[i]! += n * (f.horas ?? 0);
-      oficio[i]! += n * (f.horas ?? 0);
+      horas[i]! += n * propias;
+      oficio[i]! += n * propias;
     });
     oficios.set(especialidad, oficio);
     if (f.gama_id) porGama.set(f.gama_id, [...(porGama.get(f.gama_id) ?? []), ...dias.slice(f.orden_abierta ? 1 : 0)]);
