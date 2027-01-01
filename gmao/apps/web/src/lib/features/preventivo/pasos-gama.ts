@@ -85,4 +85,5 @@ export const paraProbar = (pasos: readonly PasoForm[]): Paso[] =>
     exige_foto: p.exige_foto ? 1 : 0,
     opciones: p.opciones.map((o) => ({ texto: o.texto.trim(), mal: o.mal ? 1 : 0 })),
     ...{ usuario: null, usuario_id: null, hecho: null, instrumento_id: null, instrumento: null, en_duda: null },
+    ...{ queda: '', queda_nota: '', queda_orden_id: null, queda_usuario: null },
   }));

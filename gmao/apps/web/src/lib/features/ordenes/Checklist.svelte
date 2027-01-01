@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
   import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
@@ -26,11 +27,14 @@
     editable,
     alCambiar,
     alProbar,
+    decide = false,
   }: {
     ordenId: number;
     tareas: Tarea[];
     editable: boolean;
     alCambiar: () => void;
+    /** Puede decir qué se hace con lo que ha salido mal. */
+    decide?: boolean;
     alProbar?: (t: Tarea, c: Contestacion) => void;
   } = $props();
   const pasos = $derived(queToca(tareas));
@@ -48,6 +52,21 @@
     0;
 
   const cuanto = (t: Tarea) => (t.id in valores ? valores[t.id]! : t.valor);
+
+  let dejando = $state<number | null>(null);
+  let porQue = $state('');
+  function decidir(t: Tarea, queda: 'arreglado' | 'orden' | 'asi', nota = '') {
+    const recargar = alCambiar;
+    void form.run(async () => {
+      const r = await api('POST', '/api/ordenes/{id}/tareas/{tarea}/queda', {
+        params: { id: ordenId, tarea: t.id },
+        body: { queda, nota },
+      });
+      [dejando, porQue] = [null, ''];
+      avisos.ok(r.orden_id ? `Creada la orden ${r.orden_id} para arreglarlo` : 'Apuntado');
+      recargar();
+    });
+  }
 
   function foto(t: Tarea, e: Event) {
     const input = e.currentTarget as HTMLInputElement;
@@ -260,6 +279,61 @@
             {/each}
           </span>
         {/if}
+        {#if t.resultado === 'mal' && !alProbar && (t.queda || decide)}
+          <div class="queda">
+            {#if t.queda === 'orden'}
+              <span>
+                Para arreglarlo:
+                {#if t.queda_orden_id}<a href={resolve('/ordenes/[id]', { id: String(t.queda_orden_id) })}>
+                    orden {t.queda_orden_id}
+                  </a>{:else}otra orden{/if}
+              </span>
+            {:else if t.queda}
+              <span>
+                {t.queda === 'arreglado' ? 'Se arregló en el momento' : 'Se deja así'}{t.queda_nota
+                  ? `: ${t.queda_nota}`
+                  : ''}
+                {#if t.queda_usuario}<span class="muted">· {t.queda_usuario}</span>{/if}
+              </span>
+            {:else}
+              <span>¿Qué se hace con esto?</span>
+            {/if}
+            {#if decide && t.queda !== 'orden'}
+              {#if dejando === t.id}
+                <input
+                  class="porque"
+                  maxlength="500"
+                  placeholder="Por qué se deja así"
+                  aria-label="Por qué se deja así"
+                  bind:value={porQue}
+                />
+                <button
+                  class="btn"
+                  type="button"
+                  disabled={form.ocupado || !porQue.trim()}
+                  onclick={() => decidir(t, 'asi', porQue.trim())}
+                >
+                  Apuntar
+                </button>
+                <button class="btn sutil" type="button" onclick={() => (dejando = null)}>Cancelar</button>
+              {:else}
+                {#if t.queda !== 'arreglado'}
+                  <button class="btn" type="button" disabled={form.ocupado} onclick={() => decidir(t, 'arreglado')}>
+                    Ya está arreglado
+                  </button>
+                {/if}
+                <button class="btn" type="button" disabled={form.ocupado} onclick={() => decidir(t, 'orden')}>
+                  Abrir otra orden
+                </button>
+                {#if t.queda !== 'asi'}
+                  <button class="btn sutil" type="button" onclick={() => ([dejando, porQue] = [t.id, ''])}>
+                    Dejarlo así
+                  </button>
+                {/if}
+              {/if}
+            {/if}
+          </div>
+        {/if}
       </li>
     {/each}
   </ol>
@@ -301,6 +375,18 @@
   }
   input[type='number'] {
     width: 110px;
+  }
+  .queda {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .porque {
+    flex: 1 1 220px;
+    min-width: 0;
   }
   .apartado {
     padding: 10px 8px 2px;

@@ -73,6 +73,7 @@ import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
 import { exigirPasosHechos, pasosDe, sentenciaNoTocan } from './pasos.ts';
+import { exigirDecidido, queda as loQueQueda } from './queda.ts';
 import { etiquetas } from './etiquetas.ts';
 import { importarAvisos } from './importar.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
@@ -107,6 +108,7 @@ export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
 ordenes.route('/', vinculos);
+ordenes.route('/', loQueQueda);
 ordenes.route('/', condiciones);
 ordenes.route('/', fechas);
 ordenes.route('/', expediente);
@@ -392,6 +394,7 @@ ordenes.post('/:id/acciones', async (c) => {
   stmts.push(...queda.sentencias);
   if (accion === 'cerrar') await exigirAceptado(db, o.id);
   if (accion === 'cerrar') await exigirRevisada(db, o.id);
+  if (accion === 'cerrar') await exigirDecidido(db, o.id);
   if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
     const mal = await db
       .prepare(`SELECT ${SIGUE_MAL('?')} AS mal`)
@@ -900,11 +903,11 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
     db
       .prepare(
         `UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ?, instrumento_id = ?,
-           respuesta = ? WHERE id = ?`,
+           respuesta = ?, queda = CASE WHEN ? = 'mal' OR queda = 'orden' THEN queda ELSE '' END WHERE id = ?`,
       )
       .bind(
         ...[resultado, valor, optionalText(b.comentario, 500), resultado ? u.id : null, resultado ? nowStamp() : null],
-        ...[instrumento_id, escrito, t.id],
+        ...[instrumento_id, escrito, resultado, t.id],
       ),
     // Si la de antes estaba en duda, la duda no pasa a la nueva.
     db

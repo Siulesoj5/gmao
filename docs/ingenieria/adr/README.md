@@ -182,6 +182,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0175](0175-cambiar-maquinas-desde-una-hoja.md) | Una hoja también cambia las máquinas que ya están, y se puede dar de alta otra igual |
 | [0176](0176-pasos-que-preguntan.md) | Los pasos de una gama preguntan algo más que «bien o mal», y algunos solo salen si hacen falta |
 | [0177](0177-planificar-varias-ordenes.md) | Día y persona para varias órdenes a la vez, viendo antes a quién se le junta trabajo |
+| [0178](0178-lo-que-sale-mal-en-un-paso.md) | Una orden no se cierra sin decir qué se hace con cada cosa que salió mal |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

@@ -34,6 +34,13 @@
         <a href={resolve('/ordenes/[id]', { id: String(d.sigue_a) })}>orden {d.sigue_a}</a>.
       </p>
     {/if}
+    {#if d.sale_de}
+      <p>
+        Sale de la <a href={resolve('/ordenes/[id]', { id: String(d.sale_de.orden_id) })}>
+          orden {d.sale_de.orden_id}
+        </a>, en la que salió mal «{d.sale_de.texto}».
+      </p>
+    {/if}
     {#if d.siguen.length}
       <p>
         Lo pendiente sigue en:

@@ -26,8 +26,12 @@ seguimiento.get('/:id/seguimiento', async (c) => {
   const o = await buscarOrden(db, param(c), u);
   if (!(await puedeVer(c, o))) fail(404, 'Esa orden no existe');
   type R = OpResponse<'getOrdenesByIdSeguimiento'>;
-  const [origen, siguen, esperas, documentos] = await Promise.all([
+  const [origen, sale, siguen, esperas, documentos] = await Promise.all([
     db.prepare('SELECT sigue_a FROM ordenes WHERE id = ?').bind(o.id).first<{ sigue_a: number | null }>(),
+    db
+      .prepare('SELECT orden_id, texto FROM orden_tareas WHERE queda_orden_id = ? LIMIT 1')
+      .bind(o.id)
+      .first<NonNullable<R['sale_de']>>(),
     db
       .prepare('SELECT id, titulo, estado FROM ordenes WHERE sigue_a = ? ORDER BY id')
       .bind(o.id)
@@ -54,6 +58,7 @@ seguimiento.get('/:id/seguimiento', async (c) => {
   ]);
   return reply<'getOrdenesByIdSeguimiento'>(c, {
     sigue_a: origen!.sigue_a,
+    sale_de: sale,
     siguen: siguen.results,
     esperas: esperas.results,
     documentos: documentos.results,

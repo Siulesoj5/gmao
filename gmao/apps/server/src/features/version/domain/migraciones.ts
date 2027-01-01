@@ -171,4 +171,5 @@ export const MIGRACIONES = [
   '0329_limites_por_los_dos_lados.sql',
   '0330_cambiar_desde_una_hoja.sql',
   '0331_pasos_que_preguntan.sql',
+  '0332_lo_que_sale_mal.sql',
 ] as const;
