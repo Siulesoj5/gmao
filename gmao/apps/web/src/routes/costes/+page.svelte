@@ -487,6 +487,17 @@
         <p class="muted vacio">Ningún gasto este año.</p>
       {/each}
       {#if !c.por_maquina.length}<p class="muted vacio">Ningún gasto en {anio}.</p>{/if}
+      {#if c.por_centro.some((x) => x.codigo !== null)}
+        <h2>Por centro de coste</h2>
+        <table class="centros">
+          <thead><tr><th>Centro</th><th class="num">Gastado</th></tr></thead>
+          <tbody>
+            {#each c.por_centro as x (x.codigo)}
+              <tr><td>{x.nombre ?? 'Sin centro de coste'}</td><td class="num">{euros(x.total)}</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
     {/snippet}
   </Cargando>
 {:else if reparto}
@@ -702,6 +713,9 @@
 {/if}
 
 <style>
+  .centros {
+    max-width: 520px;
+  }
   .faltan summary {
     cursor: pointer;
     color: var(--warn);

@@ -3172,6 +3172,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/ordenes/{id}/reparto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cuesta una orden y cómo se reparte */
+        get: operations["getCostesOrdenesByIdReparto"];
+        /** Repartir el coste de una orden entre máquinas o centros de coste */
+        put: operations["putCostesOrdenesByIdReparto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/paradas": {
         parameters: {
             query?: never;
@@ -21834,6 +21852,12 @@ export interface operations {
                             sin_tarifa: boolean;
                             titulo: string;
                         }[];
+                        /** @description Lo gastado por centro de coste. Sin código, lo que no es de ninguno */
+                        por_centro: {
+                            codigo: string | null;
+                            nombre: string | null;
+                            total: number;
+                        }[];
                         por_maquina: {
                             activo_id: number;
                             codigo: string;
@@ -22115,6 +22139,76 @@ export interface operations {
             content: {
                 "application/json": {
                     solucion: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesOrdenesByIdReparto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        coste: number;
+                        creado: string | null;
+                        motivo: string | null;
+                        partes: {
+                            activo_id: number | null;
+                            centro_coste: string | null;
+                            importe: number;
+                            nombre: string;
+                            pct: number;
+                        }[];
+                        puede_repartir: boolean;
+                        usuario: string | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesOrdenesByIdReparto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    partes: {
+                        activo_id?: number | null;
+                        centro_coste?: string | null;
+                        pct: number;
+                    }[];
                 };
             };
         };
