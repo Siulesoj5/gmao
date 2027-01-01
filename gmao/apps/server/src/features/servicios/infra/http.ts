@@ -19,6 +19,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { buscarOrden } from '../../ordenes/infra/d1-repo.ts';
 import { sentenciasExternalizar } from '../../ordenes/infra/externalizar.ts';
+import { exigirNoExcluido } from '../../proveedores/infra/alcance.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
   ESTADOS_RECLAMACION,
@@ -105,6 +106,7 @@ servicios.post('/:id/ofertas', async (c) => {
   const limite = optionalDate(b.limite, 'Fecha límite');
   if (limite && limite < hoy()) fail(400, 'La fecha límite ya ha pasado');
   for (const id of ids) await comprobarHomologado(db, id, hoy());
+  await exigirNoExcluido(db, o.id, ids);
   const { results: vivas } = await db
     .prepare(
       `SELECT p.nombre FROM ofertas x JOIN proveedores p ON p.id = x.proveedor_id
@@ -187,6 +189,7 @@ servicios.post('/:id/ofertas/:oferta/elegir', async (c) => {
   if (x.estado !== 'recibida' || x.importe === null) fail(409, 'Solo se elige una oferta recibida');
   if (x.valida_hasta && x.valida_hasta < hoy()) fail(409, 'Esa oferta ha caducado: pide que la renueven');
   await comprobarHomologado(db, x.proveedor_id, hoy());
+  await exigirNoExcluido(db, o.id, [x.proveedor_id]);
   const b = await readOpBody<'postOrdenesByIdOfertasByOfertaElegir'>(c);
   const { results } = await db
     .prepare(`SELECT id, importe, excluye FROM ofertas WHERE orden_id = ? AND estado IN ('recibida', 'elegida')`)

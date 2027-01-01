@@ -550,6 +550,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si un proveedor puede atender unas máquinas */
+        post: operations["postAlcance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alcance/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar lo dicho de un proveedor */
+        delete: operations["deleteAlcanceById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alcance/de/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué máquinas puede atender un proveedor */
+        get: operations["getAlcanceDeById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alcance/maquina/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué proveedores valen para una máquina */
+        get: operations["getAlcanceMaquinaById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/almacenes": {
         parameters: {
             query?: never;
@@ -11874,6 +11942,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlcance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    clase_id?: number | null;
+                    especialidad?: string;
+                    fabricante?: string;
+                    modelo?: string;
+                    nota?: string;
+                    proveedor_id: number;
+                    /** @enum {string} */
+                    trato: "preferente" | "alternativo" | "excluido";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAlcanceById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlcanceDeById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        maquinas: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                            /** @enum {string} */
+                            trato: "preferente" | "alternativo" | "excluido";
+                        }[];
+                        puede: boolean;
+                        reglas: {
+                            activo_id: number | null;
+                            clase: string | null;
+                            clase_id: number | null;
+                            especialidad: string;
+                            fabricante: string;
+                            id: number;
+                            maquina: string | null;
+                            modelo: string;
+                            nota: string;
+                            proveedor_id: number;
+                            /** @enum {string} */
+                            trato: "preferente" | "alternativo" | "excluido";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlcanceMaquinaById: {
+        parameters: {
+            query?: {
+                especialidad?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contrato: boolean;
+                        especialidad: string;
+                        garantia: boolean;
+                        homologado: boolean;
+                        nota: string;
+                        papeles: boolean;
+                        proveedor: string;
+                        proveedor_id: number;
+                        trabajos: number;
+                        /** @enum {string|null} */
+                        trato: "preferente" | "alternativo" | "excluido" | null;
+                        ultimo: string | null;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

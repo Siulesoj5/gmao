@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ProveedoresDe from '#lib/features/proveedores/ProveedoresDe.svelte';
   import CoberturasDe from '#lib/features/coberturas/CoberturasDe.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -277,6 +278,7 @@
       {/if}
       <ComponentesMaquina activo={a} />
       <CoberturasDe activo={a.id} />
+      <ProveedoresDe activo={a.id} />
       {#if sesion.puede('documentos.ver')}
         <DocumentosMaquina activoId={a.id} puedeEditar={sesion.puede('documentos.editar')} />
       {/if}

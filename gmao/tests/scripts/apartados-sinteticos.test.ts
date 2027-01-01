@@ -144,6 +144,7 @@ describe('apartados generados', () => {
         'coste_cierres',
         'visitas_proveedor',
         'papeles_tipos',
+        'proveedor_alcance',
         'proveedor_personas',
         'proveedor_papeles',
         'visita_personas',

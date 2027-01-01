@@ -1,0 +1,208 @@
+/api/alcance:
+  post:
+    tags:
+      - alcance
+    operationId: postAlcance
+    summary: Decir si un proveedor puede atender unas máquinas
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              activo_id:
+                type: [integer, 'null']
+              clase_id:
+                type: [integer, 'null']
+              fabricante:
+                type: string
+              modelo:
+                type: string
+              especialidad:
+                type: string
+              trato:
+                type: string
+                enum: [preferente, alternativo, excluido]
+              nota:
+                type: string
+            required: [proveedor_id, trato]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/alcance/maquina/{id}:
+  get:
+    tags:
+      - alcance
+    operationId: getAlcanceMaquinaById
+    summary: Qué proveedores valen para una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: especialidad
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  proveedor_id:
+                    type: integer
+                  proveedor:
+                    type: string
+                  trato:
+                    type: [string, 'null']
+                    enum: [preferente, alternativo, excluido, null]
+                  especialidad:
+                    type: string
+                  nota:
+                    type: string
+                  homologado:
+                    type: boolean
+                  papeles:
+                    type: boolean
+                  contrato:
+                    type: boolean
+                  garantia:
+                    type: boolean
+                  trabajos:
+                    type: integer
+                  ultimo:
+                    type: [string, 'null']
+                required:
+                  [
+                    proveedor_id,
+                    proveedor,
+                    trato,
+                    especialidad,
+                    nota,
+                    homologado,
+                    papeles,
+                    contrato,
+                    garantia,
+                    trabajos,
+                    ultimo,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/alcance/de/{id}:
+  get:
+    tags:
+      - alcance
+    operationId: getAlcanceDeById
+    summary: Qué máquinas puede atender un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puede:
+                  type: boolean
+                reglas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      activo_id:
+                        type: [integer, 'null']
+                      clase_id:
+                        type: [integer, 'null']
+                      fabricante:
+                        type: string
+                      modelo:
+                        type: string
+                      especialidad:
+                        type: string
+                      trato:
+                        type: string
+                        enum: [preferente, alternativo, excluido]
+                      nota:
+                        type: string
+                      maquina:
+                        type: [string, 'null']
+                      clase:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        proveedor_id,
+                        activo_id,
+                        clase_id,
+                        fabricante,
+                        modelo,
+                        especialidad,
+                        trato,
+                        nota,
+                        maquina,
+                        clase,
+                      ]
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      trato:
+                        type: string
+                        enum: [preferente, alternativo, excluido]
+                    required: [id, codigo, nombre, trato]
+              required: [puede, reglas, maquinas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/alcance/{id}:
+  delete:
+    tags:
+      - alcance
+    operationId: deleteAlcanceById
+    summary: Quitar lo dicho de un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

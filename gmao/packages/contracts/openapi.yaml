@@ -114,6 +114,8 @@ tags:
     description: En qué repuestos se va el dinero, cuáles no se usan y qué se hace con lo que sobra
   - name: papeles
     description: Papeles que se piden a los proveedores
+  - name: alcance
+    description: Qué máquinas puede atender cada proveedor
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -873,6 +875,14 @@ paths:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1reclamaciones~1{reclamacion}~1paso
   /api/ordenes/{id}/cobertura:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1cobertura
+  /api/alcance:
+    $ref: ./paths/alcance.yaml#/~1api~1alcance
+  /api/alcance/maquina/{id}:
+    $ref: ./paths/alcance.yaml#/~1api~1alcance~1maquina~1{id}
+  /api/alcance/de/{id}:
+    $ref: ./paths/alcance.yaml#/~1api~1alcance~1de~1{id}
+  /api/alcance/{id}:
+    $ref: ./paths/alcance.yaml#/~1api~1alcance~1{id}
   /api/papeles:
     $ref: ./paths/papeles.yaml#/~1api~1papeles
   /api/papeles/tipos:
