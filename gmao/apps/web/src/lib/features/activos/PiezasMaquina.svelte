@@ -3,8 +3,10 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { numero } from '#lib/ui/formato.ts';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
+  import { fechaLocal, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
+  import VersionesPiezas from './VersionesPiezas.svelte';
 
   /** Los repuestos que lleva la máquina y cada una de sus partes: cuántos, dónde van y para qué. */
   type Activo = Respuesta<'/api/activos/{id}'>;
@@ -13,10 +15,18 @@
   const arbol = $derived((void activo.version, api('GET', '/api/activos/{id}/piezas', { params: { id: activo.id } })));
   let lista = $state<Nodo['piezas'] | null>(null);
   let repuestos = $state.raw<{ id: number; codigo: string; descripcion: string; unidad: string }[]>([]);
+  let habia = $state(false);
+  let motivo = $state('');
+  let desde = $state(fechaLocal());
+  let versiones = $state(false);
   const form = new EstadoForm();
 
   function editar(n: Nodo) {
     lista = n.piezas.map((p) => ({ ...p }));
+    habia = n.piezas.length > 0;
+    motivo = '';
+    desde = fechaLocal();
+    versiones = false;
     void api('GET', '/api/almacen/repuestos').then(
       (l) => (repuestos = l),
       () => undefined,
@@ -40,7 +50,7 @@
       }));
       await api('PUT', '/api/activos/{id}/piezas', {
         params: { id: activo.id },
-        body: { version: activo.version, piezas },
+        body: { version: activo.version, piezas, motivo: motivo.trim(), desde },
       });
       avisos.ok('Lista de piezas guardada');
       lista = null;
@@ -83,6 +93,12 @@
               {/each}
             </select>
           </p>
+          <div class="porque">
+            {#if habia}
+              <label>Por qué cambia <input required maxlength="300" bind:value={motivo} /></label>
+            {/if}
+            <label>Lleva esto desde <CampoFecha required max={fechaLocal()} bind:value={desde} /></label>
+          </div>
           {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
           <div class="fila">
             <button class="btn primario" disabled={form.ocupado}>Guardar</button>
@@ -127,9 +143,15 @@
             </div>
           {:else}<p class="muted">Todavía no se ha apuntado ninguna.</p>{/if}
         {/each}
-        {#if puedeEditar}
-          <p><button class="btn" type="button" onclick={() => editar(nodos[0]!)}>Cambiar las piezas</button></p>
-        {/if}
+        <div class="fila">
+          {#if puedeEditar}
+            <button class="btn" type="button" onclick={() => editar(nodos[0]!)}>Cambiar las piezas</button>
+          {/if}
+          <button class="btn sutil" type="button" aria-expanded={versiones} onclick={() => (versiones = !versiones)}>
+            {versiones ? 'Ocultar los cambios' : 'Ver cómo ha cambiado'}
+          </button>
+        </div>
+        {#if versiones}<VersionesPiezas activo={activo.id} />{/if}
       {/if}
     {/snippet}
   </Cargando>
@@ -138,6 +160,9 @@
 <style>
   section {
     margin-top: 32px;
+  }
+  .fila {
+    margin-top: 12px;
   }
   .sub {
     font-weight: 400;
@@ -174,6 +199,13 @@
   }
   form select {
     max-width: 100%;
+  }
+  .porque {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 12px;
+    max-width: 620px;
+    margin-bottom: 12px;
   }
   @media (max-width: 900px) {
     fieldset {

@@ -188,6 +188,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0181](0181-juntar-repuestos-repetidos.md) | Dos repuestos repetidos se juntan en uno: pasa lo vivo y lo cerrado se queda como estaba |
 | [0182](0182-contar-el-almacen-por-partes.md) | El almacén se cuenta por partes: cada repuesto, cada cierto tiempo según lo que importa |
 | [0183](0183-horas-que-no-son-de-ordenes.md) | Las reuniones y otras tareas se apuntan aparte, sin máquina, y el plan descuenta sus horas |
+| [0184](0184-versiones-de-la-lista-de-piezas.md) | Cada cambio en la lista de piezas de una máquina guarda la lista entera, desde cuándo vale y por qué |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

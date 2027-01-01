@@ -45,6 +45,7 @@ import {
 } from '../domain/valoracion.ts';
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
+import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
 import { ciclo } from './ciclo.ts';
 import { inventarios } from './inventarios.ts';
 import { comprobarParecidos, parecidos } from './parecidos.ts';
@@ -488,9 +489,23 @@ almacen.put('/repuestos/:id/maquinas', async (c) => {
     .bind(JSON.stringify(filas.map((m) => m.activo_id)))
     .all<{ id: number }>();
   if (filas.some((m) => !visibles.some((a) => a.id === m.activo_id))) fail(400, 'Esa máquina no existe');
+  const { results: tenian } = await db
+    .prepare(
+      `SELECT x.activo_id AS id FROM repuestos_activos x JOIN activos a ON a.id = x.activo_id
+       WHERE x.repuesto_id = ? AND ${filtroActivos(u)}`,
+    )
+    .bind(id)
+    .all<{ id: number }>();
+  const tocan = [...tenian.map((x) => x.id), ...filas.map((m) => m.activo_id)];
+  const version = {
+    desde: new Date().toISOString().slice(0, 10),
+    motivo: 'Desde la ficha del repuesto',
+    usuario: u.id,
+  };
   // Solo se cambia la lista de las máquinas de esta organización; las de las otras se quedan como están. Las que siguen
   // conservan su posición y su función en la lista de piezas de la máquina.
   await db.batch([
+    guardarComoEstaba(db, tocan),
     db
       .prepare(
         `DELETE FROM repuestos_activos WHERE repuesto_id = ?
@@ -506,6 +521,7 @@ almacen.put('/repuestos/:id/maquinas', async (c) => {
         )
         .bind(id, m.activo_id, m.cantidad),
     ),
+    guardarVersion(db, tocan, version),
   ]);
   return reply<'putAlmacenRepuestosByIdMaquinas'>(c, { ok: true });
 });

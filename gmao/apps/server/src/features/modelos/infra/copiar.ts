@@ -1,3 +1,4 @@
+import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
 import { orgDe, tiene } from '../../../shared/acceso.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
@@ -37,7 +38,8 @@ export async function copiarModelo(
         .bind(activoId)
         .all<{ activo_id: number; plantilla_id: number }>()
     : { results: [] };
-  const [repuestos, planes] = await db.batch([
+  const [, repuestos, , planes] = await db.batch([
+    guardarComoEstaba(db, [activoId]),
     db
       .prepare(
         `INSERT OR IGNORE INTO repuestos_activos (repuesto_id, activo_id, cantidad)
@@ -45,6 +47,9 @@ export async function copiarModelo(
          WHERE a.id = ? AND ? = 1`,
       )
       .bind(activoId, conRepuestos ? 1 : 0),
+    guardarVersion(db, [activoId], {
+      ...{ desde: new Date().toISOString().slice(0, 10), motivo: 'Los de su modelo', usuario: u.id },
+    }),
     ...sentenciasNuevos(db, plantillas, u.id, plantillas.length > 0 && (await conAprobacion(db, orgDe(u)))),
   ]);
   return { repuestos: repuestos?.meta.changes ?? 0, planes: planes?.meta.changes ?? 0 };
