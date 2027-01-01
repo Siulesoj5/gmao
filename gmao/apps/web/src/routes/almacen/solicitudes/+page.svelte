@@ -70,7 +70,12 @@
                       {s.resumen}
                     </a>{s.lineas_total > 2 ? ` y ${s.lineas_total - 2} más` : ''}
                   </td>
-                  <td><span class="chapa {SITUACIONES[s.situacion].tono}">{SITUACIONES[s.situacion].nombre}</span></td>
+                  <td>
+                    <span class="chapa {SITUACIONES[s.situacion].tono}">{SITUACIONES[s.situacion].nombre}</span>
+                    {#if s.situacion === 'aprobada' && s.ofertas_pedidas}
+                      <span class="sub">Han contestado {s.ofertas_recibidas} de {s.ofertas_pedidas} proveedores</span>
+                    {/if}
+                  </td>
                   <td>{s.motivo}</td>
                   <td>{s.creado_por ?? ''}</td>
                   <td>{fecha(s.para_cuando)}</td>

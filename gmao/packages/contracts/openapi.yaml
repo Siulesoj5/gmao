@@ -124,6 +124,8 @@ tags:
     description: Presupuestos de trabajos
   - name: externalizacion
     description: Si compensa encargar fuera
+  - name: ofertas-material
+    description: Ofertas de material
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -351,6 +353,12 @@ paths:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
   /api/almacen/solicitudes:
     $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes
+  /api/almacen/solicitudes/{id}/ofertas:
+    $ref: ./paths/ofertas-material.yaml#/~1api~1almacen~1solicitudes~1{id}~1ofertas
+  /api/almacen/solicitudes/{id}/ofertas/elegir:
+    $ref: ./paths/ofertas-material.yaml#/~1api~1almacen~1solicitudes~1{id}~1ofertas~1elegir
+  /api/almacen/solicitudes/{id}/ofertas/{oferta}:
+    $ref: ./paths/ofertas-material.yaml#/~1api~1almacen~1solicitudes~1{id}~1ofertas~1{oferta}
   /api/almacen/solicitudes/{id}:
     $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes~1{id}
   /api/almacen/solicitudes/{id}/decision:

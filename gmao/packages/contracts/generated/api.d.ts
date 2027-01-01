@@ -1388,6 +1388,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/solicitudes/{id}/ofertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que han ofrecido los proveedores por lo que se va a comprar */
+        get: operations["getAlmacenSolicitudesByIdOfertas"];
+        put?: never;
+        /** Apuntar a qué proveedores se les pide precio */
+        post: operations["postAlmacenSolicitudesByIdOfertas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/solicitudes/{id}/ofertas/{oferta}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar lo que ha contestado un proveedor */
+        put: operations["putAlmacenSolicitudesByIdOfertasByOferta"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/solicitudes/{id}/ofertas/elegir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Elegir qué se compra a cada uno y pasarlo a pedidos en borrador */
+        post: operations["postAlmacenSolicitudesByIdOfertasElegir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/solicitudes/{id}/pedir": {
         parameters: {
             query?: never;
@@ -14839,6 +14891,9 @@ export interface operations {
                         importe: number;
                         lineas_total: number;
                         motivo: string;
+                        /** @description A cuántos proveedores se les ha pedido precio */
+                        ofertas_pedidas: number;
+                        ofertas_recibidas: number;
                         orden_id: number | null;
                         para_cuando: string | null;
                         resumen: string;
@@ -14934,6 +14989,8 @@ export interface operations {
                         }[];
                         lineas_total: number;
                         motivo: string;
+                        ofertas_pedidas: number;
+                        ofertas_recibidas: number;
                         orden_id: number | null;
                         para_cuando: string | null;
                         pasos: {
@@ -15065,6 +15122,186 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         ok: true;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenSolicitudesByIdOfertas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        elecciones: {
+                            cantidad: number;
+                            creado: string;
+                            descripcion: string;
+                            motivo: string;
+                            pedido_id: number | null;
+                            proveedor: string;
+                            unidad: string;
+                            usuario: string | null;
+                        }[];
+                        ofertas: {
+                            caducada: boolean;
+                            condiciones: string;
+                            distintas: number;
+                            /** @enum {string} */
+                            estado: "pedida" | "recibida" | "sustituida" | "no_recibida";
+                            faltan: number;
+                            garantia_meses: number | null;
+                            homologado: boolean;
+                            id: number;
+                            limite: string | null;
+                            lineas: {
+                                cantidad: number;
+                                diferencia: string;
+                                elegida: number;
+                                id: number;
+                                linea_id: number;
+                                precio: number;
+                            }[];
+                            plazo_dias: number | null;
+                            portes: number;
+                            proveedor: string;
+                            proveedor_id: number;
+                            recibida: string | null;
+                            referencia: string;
+                            total: number | null;
+                            valida_hasta: string | null;
+                            valoracion: number | null;
+                            version: number;
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenSolicitudesByIdOfertas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limite?: string | null;
+                    proveedores: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenSolicitudesByIdOfertasByOferta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                oferta: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    condiciones?: string;
+                    garantia_meses?: number | null;
+                    lineas?: {
+                        cantidad: number;
+                        diferencia?: string;
+                        linea_id: number;
+                        precio: number;
+                    }[];
+                    no_llega?: boolean;
+                    plazo_dias?: number | null;
+                    portes?: number | null;
+                    referencia?: string;
+                    valida_hasta?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenSolicitudesByIdOfertasElegir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lineas: {
+                        cantidad: number;
+                        oferta_linea_id: number;
+                        repuesto_id?: number | null;
+                    }[];
+                    motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pedidos: {
+                            id: number;
+                            proveedor: string;
+                        }[];
                     };
                 };
             };
