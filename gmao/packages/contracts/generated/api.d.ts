@@ -6416,6 +6416,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/adendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aclarar o corregir algo de una orden cerrada */
+        post: operations["postOrdenesByIdAdendas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/aprobar-gasto": {
         parameters: {
             query?: never;
@@ -6577,6 +6594,23 @@ export interface paths {
         get?: never;
         /** Poner y quitar etiquetas a una orden */
         put: operations["putOrdenesByIdEtiquetas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/expediente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todo lo que se hizo en una orden y si ha cambiado desde que se cerró */
+        get: operations["getOrdenesByIdExpediente"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -30128,6 +30162,37 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdAdendas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    texto: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdAprobarGasto: {
         parameters: {
             query?: never;
@@ -30415,6 +30480,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdExpediente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        adendas: {
+                            creado: string;
+                            id: number;
+                            texto: string;
+                            usuario: string | null;
+                        }[];
+                        apartados: {
+                            cambiado: boolean;
+                            clave: string;
+                            columnas: {
+                                nombre: string;
+                                /** @enum {string} */
+                                tipo: "texto" | "numero" | "momento";
+                            }[];
+                            filas: (string | number | null)[][];
+                            huella: string;
+                            nombre: string;
+                            oculto: boolean;
+                        }[];
+                        estado: string;
+                        id: number;
+                        puede_anadir: boolean;
+                        sello: {
+                            creado: string;
+                            usuario: string | null;
+                        } | null;
+                        tipo: string;
+                        titulo: string;
+                    };
                 };
             };
             default: components["responses"]["Error"];
