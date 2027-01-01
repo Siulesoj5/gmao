@@ -2555,6 +2555,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/codigos-automaticos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué códigos pone el programa y cuál toca */
+        get: operations["getCodigosAutomaticos"];
+        /** Cambiar cómo se hacen los códigos desde ahora */
+        put: operations["putCodigosAutomaticos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/competencias": {
         parameters: {
             query?: never;
@@ -20775,6 +20793,67 @@ export interface operations {
                     /** @enum {string} */
                     estado: "borrador" | "vigente" | "suspendida" | "terminada";
                     motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCodigosAutomaticos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: boolean;
+                        cifras: number;
+                        /** @enum {string} */
+                        clase: "activo" | "repuesto" | "proveedor";
+                        con_anio: boolean;
+                        prefijo: string;
+                        siguiente: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCodigosAutomaticos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                    cifras?: number;
+                    /** @enum {string} */
+                    clase: "activo" | "repuesto" | "proveedor";
+                    con_anio?: boolean;
+                    prefijo?: string;
                 };
             };
         };

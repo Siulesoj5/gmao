@@ -227,7 +227,7 @@
       aria-label="Nombre de la máquina"
       bind:value={nombre}
     />
-    <CampoCodigo max={40} existentes={maquinas} propio={a?.codigo ?? ''} bind:valor={codigo} />
+    <CampoCodigo clase="activo" max={40} existentes={maquinas} propio={a?.codigo ?? ''} bind:valor={codigo} />
   {/snippet}
   <h2 class="doc-seccion">
     <Icono nombre="tag" tamano={17} />Identificación <span class="n">los datos de la placa</span>

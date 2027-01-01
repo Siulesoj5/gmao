@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { CODIGO_VALIDO, siguienteCodigo } from './codigos.ts';
 
@@ -13,6 +14,7 @@
     etiqueta = 'Código',
     max = 20,
     minusculas = false,
+    clase,
     alEscribir,
   }: {
     valor?: string;
@@ -22,8 +24,19 @@
     etiqueta?: string;
     max?: number;
     minusculas?: boolean;
+    /** Lo que puede numerar el programa: si la organización lo quiere así, se puede dejar vacío. */
+    clase?: 'activo' | 'repuesto' | 'proveedor';
     alEscribir?: () => void;
   } = $props();
+  let automatico = $state<string | null>(null);
+  $effect(() => {
+    const que = clase;
+    if (!que || propio) return;
+    void api('GET', '/api/codigos-automaticos').then(
+      (l) => (automatico = l.find((x) => x.clase === que)?.siguiente ?? null),
+      () => undefined,
+    );
+  });
   const id = $props.id();
   const v = $derived(valor.trim().toUpperCase());
   const otros = $derived(existentes.filter((e) => e.codigo.toUpperCase() !== propio.toUpperCase()));
@@ -44,7 +57,9 @@
   );
   // Se propone al crear, o al cambiarlo por uno cogido. Si lo escrito ya vale y termina en número, no hace falta.
   const propuesta = $derived(
-    libre && libre !== v && libre.length <= max && (cogido || (!propio && !/\d$/.test(v))) ? libre : null,
+    libre && !(automatico && !v) && libre !== v && libre.length <= max && (cogido || (!propio && !/\d$/.test(v)))
+      ? libre
+      : null,
   );
   const iguales = $derived(
     v && !cogido && v !== propio.toUpperCase() ? otros.filter((e) => e.codigo.toUpperCase().startsWith(v)) : [],
@@ -58,8 +73,8 @@
   <input
     {id}
     data-solo="codigo"
-    required
-    placeholder="Obligatorio"
+    required={!automatico}
+    placeholder={automatico ? `Se pondrá ${automatico}` : 'Obligatorio'}
     maxlength={max}
     autocomplete="off"
     spellcheck="false"

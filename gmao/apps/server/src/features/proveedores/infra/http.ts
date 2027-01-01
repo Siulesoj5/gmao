@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe, requirePermiso } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
@@ -192,8 +193,10 @@ const VALORES = (f: ReturnType<typeof campos>) => [
 proveedores.post('/', async (c) => {
   requirePermiso(c, 'catalogos.gestionar');
   const b = await readOpBody<'postProveedores'>(c);
-  const f = campos(b);
+  const cod = await codigoDeAlta(c.env.DB, orgDe(c.get('user')), 'proveedor', b.codigo);
+  let f = campos({ ...b, codigo: cod.provisional });
   await comprobarUnico(c.env.DB, f);
+  f = await cod.dar(f);
   const fila = await c.env.DB.prepare(
     `INSERT INTO proveedores (codigo, nombre, nif, tipo, contacto, telefono, email, web, direccion, plazo_entrega_dias,
        homologado, homologado_hasta, alcance_homologacion, notas, activo)

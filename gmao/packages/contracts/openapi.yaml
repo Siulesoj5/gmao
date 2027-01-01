@@ -227,6 +227,8 @@ paths:
     $ref: ./paths/calidad.yaml#/~1api~1areas-calidad
   /api/areas-calidad/{id}:
     $ref: ./paths/calidad.yaml#/~1api~1areas-calidad~1{id}
+  /api/codigos-automaticos:
+    $ref: ./paths/maestros.yaml#/~1api~1codigos-automaticos
   /api/numeracion-calidad:
     $ref: ./paths/calidad.yaml#/~1api~1numeracion-calidad
   /api/tipos-no-conformidad:

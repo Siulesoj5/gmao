@@ -15,6 +15,7 @@ import { estudios } from './features/calidad/infra/estudios.ts';
 import { noConformidades } from './features/calidad/infra/http.ts';
 import { camposCalidad } from './features/calidad/infra/campos.ts';
 import { areasCalidad } from './features/calidad/infra/areas.ts';
+import { codigosAutomaticos } from './features/maestros/infra/codigos.ts';
 import { numeracionCalidad } from './features/calidad/infra/numeracion.ts';
 import { tiposNoConformidad } from './features/calidad/infra/tipos.ts';
 import { panelCalidad } from './features/calidad/infra/panel.ts';
@@ -188,6 +189,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/sistema-calidad', sistemaCalidad);
   app.route('/api/campos-calidad', camposCalidad);
   app.route('/api/areas-calidad', areasCalidad);
+  app.route('/api/codigos-automaticos', codigosAutomaticos);
   app.route('/api/numeracion-calidad', numeracionCalidad);
   app.route('/api/tipos-no-conformidad', tiposNoConformidad);
   app.route('/api/no-conformidades', noConformidades);

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import type { AppEnv } from '../../../env.ts';
 import {
   conPermiso,
@@ -413,12 +414,14 @@ almacen.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
   requireCatalogoComun(c);
   const b = await readOpBody<'postAlmacenRepuestos'>(c);
-  const f = await camposRepuesto(c.env.DB, b);
+  const cod = await codigoDeAlta(c.env.DB, orgDe(c.get('user')), 'repuesto', b.codigo);
+  let f = await camposRepuesto(c.env.DB, { ...b, codigo: cod.provisional as string });
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ?').bind(f.codigo).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
   await referenciaLibre(c.env.DB, f);
   const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? 0;
+  f = await cod.dar(f);
   const fila = await c.env.DB.prepare(
     `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio) VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?) RETURNING id`,
   )

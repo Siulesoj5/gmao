@@ -257,3 +257,68 @@
           application/json:
             schema: *a3
       default: *a2
+/api/codigos-automaticos:
+  get:
+    tags:
+      - maestros
+    operationId: getCodigosAutomaticos
+    summary: Qué códigos pone el programa y cuál toca
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clase:
+                    type: string
+                    enum: [activo, repuesto, proveedor]
+                  activo:
+                    type: boolean
+                  prefijo:
+                    type: string
+                  con_anio:
+                    type: boolean
+                  cifras:
+                    type: integer
+                  siguiente:
+                    type: [string, 'null']
+                required: [clase, activo, prefijo, con_anio, cifras, siguiente]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - maestros
+    operationId: putCodigosAutomaticos
+    summary: Cambiar cómo se hacen los códigos desde ahora
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              clase:
+                type: string
+                enum: [activo, repuesto, proveedor]
+              activo:
+                type: boolean
+              prefijo:
+                type: string
+              con_anio:
+                type: boolean
+              cifras:
+                type: integer
+            required: [clase, activo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

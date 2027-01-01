@@ -431,6 +431,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'auditorias.estado': 'Pasó una auditoría de calidad a otro paso',
   'calidad.campo': 'Cambió los datos que se piden en calidad',
   'calidad.area': 'Cambió un área de calidad',
+  'maestros.codigos': 'Cambió los códigos que pone el programa',
   'calidad.numeracion': 'Cambió cómo se numera en calidad',
   'calidad.tipo': 'Cambió un tipo de no conformidad',
   'calidad.crear': 'Apuntó una no conformidad',
