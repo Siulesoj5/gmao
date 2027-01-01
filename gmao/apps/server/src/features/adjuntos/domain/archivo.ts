@@ -1,4 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
+import { encaja, FORMATOS, terminacion } from './formatos.ts';
 
 /**
  * Fotos y documentos que se adjuntan a órdenes (la foto de la avería, el certificado de una inspección) y a máquinas
@@ -14,13 +15,31 @@ export const TIPOS_ADMITIDOS = ['image/jpeg', 'image/png', 'image/webp', 'applic
 /** 1,5 MB por archivo. */
 export const TAMANO_MAXIMO = 1_572_864;
 
-/** Decodifica el contenido en base64 y comprueba el tipo, el tamaño y que lo que llega es lo que dice ser. */
+/** Lo que manda el navegador cuando no es una foto ni un PDF: entonces el formato sale del nombre. */
+export const OTRO_FORMATO = 'application/octet-stream';
+
+/** Lo que se puede enseñar en el navegador. Lo demás solo se descarga. */
+export const seEnsena = (tipo: string): boolean => (TIPOS_ADMITIDOS as readonly string[]).includes(tipo);
+
+/**
+ * Decodifica el contenido en base64 y comprueba el tipo, el tamaño y que lo que llega es lo que dice ser. Con
+ * `soloImpresos`, únicamente fotos y PDF.
+ */
 export function leerArchivo(
   tipo: unknown,
   base64: unknown,
-): { tipo: (typeof TIPOS_ADMITIDOS)[number]; datos: Uint8Array<ArrayBuffer> } {
-  if (typeof tipo !== 'string' || !(TIPOS_ADMITIDOS as readonly string[]).includes(tipo))
-    fail(400, 'Solo se admiten fotos (JPEG, PNG, WebP) y PDF');
+  nombre: unknown = '',
+  soloImpresos = false,
+): { tipo: string; datos: Uint8Array<ArrayBuffer> } {
+  const fin = typeof nombre === 'string' ? terminacion(nombre) : '';
+  const otro = tipo === OTRO_FORMATO && !soloImpresos && Object.hasOwn(FORMATOS, fin) ? FORMATOS[fin] : undefined;
+  if (!otro && (typeof tipo !== 'string' || !seEnsena(tipo)))
+    fail(
+      400,
+      soloImpresos || tipo !== OTRO_FORMATO
+        ? 'Solo se admiten fotos (JPEG, PNG, WebP) y PDF'
+        : 'Ese tipo de archivo no se admite',
+    );
   if (typeof base64 !== 'string' || !base64) fail(400, 'Falta el archivo');
   if (base64.length > Math.ceil((TAMANO_MAXIMO * 4) / 3) + 4) fail(413, 'El archivo pasa de 1,5 MB');
   let bin: string;
@@ -31,8 +50,9 @@ export function leerArchivo(
   }
   const datos = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
   if (datos.length > TAMANO_MAXIMO) fail(413, 'El archivo pasa de 1,5 MB');
-  if (tipoReal(datos) !== tipo) fail(400, 'El contenido del archivo no coincide con su tipo');
-  return { tipo: tipo as (typeof TIPOS_ADMITIDOS)[number], datos };
+  if (otro ? !encaja(otro, datos) : tipoReal(datos) !== tipo)
+    fail(400, 'El contenido del archivo no coincide con su tipo');
+  return { tipo: otro?.mime ?? (tipo as string), datos };
 }
 
 /** El tipo por los primeros bytes («números mágicos»), para no guardar otra cosa con extensión cambiada. */
@@ -46,13 +66,14 @@ export function tipoReal(d: Uint8Array): string | null {
   return null;
 }
 
-/** Un nombre de archivo sin rutas ni caracteres raros, para guardarlo y para la cabecera de descarga. */
+/** Un nombre de archivo sin rutas ni caracteres raros, para guardarlo y para la cabecera de descarga. Conserva la terminación. */
 export function nombreLimpio(v: unknown): string {
   const n = (typeof v === 'string' ? v : '')
     .split(/[\\/]/)
     .pop()!
     .replace(/[^\p{L}\p{N} ._()-]/gu, '_')
-    .trim()
-    .slice(0, 120);
-  return n || 'archivo';
+    .trim();
+  const fin = terminacion(n);
+  const corto = n.length > 120 && fin ? `${n.slice(0, 119 - fin.length)}.${fin}` : n.slice(0, 120);
+  return corto || 'archivo';
 }

@@ -11,7 +11,15 @@ import { daVisto, filtroDocumentos, veTodo } from '../../documentos/infra/acceso
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import { buscarPapel } from '../../habilitaciones/infra/consultas.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
-import { DE_CALIDAD, ENTIDADES, type Entidad, leerArchivo, nombreLimpio } from '../domain/archivo.ts';
+import {
+  DE_CALIDAD,
+  ENTIDADES,
+  type Entidad,
+  leerArchivo,
+  nombreLimpio,
+  OTRO_FORMATO,
+  seEnsena,
+} from '../domain/archivo.ts';
 import { controlar } from '../domain/control.ts';
 import { mbDe } from '../../derechos/domain/reglas.ts';
 import { comprobarCuotaAlta, organizacionDeAdjunto } from '../../derechos/infra/repo.ts';
@@ -189,7 +197,7 @@ adjuntos.post('/', async (c) => {
   const entidad = oneOf(b.entidad, ENTIDADES, 'Entidad');
   const id = Number(b.entidad_id) || fail(400, 'Falta el id');
   await comprobarAcceso(c, entidad, id, true);
-  const { tipo, datos } = leerArchivo(b.tipo, b.datos);
+  const { tipo, datos } = leerArchivo(b.tipo, b.datos, b.nombre, entidad === 'habilitacion');
   const db = c.env.DB;
   const huella = await sha256(datos);
   const repetido = await db
@@ -298,8 +306,9 @@ adjuntos.get('/:id', async (c) => {
   return new Response(datos.buffer, {
     headers: {
       ...cabeceras(huella),
-      'content-type': a.tipo,
-      'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.nombre)}`,
+      // Lo que no es una foto ni un PDF se descarga siempre: el navegador no lo interpreta.
+      'content-type': seEnsena(a.tipo) ? a.tipo : OTRO_FORMATO,
+      'content-disposition': `${seEnsena(a.tipo) ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(a.nombre)}`,
       'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
       'x-content-type-options': 'nosniff',
     },

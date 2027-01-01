@@ -1,5 +1,5 @@
 /**
- * Control de lo que lleva dentro un PDF, sin base de datos. No es un antivirus: busca lo que hace que un PDF actúe por su
+ * Control de lo que lleva dentro un archivo, sin base de datos. No es un antivirus: busca lo que hace que un PDF actúe por su
  * cuenta (ISO 32000-1:2008, 12.6.4 «Action types», 7.11.4 «Embedded file streams» y 12.7.8 «XFA forms»). Lo que no se
  * puede comprobar se trata como si lo llevara.
  */
@@ -97,5 +97,45 @@ export async function controlarPdf(datos: Uint8Array): Promise<string> {
   return mirados === paquetes ? '' : ILEGIBLE;
 }
 
-export const controlar = (tipo: string, datos: Uint8Array): Promise<string> =>
-  tipo === 'application/pdf' ? controlarPdf(datos) : Promise.resolve('');
+export const MACROS = 'lleva macros, que son programas';
+
+/** Lo que Windows ejecuta al abrirlo. */
+const EJECUTABLE = /\.(exe|com|bat|cmd|scr|msi|dll|ps1|psm1|vbs|vbe|js|jse|wsf|hta|lnk|jar|reg|sh)$/i;
+
+/**
+ * Por qué hay que retener un ZIP (también lo son los de Office y OpenDocument), mirando los nombres de lo que lleva. Van
+ * sin comprimir en el índice del final («central directory header», APPNOTE.TXT 4.3.12).
+ */
+export function controlarZip(d: Uint8Array): string {
+  const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  // El cierre (4.3.16) ocupa 22 bytes y puede llevar detrás un comentario de hasta 65 535.
+  let fin = d.length - 22;
+  while (fin >= 0 && fin >= d.length - 22 - 0xffff && v.getUint32(fin, true) !== 0x06054b50) fin--;
+  if (fin < 0 || v.getUint32(fin, true) !== 0x06054b50) return ILEGIBLE;
+  const cuantos = v.getUint16(fin + 10, true);
+  let i = v.getUint32(fin + 16, true);
+  for (let n = 0; n < cuantos; n++) {
+    if (i + 46 > fin || v.getUint32(i, true) !== 0x02014b50) return ILEGIBLE;
+    const largo = v.getUint16(i + 28, true);
+    const nombre = aTexto(d.subarray(i + 46, i + 46 + largo));
+    if (v.getUint16(i + 8, true) & 1) return CIFRADO;
+    if (/(^|\/)vbaProject\.bin$/i.test(nombre) || /^(Basic|Scripts)\/./.test(nombre)) return MACROS;
+    if (/\/embeddings\/oleObject/i.test(nombre)) return 'lleva otros archivos dentro';
+    if (EJECUTABLE.test(nombre)) return 'lleva programas dentro';
+    i += 46 + largo + v.getUint16(i + 30, true) + v.getUint16(i + 32, true);
+  }
+  return cuantos ? '' : ILEGIBLE;
+}
+
+/** Los de Office antiguos guardan sus macros en un apartado con este nombre, escrito en UTF-16 ([MS-OVBA] 2.2.1). */
+export const controlarOle = (d: Uint8Array): string =>
+  aTexto(d).includes([...'_VBA_PROJECT'].map((c) => `${c}\0`).join('')) ? MACROS : '';
+
+/** Se mira lo que es por dentro, no el nombre: muchas copias de autómatas son un ZIP con otra terminación. */
+export async function controlar(tipo: string, datos: Uint8Array): Promise<string> {
+  if (tipo === 'application/pdf') return controlarPdf(datos);
+  if (tipo.startsWith('image/')) return '';
+  const inicio = aTexto(datos.subarray(0, 4));
+  if (inicio === 'PK\x03\x04') return controlarZip(datos);
+  return inicio === '\xd0\xcf\x11\xe0' ? controlarOle(datos) : '';
+}

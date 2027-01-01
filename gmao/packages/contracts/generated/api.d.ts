@@ -756,7 +756,10 @@ export interface paths {
         /** Fotos y documentos de una orden o máquina */
         get: operations["getAdjuntos"];
         put?: never;
-        /** Subir una foto o un PDF */
+        /**
+         * Subir una foto, un PDF u otro archivo
+         * @description Además de fotos y PDF, hojas de cálculo, textos, planos y copias de autómatas. Estos van con el tipo `application/octet-stream`, y el formato sale de la terminación del nombre. En los títulos de las personas solo se admiten fotos y PDF.
+         */
         post: operations["postAdjuntos"];
         delete?: never;
         options?: never;
@@ -15356,7 +15359,7 @@ export interface operations {
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
-                    tipo: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+                    tipo: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | "application/octet-stream";
                 };
             };
         };
@@ -15394,6 +15397,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/octet-stream": string;
                     "application/pdf": string;
                     "image/jpeg": string;
                     "image/png": string;
