@@ -205,7 +205,7 @@ export const MODULOS = {
   // Una orden externa o mixta lleva un proveedor homologado.
   externos: {
     nombre: 'Servicios externos (órdenes externas, contratos y garantías)',
-    rutas: ['/api/coberturas'],
+    rutas: ['/api/coberturas', '/api/externos'],
     requiere: ['proveedores'],
   },
   costes: { nombre: 'Costes y presupuesto', rutas: ['/api/costes'], requiere: [] },

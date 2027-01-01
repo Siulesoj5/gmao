@@ -3,6 +3,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
+  import Materiales from './Materiales.svelte';
   import Ofertas from './Ofertas.svelte';
   import Reclamaciones from './Reclamaciones.svelte';
   import Recepcion from './Recepcion.svelte';
@@ -34,6 +35,9 @@
       {/if}
       {#if s.tiempos || (planifica && deFuera && !cerrada)}
         <Tiempos orden={o.id} tiempos={s.tiempos} puede={planifica && !cerrada} {alCambiar} />
+      {/if}
+      {#if s.materiales.length || (planifica && deFuera && !cerrada)}
+        <Materiales orden={o.id} materiales={s.materiales} puede={planifica} nuevos={deFuera && !cerrada} {alCambiar} />
       {/if}
       {#if s.criterios || s.recepciones.length || (planifica && deFuera && !cerrada)}
         <Recepcion

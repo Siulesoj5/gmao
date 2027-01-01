@@ -22,6 +22,7 @@
     UMBRAL_A_TIEMPO,
   } from '#lib/features/proveedores/evaluacion.ts';
   import FormProveedor from '#lib/features/proveedores/FormProveedor.svelte';
+  import Pendientes from '#lib/features/servicios/Pendientes.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import CabeceraColumna from '#lib/ui/CabeceraColumna.svelte';
@@ -38,11 +39,13 @@
    * incidencias y lo que se les ha pagado), en lista o en tarjetas; y los trabajos que hacen en las órdenes, por estado.
    */
   const sesion = leerSesion();
-  const PESTANAS = [
+  const TODAS = [
     { valor: 'proveedores', nombre: 'Proveedores', icono: 'externos' },
     { valor: 'trabajos', nombre: 'Trabajos externos', icono: 'briefcase' },
+    { valor: 'entre_manos', nombre: 'Entre manos', icono: 'clock' },
   ] as const;
-  type Pestana = (typeof PESTANAS)[number]['valor'];
+  type Pestana = (typeof TODAS)[number]['valor'];
+  const PESTANAS = TODAS.filter((p) => p.valor !== 'entre_manos' || sesion.tieneModulo('externos'));
   const pestana = new Recordado<Pestana>(
     'proveedores.pestana',
     'proveedores',
@@ -204,7 +207,9 @@
     {:else}<span class="chapa bien">Homologado</span>{/if}
   {/snippet}
 
-  {#if pestana.valor === 'proveedores'}
+  {#if pestana.valor === 'entre_manos'}
+    <Pendientes {buscar} />
+  {:else if pestana.valor === 'proveedores'}
     <Cargando promesa={proveedores}>
       {#snippet children(lista)}
         {@const q = buscar.trim().toLowerCase()}

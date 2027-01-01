@@ -71,3 +71,38 @@ export const RESULTADOS: Record<Servicios['recepciones'][number]['resultado'], {
   parte: { nombre: 'Aceptado en parte', tono: 'aviso' },
   rechazado: { nombre: 'Rechazado', tono: 'alerta' },
 };
+
+export type MaterialProveedor = Servicios['materiales'][number];
+type Que = MaterialProveedor['que'];
+type Motivo = 'incluido' | 'aparte' | 'reparar' | 'garantia' | 'prestado' | 'residuo' | 'devolucion';
+/** Qué pasa con lo que trae o se lleva, y por qué puede ser. Lo mismo que admite el servidor. */
+export const QUE_PASA: Record<Que, { nombre: string; motivos: Motivo[]; vuelve: boolean }> = {
+  pone: { nombre: 'Lo pone y se queda', motivos: ['incluido', 'aparte'], vuelve: false },
+  se_lleva: { nombre: 'Se lleva algo nuestro', motivos: ['reparar', 'garantia', 'prestado'], vuelve: true },
+  deja: { nombre: 'Deja aquí algo suyo', motivos: ['prestado'], vuelve: true },
+  retira: { nombre: 'Lo retira y no vuelve', motivos: ['residuo', 'devolucion'], vuelve: false },
+};
+export const MOTIVOS: Record<Motivo, string> = {
+  incluido: 'Incluido en el trabajo',
+  aparte: 'Se paga aparte',
+  reparar: 'Para repararlo',
+  garantia: 'Por garantía',
+  prestado: 'Prestado',
+  residuo: 'Como residuo',
+  devolucion: 'Porque es suyo o se le devuelve',
+};
+
+type Pendiente = Respuesta<'/api/externos/pendientes'>[number];
+export const PENDIENTES: Record<Pendiente['clase'], string> = {
+  visita: 'Viene',
+  visita_sin: 'Viene y no lo ha confirmado',
+  visita_pasada: 'Falta decir si vino',
+  por_aceptar: 'Falta aceptar su trabajo',
+  por_arreglar: 'Tiene algo por arreglar',
+  por_recoger: 'Tiene que recoger lo suyo',
+  por_volver: 'Tiene que devolver lo nuestro',
+  reclamacion: 'No ha contestado la reclamación',
+  oferta: 'No ha mandado la oferta',
+  papel: 'Le caduca un papel',
+  contrato: 'Se acaba el contrato o la garantía',
+};
