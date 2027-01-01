@@ -3,6 +3,7 @@ import { COLUMNAS_VENCIMIENTO, hayQueEmitir, type PlanVencimiento, plazoDe } fro
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
 import { type Emision, repartoDe, sentenciaProponer } from './propuestas.ts';
+import { esperanAOtra } from './cubre.ts';
 import { ponerVigentes } from './versiones.ts';
 import { notificar, sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 
@@ -51,7 +52,10 @@ export async function generarPreventivas(
     )
     .bind(org ?? null, org ?? null, solo?.plan ?? null, solo?.plan ?? null)
     .all<PlanParaGenerar>();
-  const toca = results.filter((p) => solo?.aunqueNoToque || hayQueEmitir(p, p.horas_uso, hoy));
+  const tocan = results.filter((p) => solo?.aunqueNoToque || hayQueEmitir(p, p.horas_uso, hoy));
+  // Si la revisión grande que ya lo incluye está en marcha, la pequeña espera a que se haga.
+  const esperan = solo?.aunqueNoToque ? new Set<number>() : await esperanAOtra(db, tocan, hoy);
+  const toca = tocan.filter((p) => !esperan.has(p.id));
   // Todas en un lote: cada orden copia las tareas y los repuestos de su gama, y o se crean todas o ninguna.
   const reparto = toca.length && !solo?.aunqueNoToque ? await repartoDe(db, hoy) : () => null;
   const conReparto = toca.map((p) => ({ ...p, por: p.tipo_inspeccion ? null : reparto(p.organizacion_id, p.emision) }));

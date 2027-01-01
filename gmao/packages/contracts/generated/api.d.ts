@@ -9242,6 +9242,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/{id}/cubre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir que este plan ya incluye otro más pequeño */
+        post: operations["postPlanesByIdCubre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/{id}/cubre/{cual}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobarlo, repasarlo o quitarlo */
+        post: operations["postPlanesByIdCubreByCual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planes/{id}/orden": {
         parameters: {
             query?: never;
@@ -37706,6 +37740,35 @@ export interface operations {
                             que: "creado" | "cambiado" | "parado" | "en_uso" | "aplazado" | "saltado";
                             usuario: string | null;
                         }[];
+                        cubierto_por: {
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            /** @enum {string} */
+                            estado: "vale" | "por_aprobar" | "cambiado";
+                            id: number;
+                            motivo: string;
+                            pedida: string | null;
+                            pedida_por: number | null;
+                            plan_id: number;
+                            titulo: string;
+                        }[];
+                        cubre: {
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            /** @enum {string} */
+                            estado: "vale" | "por_aprobar" | "cambiado";
+                            id: number;
+                            motivo: string;
+                            pedida: string | null;
+                            pedida_por: number | null;
+                            plan_id: number;
+                            titulo: string;
+                        }[];
+                        cumplidos: {
+                            fecha: string;
+                            orden_id: number;
+                            titulo: string;
+                        }[];
                         ordenes: {
                             estado: string;
                             hecha: string | null;
@@ -37802,6 +37865,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdCubre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    plan_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        por_aprobar: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesByIdCubreByCual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cual: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "repasar" | "quitar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

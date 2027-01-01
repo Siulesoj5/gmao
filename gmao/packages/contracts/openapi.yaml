@@ -1057,6 +1057,10 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1propuestas
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/cubre:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1cubre
+  /api/planes/{id}/cubre/{cual}:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1cubre~1{cual}
   /api/planes/{id}/version:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1version
   /api/planes/{id}/plantilla:

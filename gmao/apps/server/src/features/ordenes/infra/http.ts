@@ -21,6 +21,7 @@ import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
 import { sentenciaAceptar, sentenciasNoAceptar, sentenciasVolverAProponer } from '../../preventivo/infra/propuestas.ts';
+import { sentenciasCubiertos } from '../../preventivo/infra/cubre.ts';
 import { esUrgente } from '../../costes/domain/disponible.ts';
 import { disponiblePara, huellaAprobados, mismosAprobados, paraSinPresupuesto } from '../../costes/infra/disponible.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
@@ -521,6 +522,7 @@ ordenes.post('/:id/acciones', async (c) => {
       .bind(o.plan_id)
       .first<PlanVencimiento>();
     const hecha = (o.fin ?? ahora).slice(0, 10);
+    if (plan) stmts.push(...(await sentenciasCubiertos(db, u, { ...o, plan_id: o.plan_id }, plan, hecha)));
     stmts.push(
       db
         .prepare(
