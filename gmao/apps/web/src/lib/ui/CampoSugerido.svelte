@@ -9,8 +9,14 @@
   let {
     valor = $bindable(''),
     opciones = [],
+    otros = {},
     ...resto
-  }: { valor?: string; opciones?: readonly string[] } & Omit<HTMLInputAttributes, 'value'> = $props();
+  }: {
+    valor?: string;
+    opciones?: readonly string[];
+    /** Otras formas de llamar a cada opción: se encuentra por ellas y, al salir, queda la opción. */
+    otros?: Readonly<Record<string, readonly string[]>>;
+  } & Omit<HTMLInputAttributes, 'value'> = $props();
   const id = $props.id();
   const MAX = 8;
   let abierto = $state(false);
@@ -18,7 +24,9 @@
   let sitio = $state({ left: 0, top: 0, width: 0 });
   let campo = $state<HTMLInputElement>();
   const lista = $derived(
-    opciones.filter((o) => o !== valor && (!normalizar(valor) || contiene(o, valor))).slice(0, MAX),
+    opciones
+      .filter((o) => o !== valor && (!normalizar(valor) || contiene([o, ...(otros[o] ?? [])].join(' '), valor)))
+      .slice(0, MAX),
   );
   const visible = $derived(abierto && lista.length > 0);
 
@@ -38,7 +46,8 @@
     const t = (valor ?? '').trim();
     const n = normalizar(t);
     const igual = n && !opciones.includes(t) ? opciones.find((o) => normalizar(o) === n) : undefined;
-    valor = igual ?? t;
+    const otra = n ? Object.keys(otros).find((o) => otros[o]!.some((x) => normalizar(x) === n)) : undefined;
+    valor = otra ?? igual ?? t;
   }
   function teclas(e: KeyboardEvent) {
     const elegida = visible ? lista[marcada] : undefined;

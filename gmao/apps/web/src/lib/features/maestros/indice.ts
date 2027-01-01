@@ -29,7 +29,7 @@ export type TablaSimple =
   | 'causas'
   | 'deteccion'
   | 'reparaciones';
-export type Tabla = 'ubicaciones' | 'almacenes' | TablaSimple;
+export type Tabla = 'ubicaciones' | 'almacenes' | 'marcas' | TablaSimple;
 
 /** El grupo de la codificación: junta sus listas de códigos con las clases, subunidades y elementos. */
 export const GRUPO_CODIFICACION = 'Codificación de averías';
@@ -145,6 +145,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
   {
     grupo: 'Repuestos y medidas',
     tablas: [
+      {
+        clave: 'marcas',
+        nombre: 'Marcas',
+        icono: 'factory',
+        uso: 'Quién fabrica cada marca, quién la vende, quién la repara y cómo se llamaba antes.',
+      },
       {
         clave: 'familias',
         nombre: 'Familias de repuestos',

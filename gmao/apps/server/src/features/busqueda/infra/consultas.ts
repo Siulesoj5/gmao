@@ -1,3 +1,4 @@
+import { sqlNombresMarca } from '../../maestros/infra/marcas.ts';
 import { sqlSinonimos } from '../../maestros/infra/fichas.ts';
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
 import { noConformidadesVisibles } from '../../calidad/infra/http.ts';
@@ -73,7 +74,15 @@ export const MAQUINA: Omit<Fuente, 'donde'> = {
   enlace: "'/activos/' || a.id",
   desde: `activos a LEFT JOIN ubicaciones ub ON ub.id = a.ubicacion_id LEFT JOIN ubicaciones up ON up.id = ub.padre_id
     LEFT JOIN tax_clases cl ON cl.id = a.clase_id`,
-  otros: ["COALESCE(up.nombre, '')", "COALESCE(cl.nombre, '')", 'a.fabricante', 'a.modelo', 'a.numero_serie', NUMEROS],
+  otros: [
+    "COALESCE(up.nombre, '')",
+    "COALESCE(cl.nombre, '')",
+    'a.fabricante',
+    'a.modelo',
+    'a.numero_serie',
+    NUMEROS,
+    sqlNombresMarca('a.fabricante'),
+  ],
   orden: "(a.estado = 'baja'), a.codigo",
 };
 
@@ -103,6 +112,7 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       otros: [
         "COALESCE(fa.nombre, '')",
         'r.referencia_proveedor',
+        sqlNombresMarca('r.fabricante'),
         `COALESCE(${sqlSinonimos('familias', 'r.familia')}, '')`,
       ],
       orden: 'r.activo DESC, r.codigo',

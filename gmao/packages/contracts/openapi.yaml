@@ -144,6 +144,8 @@ tags:
     description: Informes de especialistas sobre el estado de las máquinas (vibraciones, termografías, aceites)
   - name: pantallas
     description: Pantallas del taller. Se abren con un enlace propio, sin la cuenta de nadie
+  - name: marcas
+    description: Marcas de máquinas y repuestos, y quién las fabrica, las vende y las repara
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -929,6 +931,12 @@ paths:
     $ref: ./paths/integraciones.yaml#/~1api~1integraciones~1eventos
   /api/masivas:
     $ref: ./paths/masivas.yaml#/~1api~1masivas
+  /api/marcas:
+    $ref: ./paths/marcas.yaml#/~1api~1marcas
+  /api/marcas/{id}:
+    $ref: ./paths/marcas.yaml#/~1api~1marcas~1{id}
+  /api/marcas/{id}/juntar:
+    $ref: ./paths/marcas.yaml#/~1api~1marcas~1{id}~1juntar
   /api/maestros/repaso:
     $ref: ./paths/maestros-renombres.yaml#/~1api~1maestros~1repaso
   /api/maestros/{lista}/renombres:

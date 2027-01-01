@@ -5,7 +5,7 @@
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
-  import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
+  import CampoMarca from '#lib/features/maestros/CampoMarca.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
@@ -144,7 +144,7 @@
   {/snippet}
   <h2 class="doc-seccion"><Icono nombre="tag" tamano={17} />Identificación</h2>
   <label class="campo">
-    <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
+    <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoMarca
       placeholder="Obligatorio"
       required
       maxlength={120}

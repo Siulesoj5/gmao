@@ -311,6 +311,7 @@ describe('apartados generados', () => {
       'claves_peticion',
       ...['derechos_uso', 'cuotas', 'consumo_mediciones', 'consumo_ajustes'],
       ...['maestro_fichas', 'maestro_codigos_externos', 'maestro_traducciones', 'maestro_sinonimos'],
+      ...['marcas', 'marca_nombres', 'marca_proveedores'],
       ...['roles_propios', 'rol_propio_permisos', 'restricciones_campo', 'maestro_renombres'],
       // Solo existe mientras se cierra una organización.
       'cierres',

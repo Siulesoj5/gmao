@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import type { AppEnv } from '../../../env.ts';
+import { diaEn } from '../../plan/domain/semana.ts';
 import {
   conPermiso,
   enPrueba,
@@ -52,7 +53,7 @@ import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones
 import { equivalentes, equivalentesDe } from './equivalentes.ts';
 import { caracteristicas } from './caracteristicas.ts';
 import { ciclo } from './ciclo.ts';
-import { inventarios } from './inventarios.ts';
+import { inventarios, zonaDe } from './inventarios.ts';
 import { comprobarParecidos, parecidos } from './parecidos.ts';
 import { prevision } from './prevision.ts';
 import { juntadosDe, repetidos } from './repetidos.ts';
@@ -989,7 +990,7 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
   if (filas.filter((f) => f.habitual).length > 1) fail(400, 'Solo puede haber un proveedor habitual');
   if (filas.length && !filas.some((f) => f.habitual)) filas[0]!.habitual = true;
   const habitual = filas.find((f) => f.habitual) ?? null;
-  const hoy = nowStamp().slice(0, 10);
+  const hoy = diaEn(await zonaDe(db, orgDe(c.get('user'))), nowStamp());
   const desde = optionalDate(b.precios_desde, 'Desde cuándo valen') ?? hoy;
   if (desde > hoy) fail(400, 'Los precios no pueden valer desde un día que no ha llegado');
   if (desde < hoy) {

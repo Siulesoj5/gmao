@@ -110,6 +110,7 @@ const VIVO: Vivo[] = [
     { tabla: 'proveedor_papeles', nombre: 'Papeles' },
   ],
   { tabla: 'repuesto_proveedores', nombre: 'Repuestos que vende', unico: true },
+  { tabla: 'marca_proveedores', nombre: 'Marcas que lleva', unico: true },
   { tabla: 'proveedor_alcance', nombre: 'Máquinas que puede atender', unico: true },
 ];
 const suyo = (v: Vivo) => `${v.tabla} WHERE ${v.columna ?? 'proveedor_id'} = ?2${v.donde ? ` AND ${v.donde}` : ''}`;
