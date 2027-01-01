@@ -21,7 +21,7 @@ async function taller() {
 describe('traer planes de mantenimiento de una hoja', () => {
   it('se simulan, entran todos de una vez y se vuelven a encontrar', async () => {
     const { s, jefe, cargar, planes } = await taller();
-    const filas = [
+    const filas: Record<string, string | number | null>[] = [
       {
         ...{ maquina: 'tor-01', titulo: 'Engrase de guías', cada: 3, unidad: 'meses', especialidad: 'Lubricación' },
         ...{ ultima_fecha: '31/10/2026', fija: 'sí', antelacion_dias: 7, origen: 'Análisis', gama: null },

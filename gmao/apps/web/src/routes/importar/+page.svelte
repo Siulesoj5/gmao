@@ -635,9 +635,7 @@
     margin-top: 12px;
   }
   .error-fila {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    display: block;
     min-width: 220px;
   }
   .pie {

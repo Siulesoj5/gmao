@@ -4,7 +4,9 @@ import { BLOQUES, menuPara, paginasPara, seccionDe } from '#lib/features/marco/m
 const secciones = (permisos: string[], modulos?: string[]) =>
   menuPara(permisos, modulos).flatMap((b) => b.map((s) => s.nombre));
 const paginas = (permisos: string[], modulos?: string[]) => paginasPara(permisos, modulos).map((p) => p.nombre);
-const TODOS = [...new Set(BLOQUES.flat().flatMap((s) => s.paginas.flatMap((p) => [p.permiso ?? '', p.tambien ?? ''])))];
+const TODOS = [
+  ...new Set(BLOQUES.flat().flatMap((s) => s.paginas.flatMap((p) => [p.permiso ?? '', p.tambien ?? ''].flat()))),
+];
 
 describe('menú según los permisos', () => {
   it('con todos los permisos salen las quince secciones, en su orden', () => {
