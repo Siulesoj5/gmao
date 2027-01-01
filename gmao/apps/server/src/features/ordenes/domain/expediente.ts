@@ -8,6 +8,8 @@ import { sha256 } from '../../../shared/crypto.ts';
  * Si cambia lo que entra en la huella hay que subir VERSION: las de antes dejan de poder compararse.
  */
 export const VERSION = 1;
+/** Lo añadido más tarde: mientras está vacío no entra en la huella, y así las órdenes ya cerradas siguen coincidiendo. */
+const DESPUES: ReadonlySet<string> = new Set(['instrumento_id']);
 export type Fila = Record<string, string | number | null>;
 type Tipo = 'texto' | 'numero' | 'momento';
 export interface Apartado {
@@ -60,9 +62,10 @@ export const APARTADOS: readonly Apartado[] = [
   {
     ...{ clave: 'tareas', nombre: 'Pasos y resultados' },
     sql: `SELECT x.posicion, x.texto, x.tipo, x.unidad, x.minimo, x.maximo, x.resultado, x.valor, x.comentario,
-        x.usuario_id, x.hecho, p.nombre AS v_usuario,
+        x.usuario_id, x.hecho, x.instrumento_id, it.codigo AS v_aparato, p.nombre AS v_usuario,
         ${opcion('x.resultado', { ok: 'Bien', mal: 'Mal', na: 'No aplica' })} AS v_resultado
-      FROM orden_tareas x ${PERSONA('x.usuario_id')} WHERE x.orden_id = ?1 ORDER BY x.posicion, x.id`,
+      FROM orden_tareas x ${PERSONA('x.usuario_id')}
+      LEFT JOIN instrumentos it ON it.id = x.instrumento_id WHERE x.orden_id = ?1 ORDER BY x.posicion, x.id`,
     columnas: [
       ['Paso', 'texto'],
       ['Resultado', 'v_resultado'],
@@ -70,6 +73,7 @@ export const APARTADOS: readonly Apartado[] = [
       ['Mínimo', 'minimo', 'numero'],
       ['Máximo', 'maximo', 'numero'],
       ['Unidad', 'unidad'],
+      ['Medido con', 'v_aparato'],
       ['Comentario', 'comentario'],
       ['Quién', 'v_usuario'],
       ['Cuándo', 'hecho', 'momento'],
@@ -177,7 +181,7 @@ export const huellaDe = (filas: readonly Fila[]): Promise<string> =>
     JSON.stringify(
       filas.map((f) =>
         Object.keys(f)
-          .filter((k) => !k.startsWith('v_'))
+          .filter((k) => !k.startsWith('v_') && !(DESPUES.has(k) && f[k] === null))
           .sort()
           .map((k) => [k, f[k]]),
       ),

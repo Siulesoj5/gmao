@@ -102,6 +102,8 @@
                       type:
                         - number
                         - 'null'
+                    exige_aparato:
+                      type: [boolean, integer]
                   required:
                     - texto
               repuestos:
@@ -188,12 +190,16 @@
                         type:
                           - number
                           - 'null'
+                      exige_aparato:
+                        type: integer
+                        enum: [0, 1]
                     required:
                       - texto
                       - tipo
                       - unidad
                       - minimo
                       - maximo
+                      - exige_aparato
                 repuestos:
                   type: array
                   items:
@@ -282,6 +288,8 @@
                       type:
                         - number
                         - 'null'
+                    exige_aparato:
+                      type: [boolean, integer]
                   required:
                     - texto
               repuestos:

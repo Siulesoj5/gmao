@@ -91,8 +91,8 @@ seguimiento.post('/:id/continuacion', async (c) => {
     db.prepare(`UPDATE ordenes SET sigue_a = ? WHERE id = ${nueva}`).bind(o.id),
     db
       .prepare(
-        `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo)
-         SELECT ${nueva}, posicion, texto, tipo, unidad, minimo, maximo FROM orden_tareas
+        `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
+         SELECT ${nueva}, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato FROM orden_tareas
          WHERE orden_id = ? AND resultado = ''`,
       )
       .bind(o.id),

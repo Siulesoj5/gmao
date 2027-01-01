@@ -20728,6 +20728,7 @@ export interface operations {
                         corregidas: {
                             clave: string;
                             creado: string;
+                            en_duda: number | null;
                             id: number;
                             incertidumbre: number | null;
                             instrumento: string | null;
@@ -20764,6 +20765,7 @@ export interface operations {
                         medidas: {
                             clave: string;
                             creado: string;
+                            en_duda: number | null;
                             id: number;
                             incertidumbre: number | null;
                             instrumento: string | null;
@@ -26537,6 +26539,7 @@ export interface operations {
                         repuesto_id: number;
                     }[];
                     tareas?: {
+                        exige_aparato?: boolean | number;
                         maximo?: number | null;
                         minimo?: number | null;
                         texto: string;
@@ -26594,6 +26597,8 @@ export interface operations {
                             unidad: string;
                         }[];
                         tareas: {
+                            /** @enum {integer} */
+                            exige_aparato: 0 | 1;
                             maximo: number | null;
                             minimo: number | null;
                             texto: string;
@@ -26630,6 +26635,7 @@ export interface operations {
                         repuesto_id: number;
                     }[];
                     tareas?: {
+                        exige_aparato?: boolean | number;
                         maximo?: number | null;
                         minimo?: number | null;
                         texto: string;
@@ -28217,6 +28223,7 @@ export interface operations {
         parameters: {
             query?: {
                 magnitud?: string;
+                unidad?: string;
             };
             header?: never;
             path?: never;
@@ -28343,16 +28350,19 @@ export interface operations {
                             referencia: number;
                         }[];
                         impactos: {
-                            activo: string;
+                            activo: string | null;
+                            control_id: number | null;
                             /** @enum {string|null} */
                             evaluacion: "vale" | "repetir" | "no_vale" | null;
                             fecha: string;
                             id: number;
                             nota: string;
-                            punto: string;
-                            punto_id: number;
+                            orden_id: number | null;
+                            punto_id: number | null;
+                            que: string;
+                            repetida: string | null;
                             usuario: string | null;
-                            valor: number;
+                            valor: number | null;
                         }[];
                         puede_cambiar: boolean;
                         sugerencia: {
@@ -32226,8 +32236,13 @@ export interface operations {
                         };
                         tareas: {
                             comentario: string;
+                            en_duda: number | null;
+                            /** @enum {integer} */
+                            exige_aparato: 0 | 1;
                             hecho: string | null;
                             id: number;
+                            instrumento: string | null;
+                            instrumento_id: number | null;
                             maximo: number | null;
                             minimo: number | null;
                             posicion: number;
@@ -33948,6 +33963,7 @@ export interface operations {
             content: {
                 "application/json": {
                     comentario?: string;
+                    instrumento_id?: number | null;
                     /** @enum {string} */
                     resultado?: "" | "ok" | "mal" | "na";
                     valor?: number | null;

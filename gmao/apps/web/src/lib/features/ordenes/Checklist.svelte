@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { api, type Respuesta } from '#lib/api/client.ts';
+  import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { numero } from '#lib/ui/formato.ts';
@@ -23,10 +24,22 @@
   }: { ordenId: number; tareas: Tarea[]; editable: boolean; alCambiar: () => void } = $props();
   const form = new EstadoForm();
   const valores = $state<Record<number, number | null>>({});
+  // El aparato elegido en cada medida. Si no se toca, se propone el de la última medida en la misma unidad.
+  const aparatos = $state<Record<number, number>>({});
+  const conCual = (t: Tarea) =>
+    aparatos[t.id] ??
+    t.instrumento_id ??
+    tareas.findLast((x) => x.unidad === t.unidad && x.instrumento_id)?.instrumento_id ??
+    0;
 
-  function marcar(t: Tarea, body: { resultado?: '' | 'ok' | 'mal' | 'na'; valor?: number | null }) {
+  const cuanto = (t: Tarea) => (t.id in valores ? valores[t.id]! : t.valor);
+
+  function marcar(
+    t: Tarea,
+    body: { resultado?: '' | 'ok' | 'mal' | 'na'; valor?: number | null; instrumento_id?: number | null },
+  ) {
     const params = { id: ordenId, tarea: t.id };
-    const antes = { resultado: t.resultado, valor: t.valor };
+    const antes = { resultado: t.resultado, valor: t.valor, instrumento_id: t.instrumento_id };
     const recargar = alCambiar;
     void form.run(async () => {
       const r = await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body });
@@ -64,12 +77,27 @@
           {t.texto}
           {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
           {#if t.resultado && t.usuario}<div class="muted pequeno">
-              <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>
+              <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>{t.instrumento
+                ? `, con ${t.instrumento}`
+                : ''}
+            </div>{/if}
+          {#if t.en_duda}<div class="pequeno">
+              <span class="chapa alerta">En duda</span> El aparato con el que se midió no medía bien.
+            </div>{/if}
+          {#if editable && t.tipo === 'medida' && t.exige_aparato && !t.resultado}<div class="muted pequeno">
+              Hay que decir con qué aparato se mide.
             </div>{/if}
         </div>
         {#if t.tipo === 'medida'}
           <span class="fila">
             {#if editable}
+              {#if t.unidad}
+                <SelectorInstrumento
+                  unidad={t.unidad}
+                  etiqueta={`Con qué se mide «${t.texto}»`}
+                  bind:valor={() => conCual(t), (v) => (aparatos[t.id] = v)}
+                />
+              {/if}
               <input
                 type="number"
                 step="any"
@@ -80,8 +108,8 @@
               <button
                 class="btn"
                 type="button"
-                disabled={form.ocupado || (valores[t.id] ?? null) === null}
-                onclick={() => marcar(t, { valor: valores[t.id] ?? null })}
+                disabled={form.ocupado || cuanto(t) === null || (!(t.id in valores) && !(t.id in aparatos))}
+                onclick={() => marcar(t, { valor: cuanto(t), instrumento_id: conCual(t) || null })}
               >
                 Apuntar
               </button>

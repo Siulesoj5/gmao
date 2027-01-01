@@ -5,6 +5,7 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
+import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
 import {
   isoDate,
   nowStamp,
@@ -763,24 +764,40 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
   if (o.estado !== 'en_curso') fail(409, 'El checklist se rellena con la orden en curso');
   if (!(await trabajaEn(c, o))) fail(403, 'No trabajas en esta orden');
   const t = await db
-    .prepare('SELECT id, tipo, minimo, maximo FROM orden_tareas WHERE id = ? AND orden_id = ?')
+    .prepare('SELECT id, tipo, unidad, minimo, maximo, exige_aparato FROM orden_tareas WHERE id = ? AND orden_id = ?')
     .bind(param(c, 'tarea'), o.id)
-    .first<{ id: number; tipo: 'check' | 'medida'; minimo: number | null; maximo: number | null }>();
+    .first<{
+      id: number;
+      tipo: 'check' | 'medida';
+      unidad: string;
+      minimo: number | null;
+      maximo: number | null;
+      exige_aparato: 0 | 1;
+    }>();
   if (!t) fail(404, 'Esa tarea no existe');
   const b = await readOpBody<'putOrdenesByIdTareasByTarea'>(c);
   const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9);
   const resultado = resultadoTarea(t, b.resultado, valor);
-  await db
-    .prepare('UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ? WHERE id = ?')
-    .bind(
-      resultado,
-      valor,
-      optionalText(b.comentario, 500),
-      resultado ? u.id : null,
-      resultado ? nowStamp() : null,
-      t.id,
-    )
-    .run();
+  const medido = t.tipo === 'medida' && valor !== null;
+  const instrumento_id = medido ? optionalId(b.instrumento_id, 'Con qué se ha medido') : null;
+  if (medido && t.exige_aparato && instrumento_id === null && u.modulos.mejora)
+    fail(400, 'Di con qué aparato se ha medido');
+  await comprobarParaMedir(db, instrumento_id, orgDe(u), { unidad: t.unidad }, nowStamp().slice(0, 10));
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE orden_tareas SET resultado = ?, valor = ?, comentario = ?, usuario_id = ?, hecho = ?, instrumento_id = ?
+         WHERE id = ?`,
+      )
+      .bind(
+        ...[resultado, valor, optionalText(b.comentario, 500), resultado ? u.id : null, resultado ? nowStamp() : null],
+        ...[instrumento_id, t.id],
+      ),
+    // Si la de antes estaba en duda, la duda no pasa a la nueva.
+    db
+      .prepare('UPDATE instrumento_impactos SET repetida = ? WHERE tarea_id = ? AND repetida IS NULL')
+      .bind(nowStamp(), t.id),
+  ]);
   return reply<'putOrdenesByIdTareasByTarea'>(c, { ok: true, resultado });
 });
 

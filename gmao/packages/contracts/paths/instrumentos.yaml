@@ -9,6 +9,10 @@
         in: query
         schema:
           type: string
+      - name: unidad
+        in: query
+        schema:
+          type: string
     responses:
       '200':
         description: Correcto
@@ -202,13 +206,19 @@
                           fecha:
                             type: string
                           valor:
-                            type: number
-                          punto_id:
-                            type: integer
-                          punto:
+                            type: [number, 'null']
+                          que:
                             type: string
                           activo:
-                            type: string
+                            type: [string, 'null']
+                          punto_id:
+                            type: [integer, 'null']
+                          orden_id:
+                            type: [integer, 'null']
+                          control_id:
+                            type: [integer, 'null']
+                          repetida:
+                            type: [string, 'null']
                           evaluacion:
                             type: [string, 'null']
                             enum: [vale, repetir, no_vale, null]
@@ -216,7 +226,21 @@
                             type: string
                           usuario:
                             type: [string, 'null']
-                        required: [id, fecha, valor, punto_id, punto, activo, evaluacion, nota, usuario]
+                        required:
+                          [
+                            id,
+                            fecha,
+                            valor,
+                            que,
+                            activo,
+                            punto_id,
+                            orden_id,
+                            control_id,
+                            repetida,
+                            evaluacion,
+                            nota,
+                            usuario,
+                          ]
                     derivas:
                       type: array
                       items:

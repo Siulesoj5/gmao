@@ -831,6 +831,8 @@
                         type: [string, 'null']
                       creado:
                         type: string
+                      en_duda:
+                        type: [integer, 'null']
                     required:
                       [
                         id,
@@ -846,6 +848,7 @@
                         sustituye_a,
                         usuario,
                         creado,
+                        en_duda,
                       ]
                 corregidas:
                   type: array
@@ -879,6 +882,8 @@
                         type: [string, 'null']
                       creado:
                         type: string
+                      en_duda:
+                        type: [integer, 'null']
                     required:
                       [
                         id,
@@ -894,6 +899,7 @@
                         sustituye_a,
                         usuario,
                         creado,
+                        en_duda,
                       ]
                 resumen:
                   type: object

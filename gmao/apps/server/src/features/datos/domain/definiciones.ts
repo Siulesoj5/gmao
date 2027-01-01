@@ -2815,6 +2815,7 @@ const PREVENTIVO: Record<string, TablaDatos> = {
       texto('Unidad', 'x.unidad'),
       num('Mínimo', 'x.minimo'),
       num('Máximo', 'x.maximo'),
+      siNo('Hay que decir el aparato', 'x.exige_aparato'),
     ],
     orden: 'g.codigo, x.posicion',
     pantalla: '/procedimientos',
@@ -3404,7 +3405,7 @@ const ORDENES: Record<string, TablaDatos> = {
     uso: 'Los pasos de cada orden y lo que salió en cada uno.',
     cubre: ['orden_tareas'],
     permiso: 'ordenes.ver_todas',
-    desde: `orden_tareas x ${DE_ORDEN}`,
+    desde: `orden_tareas x ${DE_ORDEN} LEFT JOIN instrumentos it ON it.id = x.instrumento_id`,
     filtro: deActivo,
     columnas: [
       ORDEN,
@@ -3416,6 +3417,8 @@ const ORDENES: Record<string, TablaDatos> = {
       texto('Unidad', 'x.unidad'),
       num('Mínimo', 'x.minimo'),
       num('Máximo', 'x.maximo'),
+      texto('Aparato', 'it.codigo'),
+      siNo('Hay que decir el aparato', 'x.exige_aparato'),
       texto('Comentario', 'x.comentario'),
       persona('Quién', 'x.usuario_id'),
       sello('Hecha', 'x.hecho'),
@@ -4370,15 +4373,23 @@ const CALIDAD: Record<string, TablaDatos> = {
     permiso: 'preventivo.ver',
     modulo: 'mejora',
     desde: `instrumento_impactos x JOIN instrumento_actuaciones ia ON ia.id = x.actuacion_id
-      JOIN instrumentos i ON i.id = ia.instrumento_id JOIN lecturas le ON le.id = x.lectura_id
-      JOIN puntos_medida pm ON pm.id = le.punto_id JOIN activos a ON a.id = pm.activo_id`,
-    filtro: deActivo,
+      JOIN instrumentos i ON i.id = ia.instrumento_id LEFT JOIN lecturas le ON le.id = x.lectura_id
+      LEFT JOIN puntos_medida pm ON pm.id = le.punto_id LEFT JOIN orden_tareas ot ON ot.id = x.tarea_id
+      LEFT JOIN control_medidas cm ON cm.id = x.medida_id LEFT JOIN controles k ON k.id = cm.control_id
+      LEFT JOIN control_planes cp ON cp.id = k.plan_id LEFT JOIN ordenes o ON o.id = COALESCE(ot.orden_id, k.orden_id)
+      LEFT JOIN activos a ON a.id = COALESCE(pm.activo_id, o.activo_id)`,
+    filtro: (u) => `${filtroOrg(u, 'i')}${u.activos ? ` AND (k.revision_id IS NOT NULL OR (${deActivo(u)}))` : ''}`,
     columnas: [
       texto('Aparato', 'i.codigo'),
       MAQUINA,
       texto('Punto', 'pm.nombre'),
-      fecha('Fecha de la medida', 'le.fecha'),
-      num('Valor', 'le.valor'),
+      num('Orden', 'ot.orden_id'),
+      texto('Paso de la orden', 'ot.texto'),
+      num('Control', 'cm.control_id'),
+      texto('Plan de control', 'cp.nombre'),
+      fecha('Fecha de la medida', 'COALESCE(le.fecha, date(ot.hecho), date(cm.creado))'),
+      num('Valor', 'COALESCE(le.valor, ot.valor, cm.valor)'),
+      sello('Se volvió a medir', 'x.repetida'),
       opcion('Qué se decide', 'x.evaluacion', { vale: 'Vale', repetir: 'Hay que repetirla', no_vale: 'No vale' }),
       texto('Por qué', 'x.nota'),
       persona('Quién', 'x.usuario_id'),

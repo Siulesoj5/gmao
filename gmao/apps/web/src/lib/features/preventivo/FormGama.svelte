@@ -6,6 +6,8 @@
   import { api, type Esquema } from '#lib/api/client.ts';
   import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import type { Sesion } from '#lib/features/sesion/sesion.svelte.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -34,6 +36,7 @@
     unidad: string;
     minimo: number | null;
     maximo: number | null;
+    exige_aparato: boolean;
   };
   type Linea = { repuesto_id: number; cantidad: number };
   let codigo = $state('');
@@ -44,6 +47,8 @@
   let activo = $state(true);
   let tareas = $state<Tarea[]>([]);
   let lineas = $state<Linea[]>([]);
+  const sesion = leerSesion() as Sesion | undefined;
+  const conAparatos = sesion?.tieneModulo('mejora');
   const form = new EstadoForm();
   const cuerpo = () => ({
     codigo: codigo.trim(),
@@ -58,7 +63,14 @@
   /** Lo que había al abrir el formulario, para poder deshacer. */
   let antes = cuerpo();
 
-  const vacia = (): Tarea => ({ texto: '', tipo: 'check', unidad: '', minimo: null, maximo: null });
+  const vacia = (): Tarea => ({
+    texto: '',
+    tipo: 'check',
+    unidad: '',
+    minimo: null,
+    maximo: null,
+    exige_aparato: false,
+  });
 
   async function abrir(id: number | 'nueva') {
     form.error = '';
@@ -76,7 +88,7 @@
         g.especialidad,
         Boolean(g.activo),
       ];
-      tareas = g.tareas.map((t) => ({ ...t }));
+      tareas = g.tareas.map((t) => ({ ...t, exige_aparato: Boolean(t.exige_aparato) }));
       lineas = g.repuestos.map((r) => ({ repuesto_id: r.repuesto_id, cantidad: r.cantidad }));
     }
     codigoActual = codigo;
@@ -162,6 +174,9 @@
             />
             <input class="corto" type="number" step="any" placeholder="Mín." bind:value={t.minimo} />
             <input class="corto" type="number" step="any" placeholder="Máx." bind:value={t.maximo} />
+            {#if conAparatos && t.unidad}
+              <Interruptor texto="Pedir con qué aparato se mide" bind:marcado={t.exige_aparato} />
+            {/if}
           {/if}
           <button class="btn sutil" type="button" aria-label="Subir" onclick={() => mover(i, -1)}>↑</button>
           <button class="btn sutil" type="button" aria-label="Bajar" onclick={() => mover(i, 1)}>↓</button>

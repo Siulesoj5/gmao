@@ -127,8 +127,8 @@ export function sentenciasCrearOrden(db: D1Database, o: NuevaOrden, laborales = 
     stmts.push(
       db
         .prepare(
-          `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo)
-           SELECT ${id}, posicion, texto, tipo, unidad, minimo, maximo FROM gama_tareas WHERE gama_id = ?`,
+          `INSERT INTO orden_tareas (orden_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
+           SELECT ${id}, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato FROM gama_tareas WHERE gama_id = ?`,
         )
         .bind(o.gama_id),
       db
