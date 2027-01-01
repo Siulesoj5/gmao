@@ -128,4 +128,5 @@ export const MIGRACIONES = [
   '0186_coste_de_las_paradas.sql',
   '0187_objetivos_por_maquina.sql',
   '0188_expediente_de_la_orden.sql',
+  '0189_avisos_para_mas_tarde.sql',
 ] as const;

@@ -5,7 +5,7 @@
     tags:
       - notificaciones
     operationId: getNotificaciones
-    summary: Mis avisos (los 50 últimos)
+    summary: Mis avisos de la campana (como mucho, 50)
     responses:
       '200':
         description: Correcto
@@ -32,19 +32,33 @@
                       creada:
                         type: string
                       leida:
-                        type:
-                          - string
-                          - 'null'
+                        type: [string, 'null']
+                      aplazada_hasta:
+                        type: [string, 'null']
+                      aplazada_motivo:
+                        type: string
+                      resuelto:
+                        type: boolean
+                      gravedad:
+                        type: string
+                        enum: [critica, alta, advertencia, informativa]
+                      se_puede_aplazar:
+                        type: boolean
                     required:
-                      - id
-                      - tipo
-                      - texto
-                      - enlace
-                      - creada
-                      - leida
-              required:
-                - sin_leer
-                - lista
+                      [
+                        id,
+                        tipo,
+                        texto,
+                        enlace,
+                        creada,
+                        leida,
+                        aplazada_hasta,
+                        aplazada_motivo,
+                        resuelto,
+                        gravedad,
+                        se_puede_aplazar,
+                      ]
+              required: [sin_leer, lista]
       default:
         $ref: ../components/responses/Error.yaml
 /api/notificaciones/leidas:
@@ -114,5 +128,194 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/notificaciones/historial:
+  get:
+    tags:
+      - notificaciones
+    operationId: getNotificacionesHistorial
+    summary: Todos mis avisos, también los dejados para más tarde
+    parameters:
+      - name: pagina
+        in: query
+        schema:
+          type: integer
+      - name: ver
+        in: query
+        schema:
+          type: string
+          enum: [todos, sin_leer, leidos, aplazados, resueltos]
+      - name: tipo
+        in: query
+        schema:
+          type: string
+      - name: gravedad
+        in: query
+        schema:
+          type: string
+          enum: [critica, alta, advertencia, informativa]
+      - name: desde
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: hasta
+        in: query
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                paginas:
+                  type: integer
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      tipo:
+                        type: string
+                      texto:
+                        type: string
+                      enlace:
+                        type: string
+                      creada:
+                        type: string
+                      leida:
+                        type: [string, 'null']
+                      aplazada_hasta:
+                        type: [string, 'null']
+                      aplazada_motivo:
+                        type: string
+                      resuelto:
+                        type: boolean
+                      gravedad:
+                        type: string
+                        enum: [critica, alta, advertencia, informativa]
+                      se_puede_aplazar:
+                        type: boolean
+                    required:
+                      [
+                        id,
+                        tipo,
+                        texto,
+                        enlace,
+                        creada,
+                        leida,
+                        aplazada_hasta,
+                        aplazada_motivo,
+                        resuelto,
+                        gravedad,
+                        se_puede_aplazar,
+                      ]
+              required: [total, paginas, lista]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/notificaciones/preferencias:
+  get:
+    tags:
+      - notificaciones
+    operationId: getNotificacionesPreferencias
+    summary: Qué avisos salen en mi campana
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  tipo:
+                    type: string
+                  nombre:
+                    type: string
+                  gravedad:
+                    type: string
+                    enum: [critica, alta, advertencia, informativa]
+                  en_campana:
+                    type: boolean
+                  se_puede_quitar:
+                    type: boolean
+                required: [tipo, nombre, gravedad, en_campana, se_puede_quitar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - notificaciones
+    operationId: putNotificacionesPreferencias
+    summary: Elegir qué avisos no salen en mi campana
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              fuera:
+                type: array
+                items:
+                  type: string
+            required: [fuera]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/notificaciones/{id}/aplazar:
+  put:
+    tags:
+      - notificaciones
+    operationId: putNotificacionesByIdAplazar
+    summary: Dejar un aviso para más tarde, o volver a tenerlo ya (sin fecha)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              hasta:
+                type: [string, 'null']
+              motivo:
+                type: string
+            required: [hasta]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
       default:
         $ref: ../components/responses/Error.yaml

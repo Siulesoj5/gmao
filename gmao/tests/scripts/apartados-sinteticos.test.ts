@@ -173,6 +173,7 @@ describe('apartados generados', () => {
         'orden_recepciones',
         'orden_sellos',
         'orden_adendas',
+        'notificacion_silencios',
         'plan_borradores',
         'plan_borrador_ordenes',
         'orden_etiquetas',

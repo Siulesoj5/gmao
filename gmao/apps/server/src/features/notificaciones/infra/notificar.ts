@@ -1,5 +1,6 @@
 import type { Permiso } from '../../usuarios/domain/roles.ts';
 import { permisosDe, ROLES } from '../../usuarios/domain/roles.ts';
+import type { TipoNotificacion } from '../domain/tipos.ts';
 
 /**
  * Avisos a las personas, dentro de la aplicación (la campana de la cabecera) y, si la persona lo ha permitido, como
@@ -24,29 +25,6 @@ export interface Notificacion {
    */
   organizacion?: number;
 }
-
-export const TIPOS_NOTIFICACION = [
-  'averia_urgente',
-  'asignada',
-  'alarma',
-  'stock',
-  'pedido_tarde',
-  'inspeccion',
-  'accion',
-  'parte_por_validar',
-  'documento',
-  'conversacion',
-  'plazo',
-  'compra',
-  'contrato',
-  'indicador',
-  'copia',
-  'plan',
-  'expediente',
-  'actualizacion',
-  'material',
-] as const;
-export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 
 /** Si el rol propio (activo) de la relación `r` añade o quita el permiso: se completa con `concedido`. */
 const AJUSTE_ROL = `SELECT 1 FROM rol_propio_permisos a JOIN roles_propios p ON p.id = a.rol_id
