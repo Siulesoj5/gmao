@@ -2156,3 +2156,304 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/programas:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdProgramas
+    summary: Los programas que lleva una máquina y sus versiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum: [automata, pantalla, variador, robot, control_numerico, otro]
+                  nombre:
+                    type: string
+                  referencia:
+                    type: string
+                  herramienta:
+                    type: string
+                  acceso:
+                    type: string
+                  retirado:
+                    type: [string, 'null']
+                  versiones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        version:
+                          type: string
+                        firmware:
+                          type: string
+                        fecha:
+                          type: string
+                        motivo:
+                          type: string
+                        adjunto_id:
+                          type: [integer, 'null']
+                        archivo:
+                          type: [string, 'null']
+                        huella:
+                          type: [string, 'null']
+                        creado_por:
+                          type: [string, 'null']
+                      required: [id, version, firmware, fecha, motivo, adjunto_id, archivo, huella, creado_por]
+                required: [id, tipo, nombre, referencia, herramienta, acceso, retirado, versiones]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdProgramas
+    summary: Apuntar un programa de la máquina con su versión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [automata, pantalla, variador, robot, control_numerico, otro]
+              nombre:
+                type: string
+              referencia:
+                type: string
+              herramienta:
+                type: string
+              acceso:
+                type: string
+              version:
+                type: string
+              firmware:
+                type: string
+              fecha:
+                type: [string, 'null']
+              motivo:
+                type: string
+              adjunto_id:
+                type: [integer, 'null']
+            required: [tipo, nombre, version]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/programas/{programa}:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdProgramasByPrograma
+    summary: Cambiar los datos de un programa o decir que ya no está en la máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: programa
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [automata, pantalla, variador, robot, control_numerico, otro]
+              nombre:
+                type: string
+              referencia:
+                type: string
+              herramienta:
+                type: string
+              acceso:
+                type: string
+              retirado:
+                type: boolean
+            required: [tipo, nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/programas/{programa}/versiones:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdProgramasByProgramaVersiones
+    summary: Apuntar que se ha cargado otra versión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: programa
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              version:
+                type: string
+              firmware:
+                type: string
+              fecha:
+                type: [string, 'null']
+              motivo:
+                type: string
+              adjunto_id:
+                type: [integer, 'null']
+            required: [version, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/condiciones:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdCondiciones
+    summary: Cuánto trabaja una máquina, en qué sitio y qué energías tiene
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                regimen:
+                  type: string
+                  enum: ['', continuo, turnos, jornada, ratos, reserva]
+                horas_dia:
+                  type: [number, 'null']
+                dias_semana:
+                  type: [integer, 'null']
+                ambiente:
+                  type: array
+                  items:
+                    type: string
+                    enum: [polvo, humedad, calor, frio, corrosivo, vibraciones, intemperie, explosivo]
+                energias:
+                  type: array
+                  items:
+                    type: string
+                    enum: [electrica, neumatica, hidraulica, mecanica, gravedad, termica, vapor, quimica]
+                acceso:
+                  type: string
+                cambiado:
+                  type: [string, 'null']
+                cambiado_por:
+                  type: [string, 'null']
+              required: [regimen, horas_dia, dias_semana, ambiente, energias, acceso, cambiado, cambiado_por]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdCondiciones
+    summary: Apuntar cuánto trabaja una máquina, en qué sitio y qué energías tiene
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              regimen:
+                type: string
+                enum: ['', continuo, turnos, jornada, ratos, reserva]
+              horas_dia:
+                type: [number, 'null']
+              dias_semana:
+                type: [integer, 'null']
+              ambiente:
+                type: array
+                items:
+                  type: string
+                  enum: [polvo, humedad, calor, frio, corrosivo, vibraciones, intemperie, explosivo]
+              energias:
+                type: array
+                items:
+                  type: string
+                  enum: [electrica, neumatica, hidraulica, mecanica, gravedad, termica, vapor, quimica]
+              acceso:
+                type: string
+            required: [regimen, horas_dia, dias_semana, ambiente, energias, acceso]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

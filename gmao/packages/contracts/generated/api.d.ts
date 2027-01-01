@@ -156,6 +156,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/condiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuánto trabaja una máquina, en qué sitio y qué energías tiene */
+        get: operations["getActivosByIdCondiciones"];
+        /** Apuntar cuánto trabaja una máquina, en qué sitio y qué energías tiene */
+        put: operations["putActivosByIdCondiciones"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/contador": {
         parameters: {
             query?: never;
@@ -451,6 +469,58 @@ export interface paths {
         /** Cambiar la lista de piezas de la máquina */
         put: operations["putActivosByIdPiezas"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/programas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los programas que lleva una máquina y sus versiones */
+        get: operations["getActivosByIdProgramas"];
+        put?: never;
+        /** Apuntar un programa de la máquina con su versión */
+        post: operations["postActivosByIdProgramas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/programas/{programa}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar los datos de un programa o decir que ya no está en la máquina */
+        put: operations["putActivosByIdProgramasByPrograma"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/programas/{programa}/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que se ha cargado otra versión */
+        post: operations["postActivosByIdProgramasByProgramaVersiones"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13870,6 +13940,74 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getActivosByIdCondiciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acceso: string;
+                        ambiente: ("polvo" | "humedad" | "calor" | "frio" | "corrosivo" | "vibraciones" | "intemperie" | "explosivo")[];
+                        cambiado: string | null;
+                        cambiado_por: string | null;
+                        dias_semana: number | null;
+                        energias: ("electrica" | "neumatica" | "hidraulica" | "mecanica" | "gravedad" | "termica" | "vapor" | "quimica")[];
+                        horas_dia: number | null;
+                        /** @enum {string} */
+                        regimen: "" | "continuo" | "turnos" | "jornada" | "ratos" | "reserva";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdCondiciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    acceso: string;
+                    ambiente: ("polvo" | "humedad" | "calor" | "frio" | "corrosivo" | "vibraciones" | "intemperie" | "explosivo")[];
+                    dias_semana: number | null;
+                    energias: ("electrica" | "neumatica" | "hidraulica" | "mecanica" | "gravedad" | "termica" | "vapor" | "quimica")[];
+                    horas_dia: number | null;
+                    /** @enum {string} */
+                    regimen: "" | "continuo" | "turnos" | "jornada" | "ratos" | "reserva";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postActivosByIdContador: {
         parameters: {
             query?: never;
@@ -14563,6 +14701,160 @@ export interface operations {
         responses: {
             /** @description Correcto */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdProgramas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acceso: string;
+                        herramienta: string;
+                        id: number;
+                        nombre: string;
+                        referencia: string;
+                        retirado: string | null;
+                        /** @enum {string} */
+                        tipo: "automata" | "pantalla" | "variador" | "robot" | "control_numerico" | "otro";
+                        versiones: {
+                            adjunto_id: number | null;
+                            archivo: string | null;
+                            creado_por: string | null;
+                            fecha: string;
+                            firmware: string;
+                            huella: string | null;
+                            id: number;
+                            motivo: string;
+                            version: string;
+                        }[];
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdProgramas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    acceso?: string;
+                    adjunto_id?: number | null;
+                    fecha?: string | null;
+                    firmware?: string;
+                    herramienta?: string;
+                    motivo?: string;
+                    nombre: string;
+                    referencia?: string;
+                    /** @enum {string} */
+                    tipo: "automata" | "pantalla" | "variador" | "robot" | "control_numerico" | "otro";
+                    version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdProgramasByPrograma: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                programa: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    acceso?: string;
+                    herramienta?: string;
+                    nombre: string;
+                    referencia?: string;
+                    retirado?: boolean;
+                    /** @enum {string} */
+                    tipo: "automata" | "pantalla" | "variador" | "robot" | "control_numerico" | "otro";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdProgramasByProgramaVersiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                programa: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    adjunto_id?: number | null;
+                    fecha?: string | null;
+                    firmware?: string;
+                    motivo: string;
+                    version: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -546,6 +546,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'activo.plantilla': 'Cambió los datos que se piden a una clase de máquina',
   'activo.tecnica': 'Cambió los datos técnicos de una máquina',
   'activo.enlace': 'Cambió qué une a una máquina con otras',
+  'activo.programa': 'Cambió los programas de una máquina',
+  'activo.condiciones': 'Apuntó en qué condiciones trabaja una máquina',
   'activo.ficha': 'Completó o revisó la ficha de una máquina',
   'activo.salida': 'Apuntó que una máquina sale o vuelve',
   'activo.numero': 'Cambió los números de una máquina en otros sitios',
