@@ -2028,6 +2028,13 @@
                       type: boolean
                   required:
                     - proveedor_id
+              precios_desde:
+                type: string
+                format: date
+                description: Desde qué día valen los precios que cambian. Si falta, desde hoy
+              precios_origen:
+                type: string
+                description: De dónde salen, como la tarifa del año o una oferta
             required:
               - proveedores
     responses:
@@ -2037,6 +2044,72 @@
           application/json:
             schema: *a5
       default: *a1
+/api/almacen/repuestos/{id}/precios:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdPrecios
+    summary: Los precios y plazos que ha tenido el repuesto con cada proveedor, el más nuevo primero
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  proveedor_id:
+                    type: integer
+                  proveedor:
+                    type: string
+                  marca:
+                    type: string
+                  referencia_fabricante:
+                    type: string
+                  precio:
+                    type: [number, 'null']
+                  plazo_dias:
+                    type: [integer, 'null']
+                  lote:
+                    type: number
+                  envase:
+                    type: string
+                  desde:
+                    type: string
+                  origen:
+                    type: string
+                  usuario:
+                    type: [string, 'null']
+                  cambio_pct:
+                    type: [number, 'null']
+                required:
+                  [
+                    id,
+                    proveedor_id,
+                    proveedor,
+                    marca,
+                    referencia_fabricante,
+                    precio,
+                    plazo_dias,
+                    lote,
+                    envase,
+                    desde,
+                    origen,
+                    usuario,
+                    cambio_pct,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/almacen/repuestos/{id}/equivalentes:
   get:
     tags:

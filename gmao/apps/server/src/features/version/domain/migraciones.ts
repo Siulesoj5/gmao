@@ -187,4 +187,5 @@ export const MIGRACIONES = [
   '0345_donde_se_guarda.sql',
   '0346_prevision_de_gasto.sql',
   '0347_como_se_vende.sql',
+  '0348_precios_de_compra.sql',
 ] as const;

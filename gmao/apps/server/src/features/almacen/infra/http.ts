@@ -22,6 +22,7 @@ import {
   optionalText,
   param,
   text,
+  nowStamp,
 } from '../../../shared/http.ts';
 import { unidadDeLista } from '../../maestros/infra/http.ts';
 import { estadisticasPedidos, type PedidoParaEstadistica } from '../../proveedores/domain/estadisticas.ts';
@@ -43,6 +44,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { precios, sentenciaPrecios } from './precios.ts';
 import { cuentas } from './cuentas.ts';
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
@@ -96,6 +98,7 @@ almacen.route('/', caracteristicas);
 almacen.route('/', equivalentes);
 almacen.route('/', sitio);
 almacen.route('/', cuentas);
+almacen.route('/', precios);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -986,6 +989,17 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
   if (filas.filter((f) => f.habitual).length > 1) fail(400, 'Solo puede haber un proveedor habitual');
   if (filas.length && !filas.some((f) => f.habitual)) filas[0]!.habitual = true;
   const habitual = filas.find((f) => f.habitual) ?? null;
+  const hoy = nowStamp().slice(0, 10);
+  const desde = optionalDate(b.precios_desde, 'Desde cuándo valen') ?? hoy;
+  if (desde > hoy) fail(400, 'Los precios no pueden valer desde un día que no ha llegado');
+  if (desde < hoy) {
+    const ultimo = await db
+      .prepare('SELECT max(desde) AS dia FROM precios_de_compra WHERE repuesto_id = ?')
+      .bind(id)
+      .first<{ dia: string | null }>();
+    if (ultimo?.dia && ultimo.dia > desde) fail(409, 'Ya hay precios apuntados después de ese día');
+  }
+  const origen = optionalText(b.precios_origen, 120);
   await db.batch([
     db.prepare('DELETE FROM repuesto_proveedores WHERE repuesto_id = ?').bind(id),
     ...filas.map((f) =>
@@ -1010,6 +1024,7 @@ almacen.put('/repuestos/:id/proveedores', async (c) => {
     db
       .prepare('UPDATE repuestos SET proveedor_id = ?, referencia_proveedor = ? WHERE id = ?')
       .bind(habitual?.proveedor_id ?? null, habitual?.referencia_proveedor ?? '', id),
+    sentenciaPrecios(db, [id], { desde, origen, usuario: c.get('user').id }),
   ]);
   return reply<'putAlmacenRepuestosByIdProveedores'>(c, { ok: true });
 });

@@ -3,7 +3,9 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { comoSeVende } from './compra.ts';
+  import PreciosAnteriores from './PreciosAnteriores.svelte';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -43,6 +45,9 @@
 
   let editando = $state(false);
   let filas = $state<Fila[]>([]);
+  let precios_desde = $state('');
+  let precios_origen = $state('');
+  let verAnteriores = $state(false);
   const form = new EstadoForm();
 
   function empezar(lista: readonly Opcion[]) {
@@ -58,6 +63,8 @@
       habitual: o.habitual,
     }));
     if (!filas.length) anadir();
+    precios_desde = '';
+    precios_origen = '';
     editando = true;
   }
   function anadir() {
@@ -80,6 +87,8 @@
       await api('PUT', '/api/almacen/repuestos/{id}/proveedores', {
         params: { id: repuestoId },
         body: {
+          ...(precios_desde ? { precios_desde } : {}),
+          precios_origen,
           proveedores: validas.map((f) => ({
             ...f,
             precio: f.precio === null || Number.isNaN(f.precio) ? null : f.precio,
@@ -212,6 +221,16 @@
           El precio es de una unidad, no de la caja. Sin precio se usa el precio medio del repuesto; sin plazo, el
           pactado con el proveedor. El lote es la cantidad en que lo venden: al pedir se redondea hacia arriba.
         </p>
+        <div class="origen">
+          <label>
+            <span>Si cambia algún precio, desde cuándo vale</span>
+            <CampoFecha bind:value={precios_desde} aria-label="Desde cuándo valen los precios" />
+          </label>
+          <label>
+            <span>De dónde sale</span>
+            <input maxlength="120" placeholder="La tarifa del año, una oferta…" bind:value={precios_origen} />
+          </label>
+        </div>
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
         <div class="fila">
           <button class="btn" type="button" onclick={anadir}>
@@ -265,10 +284,35 @@
     {:else}
       <p class="muted">No tiene ningún proveedor apuntado.</p>
     {/if}
+    {#if !editando}
+      <button
+        class="btn sutil peq anteriores"
+        type="button"
+        aria-expanded={verAnteriores}
+        onclick={() => (verAnteriores = !verAnteriores)}
+      >
+        {verAnteriores ? 'Ocultar los precios anteriores' : 'Ver los precios anteriores'}
+      </button>
+      {#if verAnteriores}{#key version}<PreciosAnteriores {repuestoId} {unidad} />{/key}{/if}
+    {/if}
   {/await}
 </section>
 
 <style>
+  .anteriores {
+    margin: 8px 0;
+  }
+  .origen {
+    align-items: end;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .origen label {
+    display: grid;
+    gap: 4px;
+  }
   .edicion td {
     padding: 4px 6px;
     vertical-align: middle;

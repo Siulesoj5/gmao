@@ -1,3 +1,4 @@
+import { sentenciaPrecios } from './precios.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { requireCatalogoComun, requirePermiso } from '../../../shared/acceso.ts';
@@ -310,6 +311,8 @@ repetidos.post('/repetidos/juntar', async (c) => {
     a(`UPDATE repuesto_proveedores SET habitual = 0 WHERE repuesto_id = ?2
          AND EXISTS (SELECT 1 FROM repuesto_proveedores WHERE repuesto_id = ?1 AND habitual = 1)`),
     ...unir(db, 'repuesto_proveedores', queda, quita),
+    // El historial del que se quita se queda con él; el que queda empieza el suyo con lo que recibe.
+    sentenciaPrecios(db, [queda], { desde: nowStamp().slice(0, 10), origen: 'Al juntar dos repetidos', usuario: u.id }),
     // Con quién era equivalente, tal como estaba. Si el que se queda ya lo era, vale lo suyo.
     ...equivalencias.flatMap((x) => {
       const par = (id: number) => [Math.min(id, x.otro), Math.max(id, x.otro)];
