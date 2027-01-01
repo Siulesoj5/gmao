@@ -70,10 +70,17 @@
     {:else}
       <div class="documento">
         <article>
+          {#if p.juntado_en}
+            <p class="aviso" role="status">
+              Estaba repetido: ahora es
+              <a href={resolve('/proveedores/[id]', { id: String(p.juntado_en.id) })}>{p.juntado_en.nombre}</a>. Aquí
+              solo queda lo que pasó antes.
+            </p>
+          {/if}
           <div class="doc-titulo">
             <h1>{p.nombre}</h1>
             <span class="fila">
-              {#if sesion.puede('ordenes.planificar')}
+              {#if sesion.puede('ordenes.planificar') && !p.juntado_en}
                 <a class="btn" href="{resolve('/ordenes')}?nueva=1">
                   <Icono nombre="briefcase" tamano={15} />Pedir un trabajo
                 </a>
@@ -199,6 +206,16 @@
           <Valoraciones proveedor={p.id} />
           <CoberturasDe proveedor={p.id} />
           {#if p.notas}<p class="muted">{p.notas}</p>{/if}
+          {#each p.juntados as j (j.id)}
+            <p class="muted">
+              Sus cifras cuentan también las de
+              <a href={resolve('/proveedores/[id]', { id: String(j.id) })}>{j.nombre}</a>, que estaba repetido.
+              {j.quien ?? 'Alguien'} los juntó el {fecha(j.creado)}: {j.motivo}
+            </p>
+          {/each}
+          {#if sesion.puede('catalogos.gestionar') && p.activo}
+            <p><a href="{resolve('/proveedores/repetidos')}?queda={p.id}">Está repetido: juntarlo con otro</a></p>
+          {/if}
           <p class="muted nota">
             Reincidencia: el mismo elemento de la misma máquina vuelve a averiarse en los 30 días siguientes a su
             trabajo. Plazo real y entregas a tiempo salen de los pedidos recibidos. Sirven para evaluar al proveedor

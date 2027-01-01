@@ -171,6 +171,7 @@
         <a class="btn" href={resolve('/proveedores/papeles')}>Papeles</a>
         <Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />
         {#if sesion.puede('catalogos.gestionar')}
+          <a class="btn" href={resolve('/proveedores/repetidos')}>Repetidos</a>
           <button class="btn primario" type="button" onclick={() => alta.abrir()}>
             <Icono nombre="plus" tamano={15} />Nuevo proveedor
           </button>

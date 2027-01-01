@@ -21,6 +21,7 @@ import {
 import { cumplidos, type Tiempos } from '../../servicios/domain/tiempos.ts';
 import { homologacionVigente } from '../domain/homologacion.ts';
 import { repetido } from '../../maestros/domain/normalizar.ts';
+import { CON_LOS_SUYOS, juntadosDe } from './repetidos.ts';
 import { limpiarNif, nifValido } from '../domain/nif.ts';
 import { estadisticasPedidos, type PedidoParaEstadistica } from '../domain/estadisticas.ts';
 
@@ -65,13 +66,14 @@ proveedores.get('/:id', async (c) => {
     (await db
       .prepare(`SELECT ${columnas(org)} FROM proveedores p WHERE p.id = ?`)
       .bind(id)
-      .first<Omit<Proveedor, 'estadisticas' | 'homologacion_vigente'>>()) ?? fail(404, 'Ese proveedor no existe');
-  const [pedidos, trabajos, consumo, tiempos] = await Promise.all([
+      .first<Omit<Proveedor, 'estadisticas' | 'homologacion_vigente' | 'juntado_en' | 'juntados'>>()) ??
+    fail(404, 'Ese proveedor no existe');
+  const [pedidos, trabajos, consumo, tiempos, juntados] = await Promise.all([
     db
       .prepare(
         `SELECT x.estado, x.fecha_pedido, x.fecha_prevista, x.fecha_recepcion, x.incidencia,
            COALESCE((SELECT SUM(l.cantidad * l.precio) FROM pedido_lineas l WHERE l.pedido_id = x.id), 0) AS importe
-         FROM pedidos x WHERE x.proveedor_id = ? AND x.organizacion_id = ?`,
+         FROM pedidos x WHERE x.proveedor_id IN ${CON_LOS_SUYOS} AND x.organizacion_id = ?`,
       )
       .bind(id, org)
       .all<PedidoParaEstadistica>(),
@@ -84,7 +86,7 @@ proveedores.get('/:id', async (c) => {
                AND r.tipo = 'correctiva' AND r.sigue_a IS NULL AND r.parte_de IS NULL AND r.id != o.id AND r.estado != 'cancelada'
                AND r.creada > o.fin AND julianday(r.creada) - julianday(o.fin) <= 30)), 0) AS reincidencias
          FROM ordenes o JOIN activos a ON a.id = o.activo_id
-         WHERE o.proveedor_id = ? AND o.estado IN ('terminada', 'cerrada') AND a.organizacion_id = ?`,
+         WHERE o.proveedor_id IN ${CON_LOS_SUYOS} AND o.estado IN ('terminada', 'cerrada') AND a.organizacion_id = ?`,
       )
       .bind(id, org)
       .first<{ n: number; coste: number; parada: number; reincidencias: number }>(),
@@ -102,13 +104,15 @@ proveedores.get('/:id', async (c) => {
         `SELECT t.avisado, t.llega, t.resuelve, t.espera_horas, t.horas_llegada, t.horas_solucion
          FROM orden_tiempos_proveedor t JOIN ordenes o ON o.id = t.orden_id JOIN activos a ON a.id = o.activo_id
          LEFT JOIN coberturas x ON x.id = o.cobertura_id
-         WHERE COALESCE(x.proveedor_id, o.proveedor_id) = ? AND a.organizacion_id = ? AND o.estado <> 'cancelada'`,
+         WHERE COALESCE(x.proveedor_id, o.proveedor_id) IN ${CON_LOS_SUYOS} AND a.organizacion_id = ? AND o.estado <> 'cancelada'`,
       )
       .bind(id, org)
       .all<Tiempos>(),
+    juntadosDe(db, id),
   ]);
   return reply<'getProveedoresById'>(c, {
     ...conVigencia(p),
+    ...juntados,
     estadisticas: {
       ...estadisticasPedidos(pedidos.results),
       intervenciones_terminadas: trabajos!.n,
@@ -214,6 +218,8 @@ proveedores.put('/:id', async (c) => {
   const b = await readOpBody<'putProveedoresById'>(c);
   const f = campos(b);
   await comprobarUnico(c.env.DB, f, id);
+  const { juntado_en: en } = f.activo ? await juntadosDe(c.env.DB, id) : { juntado_en: null };
+  if (en) fail(409, `Se juntó con ${en.nombre}: usa ese`);
   const r = await c.env.DB.prepare(
     `UPDATE proveedores SET codigo = ?, nombre = ?, nif = ?, tipo = ?, contacto = ?, telefono = ?, email = ?, web = ?,
        direccion = ?, plazo_entrega_dias = ?, homologado = ?, homologado_hasta = ?, alcance_homologacion = ?, notas = ?,

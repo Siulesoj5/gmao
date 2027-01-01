@@ -179,6 +179,8 @@ describe('apartados generados', () => {
         'papeles_tipos',
         'orden_materiales_proveedor',
         'proveedor_alcance',
+        'proveedor_fusiones',
+        'proveedor_distintos',
         'proveedor_personas',
         'proveedor_papeles',
         'visita_personas',

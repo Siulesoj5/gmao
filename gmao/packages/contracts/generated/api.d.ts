@@ -10871,6 +10871,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proveedores/repetidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Proveedores que parecen la misma empresa */
+        get: operations["getProveedoresRepetidos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/repetidos/distintos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir que dos proveedores parecidos son dos empresas */
+        post: operations["postProveedoresRepetidosDistintos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proveedores/repetidos/juntar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué pasaría al juntar dos proveedores */
+        get: operations["getProveedoresRepetidosJuntar"];
+        put?: never;
+        /** Juntar dos proveedores en uno */
+        post: operations["postProveedoresRepetidosJuntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proyectos": {
         parameters: {
             query?: never;
@@ -13790,6 +13842,15 @@ export interface components {
             telefono: string;
             /** @enum {string} */
             tipo: "repuestos" | "servicio_tecnico" | "fabricante" | "subcontrata" | "otros";
+            web: string;
+        };
+        ProveedorRepetido: {
+            codigo: string;
+            email: string;
+            id: number;
+            nif: string;
+            nombre: string;
+            telefono: string;
             web: string;
         };
         /** @description Lo puesto en la propia organización (un módulo activado o no, o el valor de un ajuste), o null si se hereda. */
@@ -43704,6 +43765,20 @@ export interface operations {
                             /** @description Averías del mismo elemento en los 30 días siguientes a su trabajo */
                             reincidencias_30_dias: number;
                         };
+                        /** @description Con cuál se juntó este, si se quitó por repetido */
+                        juntado_en: {
+                            id: number;
+                            motivo: string;
+                            nombre: string;
+                        } | null;
+                        /** @description Los repetidos que se han juntado en este */
+                        juntados: {
+                            creado: string;
+                            id: number;
+                            motivo: string;
+                            nombre: string;
+                            quien: string | null;
+                        }[];
                     };
                 };
             };
@@ -43793,6 +43868,127 @@ export interface operations {
                         pedidos: number;
                         trabajos: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProveedoresRepetidos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        parejas: {
+                            a: components["schemas"]["ProveedorRepetido"];
+                            b: components["schemas"]["ProveedorRepetido"];
+                            /** @enum {string} */
+                            porque: "nif" | "nombre" | "contacto";
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProveedoresRepetidosDistintos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a_id: number;
+                    b_id: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProveedoresRepetidosJuntar: {
+        parameters: {
+            query: {
+                queda: number;
+                quita: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        completa: string[];
+                        impide: string[];
+                        ojo: string[];
+                        pasa: {
+                            cuantos: number;
+                            que: string;
+                        }[];
+                        queda: components["schemas"]["ProveedorRepetido"];
+                        quita: components["schemas"]["ProveedorRepetido"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postProveedoresRepetidosJuntar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    queda_id: number;
+                    quita_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
                 };
             };
             default: components["responses"]["Error"];
