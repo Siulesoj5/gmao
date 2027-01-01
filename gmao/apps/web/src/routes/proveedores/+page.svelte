@@ -164,6 +164,7 @@
       />
       {#if pestana.valor === 'proveedores'}
         <a class="btn" href={resolve('/proveedores/valoraciones')}>Valoración</a>
+        <a class="btn" href={resolve('/proveedores/papeles')}>Papeles</a>
         <Interruptor bind:marcado={verBajas} texto="Ver de baja" borde />
         {#if sesion.puede('catalogos.gestionar')}
           <button class="btn primario" type="button" onclick={() => alta.abrir()}>

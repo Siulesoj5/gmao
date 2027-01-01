@@ -62,6 +62,8 @@ export const ESTADOS_VISITA: Record<Visita['estado'], { nombre: string; tono: st
 export const AVISOS_VISITA: Record<Visita['avisos'][number], string> = {
   homologacion: 'Ese día el proveedor ya no estará homologado',
   ausente: 'Quien le recibe no está ese día',
+  papeles: 'Ese día al proveedor le falta algún papel obligatorio',
+  personas: 'Alguien de los que vienen no está en regla',
 };
 
 export const RESULTADOS: Record<Servicios['recepciones'][number]['resultado'], { nombre: string; tono: string }> = {

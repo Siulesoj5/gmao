@@ -14,6 +14,7 @@
     tonoATiempo,
   } from '#lib/features/proveedores/evaluacion.ts';
   import FormProveedor from '#lib/features/proveedores/FormProveedor.svelte';
+  import Papeles from '#lib/features/proveedores/Papeles.svelte';
   import Valoraciones from '#lib/features/proveedores/Valoraciones.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -190,6 +191,7 @@
               {/if}
             {/await}
           {/if}
+          <Papeles proveedor={p.id} />
           <Valoraciones proveedor={p.id} />
           <CoberturasDe proveedor={p.id} />
           {#if p.notas}<p class="muted">{p.notas}</p>{/if}

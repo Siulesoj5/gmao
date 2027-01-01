@@ -6031,6 +6031,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/visitas/{visita}/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Quién viene a una visita */
+        put: operations["putOrdenesByIdVisitasByVisitaPersonas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/borradores": {
         parameters: {
             query?: never;
@@ -6903,6 +6920,143 @@ export interface paths {
         /** Lo que pide atención hoy en la organización */
         get: operations["getPanel"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué papeles se piden y cómo los tiene cada proveedor */
+        get: operations["getPapeles"];
+        put?: never;
+        /** Apuntar un papel de un proveedor */
+        post: operations["postPapeles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/{id}/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si un papel vale */
+        post: operations["postPapelesByIdRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/de/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los papeles de un proveedor y de su gente */
+        get: operations["getPapelesDeById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar a alguien que puede venir de un proveedor */
+        post: operations["postPapelesPersonas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/personas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar a alguien de un proveedor con sus papeles */
+        delete: operations["deletePapelesPersonasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/personas/{id}/permiso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quitar o devolver el permiso para venir */
+        post: operations["postPapelesPersonasByIdPermiso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/tipos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir un papel nuevo */
+        post: operations["postPapelesTipos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/papeles/tipos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un papel que se pide */
+        put: operations["putPapelesTiposById"];
         post?: never;
         delete?: never;
         options?: never;
@@ -26524,7 +26678,7 @@ export interface operations {
                             solucion: components["schemas"]["TiempoProveedor"];
                         };
                         visitas: {
-                            avisos: ("homologacion" | "ausente")[];
+                            avisos: ("homologacion" | "ausente" | "papeles" | "personas")[];
                             cambios: {
                                 antes: string;
                                 creado: string;
@@ -26543,6 +26697,10 @@ export interface operations {
                             motivo: string;
                             nota: string;
                             orden_id: number;
+                            personas: {
+                                id: number;
+                                nombre: string;
+                            }[];
                             primer_dia: string;
                             proveedor: string;
                             proveedor_id: number;
@@ -26743,6 +26901,36 @@ export interface operations {
                     /** @enum {string} */
                     a: "confirmada" | "hecha" | "no_vino" | "anulada";
                     motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdVisitasByVisitaPersonas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                visita: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    personas: number[];
                 };
             };
         };
@@ -28837,6 +29025,307 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getPapeles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proveedores: {
+                            caduca: string | null;
+                            falta: boolean;
+                            por_revisar: number;
+                            proveedor: string;
+                            proveedor_id: number;
+                        }[];
+                        puede: boolean;
+                        tipos: {
+                            activo: boolean;
+                            /** @enum {string} */
+                            de: "empresa" | "persona";
+                            id: number;
+                            nombre: string;
+                            obligatorio: boolean;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPapeles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    emisor?: string;
+                    hasta?: string | null;
+                    persona_id?: number | null;
+                    proveedor_id: number;
+                    referencia?: string;
+                    tipo_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPapelesByIdRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    vale: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPapelesDeById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        faltan: string[];
+                        papeles: {
+                            creado: string;
+                            emisor: string;
+                            /** @enum {string} */
+                            estado: "por_revisar" | "vale" | "no_vale";
+                            hasta: string | null;
+                            id: number;
+                            motivo: string;
+                            persona_id: number | null;
+                            referencia: string;
+                            revisado: string | null;
+                            revisado_por: string | null;
+                            tipo: string;
+                            tipo_id: number;
+                        }[];
+                        personas: {
+                            autorizada: boolean;
+                            cometido: string;
+                            faltan: string[];
+                            id: number;
+                            motivo: string;
+                            nombre: string;
+                        }[];
+                        puede: boolean;
+                        tipos: {
+                            activo: boolean;
+                            /** @enum {string} */
+                            de: "empresa" | "persona";
+                            id: number;
+                            nombre: string;
+                            obligatorio: boolean;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPapelesPersonas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cometido?: string;
+                    nombre: string;
+                    proveedor_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePapelesPersonasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPapelesPersonasByIdPermiso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autorizada: boolean;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPapelesTipos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    /** @enum {string} */
+                    de: "empresa" | "persona";
+                    nombre: string;
+                    obligatorio?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPapelesTiposById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                    nombre: string;
+                    obligatorio: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getParadas: {
         parameters: {
             query?: never;
@@ -29428,7 +29917,7 @@ export interface operations {
                         }[];
                         visitas: {
                             activo_codigo: string;
-                            avisos: ("homologacion" | "ausente")[];
+                            avisos: ("homologacion" | "ausente" | "papeles" | "personas")[];
                             dia: string;
                             /** @enum {string} */
                             estado: "propuesta" | "confirmada" | "hecha" | "no_vino" | "anulada";

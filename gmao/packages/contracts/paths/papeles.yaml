@@ -1,0 +1,380 @@
+/api/papeles:
+  get:
+    tags:
+      - papeles
+    operationId: getPapeles
+    summary: Qué papeles se piden y cómo los tiene cada proveedor
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      de:
+                        type: string
+                        enum: [empresa, persona]
+                      obligatorio:
+                        type: boolean
+                      activo:
+                        type: boolean
+                    required: [id, nombre, de, obligatorio, activo]
+                puede:
+                  type: boolean
+                proveedores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      falta:
+                        type: boolean
+                      por_revisar:
+                        type: integer
+                      caduca:
+                        type: [string, 'null']
+                    required: [proveedor_id, proveedor, falta, por_revisar, caduca]
+              required: [tipos, puede, proveedores]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - papeles
+    operationId: postPapeles
+    summary: Apuntar un papel de un proveedor
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              persona_id:
+                type: [integer, 'null']
+              tipo_id:
+                type: integer
+              emisor:
+                type: string
+              referencia:
+                type: string
+              hasta:
+                type: [string, 'null']
+            required: [proveedor_id, tipo_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/tipos:
+  post:
+    tags:
+      - papeles
+    operationId: postPapelesTipos
+    summary: Pedir un papel nuevo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              de:
+                type: string
+                enum: [empresa, persona]
+              obligatorio:
+                type: boolean
+              activo:
+                type: boolean
+            required: [nombre, de]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/tipos/{id}:
+  put:
+    tags:
+      - papeles
+    operationId: putPapelesTiposById
+    summary: Cambiar un papel que se pide
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              obligatorio:
+                type: boolean
+              activo:
+                type: boolean
+            required: [nombre, obligatorio, activo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/personas:
+  post:
+    tags:
+      - papeles
+    operationId: postPapelesPersonas
+    summary: Apuntar a alguien que puede venir de un proveedor
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedor_id:
+                type: integer
+              nombre:
+                type: string
+              cometido:
+                type: string
+            required: [proveedor_id, nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/personas/{id}:
+  delete:
+    tags:
+      - papeles
+    operationId: deletePapelesPersonasById
+    summary: Borrar a alguien de un proveedor con sus papeles
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/personas/{id}/permiso:
+  post:
+    tags:
+      - papeles
+    operationId: postPapelesPersonasByIdPermiso
+    summary: Quitar o devolver el permiso para venir
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              autorizada:
+                type: boolean
+              motivo:
+                type: string
+            required: [autorizada, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/de/{id}:
+  get:
+    tags:
+      - papeles
+    operationId: getPapelesDeById
+    summary: Los papeles de un proveedor y de su gente
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      de:
+                        type: string
+                        enum: [empresa, persona]
+                      obligatorio:
+                        type: boolean
+                      activo:
+                        type: boolean
+                    required: [id, nombre, de, obligatorio, activo]
+                puede:
+                  type: boolean
+                faltan:
+                  type: array
+                  items:
+                    type: string
+                papeles:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      persona_id:
+                        type: [integer, 'null']
+                      tipo_id:
+                        type: integer
+                      tipo:
+                        type: string
+                      emisor:
+                        type: string
+                      referencia:
+                        type: string
+                      hasta:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [por_revisar, vale, no_vale]
+                      motivo:
+                        type: string
+                      revisado:
+                        type: [string, 'null']
+                      revisado_por:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        persona_id,
+                        tipo_id,
+                        tipo,
+                        emisor,
+                        referencia,
+                        hasta,
+                        estado,
+                        motivo,
+                        revisado,
+                        revisado_por,
+                        creado,
+                      ]
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      cometido:
+                        type: string
+                      autorizada:
+                        type: boolean
+                      motivo:
+                        type: string
+                      faltan:
+                        type: array
+                        items:
+                          type: string
+                    required: [id, nombre, cometido, autorizada, motivo, faltan]
+              required: [tipos, puede, faltan, papeles, personas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/papeles/{id}/revision:
+  post:
+    tags:
+      - papeles
+    operationId: postPapelesByIdRevision
+    summary: Decir si un papel vale
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vale:
+                type: boolean
+              motivo:
+                type: string
+            required: [vale]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
