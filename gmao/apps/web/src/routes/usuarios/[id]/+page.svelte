@@ -7,6 +7,7 @@
   import { acabada, diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import Papeles from '#lib/features/habilitaciones/Papeles.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import TarifasPersona from '#lib/features/usuarios/TarifasPersona.svelte';
   import FichaPersona from '#lib/features/usuarios/FichaPersona.svelte';
   import {
     conexionCorta,

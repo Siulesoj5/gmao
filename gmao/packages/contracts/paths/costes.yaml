@@ -1366,3 +1366,97 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/clases-hora:
+  get:
+    tags:
+      - costes
+    operationId: getClasesHora
+    summary: Las horas que se pagan con recargo
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puede:
+                  type: boolean
+                clases:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      recargo_pct:
+                        type: [number, 'null']
+                      retirada:
+                        type: boolean
+                    required: [id, nombre, recargo_pct, retirada]
+              required: [puede, clases]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postClasesHora
+    summary: Añadir unas horas con recargo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              recargo_pct:
+                type: number
+            required: [nombre, recargo_pct]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/clases-hora/{id}:
+  put:
+    tags:
+      - costes
+    operationId: putClasesHoraById
+    summary: Cambiar o retirar unas horas con recargo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              recargo_pct:
+                type: number
+              retirada:
+                type: boolean
+            required: [nombre, recargo_pct]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

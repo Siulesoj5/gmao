@@ -223,7 +223,8 @@ usuarios.patch('/:id', async (c) => {
       { coste_hora: actual.coste_hora },
       await limites(db, u, 'personas'),
     ).coste_hora;
-  for (const k of ['coste_hora', 'horas_semana'] as const) if (b[k] !== undefined && p[k] !== actual[k]) cuenta[k] = p[k];
+  for (const k of ['coste_hora', 'horas_semana'] as const)
+    if (b[k] !== undefined && p[k] !== actual[k]) cuenta[k] = p[k];
   const f = ficha(b);
   for (const k of ['telefono', 'puesto', 'email_contacto', 'funciones', 'notas'] as const)
     if (b[k] !== undefined) relacion[k] = f[k];

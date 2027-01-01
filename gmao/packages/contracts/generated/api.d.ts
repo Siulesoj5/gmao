@@ -2618,6 +2618,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clases-hora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las horas que se pagan con recargo */
+        get: operations["getClasesHora"];
+        put?: never;
+        /** Añadir unas horas con recargo */
+        post: operations["postClasesHora"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clases-hora/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar o retirar unas horas con recargo */
+        put: operations["putClasesHoraById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coberturas": {
         parameters: {
             query?: never;
@@ -12109,6 +12144,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{id}/tarifas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que cuesta la hora de una persona desde cada fecha */
+        get: operations["getUsuariosByIdTarifas"];
+        put?: never;
+        /** Decir lo que cuesta la hora de una persona desde un día */
+        post: operations["postUsuariosByIdTarifas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/valoraciones": {
         parameters: {
             query?: never;
@@ -21175,6 +21228,94 @@ export interface operations {
                     "application/json": {
                         ok: boolean;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getClasesHora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clases: {
+                            id: number;
+                            nombre: string;
+                            recargo_pct: number | null;
+                            retirada: boolean;
+                        }[];
+                        puede: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postClasesHora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    recargo_pct: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putClasesHoraById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nombre: string;
+                    recargo_pct: number;
+                    retirada?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
@@ -34509,6 +34650,8 @@ export interface operations {
                         partes: {
                             aprobado: string | null;
                             aprobado_por: string | null;
+                            /** @description Extra, de noche, en festivo… Null si son normales */
+                            clase: string | null;
                             comentario: string;
                             fecha: string;
                             horas: number;
@@ -35562,6 +35705,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Si son extra, de noche o en festivo. Sin él, normales */
+                    clase_hora_id?: number | null;
                     comentario?: string;
                     /** Format: date */
                     fecha?: string;
@@ -46443,6 +46588,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUsuariosByIdTarifas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        puede: boolean;
+                        tarifas: {
+                            coste_anual: number | null;
+                            coste_hora: number | null;
+                            creado_por: string | null;
+                            desde: string;
+                            horas_anuales: number | null;
+                            id: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUsuariosByIdTarifas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    coste_anual?: number;
+                    coste_hora?: number;
+                    desde: string;
+                    horas_anuales?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        coste_hora: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

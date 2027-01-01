@@ -768,9 +768,9 @@ paths:
   /api/costes:
     $ref: ./paths/costes.yaml#/~1api~1costes
   /api/clases-hora:
-    $ref: ./paths/clases-hora.yaml#/~1api~1clases-hora
+    $ref: ./paths/costes.yaml#/~1api~1clases-hora
   /api/clases-hora/{id}:
-    $ref: ./paths/clases-hora.yaml#/~1api~1clases-hora~1{id}
+    $ref: ./paths/costes.yaml#/~1api~1clases-hora~1{id}
   /api/costes/cargos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos
   /api/costes/cargos/{id}/factura:

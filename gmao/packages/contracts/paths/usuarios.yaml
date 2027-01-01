@@ -411,7 +411,7 @@
                       id:
                         type: integer
                       desde:
-                        type: apps/server/src/scheduled.ts
+                        type: string
                       coste_hora:
                         type: [number, 'null']
                       coste_anual:
@@ -443,7 +443,7 @@
             type: object
             properties:
               desde:
-                type: apps/server/src/scheduled.ts
+                type: string
               coste_hora:
                 type: number
               coste_anual:

@@ -663,9 +663,9 @@
           <div class="tabla-ancha">
             <table class="fija">
               <colgroup>
-                <col /><col style:width="120px" /><col style:width="120px" /><col style:width="170px" /><col
-                  style:width="220px"
-                /><col style:width="230px" />
+                <col /><col style:width="120px" /><col style:width="120px" /><col style:width="150px" /><col
+                  style:width="160px"
+                /><col style:width="160px" />
               </colgroup>
               <thead>
                 <tr>
