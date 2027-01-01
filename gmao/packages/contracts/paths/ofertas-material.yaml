@@ -1,0 +1,290 @@
+/api/almacen/solicitudes/{id}/ofertas:
+  get:
+    tags:
+      - ofertas-material
+    operationId: getAlmacenSolicitudesByIdOfertas
+    summary: Lo que han ofrecido los proveedores por lo que se va a comprar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ofertas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      homologado:
+                        type: boolean
+                      valoracion:
+                        type: [number, 'null']
+                      version:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [pedida, recibida, sustituida, no_recibida]
+                      limite:
+                        type: [string, 'null']
+                      recibida:
+                        type: [string, 'null']
+                      portes:
+                        type: number
+                      plazo_dias:
+                        type: [integer, 'null']
+                      garantia_meses:
+                        type: [integer, 'null']
+                      valida_hasta:
+                        type: [string, 'null']
+                      caducada:
+                        type: boolean
+                      referencia:
+                        type: string
+                      condiciones:
+                        type: string
+                      total:
+                        type: [number, 'null']
+                      faltan:
+                        type: integer
+                      distintas:
+                        type: integer
+                      lineas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            linea_id:
+                              type: integer
+                            cantidad:
+                              type: number
+                            precio:
+                              type: number
+                            diferencia:
+                              type: string
+                            elegida:
+                              type: number
+                          required: [id, linea_id, cantidad, precio, diferencia, elegida]
+                    required:
+                      [
+                        id,
+                        proveedor_id,
+                        proveedor,
+                        homologado,
+                        valoracion,
+                        version,
+                        estado,
+                        limite,
+                        recibida,
+                        portes,
+                        plazo_dias,
+                        garantia_meses,
+                        valida_hasta,
+                        caducada,
+                        referencia,
+                        condiciones,
+                        total,
+                        faltan,
+                        distintas,
+                        lineas,
+                      ]
+                elecciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      proveedor:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      motivo:
+                        type: string
+                      pedido_id:
+                        type: [integer, 'null']
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [proveedor, descripcion, unidad, cantidad, motivo, pedido_id, usuario, creado]
+                puede:
+                  type: boolean
+              required: [ofertas, elecciones, puede]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ofertas-material
+    operationId: postAlmacenSolicitudesByIdOfertas
+    summary: Apuntar a qué proveedores se les pide precio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              proveedores:
+                type: array
+                items:
+                  type: integer
+              limite:
+                type: [string, 'null']
+            required: [proveedores]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}/ofertas/elegir:
+  post:
+    tags:
+      - ofertas-material
+    operationId: postAlmacenSolicitudesByIdOfertasElegir
+    summary: Elegir qué se compra a cada uno y pasarlo a pedidos en borrador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    oferta_linea_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                    repuesto_id:
+                      type: [integer, 'null']
+                  required: [oferta_linea_id, cantidad]
+              motivo:
+                type: string
+            required: [lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pedidos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor:
+                        type: string
+                    required: [id, proveedor]
+              required: [pedidos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/solicitudes/{id}/ofertas/{oferta}:
+  put:
+    tags:
+      - ofertas-material
+    operationId: putAlmacenSolicitudesByIdOfertasByOferta
+    summary: Apuntar lo que ha contestado un proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: oferta
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              no_llega:
+                type: boolean
+              portes:
+                type: [number, 'null']
+              plazo_dias:
+                type: [integer, 'null']
+              garantia_meses:
+                type: [integer, 'null']
+              valida_hasta:
+                type: [string, 'null']
+              referencia:
+                type: string
+              condiciones:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    linea_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                    precio:
+                      type: number
+                    diferencia:
+                      type: string
+                  required: [linea_id, cantidad, precio]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

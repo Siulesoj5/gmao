@@ -131,7 +131,8 @@ Al guardar un cambio sale abajo, durante 8 segundos, un aviso con «Deshacer» (
   antes ([ADR 0037](adr/0037-traslados-y-recuentos.md)). Un inventario reparte ese
   recuento en jornadas y guarda lo que había en su día ([ADR 0107](adr/0107-inventarios-del-almacen-por-jornadas.md)). Una solicitud de compra se aprueba antes de pasar a un pedido, y lo
   que llega y hay que revisar no cuenta en las existencias hasta aceptarlo
-  ([ADR 0038](adr/0038-solicitudes-y-revision-de-lo-que-llega.md)).
+  ([ADR 0038](adr/0038-solicitudes-y-revision-de-lo-que-llega.md)). De lo aprobado se puede pedir
+  precio a varios proveedores y repartir la compra entre ellos ([ADR 0114](adr/0114-ofertas-de-material.md)).
 - Un plan toca por fecha, por horas o por lo que llegue antes, y se aplaza con motivo. Cada orden guarda el día que le tocaba,
   y con eso se cuenta lo que se hace a tiempo ([ADR 0039](adr/0039-cuando-toca-un-plan.md)).
 - La previsión (`GET /api/planes/prevision`) repite cada plan sobre el papel, suponiendo que se hace el día que toca, y suma horas

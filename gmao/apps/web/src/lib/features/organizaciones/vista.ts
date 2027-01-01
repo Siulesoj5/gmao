@@ -395,6 +395,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'papeles.permiso': 'Quitó o devolvió a alguien de fuera el permiso para venir',
   'papeles.borrar_persona': 'Borró a alguien de un proveedor con sus papeles',
   'valoraciones.modelo': 'Cambió con qué se valora a los proveedores',
+  'ofertas_material.pedir': 'Pidió precio a varios proveedores',
+  'ofertas_material.elegir': 'Eligió a quién comprar entre varias ofertas',
   'externalizacion.decidir': 'Aprobó o descartó la revisión de un proveedor',
   'valoraciones.decidir': 'Aprobó o descartó la valoración de un proveedor',
   'proyectos.requisitos': 'Cambió lo que se pide en las fases de los proyectos',

@@ -43,6 +43,11 @@
                     type: integer
                   resumen:
                     type: string
+                  ofertas_pedidas:
+                    type: integer
+                    description: A cuántos proveedores se les ha pedido precio
+                  ofertas_recibidas:
+                    type: integer
                 required:
                   [
                     id,
@@ -57,6 +62,8 @@
                     importe,
                     lineas_total,
                     resumen,
+                    ofertas_pedidas,
+                    ofertas_recibidas,
                   ]
       default:
         $ref: ../components/responses/Error.yaml
@@ -155,6 +162,10 @@
                   type: integer
                 resumen:
                   type: string
+                ofertas_pedidas:
+                  type: integer
+                ofertas_recibidas:
+                  type: integer
                 lineas:
                   type: array
                   items:
@@ -249,6 +260,8 @@
                   importe,
                   lineas_total,
                   resumen,
+                  ofertas_pedidas,
+                  ofertas_recibidas,
                   lineas,
                   pasos,
                   pedidos,

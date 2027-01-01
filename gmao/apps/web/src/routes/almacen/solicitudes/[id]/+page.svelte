@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api, type Esquema } from '#lib/api/client.ts';
   import FormSolicitud from '#lib/features/almacen/FormSolicitud.svelte';
+  import OfertasMaterial from '#lib/features/almacen/OfertasMaterial.svelte';
   import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import { PASOS, SITUACIONES, type Solicitud } from '#lib/features/almacen/solicitudes.ts';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
@@ -179,37 +180,17 @@
         <p class="muted">Falta que alguien decida si se compra. No puede ser quien lo pide.</p>
       {/if}
 
+      {#if s.estado === 'aprobada' && (gestiona || sesion.puede('compras.aprobar'))}
+        {#key s}<OfertasMaterial solicitud={s} bind:repuestos alCambiar={() => void leer()} />{/key}
+      {/if}
+
       {#if comprando}
-        <form class="cierre ancha" onsubmit={pedir}>
+        {#if s.ofertas_recibidas}
+          <details><summary>Pasarlo a un pedido sin usar las ofertas</summary>{@render aPedido(s)}</details>
+        {:else}
           <h2>Pasarlo a un pedido</h2>
-          {#each s.lineas.filter((l) => l.por_pedir > 0) as l (l.id)}
-            {@const x = compra[l.id]}
-            {#if x}
-              <fieldset>
-                <legend>{l.descripcion}</legend>
-                {#if !l.repuesto_id}
-                  <label>
-                    Qué artículo es (si no está, añádelo)
-                    <SelectorRepuesto bind:valor={x.repuesto_id} bind:lista={repuestos} />
-                  </label>
-                {/if}
-                <label>A quién se compra<SelectorProveedor required bind:valor={x.proveedor_id} /></label>
-                <label>
-                  Cuánto
-                  <input
-                    type="number"
-                    {...cantidadDe(l.unidad, true)}
-                    max={l.por_pedir}
-                    aria-label="Cuánto se pide de {l.descripcion}"
-                    bind:value={x.cantidad}
-                  />
-                </label>
-              </fieldset>
-            {/if}
-          {/each}
-          <p class="muted">Queda en borrador: se repasa y se envía desde el pedido.</p>
-          <div><button class="btn primario" disabled={form.ocupado}>Pasarlo a un pedido</button></div>
-        </form>
+          {@render aPedido(s)}
+        {/if}
       {/if}
 
       {#if s.pedidos.length}
@@ -248,6 +229,38 @@
     {/if}
   </Cargando>
 {/if}
+
+{#snippet aPedido(s: Solicitud)}
+  <form class="cierre ancha" onsubmit={pedir}>
+    {#each s.lineas.filter((l) => l.por_pedir > 0) as l (l.id)}
+      {@const x = compra[l.id]}
+      {#if x}
+        <fieldset>
+          <legend>{l.descripcion}</legend>
+          {#if !l.repuesto_id}
+            <label>
+              Qué artículo es (si no está, añádelo)
+              <SelectorRepuesto bind:valor={x.repuesto_id} bind:lista={repuestos} />
+            </label>
+          {/if}
+          <label>A quién se compra<SelectorProveedor required bind:valor={x.proveedor_id} /></label>
+          <label>
+            Cuánto
+            <input
+              type="number"
+              {...cantidadDe(l.unidad, true)}
+              max={l.por_pedir}
+              aria-label="Cuánto se pide de {l.descripcion}"
+              bind:value={x.cantidad}
+            />
+          </label>
+        </fieldset>
+      {/if}
+    {/each}
+    <p class="muted">Queda en borrador: se repasa y se envía desde el pedido.</p>
+    <div><button class="btn primario" disabled={form.ocupado}>Pasarlo a un pedido</button></div>
+  </form>
+{/snippet}
 
 <style>
   .motivo {

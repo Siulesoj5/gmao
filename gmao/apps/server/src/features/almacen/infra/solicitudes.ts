@@ -39,6 +39,8 @@ const COLUMNAS = `x.id, x.estado, x.motivo, x.para_cuando, x.orden_id, x.creado,
   COALESCE((SELECT group_concat(n, ', ') FROM (SELECT COALESCE(r.descripcion, l.descripcion) AS n
     FROM solicitud_compra_lineas l LEFT JOIN repuestos r ON r.id = l.repuesto_id
     WHERE l.solicitud_id = x.id ORDER BY l.id LIMIT 2)), '') AS resumen,
+  (SELECT COUNT(*) FROM ofertas_material f WHERE f.solicitud_id = x.id AND f.estado <> 'sustituida') AS ofertas_pedidas,
+  (SELECT COUNT(*) FROM ofertas_material f WHERE f.solicitud_id = x.id AND f.estado = 'recibida') AS ofertas_recibidas,
   ${SUMA('l.aprobada')} AS aprobada, ${SUMA(PEDIDA)} AS pedida,
   ${SUMA(`MIN(COALESCE(l.aprobada, 0), ${RECIBIDA})`)} AS recibida`;
 const DESDE = 'solicitudes_compra x LEFT JOIN usuarios p ON p.id = x.creado_por';
@@ -48,10 +50,10 @@ const conSituacion = ({ aprobada, pedida, recibida, ...x }: Fila): OpResponse<'g
   situacion: situacion({ estado: x.estado, aprobada, pedida, recibida }),
 });
 
-const umbralDe = async (db: D1Database, org: number) =>
+export const umbralDe = async (db: D1Database, org: number) =>
   Number((await ajustesDe(db, org)).umbral_aprobacion_compra) || 0;
 
-async function buscar(c: Context<AppEnv>): Promise<Detalle> {
+export async function buscarSolicitud(c: Context<AppEnv>): Promise<Detalle> {
   const db = c.env.DB;
   const u = c.get('user');
   const fila =
@@ -122,7 +124,7 @@ solicitudes.get('/solicitudes', async (c) => {
   return reply<'getAlmacenSolicitudes'>(c, results.map(conSituacion));
 });
 
-solicitudes.get('/solicitudes/:id', async (c) => reply<'getAlmacenSolicitudesById'>(c, await buscar(c)));
+solicitudes.get('/solicitudes/:id', async (c) => reply<'getAlmacenSolicitudesById'>(c, await buscarSolicitud(c)));
 
 /** Lo que se escribe al pedir. Cada línea acaba con un precio aproximado, para saber quién la tiene que decidir. */
 async function leer(c: Context<AppEnv>, u: SessionUser) {
@@ -228,7 +230,7 @@ solicitudes.put('/solicitudes/:id', async (c) => {
   requirePermiso(c, 'almacen.consumir');
   const db = c.env.DB;
   const u = c.get('user');
-  const actual = await buscar(c);
+  const actual = await buscarSolicitud(c);
   if (!actual.puede_corregir)
     fail(409, 'Solo la corrige quien la pidió o quien lleva el almacén, mientras no esté aprobada');
   const s = await leer(c, u);
@@ -251,7 +253,7 @@ solicitudes.put('/solicitudes/:id', async (c) => {
 solicitudes.post('/solicitudes/:id/decision', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
-  const s = await buscar(c);
+  const s = await buscarSolicitud(c);
   if (s.estado !== 'pendiente') fail(409, 'Esa solicitud ya está decidida');
   if (!s.puede_decidir)
     fail(
@@ -313,7 +315,7 @@ solicitudes.post('/solicitudes/:id/decision', async (c) => {
 solicitudes.post('/solicitudes/:id/cancelar', async (c) => {
   requirePermiso(c, 'almacen.consumir');
   const db = c.env.DB;
-  const s = await buscar(c);
+  const s = await buscarSolicitud(c);
   if (!s.puede_cancelar) fail(409, 'Ya no se puede cancelar: hay material pedido, está cerrada o no es tuya');
   await db.batch([
     enEstado(db, s.id, s.estado),
@@ -324,16 +326,103 @@ solicitudes.post('/solicitudes/:id/cancelar', async (c) => {
   return reply<'postAlmacenSolicitudesByIdCancelar'>(c, { ok: true });
 });
 
+export interface LineaPedida {
+  id: number;
+  cantidad: number;
+  /** El aproximado de la solicitud, por si no hay otro mejor. */
+  precio: number;
+  /** El de la oferta elegida: manda sobre todos. */
+  ofrecido?: number;
+  sinArticulo: boolean;
+  repuesto_id: number;
+  proveedor_id: number;
+}
+
+/**
+ * Mete lo aprobado en el pedido en borrador de cada proveedor, que se abre si no lo hay. Lo de `despues` entra en la misma
+ * operación, y recibe cómo encontrar ese borrador (proveedor y organización).
+ */
+export async function pasarAPedidos(
+  c: Context<AppEnv>,
+  solicitud: number,
+  lineas: LineaPedida[],
+  despues?: (borrador: string, org: number) => D1PreparedStatement[],
+) {
+  const db = c.env.DB;
+  const u = c.get('user');
+  const org = orgDe(u);
+  const proveedores = [...new Set(lineas.map((l) => l.proveedor_id))];
+  const lista = JSON.stringify(proveedores);
+  const repuestos = [...new Set(lineas.map((l) => l.repuesto_id))];
+  const [hay, articulos] = await Promise.all([
+    db
+      .prepare('SELECT COUNT(*) AS n FROM proveedores WHERE activo = 1 AND id IN (SELECT value FROM json_each(?))')
+      .bind(lista)
+      .first<{ n: number }>(),
+    db
+      .prepare('SELECT COUNT(*) AS n FROM repuestos WHERE activo = 1 AND id IN (SELECT value FROM json_each(?))')
+      .bind(JSON.stringify(repuestos))
+      .first<{ n: number }>(),
+  ]);
+  if (hay!.n < proveedores.length) fail(400, 'Ese proveedor no existe o no está en uso');
+  if (articulos!.n < repuestos.length) fail(400, 'Ese repuesto no existe o está dado de baja');
+  const BORRADOR = `(SELECT MAX(id) FROM pedidos WHERE proveedor_id = ? AND organizacion_id = ? AND estado = 'borrador')`;
+  await db.batch([
+    enEstado(db, solicitud, 'aprobada'),
+    db
+      .prepare(
+        `INSERT INTO pedidos (proveedor_id, notas, creado_por, organizacion_id)
+         SELECT j.value, ?1, ?3, ?2 FROM json_each(?4) j WHERE NOT EXISTS (SELECT 1 FROM pedidos p
+           WHERE p.proveedor_id = j.value AND p.organizacion_id = ?2 AND p.estado = 'borrador')`,
+      )
+      .bind(`De la solicitud ${solicitud}`, org, u.id, lista),
+    ...lineas.flatMap((l) => [
+      ...(l.sinArticulo
+        ? [
+            db
+              .prepare('UPDATE solicitud_compra_lineas SET repuesto_id = ? WHERE id = ? AND repuesto_id IS NULL')
+              .bind(l.repuesto_id, l.id),
+          ]
+        : []),
+      db
+        .prepare(
+          `INSERT INTO pedido_lineas (pedido_id, repuesto_id, cantidad, precio, solicitud_linea_id)
+           VALUES (${BORRADOR}, ?, ?, COALESCE(?, (SELECT precio FROM repuesto_proveedores WHERE repuesto_id = ?
+             AND proveedor_id = ? ORDER BY habitual DESC LIMIT 1), ?), ?)`,
+        )
+        .bind(
+          l.proveedor_id,
+          org,
+          l.repuesto_id,
+          l.cantidad,
+          l.ofrecido ?? null,
+          l.repuesto_id,
+          l.proveedor_id,
+          l.precio,
+          l.id,
+        ),
+      exigir(db, `(SELECT l.aprobada - ${PEDIDA} FROM solicitud_compra_lineas l WHERE l.id = ?) > -0.0001`, l.id),
+    ]),
+    ...(despues?.(BORRADOR, org) ?? []),
+  ]);
+  const { results } = await db
+    .prepare(
+      `SELECT MAX(x.id) AS id, p.nombre AS proveedor FROM pedidos x JOIN proveedores p ON p.id = x.proveedor_id
+       WHERE x.organizacion_id = ? AND x.estado = 'borrador' AND x.proveedor_id IN (SELECT value FROM json_each(?))
+       GROUP BY x.proveedor_id ORDER BY 1`,
+    )
+    .bind(org, lista)
+    .all<{ id: number; proveedor: string }>();
+  return results;
+}
+
 /**
  * Pasa lo aprobado a pedidos en borrador, uno por proveedor (si ya hay un borrador suyo, se añade a él). Cada línea del
  * pedido queda unida a la de la solicitud, y nunca se pide más de lo aprobado.
  */
 solicitudes.post('/solicitudes/:id/pedir', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
-  const db = c.env.DB;
-  const u = c.get('user');
-  const org = orgDe(u);
-  const s = await buscar(c);
+  const s = await buscarSolicitud(c);
   if (s.estado !== 'aprobada') fail(409, 'Solo se pide lo que está aprobado');
   const b = await readOpBody<'postAlmacenSolicitudesByIdPedir'>(c);
   if (!Array.isArray(b.lineas) || !b.lineas.length) fail(400, 'No has marcado nada que pedir');
@@ -355,56 +444,5 @@ solicitudes.post('/solicitudes/:id/pedir', async (c) => {
     };
   });
   if (new Set(lineas.map((l) => l.id)).size < lineas.length) fail(400, 'Hay una línea repetida');
-  const proveedores = [...new Set(lineas.map((l) => l.proveedor_id))];
-  const lista = JSON.stringify(proveedores);
-  const repuestos = [...new Set(lineas.map((l) => l.repuesto_id))];
-  const [hay, articulos] = await Promise.all([
-    db
-      .prepare('SELECT COUNT(*) AS n FROM proveedores WHERE activo = 1 AND id IN (SELECT value FROM json_each(?))')
-      .bind(lista)
-      .first<{ n: number }>(),
-    db
-      .prepare('SELECT COUNT(*) AS n FROM repuestos WHERE activo = 1 AND id IN (SELECT value FROM json_each(?))')
-      .bind(JSON.stringify(repuestos))
-      .first<{ n: number }>(),
-  ]);
-  if (hay!.n < proveedores.length) fail(400, 'Ese proveedor no existe o no está en uso');
-  if (articulos!.n < repuestos.length) fail(400, 'Ese repuesto no existe o está dado de baja');
-  const BORRADOR = `(SELECT MAX(id) FROM pedidos WHERE proveedor_id = ? AND organizacion_id = ? AND estado = 'borrador')`;
-  await db.batch([
-    enEstado(db, s.id, 'aprobada'),
-    db
-      .prepare(
-        `INSERT INTO pedidos (proveedor_id, notas, creado_por, organizacion_id)
-         SELECT j.value, ?1, ?3, ?2 FROM json_each(?4) j WHERE NOT EXISTS (SELECT 1 FROM pedidos p
-           WHERE p.proveedor_id = j.value AND p.organizacion_id = ?2 AND p.estado = 'borrador')`,
-      )
-      .bind(`De la solicitud ${s.id}`, org, u.id, lista),
-    ...lineas.flatMap((l) => [
-      ...(l.sinArticulo
-        ? [
-            db
-              .prepare('UPDATE solicitud_compra_lineas SET repuesto_id = ? WHERE id = ? AND repuesto_id IS NULL')
-              .bind(l.repuesto_id, l.id),
-          ]
-        : []),
-      db
-        .prepare(
-          `INSERT INTO pedido_lineas (pedido_id, repuesto_id, cantidad, precio, solicitud_linea_id)
-           VALUES (${BORRADOR}, ?, ?, COALESCE((SELECT precio FROM repuesto_proveedores WHERE repuesto_id = ?
-             AND proveedor_id = ? ORDER BY habitual DESC LIMIT 1), ?), ?)`,
-        )
-        .bind(l.proveedor_id, org, l.repuesto_id, l.cantidad, l.repuesto_id, l.proveedor_id, l.precio, l.id),
-      exigir(db, `(SELECT l.aprobada - ${PEDIDA} FROM solicitud_compra_lineas l WHERE l.id = ?) > -0.0001`, l.id),
-    ]),
-  ]);
-  const { results } = await db
-    .prepare(
-      `SELECT MAX(x.id) AS id, p.nombre AS proveedor FROM pedidos x JOIN proveedores p ON p.id = x.proveedor_id
-       WHERE x.organizacion_id = ? AND x.estado = 'borrador' AND x.proveedor_id IN (SELECT value FROM json_each(?))
-       GROUP BY x.proveedor_id ORDER BY 1`,
-    )
-    .bind(org, lista)
-    .all<{ id: number; proveedor: string }>();
-  return reply<'postAlmacenSolicitudesByIdPedir'>(c, { pedidos: results }, 201);
+  return reply<'postAlmacenSolicitudesByIdPedir'>(c, { pedidos: await pasarAPedidos(c, s.id, lineas) }, 201);
 });
