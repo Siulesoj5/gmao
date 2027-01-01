@@ -382,7 +382,7 @@ noConformidades.post('/:id/estado', async (c) => {
     const otra = await buscar(c, optionalId(b.duplicada_de, 'La otra') ?? fail(400, 'Di de cuál es repetida'));
     if (otra.id === x.id || otra.estado === 'duplicada') fail(400, 'Elige la que se va a seguir usando');
     duplicada = otra.id;
-    detalle = `Es la misma que la ${otra.id}`;
+    detalle = `Es la misma que la ${otra.referencia}`;
   }
   await db.batch([
     exigir(db, '(SELECT estado FROM no_conformidades WHERE id = ?) = ?', x.id, x.estado),

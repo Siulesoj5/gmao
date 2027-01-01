@@ -31865,6 +31865,7 @@ export interface operations {
                             estado: "abierta" | "cerrada" | "duplicada";
                             id: number;
                             linea: number | null;
+                            referencia: string;
                             /** @enum {string} */
                             relacion: "repetida" | "relacionada" | "parecida";
                             titulo: string;

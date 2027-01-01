@@ -119,7 +119,7 @@
               <select required bind:value={otra}>
                 {#await otras then l}
                   {#each (l ?? []).filter((o) => o.id !== x.id && o.estado !== 'duplicada') as o (o.id)}
-                    <option value={o.id}>{o.id} · {o.titulo}</option>
+                    <option value={o.id}>{o.referencia} · {o.titulo}</option>
                   {/each}
                 {/await}
               </select>

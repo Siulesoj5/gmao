@@ -62,7 +62,7 @@ export const leerOtras = async (db: D1Database, visibles: string, id: number) =>
   (
     await db
       .prepare(
-        `SELECT x.id, x.titulo, x.estado, x.detectada, z.linea,
+        `SELECT x.id, x.referencia, x.titulo, x.estado, x.detectada, z.linea,
            CASE MIN(z.orden) WHEN 1 THEN 'repetida' WHEN 2 THEN 'relacionada' ELSE 'parecida' END AS relacion
          FROM (
            SELECT id, 1 AS orden, NULL AS linea FROM no_conformidades WHERE duplicada_de = ?1
@@ -85,7 +85,7 @@ export const juntarAlcance = (db: D1Database, de: number, a: number, quien: numb
     .prepare(
       `INSERT OR IGNORE INTO no_conformidad_alcance
          (no_conformidad_id, tipo, activo_id, resultado, nota, revisado_por, revisado, creado_por)
-       SELECT ?2, 'maquina', activo_id, 'afectado', 'Viene de la número ' || id, ?3, ?4, ?3 FROM no_conformidades
+       SELECT ?2, 'maquina', activo_id, 'afectado', 'Viene de la número ' || referencia, ?3, ?4, ?3 FROM no_conformidades
        WHERE id = ?1 AND activo_id IS NOT NULL`,
     )
     .bind(de, a, quien, nowStamp()),

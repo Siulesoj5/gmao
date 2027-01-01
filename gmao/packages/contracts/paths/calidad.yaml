@@ -292,6 +292,8 @@
                         properties:
                           id:
                             type: integer
+                          referencia:
+                            type: string
                           titulo:
                             type: string
                           estado:
@@ -304,7 +306,7 @@
                             enum: [repetida, relacionada, parecida]
                           linea:
                             type: [integer, 'null']
-                        required: [id, titulo, estado, detectada, relacion, linea]
+                        required: [id, referencia, titulo, estado, detectada, relacion, linea]
                     puede_cambiar:
                       type: boolean
                     acciones:

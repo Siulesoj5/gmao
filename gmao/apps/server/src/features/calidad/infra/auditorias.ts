@@ -592,7 +592,7 @@ auditoriasCalidad.post('/:id/estado', async (c) => {
           null,
           equipo.map((e) => e.id).filter((id) => id !== x.auditor_id),
         ),
-        apuntar(db, null, 'creada', `Es la siguiente de la número ${x.id}`, u.id),
+        apuntar(db, null, 'creada', `Es la siguiente de la número ${x.referencia}`, u.id),
       );
     }
   } else if (a === 'cerrada' && x.estado === 'seguimiento') {
