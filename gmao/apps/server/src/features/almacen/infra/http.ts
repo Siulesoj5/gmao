@@ -62,8 +62,10 @@ import { traslados } from './traslados.ts';
 import { datosTecnicos } from './datos-tecnicos.ts';
 import { leerLotes } from '../domain/lotes.ts';
 import { comprobarLotes, lotes, loteQueSale, quedaDeLote } from './lotes.ts';
+import { comprobarSitio, conMotivo, leerCondiciones, sitio } from './sitio.ts';
 import { estadoRepuesto, estadosRepuestos, sentenciasEntrada, sentenciasMovimiento, sinJuntar } from './stock.ts';
 
+type FilaAlmacen = OpResponse<'getAlmacenAlmacenes'>[number];
 type FilaRepuesto = OpResponse<'getAlmacenRepuestos'>[number];
 
 /**
@@ -91,6 +93,7 @@ almacen.route('/', parecidos);
 almacen.route('/', repetidos);
 almacen.route('/', caracteristicas);
 almacen.route('/', equivalentes);
+almacen.route('/', sitio);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -101,7 +104,7 @@ almacen.route('/', equivalentes);
 almacen.get('/almacenes', async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT a.id, a.codigo, a.nombre, a.ubicacion_id, u.nombre AS ubicacion, a.activo, a.tipo, a.propietario_id,
-       pr.nombre AS propietario,
+       pr.nombre AS propietario, a.temp_min, a.temp_max, a.peligros,
        (SELECT COUNT(*) FROM existencias e WHERE e.almacen_id = a.id AND e.cantidad != 0) AS articulos,
        CASE WHEN a.tipo = 'propio' THEN COALESCE((SELECT SUM(e.cantidad * r.precio) FROM existencias e
          JOIN repuestos r ON r.id = e.repuesto_id WHERE e.almacen_id = a.id), 0) ELSE 0 END AS valor
@@ -109,8 +112,11 @@ almacen.get('/almacenes', async (c) => {
      WHERE a.organizacion_id = ? ORDER BY a.codigo`,
   )
     .bind(orgDe(c.get('user')))
-    .all<OpResponse<'getAlmacenAlmacenes'>[number]>();
-  return reply<'getAlmacenAlmacenes'>(c, results);
+    .all<Omit<FilaAlmacen, 'peligros'> & { peligros: string }>();
+  return reply<'getAlmacenAlmacenes'>(
+    c,
+    results.map((a) => ({ ...a, peligros: JSON.parse(a.peligros) as FilaAlmacen['peligros'] })),
+  );
 });
 
 async function camposAlmacen(db: D1Database, b: Record<string, unknown>, org: number) {
@@ -121,6 +127,7 @@ async function camposAlmacen(db: D1Database, b: Record<string, unknown>, org: nu
     activo: flag(b.activo, true),
     tipo: oneOf(b.tipo ?? 'propio', TIPOS_ALMACEN, 'Tipo de almacén'),
     propietario_id: optionalId(b.propietario_id, 'Propietario'),
+    ...leerCondiciones(b),
   };
   if (f.tipo === 'propio') f.propietario_id = null;
   else if (f.propietario_id === null) fail(400, 'Las existencias en consigna o de terceros tienen un propietario');
@@ -144,10 +151,10 @@ almacen.post('/almacenes', async (c) => {
     fail(409, `Ya hay un almacén con el código ${f.codigo}`);
   }
   const fila = await c.env.DB.prepare(
-    `INSERT INTO almacenes (codigo, nombre, ubicacion_id, activo, tipo, propietario_id, organizacion_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    `INSERT INTO almacenes (codigo, nombre, ubicacion_id, activo, tipo, propietario_id, temp_min, temp_max, peligros, organizacion_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
-    .bind(f.codigo, f.nombre, f.ubicacion_id, f.activo, f.tipo, f.propietario_id, org)
+    .bind(...Object.values(f), org)
     .first<{ id: number }>();
   return reply<'postAlmacenAlmacenes'>(c, { id: fila!.id }, 201);
 });
@@ -161,10 +168,10 @@ almacen.put('/almacenes/:id', async (c) => {
     fail(409, `Ya hay un almacén con el código ${f.codigo}`);
   }
   const r = await c.env.DB.prepare(
-    `UPDATE almacenes SET codigo = ?, nombre = ?, ubicacion_id = ?, activo = ?, tipo = ?, propietario_id = ?
-     WHERE id = ? AND organizacion_id = ?`,
+    `UPDATE almacenes SET codigo = ?, nombre = ?, ubicacion_id = ?, activo = ?, tipo = ?, propietario_id = ?,
+       temp_min = ?, temp_max = ?, peligros = ? WHERE id = ? AND organizacion_id = ?`,
   )
-    .bind(f.codigo, f.nombre, f.ubicacion_id, f.activo, f.tipo, f.propietario_id, id, org)
+    .bind(...Object.values(f), id, org)
     .run();
   if (!r.meta.changes) fail(404, 'Ese almacén no existe');
   return reply<'putAlmacenAlmacenesById'>(c, { ok: true });
@@ -592,6 +599,10 @@ almacen.post('/movimientos', async (c) => {
     const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? r.precio;
     const entran = leerLotes(b.lotes, r.control, cantidad, 'lo que entra');
     await comprobarLotes(db, orgDe(c.get('user')), [{ repuesto_id: r.id, control: r.control, lotes: entran }]);
+    const porQue = await comprobarSitio(
+      ...([db, orgDe(c.get('user')), base.almacen_id, [{ repuesto_id: r.id, cantidad }], b.sitio_motivo] as const),
+    );
+    base.comentario = conMotivo(comentario, porQue(r.id));
     await db.batch(sentenciasEntrada(db, r, { ...base, cantidad, precio, lotes: entran }, enPrueba(c.get('user'))));
   } else {
     const contado = optionalNumber(b.cantidad, 'Cantidad contada', 0, 1_000_000) ?? fail(400, 'Falta la cantidad');
@@ -775,6 +786,14 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
     orgDe(c.get('user')),
   );
   const recibidas = new Map(p.lineas.map((l) => [l.id, l.recibida]));
+  const porQue = await comprobarSitio(
+    ...([db, orgDe(c.get('user')), almacenId] as const),
+    b.lineas.flatMap((r) => {
+      const l = p.lineas.find((x) => x.id === Number(r?.linea_id));
+      return l && Number(r.cantidad) > 0 ? [{ repuesto_id: l.repuesto_id, cantidad: Number(r.cantidad) }] : [];
+    }),
+    b.sitio_motivo,
+  );
   const incidencia = optionalText(b.incidencia, 500);
   let porRevisar = 0;
   const conLotes: Parameters<typeof comprobarLotes>[2] = [];
@@ -817,7 +836,7 @@ almacen.post('/pedidos/:id/recepcion', async (c) => {
           precio: linea.precio,
           pedido_id: p.id,
           usuario_id: c.get('user').id,
-          comentario: `Pedido ${p.referencia || p.id}`,
+          comentario: conMotivo(`Pedido ${p.referencia || p.id}`, porQue(linea.repuesto_id)),
         },
         enPrueba(c.get('user')),
       ),

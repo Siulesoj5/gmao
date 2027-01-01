@@ -963,6 +963,10 @@ paths:
     $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}
   /api/componentes/{id}/desmontar:
     $ref: ./paths/componentes.yaml#/~1api~1componentes~1{id}~1desmontar
+  /api/almacen/sitio:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1sitio
+  /api/almacen/repuestos/{id}/guardado:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1guardado
   /api/almacen/familias:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1familias
   /api/almacen/familias/{familia}/caracteristicas:

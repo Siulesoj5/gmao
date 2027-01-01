@@ -185,6 +185,7 @@ describe('apartados generados', () => {
         'no_conformidad_ordenes',
         'familia_caracteristicas',
         'repuesto_caracteristicas',
+        'repuesto_guardado',
         'repuesto_equivalente_maquinas',
         'proveedor_distintos',
         'proveedor_personas',

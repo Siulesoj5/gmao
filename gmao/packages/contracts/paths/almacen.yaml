@@ -53,7 +53,18 @@
                     type:
                       - string
                       - 'null'
+                  temp_min:
+                    type: [number, 'null']
+                  temp_max:
+                    type: [number, 'null']
+                  peligros:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/PeligroAlmacen.yaml
                 required:
+                  - temp_min
+                  - temp_max
+                  - peligros
                   - id
                   - codigo
                   - nombre
@@ -100,6 +111,14 @@
                 type:
                   - integer
                   - 'null'
+              temp_min:
+                type: [number, 'null']
+              temp_max:
+                type: [number, 'null']
+              peligros:
+                type: array
+                items:
+                  $ref: ../components/schemas/PeligroAlmacen.yaml
             required:
               - codigo
               - nombre
@@ -805,6 +824,9 @@
           schema:
             type: object
             properties:
+              sitio_motivo:
+                type: string
+                description: Por qué se guarda ahí aunque no sea su sitio
               tipo:
                 type: string
                 enum:
@@ -845,6 +867,145 @@
           application/json:
             schema: *a5
       default: *a1
+/api/almacen/sitio:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenSitio
+    summary: Lo que no debería guardarse donde está o donde va a entrar
+    parameters:
+      - name: almacen_id
+        in: query
+        schema:
+          type: integer
+      - name: lineas
+        in: query
+        description: Lo que va a entrar, cada repuesto con su cantidad, como 12x3,15x1. Sin esto, lo que ya está guardado
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  repuesto_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  repuesto:
+                    type: string
+                  almacen_id:
+                    type: integer
+                  almacen:
+                    type: string
+                  pega:
+                    type: string
+                  impide:
+                    type: boolean
+                required: [repuesto_id, codigo, repuesto, almacen_id, almacen, pega, impide]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/guardado:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdGuardado
+    summary: Cómo hay que guardar un repuesto y cuánto cabe en cada almacén
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                temp_min:
+                  type: [number, 'null']
+                temp_max:
+                  type: [number, 'null']
+                peligros:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/PeligroAlmacen.yaml
+                nota:
+                  type: string
+                sitios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      cantidad:
+                        type: number
+                      cabe:
+                        type: [number, 'null']
+                      pega:
+                        type: [string, 'null']
+                    required: [almacen_id, almacen, cantidad, cabe, pega]
+              required: [temp_min, temp_max, peligros, nota, sitios]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdGuardado
+    summary: Cambiar cómo hay que guardar un repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              temp_min:
+                type: [number, 'null']
+              temp_max:
+                type: [number, 'null']
+              peligros:
+                type: array
+                items:
+                  $ref: ../components/schemas/PeligroAlmacen.yaml
+              nota:
+                type: string
+              sitios:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    almacen_id:
+                      type: integer
+                    cabe:
+                      type: [number, 'null']
+                  required: [almacen_id, cabe]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/almacen/pedidos:
   get:
     tags:
@@ -1117,6 +1278,9 @@
           schema:
             type: object
             properties:
+              sitio_motivo:
+                type: string
+                description: Por qué se guarda ahí aunque no sea su sitio
               almacen_id:
                 type: integer
               fecha:

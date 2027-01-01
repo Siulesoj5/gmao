@@ -1,0 +1,3 @@
+type: string
+description: Peligros del etiquetado de productos químicos, Reglamento (CE) 1272/2008
+enum: [explosivo, inflamable, comburente, gas, corrosivo, toxico, salud, ambiente]

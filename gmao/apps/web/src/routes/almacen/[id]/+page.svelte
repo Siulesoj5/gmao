@@ -9,6 +9,8 @@
   import { api } from '#lib/api/client.ts';
   import { goto } from '$app/navigation';
   import Caracteristicas from '#lib/features/almacen/Caracteristicas.svelte';
+  import ComoSeGuarda from '#lib/features/almacen/ComoSeGuarda.svelte';
+  import NoEsSuSitio from '#lib/features/almacen/NoEsSuSitio.svelte';
   import DatosTecnicos from '#lib/features/almacen/DatosTecnicos.svelte';
   import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
   import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
@@ -59,6 +61,7 @@
   let precio = $state<number | null>(null);
   let hueco = $state('');
   let comentario = $state('');
+  let sitio_motivo = $state('');
   let entran = $state([loteVacio()]);
   let lote_id = $state<number | null>(null);
   // Los huecos ya usados, para no escribir el mismo de dos maneras.
@@ -75,6 +78,7 @@
     cantidad = null;
     precio = null;
     comentario = '';
+    sitio_motivo = '';
     entran = [loteVacio()];
     lote_id = null;
   }
@@ -93,7 +97,7 @@
           ...(t === 'entrada' && precio !== null ? { precio } : {}),
           ...(hueco.trim() ? { hueco: hueco.trim() } : {}),
           comentario,
-          ...(t === 'entrada' ? paraEnviar(control, entran) : { lote_id }),
+          ...(t === 'entrada' ? { sitio_motivo, ...paraEnviar(control, entran) } : { lote_id }),
         },
       });
       avisos.ok(t === 'entrada' ? 'Entrada registrada' : 'Recuento guardado');
@@ -109,7 +113,13 @@
     e.preventDefault();
     void formMov.run(async () => {
       await api('POST', '/api/almacen/traslados', {
-        body: { ...$state.snapshot(traslado), repuesto_id: id, cantidad: traslado.cantidad ?? 0, lote_id },
+        body: {
+          ...$state.snapshot(traslado),
+          repuesto_id: id,
+          cantidad: traslado.cantidad ?? 0,
+          lote_id,
+          sitio_motivo,
+        },
       });
       avisos.ok('Traslado apuntado');
       trasladando = false;
@@ -240,6 +250,7 @@
                       onclick={() => {
                         tipo = null;
                         lote_id = null;
+                        sitio_motivo = '';
                         traslado = {
                           ...{ de_id: r.por_almacen.find((a) => a.cantidad > 0)?.almacen_id ?? 0, a_id: 0 },
                           ...{ cantidad: null, comentario: '' },
@@ -351,6 +362,7 @@
               </label>
               {#if tipo === 'entrada'}
                 <LotesQueEntran control={r.control} {cantidad} nombre={r.codigo} bind:lotes={entran} />
+                <NoEsSuSitio {almacen_id} entran={[{ repuesto_id: r.id, cantidad }]} bind:motivo={sitio_motivo} />
               {/if}
               {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
               <div class="fila">
@@ -402,6 +414,11 @@
                 <span><Icono nombre="message-square" tamano={16} />Comentario</span>
                 <input placeholder="Añadir" maxlength="200" bind:value={traslado.comentario} />
               </label>
+              <NoEsSuSitio
+                almacen_id={traslado.a_id}
+                entran={[{ repuesto_id: r.id, cantidad: traslado.cantidad }]}
+                bind:motivo={sitio_motivo}
+              />
               {#if formMov.error}<p class="error" role="alert">{formMov.error}</p>{/if}
               <div class="fila">
                 <button class="btn primario" disabled={formMov.ocupado || !traslado.a_id}>Trasladar</button>
@@ -604,6 +621,8 @@
 
           {#key r}<Caracteristicas id={r.id} {gestiona} />{/key}
           <DatosTecnicos id={r.id} {gestiona} />
+
+          {#key r}<ComoSeGuarda id={r.id} unidad={r.unidad} {gestiona} />{/key}
 
           <h2 class="doc-seccion"><Icono nombre="warehouse" tamano={17} />Dónde está</h2>
           <ul class="propiedades lista">

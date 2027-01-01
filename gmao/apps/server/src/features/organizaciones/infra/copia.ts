@@ -108,14 +108,14 @@ function sentenciasCopia(db: D1Database, o: number, d: number, transferencia?: n
        WHERE x.activo_id ${deOrigen}`,
     ),
     db.prepare(
-      `INSERT INTO almacenes (codigo, nombre, ubicacion_id, activo, tipo, propietario_id, organizacion_id, copia_de,
-         transferencia_id)
-       SELECT ${codigo(20)}, nombre, ${nuevaUbicacion('x.ubicacion_id')}, activo, tipo, propietario_id, ${d}, id, ${t}
-       FROM almacenes x WHERE organizacion_id = ${o} AND ${sinCopia('almacenes', 'x')}`,
+      `INSERT INTO almacenes (codigo, nombre, ubicacion_id, activo, tipo, propietario_id, temp_min, temp_max, peligros, organizacion_id,
+         copia_de, transferencia_id)
+       SELECT ${codigo(20)}, nombre, ${nuevaUbicacion('x.ubicacion_id')}, activo, tipo, propietario_id, temp_min, temp_max, peligros,
+         ${d}, id, ${t} FROM almacenes x WHERE organizacion_id = ${o} AND ${sinCopia('almacenes', 'x')}`,
     ),
     db.prepare(
-      `INSERT INTO existencias (repuesto_id, almacen_id, cantidad, hueco)
-       SELECT e.repuesto_id, ${nuevoAlmacen('e.almacen_id')}, e.cantidad, e.hueco FROM existencias e
+      `INSERT INTO existencias (repuesto_id, almacen_id, cantidad, hueco, cabe)
+       SELECT e.repuesto_id, ${nuevoAlmacen('e.almacen_id')}, e.cantidad, e.hueco, e.cabe FROM existencias e
        WHERE e.almacen_id IN (SELECT copia_de FROM almacenes WHERE ${deEsta})`,
     ),
     db.prepare(

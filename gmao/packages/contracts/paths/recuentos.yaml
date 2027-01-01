@@ -575,6 +575,9 @@
           schema:
             type: object
             properties:
+              sitio_motivo:
+                type: string
+                description: Por qué se guarda ahí aunque no sea su sitio
               repuesto_id:
                 type: integer
               de_id:
