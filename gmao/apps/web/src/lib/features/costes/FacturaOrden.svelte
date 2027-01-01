@@ -114,6 +114,11 @@
   form label {
     display: grid;
     gap: 4px;
+    min-width: 0;
+  }
+  form input {
+    width: 100%;
+    min-width: 0;
   }
   .ancho {
     grid-column: 1 / -1;
