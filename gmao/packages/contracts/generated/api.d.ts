@@ -32431,6 +32431,8 @@ export interface operations {
                             limite: string | null;
                             /** @enum {integer} */
                             maquina_parada: 0 | 1;
+                            /** @description El día en que llega lo que le falta. Null si no le falta nada o si no se sabe. */
+                            material_llega: string | null;
                             modalidad: string;
                             parada: string | null;
                             permiso: string;
@@ -32453,6 +32455,16 @@ export interface operations {
                             horas_semana: number;
                             id: number;
                             nombre: string;
+                        }[];
+                        /** @description Los días en que se cuenta un almacén en un inventario. */
+                        recuentos: {
+                            almacen: string;
+                            dia: string;
+                            hecho: boolean;
+                            id: number;
+                            inventario: string;
+                            inventario_id: number;
+                            zona: string;
                         }[];
                         /** @description Tanto por ciento de cada jornada que se deja libre para urgencias */
                         reserva: number;

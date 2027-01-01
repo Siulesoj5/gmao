@@ -6,8 +6,37 @@ import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
 import { semanasAcordadas } from '../../ordenes/infra/fechas.ts';
 import { visitasEntre } from '../../servicios/infra/visitas.ts';
+import { cuandoLlega, type EnCamino, type Hueco } from '../domain/material.ts';
 import { queFalta } from '../domain/semana.ts';
 import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
+
+/** Para las órdenes a las que les falta material, el día en que llega lo que les falta. */
+async function llegadas(db: D1Database, org: number, ordenes: number[]): Promise<Map<number, string | null>> {
+  const [{ results: huecos }, { results: pedidos }] = await Promise.all([
+    db
+      .prepare(
+        `SELECT orden_id, repuesto_id, quiere - hay AS falta FROM (
+           SELECT x.orden_id, x.repuesto_id,
+             x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
+               WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0) AS quiere,
+             COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
+               WHERE e.repuesto_id = x.repuesto_id AND al.organizacion_id = ?1), 0) AS hay
+           FROM orden_reservas x WHERE x.orden_id IN (SELECT value FROM json_each(?2)))
+         WHERE quiere > hay`,
+      )
+      .bind(org, JSON.stringify(ordenes))
+      .all<Hueco>(),
+    db
+      .prepare(
+        `SELECT l.repuesto_id, substr(p.fecha_prevista, 1, 10) AS dia, l.cantidad - l.recibida AS cantidad
+         FROM pedidos p JOIN pedido_lineas l ON l.pedido_id = p.id
+         WHERE p.organizacion_id = ? AND p.estado IN ('pedido', 'parcial') AND l.recibida < l.cantidad`,
+      )
+      .bind(org)
+      .all<EnCamino>(),
+  ]);
+  return cuandoLlega(huecos, pedidos);
+}
 
 /** El plan de un periodo: personas con sus horas, órdenes abiertas y ventanas de parada. */
 export async function leerPlan(
@@ -76,8 +105,11 @@ export async function leerPlan(
     }>();
   const ajustes = await ajustesDe(db, org);
   const umbral = Number(ajustes.umbral_aprobacion_gasto) || 0;
+  const sinMaterial = filas.filter((o) => o.sin_material).map((o) => o.id);
+  const llega = sinMaterial.length ? await llegadas(db, org, sinMaterial) : new Map<number, string | null>();
   const ordenes = filas.map(({ ejecucion, presupuesto_externo, gasto_aprobado, frenos, sin_material, ...o }) => ({
     ...o,
+    material_llega: llega.get(o.id) ?? null,
     falta: queFalta({
       ...{ ...o, frenos, sin_material },
       sin_gasto: faltaAprobarGasto({ ejecucion, presupuesto_externo, gasto_aprobado }, umbral),
@@ -99,6 +131,16 @@ export async function leerPlan(
       motivo: string;
       parada_id: number | null;
     }>();
+  const { results: recuentos } = await db
+    .prepare(
+      `SELECT j.id, x.id AS inventario_id, x.nombre AS inventario, j.dia, al.nombre AS almacen, j.zona,
+         x.estado = 'cerrado' OR EXISTS (SELECT 1 FROM recuentos r WHERE r.id = j.recuento_id AND r.estado <> 'abierto')
+           AS hecho
+       FROM almacen_jornadas j JOIN almacen_inventarios x ON x.id = j.inventario_id JOIN almacenes al ON al.id = j.almacen_id
+       WHERE x.organizacion_id = ? AND j.dia BETWEEN ? AND ? ORDER BY j.dia, al.nombre, j.zona`,
+    )
+    .bind(org, desde, hasta)
+    .all<Omit<OpResponse<'getPlan'>['recuentos'][number], 'hecho'> & { hecho: number }>();
   const pendientes = await db
     .prepare(
       `SELECT COALESCE(SUM(horas_estimadas), 0) AS horas, SUM(horas_estimadas IS NULL) AS sin_estimar, COUNT(*) AS n
@@ -119,6 +161,7 @@ export async function leerPlan(
     reserva: Number(ajustes.hueco_urgencias) || 0,
     acordadas: await semanasAcordadas(db, org),
     ventanas,
+    recuentos: recuentos.map((r) => ({ ...r, hecho: !!r.hecho })),
     visitas: await visitasEntre(db, u, desde, hasta),
     cartera: {
       ordenes: pendientes?.n ?? 0,

@@ -297,3 +297,15 @@ it('sabe cuándo acaba un día con el reloj de cada sitio', () => {
   expect(finDelDia('Europe/Madrid', '2026-07-01')).toBe('2026-07-01 21:59:59');
   expect(finDelDia('Atlantic/Canary', '2026-12-31')).toBe('2026-12-31 23:59:59');
 });
+
+it('la planificación enseña qué días se cuenta cada almacén', async () => {
+  const t = await taller();
+  await t.pieza('A-1', 10);
+  const { id } = (await t.preparar()).data;
+  const j = (await t.jornada(id, { dia: d(-3) })).data.id;
+  const plan = async () =>
+    (await t.s.api('GET', '/api/plan', { as: t.jefe, query: { desde: d(-3), hasta: d(0) } })).data.recuentos;
+  expect(await plan()).toMatchObject([{ id: j, inventario: 'Fin de año', dia: d(-3), zona: '', hecho: false }]);
+  await t.acabar((await t.empezar(id, j)).data.recuento_id, 'No dio tiempo');
+  expect((await plan())[0]!.hecho).toBe(true);
+});

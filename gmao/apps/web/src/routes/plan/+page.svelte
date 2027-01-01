@@ -4,7 +4,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { PRIORIDADES, TIPOS } from '#lib/features/ordenes/etiquetas.ts';
-  import { consecuencias, FALTA, pideMotivo } from '#lib/features/plan/cambio.ts';
+  import { consecuencias, faltaEnPalabras, pideMotivo } from '#lib/features/plan/cambio.ts';
   import MotivoCambio from '#lib/features/plan/MotivoCambio.svelte';
   import Borradores from '#lib/features/plan/Borradores.svelte';
   import Semana from '#lib/features/plan/Semana.svelte';
@@ -14,6 +14,7 @@
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import { AVISOS_VISITA, ESTADOS_VISITA } from '#lib/features/servicios/vista.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -29,6 +30,7 @@
    * La cartera (backlog) se mide en semanas de trabajo del equipo; una cartera sana suele estar entre 2 y 4 semanas
    * (Palmer, «Maintenance Planning and Scheduling Handbook», 4.ª ed., McGraw-Hill, 2019).
    */
+  const sesion = leerSesion();
   type Plan = Awaited<ReturnType<typeof cargar>>;
   type OrdenPlan = Plan['ordenes'][number];
   const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -123,6 +125,9 @@
   const enCasilla = (p: Plan, persona: number | null, dia: string) =>
     p.ordenes.filter((o) => o.fecha_programada === dia && o.asignado_id === persona);
   const horasDe = (l: OrdenPlan[]) => l.reduce((s, o) => s + (o.horas_estimadas ?? 0), 0);
+  const almacenesQueCuentan = (p: Plan, dia: string) => [
+    ...new Set(p.recuentos.filter((r) => r.dia === dia && !r.hecho).map((r) => r.almacen)),
+  ];
   const ventanasDe = (p: Plan, dia: string) =>
     p.ventanas.filter((v) => dia >= v.desde.slice(0, 10) && dia <= v.hasta.slice(0, 10));
 
@@ -360,7 +365,7 @@
             {#if falta.length || o.limite}
               <div class="t-avisos">
                 {#if o.limite}<span class={o.limite < hoy ? 'rojo' : 'muted'}>hasta el {fecha(o.limite)}</span>{/if}
-                {#if falta.length}<span class="rojo">{falta.map((f) => FALTA[f]).join(', ')}</span>{/if}
+                {#if falta.length}<span class="rojo">{faltaEnPalabras(falta, o.material_llega)}</span>{/if}
               </div>
             {/if}
             {#if abierta === o.id}
@@ -411,6 +416,7 @@
                       {#each ventanasDe(p, d) as v (v.id)}
                         <div class="ventana" title={v.motivo}>Parada: {v.activo_codigo ?? 'toda la planta'}</div>
                       {/each}
+                      {#each almacenesQueCuentan(p, d) as a (a)}<div class="recuento">Se cuenta: {a}</div>{/each}
                     </th>
                   {/each}
                 </tr>
@@ -465,10 +471,10 @@
                             </span>
                             {#if per.id && o.falta.some((f) => f !== 'horas')}
                               <span class="f-horas rojo">
-                                {o.falta
-                                  .filter((f) => f !== 'horas')
-                                  .map((f) => FALTA[f])
-                                  .join(', ')}
+                                {faltaEnPalabras(
+                                  o.falta.filter((f) => f !== 'horas'),
+                                  o.material_llega,
+                                )}
                               </span>
                             {/if}
                           </a>
@@ -616,6 +622,28 @@
               <span class="chapa {ESTADOS_VISITA[v.estado].tono}">{ESTADOS_VISITA[v.estado].nombre}</span>
               {#if v.responsable}<span class="muted">Le recibe {v.responsable}.</span>{/if}
               {#each v.avisos as a (a)}<span class="chapa alerta">{AVISOS_VISITA[a]}</span>{/each}
+            </li>
+          {/each}
+        </ul>
+      </Grupo>
+    {/if}
+
+    {#if p.recuentos.length}
+      <Grupo
+        nombre="Recuentos del almacén"
+        n={p.recuentos.length}
+        plegado={plegados.plegado('recuentos')}
+        alternar={() => plegados.alternar('recuentos')}
+      >
+        <p class="muted nota">Esos días puede costar más sacar repuestos. Si un trabajo los lleva, sácalos antes.</p>
+        <ul>
+          {#each p.recuentos as r (r.id)}
+            <li>
+              {fecha(r.dia)}: {r.almacen}{r.zona ? `, ${r.zona}` : ''}.
+              {#if sesion.puede('almacen.ver')}
+                <a href={resolve('/almacen/inventarios/[id]', { id: String(r.inventario_id) })}>{r.inventario}</a>
+              {:else}{r.inventario}{/if}
+              {#if r.hecho}<span class="chapa bien">Contado</span>{/if}
             </li>
           {/each}
         </ul>
@@ -847,6 +875,11 @@
     font-size: 12px;
     color: var(--muted);
     margin-top: 3px;
+  }
+  .recuento {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
   }
   .ventana {
     font-size: 11px;

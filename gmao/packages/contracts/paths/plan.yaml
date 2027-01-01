@@ -137,6 +137,9 @@
                         description: Último día para tenerla hecha, por el plazo de la avería o el del plan.
                       parada:
                         type: [string, 'null']
+                      material_llega:
+                        type: [string, 'null']
+                        description: El día en que llega lo que le falta. Null si no le falta nada o si no se sabe.
                       falta:
                         type: array
                         items:
@@ -162,6 +165,7 @@
                       - permiso_autorizado
                       - limite
                       - parada
+                      - material_llega
                       - falta
                 reserva:
                   type: integer
@@ -171,6 +175,27 @@
                   description: El lunes de cada semana acordada que no ha acabado.
                   items:
                     type: string
+                recuentos:
+                  type: array
+                  description: Los días en que se cuenta un almacén en un inventario.
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      inventario_id:
+                        type: integer
+                      inventario:
+                        type: string
+                      dia:
+                        type: string
+                      almacen:
+                        type: string
+                      zona:
+                        type: string
+                      hecho:
+                        type: boolean
+                    required: [id, inventario_id, inventario, dia, almacen, zona, hecho]
                 visitas:
                   type: array
                   items:
@@ -266,6 +291,7 @@
                 - reserva
                 - ventanas
                 - visitas
+                - recuentos
                 - cartera
       default:
         $ref: ../components/responses/Error.yaml

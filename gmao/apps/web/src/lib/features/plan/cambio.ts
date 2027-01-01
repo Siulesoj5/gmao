@@ -9,6 +9,7 @@ interface OrdenMovida {
   horas_estimadas: number | null;
   limite: string | null;
   parada: string | null;
+  material_llega?: string | null;
 }
 interface Persona {
   id: number;
@@ -24,6 +25,10 @@ export const FALTA = {
   material: 'sin material',
   freno: 'algo la frena',
 } as const;
+
+/** Lo que le falta a una orden, en palabras. Del material dice cuándo llega, si se sabe. */
+export const faltaEnPalabras = (falta: readonly (keyof typeof FALTA)[], llega: string | null): string =>
+  falta.map((f) => (f === 'material' && llega ? `el material llega el ${dma(llega)}` : FALTA[f])).join(', ');
 
 /** Por qué una orden no ha entrado en el reparto propuesto. */
 export const SIN_SITIO = {
@@ -69,6 +74,8 @@ export function consecuencias(
   if (o.limite && dia && dia > o.limite) r.push(`Se pasa de plazo: tenía que estar hecha el ${dma(o.limite)}.`);
   if (o.limite && !dia) r.push(`Se queda sin día y tiene que estar hecha el ${dma(o.limite)}.`);
   if (o.parada && dia !== o.fecha_programada) r.push(`Es un trabajo de la parada «${o.parada}».`);
+  if (o.material_llega && dia && dia < o.material_llega)
+    r.push(`El material no llega hasta el ${dma(o.material_llega)}.`);
   const quien = plan.personas.find((p) => p.id === persona);
   const suyo = quien?.dias.find((d) => d.dia === dia);
   if (quien && suyo) {
