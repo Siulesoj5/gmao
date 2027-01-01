@@ -192,6 +192,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0185](0185-arreglar-o-cambiar.md) | Lo que cuesta tener cada máquina, y seguir con ella o cambiarla por coste anual equivalente |
 | [0186](0186-cambiar-repuestos-desde-una-hoja.md) | Cambiar muchos repuestos desde una hoja, y descargarla ya rellena |
 | [0187](0187-juntar-proveedores-repetidos.md) | Encontrar los proveedores dados de alta dos veces y juntarlos sin perder su historia |
+| [0188](0188-lo-que-cuesta-lo-que-sale-mal.md) | Lo que cuesta cada no conformidad y, en conjunto, lo que sale mal |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

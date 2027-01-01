@@ -12,6 +12,7 @@ import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES } from '../domain/cierre.ts';
 import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
+import { rutasCoste } from './coste.ts';
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
 import { fechaDelTipo, fechaQueQueda, pocoGrave, CLASES_FECHA } from '../domain/tipos.ts';
 import { areaDeMaquina, areaVigente } from './areas.ts';
@@ -420,6 +421,8 @@ noConformidades.post('/:id/estado', async (c) => {
           'controles',
           'no_conformidad_peticiones',
           'no_conformidad_reclamaciones',
+          'no_conformidad_ordenes',
+          'cargos',
         ].map((t) =>
           db.prepare(`UPDATE ${t} SET no_conformidad_id = ? WHERE no_conformidad_id = ?`).bind(duplicada, x.id),
         )
@@ -432,6 +435,7 @@ noConformidades.post('/:id/estado', async (c) => {
   return reply<'postNoConformidadesByIdEstado'>(c, { ok: true });
 });
 
+rutasCoste(noConformidades, { buscar });
 rutasAlcance(noConformidades, { buscar, apuntar });
 rutasPeticiones(noConformidades, { buscar, apuntar });
 rutasReclamaciones(noConformidades, { buscar, apuntar });

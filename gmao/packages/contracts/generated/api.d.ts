@@ -3968,6 +3968,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/sale-mal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que ha costado lo que salió mal */
+        get: operations["getCostesSaleMal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/trabajos": {
         parameters: {
             query?: never;
@@ -7307,6 +7324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades/{id}/coste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que ha costado una no conformidad */
+        get: operations["getNoConformidadesByIdCoste"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/no-conformidades/{id}/estado": {
         parameters: {
             query?: never;
@@ -7319,6 +7353,40 @@ export interface paths {
         /** Cerrarla, volver a abrirla o decir que está repetida */
         post: operations["postNoConformidadesByIdEstado"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/ordenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una orden que se hizo para arreglarla */
+        post: operations["postNoConformidadesByIdOrdenes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/ordenes/{orden}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar una orden que no era para arreglarla */
+        delete: operations["deleteNoConformidadesByIdOrdenesByOrden"];
         options?: never;
         head?: never;
         patch?: never;
@@ -24465,6 +24533,10 @@ export interface operations {
                         /** @description Lo que se había estimado antes de la factura */
                         importe_estimado: number | null;
                         inversion: boolean;
+                        /** @description Su número */
+                        no_conformidad: string | null;
+                        /** @description La no conformidad por la que se gastó */
+                        no_conformidad_id: number | null;
                         orden_id: number | null;
                         /** @enum {string} */
                         partida: "materiales" | "externo";
@@ -24495,6 +24567,8 @@ export interface operations {
                     fecha: string;
                     importe: number;
                     inversion?: boolean;
+                    /** @description Por qué no conformidad se gasta o vuelve */
+                    no_conformidad_id?: number | null;
                     orden_id?: number | null;
                     /** @enum {string} */
                     partida: "materiales" | "externo";
@@ -25532,6 +25606,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesSaleMal: {
+        parameters: {
+            query?: {
+                desde?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        averias: number;
+                        averias_repetidas: {
+                            activo_codigo: string;
+                            antes_id: number;
+                            importe: number;
+                            orden_id: number;
+                            titulo: string;
+                        }[];
+                        de_clientes: number;
+                        desde: string;
+                        hasta: string;
+                        no_conformidades: {
+                            id: number;
+                            importe: number;
+                            origen: string;
+                            recuperado: number;
+                            referencia: string;
+                            titulo: string;
+                        }[];
+                        partes: {
+                            arreglar: number;
+                            gastos: number;
+                            material: number;
+                            repetidas: number;
+                        };
+                        piezas: number;
+                        piezas_malas: number;
+                        por_mes: {
+                            importe: number;
+                            mes: string;
+                        }[];
+                        recuperado: number;
+                        resto: number;
+                        total: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -34768,6 +34901,51 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getNoConformidadesByIdCoste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        gastado: number | null;
+                        gastos: {
+                            /** @enum {string} */
+                            clase: "gasto" | "cuota" | "recuperacion";
+                            concepto: string;
+                            estimado: boolean;
+                            fecha: string;
+                            id: number;
+                            importe: number;
+                        }[];
+                        ordenes: {
+                            activo_codigo: string;
+                            apuntada: boolean;
+                            estado: string;
+                            id: number;
+                            importe: number | null;
+                            titulo: string;
+                        }[];
+                        puede_gastos: boolean;
+                        puede_ordenes: boolean;
+                        recuperado: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postNoConformidadesByIdEstado: {
         parameters: {
             query?: never;
@@ -34787,6 +34965,59 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdOrdenes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    orden_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteNoConformidadesByIdOrdenesByOrden: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                orden: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

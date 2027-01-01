@@ -180,6 +180,7 @@ describe('apartados generados', () => {
         'orden_materiales_proveedor',
         'proveedor_alcance',
         'proveedor_fusiones',
+        'no_conformidad_ordenes',
         'proveedor_distintos',
         'proveedor_personas',
         'proveedor_papeles',

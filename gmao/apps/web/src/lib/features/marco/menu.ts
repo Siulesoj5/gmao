@@ -49,6 +49,7 @@ export type Ruta =
   | '/costes/unidades'
   | '/costes/paradas'
   | '/costes/maquinas'
+  | '/costes/sale-mal'
   | '/informe'
   | '/taxonomia'
   | '/maestros'
@@ -224,6 +225,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/costes', nombre: 'Costes y presupuesto', permiso: 'costes.ver', modulo: 'costes' },
         { ruta: '/costes/trabajos', nombre: 'Presupuestos de trabajos', permiso: 'costes.ver', modulo: 'costes' },
         { ruta: '/costes/maquinas', nombre: 'Lo que cuesta cada máquina', permiso: 'costes.ver', modulo: 'costes' },
+        { ruta: '/costes/sale-mal', nombre: 'Lo que cuesta lo que sale mal', permiso: 'costes.ver', modulo: 'costes' },
         { ruta: '/costes/paradas', nombre: 'Coste de las paradas', permiso: 'costes.ver', modulo: 'costes' },
         { ruta: '/costes/unidades', nombre: 'Unidades de obra', permiso: 'costes.ver', modulo: 'costes' },
       ],

@@ -203,6 +203,7 @@
                       {[
                         x.anulado ? `Anulado: ${x.anulado_motivo}` : CLASES[x.clase],
                         x.de_cargo && `de «${x.de_cargo}»`,
+                        x.no_conformidad && `por la no conformidad ${x.no_conformidad}`,
                         x.inversion && 'inversión',
                         x.documento && `factura ${x.documento}`,
                         x.importe_estimado !== null && `se habían calculado ${euros(x.importe_estimado)}`,

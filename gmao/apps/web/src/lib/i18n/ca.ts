@@ -25,6 +25,7 @@ export const CA: Readonly<Record<string, string>> = {
   'Costes y presupuesto': 'Costos i pressupost',
   'Presupuestos de trabajos': 'Pressupostos de treballs',
   'Lo que cuesta cada máquina': 'El que costa cada màquina',
+  'Lo que cuesta lo que sale mal': 'El que costa el que ix malament',
   'Coste de las paradas': 'Cost de les aturades',
   'Unidades de obra': 'Unitats d’obra',
   'Costes y presupuestos': 'Costos i pressupostos',

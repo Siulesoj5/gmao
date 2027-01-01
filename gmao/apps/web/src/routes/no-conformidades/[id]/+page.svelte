@@ -5,6 +5,7 @@
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import Alcance from '#lib/features/calidad/Alcance.svelte';
+  import CosteDe from '#lib/features/calidad/CosteDe.svelte';
   import Peticiones from '#lib/features/calidad/Peticiones.svelte';
   import Reclamaciones from '#lib/features/calidad/Reclamaciones.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
@@ -206,6 +207,8 @@
       {#key x}<Peticiones ficha={x} alCambiar={() => void leer()} />{/key}
 
       {#key x}<Reclamaciones ficha={x} alCambiar={() => void leer()} />{/key}
+
+      {#key x}<CosteDe id={x.id} activo_id={x.activo_id} />{/key}
 
       <Alcance ficha={x} alCambiar={() => void leer()} />
 

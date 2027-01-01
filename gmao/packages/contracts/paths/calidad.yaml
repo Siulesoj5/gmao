@@ -532,6 +532,131 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/coste:
+  get:
+    tags:
+      - calidad
+    operationId: getNoConformidadesByIdCoste
+    summary: Lo que ha costado una no conformidad
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      importe:
+                        type: [number, 'null']
+                      apuntada:
+                        type: boolean
+                    required: [id, titulo, estado, activo_codigo, importe, apuntada]
+                gastos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      fecha:
+                        type: string
+                      concepto:
+                        type: string
+                      clase:
+                        type: string
+                        enum: [gasto, cuota, recuperacion]
+                      importe:
+                        type: number
+                      estimado:
+                        type: boolean
+                    required: [id, fecha, concepto, clase, importe, estimado]
+                gastado:
+                  type: [number, 'null']
+                recuperado:
+                  type: [number, 'null']
+                puede_ordenes:
+                  type: boolean
+                puede_gastos:
+                  type: boolean
+              required: [ordenes, gastos, gastado, recuperado, puede_ordenes, puede_gastos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/ordenes:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdOrdenes
+    summary: Apuntar una orden que se hizo para arreglarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              orden_id:
+                type: integer
+            required: [orden_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/ordenes/{orden}:
+  delete:
+    tags:
+      - calidad
+    operationId: deleteNoConformidadesByIdOrdenesByOrden
+    summary: Quitar una orden que no era para arreglarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: orden
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/no-conformidades/{id}/estado:
   post:
     tags:

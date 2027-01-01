@@ -58,6 +58,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/costes/trabajos': 'presupuesto detallado obra partidas capítulos oferta cliente',
   '/costes/maquinas':
     'renovar sustituir reparar cambiar coste por hora pieza pareto ciclo de vida valor de reposición amortizar',
+  '/costes/sale-mal': 'no calidad fallos retrabajo repetir averías garantía reclamación rechazado desechar',
   '/costes/paradas': 'pérdida producción parada lucro cesante margen tarifa hora',
   '/costes/unidades': 'precios descompuestos partidas metro catálogo tarifas',
   '/instrumentos': 'calibracion calibre micrometro instrumento metrologia patron certificado verificacion',

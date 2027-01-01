@@ -3627,7 +3627,7 @@ const ORDENES: Record<string, TablaDatos> = {
     permiso: 'costes.ver',
     modulo: 'costes',
     desde:
-      'cargos x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN coberturas cb ON cb.id = x.cobertura_id LEFT JOIN cargos og ON og.id = x.de_cargo_id',
+      'cargos x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN coberturas cb ON cb.id = x.cobertura_id LEFT JOIN cargos og ON og.id = x.de_cargo_id LEFT JOIN no_conformidades nc ON nc.id = x.no_conformidad_id',
     filtro: (u) => `${filtroOrg(u, 'x')}${u.activos ? ` AND ${deActivo(u)}` : ''}`,
     columnas: [
       fecha('Fecha', 'x.fecha'),
@@ -3641,6 +3641,7 @@ const ORDENES: Record<string, TablaDatos> = {
       sello('Llegó la factura', 'x.confirmado'),
       persona('Quién la apuntó', 'x.confirmado_por'),
       texto('Vuelve de', 'og.concepto'),
+      texto('Por la no conformidad', 'nc.referencia'),
       MAQUINA,
       texto('Orden', 'x.orden_id'),
       texto('Contrato', 'cb.titulo'),
@@ -5185,6 +5186,26 @@ const CALIDAD: Record<string, TablaDatos> = {
       sello('Cuándo', 'x.pedida'),
       persona('Quién contestó', 'x.contestada_por'),
       sello('Contestado', 'x.contestada'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/no-conformidades',
+    enlace: "'/no-conformidades/' || nc.id",
+  },
+  no_conformidad_ordenes: {
+    nombre: 'Órdenes para arreglar no conformidades',
+    uso: 'Las órdenes que se hicieron para arreglar cada no conformidad, para saber lo que costó.',
+    cubre: ['no_conformidad_ordenes'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `no_conformidad_ordenes x JOIN no_conformidades nc ON nc.id = x.no_conformidad_id
+      JOIN ordenes o ON o.id = x.orden_id JOIN activos a ON a.id = o.activo_id`,
+    filtro: (u) => `${filtroOrg(u, 'nc')} AND (${deActivo(u)})`,
+    columnas: [
+      texto('No conformidad', "nc.referencia || ' · ' || nc.titulo"),
+      texto('Orden', "o.id || ' · ' || o.titulo"),
+      MAQUINA,
+      persona('Quién la apuntó', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
     ],
     orden: 'x.id DESC',
     pantalla: '/no-conformidades',

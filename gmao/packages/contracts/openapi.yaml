@@ -255,6 +255,12 @@ paths:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1reclamaciones
   /api/no-conformidades/{id}/reclamaciones/{reclamacion}:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1reclamaciones~1{reclamacion}
+  /api/no-conformidades/{id}/coste:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1coste
+  /api/no-conformidades/{id}/ordenes:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1ordenes
+  /api/no-conformidades/{id}/ordenes/{orden}:
+    $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1ordenes~1{orden}
   /api/no-conformidades/{id}/estado:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades~1{id}~1estado
   /api/auditorias-calidad:
@@ -789,6 +795,8 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1clases-hora
   /api/clases-hora/{id}:
     $ref: ./paths/costes.yaml#/~1api~1clases-hora~1{id}
+  /api/costes/sale-mal:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1sale-mal
   /api/costes/cargos:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos
   /api/costes/cargos/{id}/factura:
