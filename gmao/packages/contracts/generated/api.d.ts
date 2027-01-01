@@ -7007,6 +7007,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/numeracion-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo se numeran las no conformidades, las auditorías y los controles */
+        get: operations["getNumeracionCalidad"];
+        /** Cambiar cómo se numeran desde ahora */
+        put: operations["putNumeracionCalidad"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/observabilidad": {
         parameters: {
             query?: never;
@@ -12581,6 +12599,8 @@ export interface components {
             id: number;
             /** @enum {string} */
             origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
+            /** @description Su número, como lo escribe la organización. */
+            referencia: string;
             responsable: string | null;
             responsable_id: number | null;
             tipo: string | null;
@@ -13145,7 +13165,7 @@ export interface components {
          * @description Lo que encuentra la búsqueda general.
          * @enum {string}
          */
-        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "sugerencia" | "documentacion" | "documento";
+        TipoResultado: "maquina" | "orden" | "repuesto" | "pedido" | "proveedor" | "plan" | "gama" | "punto" | "ronda" | "persona" | "analisis" | "no_conformidad" | "auditoria" | "control" | "sugerencia" | "documentacion" | "documento";
         /** @description Si acaba a la hora de empezar o antes, sigue hasta el día siguiente */
         TramoHorario: {
             /** @description HH:MM */
@@ -18763,6 +18783,7 @@ export interface operations {
                         proveedor: string | null;
                         proveedor_id: number | null;
                         puntos: number;
+                        referencia: string;
                         repite_meses: number | null;
                         responsable: string | null;
                         responsable_id: number | null;
@@ -18903,6 +18924,7 @@ export interface operations {
                             resultado: "conforme" | "no_conformidad" | "observacion" | "mejora" | "no_aplica" | null;
                             usuario: string | null;
                         }[];
+                        referencia: string;
                         repite_meses: number | null;
                         responsable: string | null;
                         responsable_id: number | null;
@@ -21318,6 +21340,7 @@ export interface operations {
                         pedido_id: number | null;
                         plan: string;
                         plan_id: number;
+                        referencia: string;
                         repuesto: string | null;
                         /** @enum {string|null} */
                         resultado: "conforme" | "no_conforme" | "indeterminado" | null;
@@ -21466,6 +21489,7 @@ export interface operations {
                         puede_anular: boolean;
                         puede_decidir: boolean;
                         puede_medir: boolean;
+                        referencia: string;
                         repite_id: number | null;
                         repite_motivo: string;
                         repuesto: string | null;
@@ -31799,6 +31823,7 @@ export interface operations {
                         disposicion: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;
                         disposicion_detalle: string;
                         duplicada_de: number | null;
+                        duplicada_de_referencia: string | null;
                         evidencia: string;
                         /** @description Lo que falta para cerrarla */
                         falta: string[];
@@ -31840,6 +31865,7 @@ export interface operations {
                             estado: "abierta" | "cerrada" | "duplicada";
                             id: number;
                             linea: number | null;
+                            referencia: string;
                             /** @enum {string} */
                             relacion: "repetida" | "relacionada" | "parecida";
                             titulo: string;
@@ -32831,6 +32857,67 @@ export interface operations {
             content: {
                 "application/json": {
                     fuera: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getNumeracionCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cifras: number;
+                        /** @enum {string} */
+                        clase: "no_conformidad" | "auditoria" | "control";
+                        con_anio: boolean;
+                        prefijo: string;
+                        siguiente: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNumeracionCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cifras?: number;
+                    /** @enum {string} */
+                    clase: "no_conformidad" | "auditoria" | "control";
+                    con_anio?: boolean;
+                    prefijo?: string;
                 };
             };
         };

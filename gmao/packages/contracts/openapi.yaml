@@ -219,6 +219,8 @@ tags:
   - name: busqueda
     description: Búsqueda general (Ctrl+K)
 paths:
+  /api/numeracion-calidad:
+    $ref: ./paths/calidad.yaml#/~1api~1numeracion-calidad
   /api/tipos-no-conformidad:
     $ref: ./paths/calidad.yaml#/~1api~1tipos-no-conformidad
   /api/tipos-no-conformidad/{id}:

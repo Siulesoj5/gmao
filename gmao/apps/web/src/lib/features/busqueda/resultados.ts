@@ -1,5 +1,8 @@
 import type { Esquema } from '#lib/api/client.ts';
 import { ESTADOS_ACTIVO } from '../activos/etiquetas.ts';
+import { ESTADOS_AUDITORIA } from '../calidad/auditorias.ts';
+import { ESTADOS_CONTROL } from '../calidad/controles.ts';
+import { ESTADOS as ESTADOS_NC } from '../calidad/vista.ts';
 import type { NombreIcono } from '../marco/iconos.ts';
 import { ESTADOS as ESTADOS_ORDEN, tonoEstado, type Estado } from '../ordenes/etiquetas.ts';
 import { ESTADOS_PEDIDO, tonoPedido } from '../proveedores/etiquetas.ts';
@@ -22,6 +25,9 @@ export const TIPOS: Record<Tipo, { nombre: string; icono: NombreIcono }> = {
   ronda: { nombre: 'Rondas', icono: 'route' },
   persona: { nombre: 'Personas', icono: 'user' },
   analisis: { nombre: 'Causa raíz', icono: 'calidad' },
+  no_conformidad: { nombre: 'No conformidades', icono: 'calidad' },
+  auditoria: { nombre: 'Auditorías', icono: 'calidad' },
+  control: { nombre: 'Controles', icono: 'calidad' },
   sugerencia: { nombre: 'Sugerencias', icono: 'lightbulb' },
   documentacion: { nombre: 'Documentos', icono: 'file-text' },
   documento: { nombre: 'Archivos sueltos', icono: 'file-text' },
@@ -36,6 +42,12 @@ export const RECOMENDACIONES = {
 const de = <T extends string>(nombres: Record<T, string>, estado: string): string =>
   estado in nombres ? nombres[estado as T] : estado;
 
+const DE_CALIDAD: Partial<Record<Tipo, Record<string, { nombre: string; tono: string }>>> = {
+  no_conformidad: ESTADOS_NC,
+  auditoria: ESTADOS_AUDITORIA,
+  control: ESTADOS_CONTROL,
+};
+
 /** La pastilla del estado, o null si es lo normal (una máquina en servicio, un repuesto en uso). */
 export function pastilla(r: Pick<Resultado, 'tipo' | 'estado'>): { texto: string; tono: string } | null {
   const { tipo, estado } = r;
@@ -46,6 +58,8 @@ export function pastilla(r: Pick<Resultado, 'tipo' | 'estado'>): { texto: string
   if (tipo === 'pedido')
     return { texto: de(ESTADOS_PEDIDO, estado), tono: tonoPedido(estado as keyof typeof ESTADOS_PEDIDO) };
   if (tipo === 'sugerencia') return { texto: de(ESTADOS_SUGERENCIA, estado), tono: 'gris' };
+  const deCalidad = DE_CALIDAD[tipo]?.[estado];
+  if (deCalidad) return { texto: deCalidad.nombre, tono: deCalidad.tono };
   if (tipo === 'analisis') return { texto: estado === 'abierto' ? 'Abierto' : 'Cerrado', tono: 'gris' };
   return { texto: estado, tono: 'gris' };
 }

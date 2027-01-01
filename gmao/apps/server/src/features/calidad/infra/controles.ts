@@ -425,7 +425,7 @@ controles.get('/de', async (c) => {
   return reply<'getControlesDe'>(c, await controlesDe(c.env.DB, x.tipo, x.id));
 });
 
-const COLUMNAS = `k.id, k.plan_id, x.nombre AS plan, k.orden_id, k.revision_id, a.codigo AS activo, r.codigo AS repuesto,
+const COLUMNAS = `k.id, k.referencia, k.plan_id, x.nombre AS plan, k.orden_id, k.revision_id, a.codigo AS activo, r.codigo AS repuesto,
   l.pedido_id, k.cantidad, k.estado, k.resultado, k.decision, k.aceptada, k.no_conformidad_id, k.creado,
   i.nombre AS inspector`;
 const DESDE = `controles k JOIN control_planes x ON x.id = k.plan_id LEFT JOIN ordenes o ON o.id = k.orden_id
@@ -740,7 +740,7 @@ controles.post('/:id/decidir', async (c) => {
   }
   const abrir = b.abrir_no_conformidad === true;
   if (abrir && x.resultado === 'conforme') fail(400, 'Ha salido bien: no hay ninguna no conformidad que abrir');
-  const de = `Control ${x.id}: ${x.plan}`;
+  const de = `Control ${x.referencia}: ${x.plan}`;
   await db.batch([
     exigir(db, `(SELECT estado FROM controles WHERE id = ?) = 'por_decidir'`, x.id),
     ...(abrir

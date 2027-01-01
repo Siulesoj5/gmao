@@ -1,4 +1,5 @@
 import { filtroDocumentos } from '../../documentos/infra/acceso.ts';
+import { noConformidadesVisibles } from '../../calidad/infra/http.ts';
 import { filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { numeroPedido, palabras, plano, sqlPlano } from '../domain/texto.ts';
@@ -185,7 +186,7 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       otros: ['p.email', "replace(p.telefono, ' ', '')"],
       orden: 'p.activo DESC, p.nombre',
     };
-  if (u.modulos.mejora && tiene(u, 'ordenes.ver_todas'))
+  if (u.modulos.mejora && tiene(u, 'ordenes.ver_todas')) {
     f.analisis = {
       id: 'n.id',
       titulo: 'n.titulo',
@@ -197,6 +198,41 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       otros: ['n.problema'],
       orden: "(n.estado = 'cerrado'), n.id DESC",
     };
+    f.no_conformidad = {
+      id: 'x.id',
+      codigo: 'x.referencia',
+      titulo: 'x.titulo',
+      detalle: "COALESCE(a.codigo, '')",
+      estado: 'x.estado',
+      enlace: "'/no-conformidades/' || x.id",
+      desde: 'no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id',
+      donde: noConformidadesVisibles(u),
+      otros: ['x.descripcion'],
+      orden: "(x.estado <> 'abierta'), x.id DESC",
+    };
+    f.auditoria = {
+      id: 'x.id',
+      codigo: 'x.referencia',
+      titulo: 'x.titulo',
+      estado: 'x.estado',
+      enlace: "'/auditorias/' || x.id",
+      desde: 'calidad_auditorias x',
+      donde: `x.organizacion_id = ${org}`,
+      orden: "(x.estado IN ('cerrada', 'cancelada')), x.id DESC",
+    };
+    f.control = {
+      id: 'k.id',
+      codigo: 'k.referencia',
+      titulo: 'cp.nombre',
+      detalle: "COALESCE('Orden ' || k.orden_id, '')",
+      estado: 'k.estado',
+      enlace: "'/controles/' || k.id",
+      desde: `controles k JOIN control_planes cp ON cp.id = k.plan_id LEFT JOIN ordenes o ON o.id = k.orden_id
+        LEFT JOIN activos a ON a.id = o.activo_id`,
+      donde: `k.organizacion_id = ${org}${u.activos ? ` AND (k.orden_id IS NULL OR (${activos}))` : ''}`,
+      orden: "(k.estado IN ('decidido', 'anulado')), k.id DESC",
+    };
+  }
   if (u.modulos.sugerencias && (tiene(u, 'sugerencias.enviar') || tiene(u, 'sugerencias.gestionar')))
     f.sugerencia = {
       id: 's.id',

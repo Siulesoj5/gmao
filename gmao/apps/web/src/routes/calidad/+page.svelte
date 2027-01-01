@@ -73,7 +73,13 @@
     );
 </script>
 
-<CabeceraCalidad actual="panel" />
+<CabeceraCalidad actual="panel">
+  {#snippet herramientas()}
+    {#if sesion.puede('maestros.gestionar')}
+      <a class="btn" href={resolve('/calidad/numeracion')}>Cómo se numera</a>
+    {/if}
+  {/snippet}
+</CabeceraCalidad>
 <Cargando promesa={datos}>
   {#snippet children(d)}
     {@const visibles = filtrar(d.pendientes, { tipo, mio, prisa }, yo)}

@@ -24,7 +24,7 @@ noConformidades.use('*', conPermiso('ordenes.ver_todas'));
 type Fila = OpResponse<'getNoConformidades'>[number];
 type Ficha = OpResponse<'getNoConformidadesById'>;
 
-const COLUMNAS = `x.id, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x.activo_id, a.codigo AS activo_codigo,
+const COLUMNAS = `x.id, x.referencia, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x.activo_id, a.codigo AS activo_codigo,
   x.responsable_id, r.nombre AS responsable, x.fecha_objetivo, x.fecha_clase, x.cerrada,
   tv.tipo_id, tv.nombre AS tipo,
   (SELECT COUNT(*) FROM acciones z WHERE z.no_conformidad_id = x.id AND z.estado IN ('pendiente', 'en_curso'))
@@ -63,6 +63,7 @@ export async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardad
       `SELECT ${COLUMNAS}, x.descripcion, x.requisito, x.evidencia, x.orden_id, x.proveedor_id, p.nombre AS proveedor, x.instrumento_id, it.codigo AS instrumento,
          x.contencion, x.alcance, x.disposicion, x.disposicion_detalle, x.necesita_accion, x.necesita_motivo,
          x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de,
+         (SELECT z.referencia FROM no_conformidades z WHERE z.id = x.duplicada_de) AS duplicada_de_referencia,
          ${IMPACTOS.map((i) => `x.impacto_${i}`).join(', ')}, x.propuesta_por, au.nombre AS autorizada_por, x.autorizada, x.tipo_version_id,
          tv.autoriza_id, za.nombre AS autoriza, tv.gravedad_minima
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
@@ -381,7 +382,7 @@ noConformidades.post('/:id/estado', async (c) => {
     const otra = await buscar(c, optionalId(b.duplicada_de, 'La otra') ?? fail(400, 'Di de cuál es repetida'));
     if (otra.id === x.id || otra.estado === 'duplicada') fail(400, 'Elige la que se va a seguir usando');
     duplicada = otra.id;
-    detalle = `Es la misma que la ${otra.id}`;
+    detalle = `Es la misma que la ${otra.referencia}`;
   }
   await db.batch([
     exigir(db, '(SELECT estado FROM no_conformidades WHERE id = ?) = ?', x.id, x.estado),

@@ -13,6 +13,7 @@ import { auditoriasCalidad } from './features/calidad/infra/auditorias.ts';
 import { controles } from './features/calidad/infra/controles.ts';
 import { estudios } from './features/calidad/infra/estudios.ts';
 import { noConformidades } from './features/calidad/infra/http.ts';
+import { numeracionCalidad } from './features/calidad/infra/numeracion.ts';
 import { tiposNoConformidad } from './features/calidad/infra/tipos.ts';
 import { panelCalidad } from './features/calidad/infra/panel.ts';
 import { instrumentos } from './features/instrumentos/infra/http.ts';
@@ -183,6 +184,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/amfes', amfes);
   app.route('/api/autoevaluaciones', autoevaluaciones);
   app.route('/api/sistema-calidad', sistemaCalidad);
+  app.route('/api/numeracion-calidad', numeracionCalidad);
   app.route('/api/tipos-no-conformidad', tiposNoConformidad);
   app.route('/api/no-conformidades', noConformidades);
   app.route('/api/auditorias-calidad', auditoriasCalidad);

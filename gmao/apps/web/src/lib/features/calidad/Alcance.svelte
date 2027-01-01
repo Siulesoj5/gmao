@@ -182,7 +182,7 @@
     {#each x.otras as o (o.id)}
       <li class="linea">
         <span>
-          <a href={resolve('/no-conformidades/[id]', { id: String(o.id) })}>{o.id} · {o.titulo}</a>
+          <a href={resolve('/no-conformidades/[id]', { id: String(o.id) })}>{o.referencia} · {o.titulo}</a>
           <span class="muted">{RELACIONES[o.relacion]}, {fecha(o.detectada)}</span>
         </span>
         <span class="chapa {ESTADOS[o.estado].tono}">{ESTADOS[o.estado].nombre}</span>
