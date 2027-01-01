@@ -46,6 +46,7 @@ export const CA: Readonly<Record<string, string>> = {
   Maestros: 'Mestres',
   'Mi resumen': 'El meu resum',
   Modelos: 'Models',
+  'Puestos de máquina': 'Llocs de màquina',
   Máquinas: 'Màquines',
   Organizaciones: 'Organitzacions',
   'Panel de control': 'Tauler de control',

@@ -23,6 +23,7 @@
   import CriticidadMaquina from '#lib/features/activos/CriticidadMaquina.svelte';
   import HorasMaquina from '#lib/features/activos/HorasMaquina.svelte';
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
+  import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
   import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
   import TecnicaMaquina from '#lib/features/activos/TecnicaMaquina.svelte';
   import VidaMaquina from '#lib/features/activos/VidaMaquina.svelte';
@@ -129,6 +130,7 @@
           <dt>Ubicación</dt>
           <dd>{a.ubicacion || '—'}</dd>
         </div>
+        <PuestoMaquina activo={a.id} />
         {#if a.padre_id}
           <div>
             <dt>Forma parte de</dt>

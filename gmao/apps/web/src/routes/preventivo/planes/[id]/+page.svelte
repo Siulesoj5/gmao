@@ -112,6 +112,11 @@
         {:else if !p.activo}<span class="chapa gris">Parado</span>
         {:else if p.vencido}<span class="chapa alerta">Toca ya</span>
         {:else}<span class="chapa bien">Al día</span>{/if}
+        {#if p.por_revisar}
+          <a class="chapa alerta" href={resolve('/activos/puestos/[id]', { id: String(p.posicion_id) })}>
+            La máquina es otra: falta revisarlo
+          </a>
+        {/if}
         {#if p.aplazado_a}<span class="chapa aviso">Aplazado</span>{/if}
         <a href={resolve('/activos/[id]', { id: String(p.activo_id) })}>{p.activo_codigo}</a> · {p.activo_nombre}
         {#if p.orden_abierta}
@@ -171,6 +176,12 @@
           <div>
             <dt>Sale de la plantilla de</dt>
             <dd><a href={resolve('/modelos/[id]', { id: String(p.modelo_id) })}>{p.modelo}</a></dd>
+          </div>
+        {/if}
+        {#if p.posicion_id}
+          <div>
+            <dt>Se queda en el puesto</dt>
+            <dd><a href={resolve('/activos/puestos/[id]', { id: String(p.posicion_id) })}>{p.posicion}</a></dd>
           </div>
         {/if}
         {#if p.emision}

@@ -342,6 +342,7 @@
             · <a href={resolve('/ordenes/[id]', { id: String(p.orden_abierta) })}>orden {p.orden_abierta} abierta</a>
           {/if}
           {#if p.por_aprobar}<span class="chapa aviso">Por aprobar</span>{/if}
+          {#if p.por_revisar}<span class="chapa alerta">Revisar: la máquina es otra</span>{/if}
         </span>
       </td>
       <td class="frecuencia">

@@ -46,6 +46,15 @@ properties:
     type: [string, 'null']
     enum: [automatica, propuesta, null]
     description: Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
+  posicion_id:
+    type: [integer, 'null']
+    description: El puesto en el que se queda si se cambia la máquina. Vacío, el plan va con la máquina
+  posicion:
+    type: [string, 'null']
+  por_revisar:
+    type: integer
+    enum: [0, 1]
+    description: La máquina del puesto es otra y falta decir si el plan vale para ella
   antelacion_dias:
     type: integer
     description: Días antes de que toque en que se crea la orden
@@ -183,6 +192,9 @@ required:
   - orden_abierta
   - cada_horas
   - fija
+  - posicion_id
+  - posicion
+  - por_revisar
   - emision
   - antelacion_dias
   - margen_dias

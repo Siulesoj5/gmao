@@ -136,6 +136,8 @@ tags:
     description: El panel de «Mi resumen», el de la organización y los de cada persona
   - name: urgencias
     description: Averías que no podían esperar y se apuntan después de atenderlas
+  - name: puestos
+    description: Puestos de máquina, lo que ocupa cada una en la producción y quién ha estado antes
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -931,6 +933,16 @@ paths:
     $ref: ./paths/urgencias.yaml#/~1api~1urgencias~1{id}
   /api/urgencias/{id}/revision:
     $ref: ./paths/urgencias.yaml#/~1api~1urgencias~1{id}~1revision
+  /api/posiciones:
+    $ref: ./paths/puestos.yaml#/~1api~1posiciones
+  /api/posiciones/maquina/{id}:
+    $ref: ./paths/puestos.yaml#/~1api~1posiciones~1maquina~1{id}
+  /api/posiciones/{id}:
+    $ref: ./paths/puestos.yaml#/~1api~1posiciones~1{id}
+  /api/posiciones/{id}/cambio:
+    $ref: ./paths/puestos.yaml#/~1api~1posiciones~1{id}~1cambio
+  /api/posiciones/{id}/planes/{plan}:
+    $ref: ./paths/puestos.yaml#/~1api~1posiciones~1{id}~1planes~1{plan}
   /api/planes:
     $ref: ./paths/preventivo.yaml#/~1api~1planes
   /api/planes/generar:

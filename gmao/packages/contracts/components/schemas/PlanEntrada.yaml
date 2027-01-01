@@ -53,6 +53,9 @@ properties:
     type: [string, 'null']
     enum: [automatica, propuesta, null]
     description: Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
+  en_puesto:
+    type: boolean
+    description: Se queda en el puesto de la máquina si esta se cambia por otra
   antelacion_dias:
     type: integer
     minimum: 0

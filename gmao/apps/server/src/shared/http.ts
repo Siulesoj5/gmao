@@ -97,6 +97,15 @@ export function param(c: Context, name = 'id'): number {
 /** Fecha y hora UTC en el formato de SQLite (`datetime('now')`): `2026-11-28 16:45:00`. */
 export const nowStamp = (now = new Date()): string => now.toISOString().replace('T', ' ').slice(0, 19);
 
+/**
+ * Un momento en UTC («2027-01-31 22:15:00»). Tiene que traer su zona (la «Z» o «+01:00»), porque
+ * sin ella algo que pasa de noche podría acabar en otro día.
+ */
+export function momento(v: unknown, nombre: string): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  const t = typeof v === 'string' && /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/.test(v) ? Date.parse(v) : NaN;
+  return Number.isNaN(t) ? fail(400, `${nombre}: fecha no válida`) : nowStamp(new Date(t));
+}
 /** Una fecha `AAAA-MM-DD` válida, o null. */
 export const isoDate = (v: unknown): string | null => {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;

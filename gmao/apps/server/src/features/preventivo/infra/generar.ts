@@ -45,6 +45,7 @@ export async function generarPreventivas(
        FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR a.organizacion_id = ?)
          AND (? IS NULL OR p.id = ?)
+         AND NOT EXISTS (SELECT 1 FROM plan_sustituciones s WHERE s.plan_id = p.id AND s.decision = '')
          AND NOT EXISTS (
          SELECT 1 FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada'))`,
     )

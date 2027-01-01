@@ -37,6 +37,7 @@ export const RUTAS_MENU = [
   '/sugerencias',
   '/activos',
   '/modelos',
+  '/activos/puestos',
   '/inventarios',
   '/almacen',
   '/almacen/solicitudes',

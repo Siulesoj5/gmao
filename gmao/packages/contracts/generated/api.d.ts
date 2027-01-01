@@ -8684,6 +8684,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/posiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los puestos de máquina y qué máquina hay en cada uno */
+        get: operations["getPosiciones"];
+        put?: never;
+        /** Añadir un puesto */
+        post: operations["postPosiciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posiciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un puesto, sus máquinas, lo que les pasó en él y sus planes */
+        get: operations["getPosicionesById"];
+        /** Cambiar un puesto */
+        put: operations["putPosicionesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posiciones/{id}/cambio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poner una máquina, cambiarla por otra o dejar el puesto vacío */
+        post: operations["postPosicionesByIdCambio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posiciones/{id}/planes/{plan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir si un plan del puesto vale para la máquina nueva */
+        post: operations["postPosicionesByIdPlanesByPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/posiciones/maquina/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los puestos en los que ha estado una máquina */
+        get: operations["getPosicionesMaquinaById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/primera-cuenta": {
         parameters: {
             query?: never;
@@ -11363,6 +11450,14 @@ export interface components {
             plantilla_id: number | null;
             /** @enum {integer} */
             por_aprobar: 0 | 1;
+            /**
+             * @description La máquina del puesto es otra y falta decir si el plan vale para ella
+             * @enum {integer}
+             */
+            por_revisar: 0 | 1;
+            posicion: string | null;
+            /** @description El puesto en el que se queda si se cambia la máquina. Vacío, el plan va con la máquina */
+            posicion_id: number | null;
             proveedor: string | null;
             proveedor_id: number | null;
             proxima_fecha: string | null;
@@ -11391,6 +11486,8 @@ export interface components {
              * @enum {string|null}
              */
             emision?: "automatica" | "propuesta" | null;
+            /** @description Se queda en el puesto de la máquina si esta se cambia por otra */
+            en_puesto?: boolean;
             especialidad?: string;
             evita?: string;
             fija?: boolean;
@@ -35183,6 +35280,291 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPosiciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {integer} */
+                        activo: 0 | 1;
+                        activo_codigo: string | null;
+                        activo_id: number | null;
+                        activo_nombre: string | null;
+                        codigo: string;
+                        desde: string | null;
+                        funcion: string;
+                        id: number;
+                        nombre: string;
+                        /** @enum {integer} */
+                        ocupado: 0 | 1;
+                        planes: number;
+                        por_revisar: number;
+                        requisitos: string;
+                        ubicacion: string | null;
+                        ubicacion_id: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPosiciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigo: string;
+                    funcion?: string;
+                    nombre: string;
+                    requisitos?: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPosicionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ocupaciones: {
+                            activo_codigo: string;
+                            activo_id: number;
+                            activo_nombre: string;
+                            desde: string;
+                            hasta: string | null;
+                            id: number;
+                            motivo: string;
+                            motivo_salida: string;
+                            orden_id: number | null;
+                            persona: string | null;
+                        }[];
+                        ordenes: {
+                            activo_codigo: string;
+                            creada: string;
+                            /** @enum {string} */
+                            estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                            id: number;
+                            /** @enum {string} */
+                            tipo: "correctiva" | "preventiva" | "mejora";
+                            titulo: string;
+                        }[];
+                        planes: {
+                            /** @enum {integer} */
+                            activo: 0 | 1;
+                            anterior: string | null;
+                            cada_horas: number | null;
+                            /** @enum {string} */
+                            frecuencia_tipo: "dias" | "meses" | "horas";
+                            horas_llevaba: number | null;
+                            id: number;
+                            /** @enum {integer} */
+                            por_revisar: 0 | 1;
+                            titulo: string;
+                            ultima_fecha: string;
+                        }[];
+                        puesto: {
+                            /** @enum {integer} */
+                            activo: 0 | 1;
+                            activo_codigo: string | null;
+                            activo_id: number | null;
+                            activo_nombre: string | null;
+                            codigo: string;
+                            desde: string | null;
+                            funcion: string;
+                            id: number;
+                            nombre: string;
+                            /** @enum {integer} */
+                            ocupado: 0 | 1;
+                            planes: number;
+                            por_revisar: number;
+                            requisitos: string;
+                            ubicacion: string | null;
+                            ubicacion_id: number | null;
+                        };
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPosicionesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    codigo: string;
+                    funcion?: string;
+                    nombre: string;
+                    requisitos?: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPosicionesByIdCambio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id: number | null;
+                    cuando?: string | null;
+                    cumple?: boolean;
+                    motivo: string;
+                    orden_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPosicionesByIdPlanesByPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                plan: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comentario?: string;
+                    /** @enum {string} */
+                    decision: "sigue" | "empieza" | "no_vale";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPosicionesMaquinaById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        desde: string;
+                        hasta: string | null;
+                        id: number;
+                        nombre: string;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

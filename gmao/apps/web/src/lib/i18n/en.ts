@@ -46,6 +46,7 @@ export const EN: Readonly<Record<string, string>> = {
   Maestros: 'Master data',
   'Mi resumen': 'My summary',
   Modelos: 'Models',
+  'Puestos de máquina': 'Machine positions',
   Máquinas: 'Machines',
   Organizaciones: 'Organisations',
   'Panel de control': 'Dashboard',
