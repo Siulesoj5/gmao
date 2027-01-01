@@ -1768,6 +1768,34 @@ const ALMACEN: Record<string, TablaDatos> = {
     pantalla: '/almacen',
     enlace: FICHA_REPUESTO,
   },
+  repuesto_codigos: {
+    nombre: 'Otros códigos de los repuestos',
+    uso: 'El de barras del envase, los del proveedor y los que tenían antes.',
+    cubre: ['repuesto_codigos'],
+    permiso: 'almacen.ver',
+    modulo: 'almacen',
+    desde: 'repuesto_codigos x JOIN repuestos rp ON rp.id = x.repuesto_id',
+    filtro: todo,
+    columnas: [
+      REPUESTO,
+      texto('Código', 'x.codigo'),
+      opcion('Cuál es', 'x.tipo', {
+        ...{
+          barras: 'De barras',
+          proveedor: 'Del proveedor',
+          antiguo: 'El que tenía antes',
+          radio: 'Etiqueta de radio',
+        },
+        otro: 'Otro',
+      }),
+      texto('Notas', 'x.nota'),
+      persona('Quién lo apuntó', 'x.usuario_id'),
+      sello('Apuntado', 'x.creado'),
+    ],
+    orden: 'rp.codigo, x.codigo',
+    pantalla: '/almacen',
+    enlace: FICHA_REPUESTO,
+  },
   repuesto_importancias: {
     nombre: 'Importancia de los repuestos',
     uso: 'Cuánto importa cada repuesto en cada máquina, por qué, quién lo dijo y quién lo dio por bueno.',
@@ -8907,6 +8935,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
   solicitudes_compra: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   marca_nombres: { clave: 'El mismo nombre en minúsculas, para no repetirlo' },
   maestro_sinonimos: { normal: 'El mismo nombre sin tildes ni mayúsculas, para no repetirlo' },
+  repuesto_codigos: { normal: 'El mismo código en mayúsculas y sin espacios, para encontrarlo' },
   pedido_lineas: { solicitud_linea_id: 'De qué solicitud salió: se ve en el pedido' },
   orden_plazos: {
     politica_id: 'De qué versión de los plazos sale',

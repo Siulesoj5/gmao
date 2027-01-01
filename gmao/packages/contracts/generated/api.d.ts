@@ -1260,6 +1260,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/huecos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los huecos en uso de cada almacén */
+        get: operations["getAlmacenHuecos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/huecos/contenido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que hay en un hueco */
+        get: operations["getAlmacenHuecosContenido"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/importancia": {
         parameters: {
             query?: never;
@@ -1411,6 +1445,23 @@ export interface paths {
         put?: never;
         /** Empezar a contar una jornada */
         post: operations["postAlmacenInventariosByIdJornadasByJornadaEmpezar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/leer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** De quién es un código leído o escrito */
+        get: operations["getAlmacenLeer"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1844,6 +1895,24 @@ export interface paths {
         get: operations["getAlmacenRepuestosByIdCaracteristicas"];
         /** Cambiar las características de un repuesto */
         put: operations["putAlmacenRepuestosByIdCaracteristicas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/codigos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los otros códigos del repuesto */
+        get: operations["getAlmacenRepuestosByIdCodigos"];
+        /** Guarda los otros códigos del repuesto */
+        put: operations["putAlmacenRepuestosByIdCodigos"];
         post?: never;
         delete?: never;
         options?: never;
@@ -18046,6 +18115,66 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenHuecos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string;
+                        almacen_id: number;
+                        hueco: string;
+                        repuestos: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenHuecosContenido: {
+        parameters: {
+            query: {
+                almacen_id: number;
+                hueco: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string;
+                        hueco: string;
+                        repuestos: {
+                            cantidad: number;
+                            codigo: string;
+                            descripcion: string;
+                            id: number;
+                            unidad: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenImportancia: {
         parameters: {
             query?: never;
@@ -18485,6 +18614,48 @@ export interface operations {
                 content: {
                     "application/json": {
                         recuento_id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenLeer: {
+        parameters: {
+            query: {
+                codigo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        huecos: {
+                            almacen: string;
+                            almacen_id: number;
+                            hueco: string;
+                        }[];
+                        maquinas: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        repuestos: {
+                            activo: boolean;
+                            codigo: string;
+                            descripcion: string;
+                            id: number;
+                            /** @enum {string} */
+                            por: "codigo" | "barras" | "proveedor" | "antiguo" | "radio" | "otro" | "referencia" | "lote";
+                        }[];
                     };
                 };
             };
@@ -19820,6 +19991,70 @@ export interface operations {
                         valor: string | null;
                     }[];
                     version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdCodigos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        creado: string;
+                        nota: string;
+                        /** @enum {string} */
+                        tipo: "barras" | "proveedor" | "antiguo" | "radio" | "otro";
+                        usuario: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdCodigos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    codigos: {
+                        codigo: string;
+                        nota?: string;
+                        /** @enum {string} */
+                        tipo: "barras" | "proveedor" | "antiguo" | "radio" | "otro";
+                    }[];
                 };
             };
         };
