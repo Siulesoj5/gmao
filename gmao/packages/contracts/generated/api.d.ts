@@ -7495,6 +7495,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades/{id}/ocho-pasos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Seguir los ocho pasos, decir quién forma el equipo y qué se ha aprendido */
+        put: operations["putNoConformidadesByIdOchoPasos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/no-conformidades/{id}/ordenes": {
         parameters: {
             query?: never;
@@ -35211,6 +35228,22 @@ export interface operations {
                         /** @enum {integer|null} */
                         necesita_accion: 0 | 1 | null;
                         necesita_motivo: string;
+                        /** @description Si se resuelve en equipo y en ocho pasos, cómo va cada uno */
+                        ocho: {
+                            causa: string;
+                            equipo: {
+                                lidera: boolean;
+                                nombre: string;
+                                papel: string;
+                                usuario_id: number;
+                            }[];
+                            lecciones: string;
+                            pasos: {
+                                falta: string | null;
+                                paso: number;
+                            }[];
+                            prevencion: string;
+                        } | null;
                         orden_id: number | null;
                         /** @description Las repetidas de esta, las enlazadas y las parecidas del último año */
                         otras: {
@@ -35508,6 +35541,42 @@ export interface operations {
                     /** @enum {string} */
                     estado: "abierta" | "cerrada" | "duplicada";
                     texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNoConformidadesByIdOchoPasos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo: boolean;
+                    equipo?: {
+                        lidera?: boolean;
+                        papel?: string;
+                        usuario_id: number;
+                    }[];
+                    lecciones?: string;
+                    prevencion?: string;
                 };
             };
         };

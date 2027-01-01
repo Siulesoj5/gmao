@@ -171,6 +171,41 @@
                       type: [string, 'null']
                     autorizada:
                       type: [string, 'null']
+                    ocho:
+                      description: Si se resuelve en equipo y en ocho pasos, cómo va cada uno
+                      type: [object, 'null']
+                      properties:
+                        equipo:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              usuario_id:
+                                type: integer
+                              nombre:
+                                type: string
+                              papel:
+                                type: string
+                              lidera:
+                                type: boolean
+                            required: [usuario_id, nombre, papel, lidera]
+                        prevencion:
+                          type: string
+                        lecciones:
+                          type: string
+                        causa:
+                          type: string
+                        pasos:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              paso:
+                                type: integer
+                              falta:
+                                type: [string, 'null']
+                            required: [paso, falta]
+                      required: [equipo, prevencion, lecciones, causa, pasos]
                     reclamaciones:
                       description: Lo que reclama un cliente o se reclama a un proveedor
                       type: array
@@ -431,6 +466,7 @@
                       gravedad_minima,
                       autorizada,
                       reclamaciones,
+                      ocho,
                       peticiones,
                       datos,
                       lista,
@@ -885,6 +921,53 @@
               respuesta:
                 type: string
             required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/ocho-pasos:
+  put:
+    tags:
+      - calidad
+    operationId: putNoConformidadesByIdOchoPasos
+    summary: Seguir los ocho pasos, decir quién forma el equipo y qué se ha aprendido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo:
+                type: boolean
+              equipo:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    usuario_id:
+                      type: integer
+                    papel:
+                      type: string
+                    lidera:
+                      type: boolean
+                  required: [usuario_id]
+              prevencion:
+                type: string
+              lecciones:
+                type: string
+            required: [activo]
     responses:
       '200':
         description: Correcto

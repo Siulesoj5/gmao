@@ -207,7 +207,7 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       enlace: "'/no-conformidades/' || x.id",
       desde: 'no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id',
       donde: noConformidadesVisibles(u),
-      otros: ['x.descripcion'],
+      otros: ['x.descripcion', '(SELECT o.lecciones FROM no_conformidad_ocho o WHERE o.no_conformidad_id = x.id)'],
       orden: "(x.estado <> 'abierta'), x.id DESC",
     };
     f.auditoria = {

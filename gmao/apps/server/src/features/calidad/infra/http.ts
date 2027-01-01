@@ -13,6 +13,7 @@ import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES } from '../domain/cierre.ts';
 import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
 import { rutasCoste } from './coste.ts';
+import { leerOcho, rutasOcho } from './ocho.ts';
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
 import { fechaDelTipo, fechaQueQueda, pocoGrave, CLASES_FECHA } from '../domain/tipos.ts';
 import { areaDeMaquina, areaVigente } from './areas.ts';
@@ -54,7 +55,16 @@ noConformidades.get('/', async (c) => {
 
 type Guardada = Omit<
   Ficha,
-  'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'reclamaciones' | 'datos' | 'puede_cambiar'
+  | 'falta'
+  | 'ocho'
+  | 'acciones'
+  | 'cambios'
+  | 'lista'
+  | 'otras'
+  | 'peticiones'
+  | 'reclamaciones'
+  | 'datos'
+  | 'puede_cambiar'
 > & {
   analisis_estado: string | null;
   tipo_version_id: number | null;
@@ -116,8 +126,10 @@ noConformidades.get('/:id', async (c) => {
       .bind(x.id)
       .all<Ficha['cambios'][number]>(),
   ]);
+  const ocho = await leerOcho(db, { ...x, analisis_estado }, acciones);
   return reply<'getNoConformidadesById'>(c, {
     ...x,
+    ocho,
     ...{ acciones, lista, otras, peticiones, reclamaciones, datos },
     cambios: cambios.results,
     falta:
@@ -128,6 +140,7 @@ noConformidades.get('/:id', async (c) => {
               sin_contestar: peticiones.filter((p) => p.estado === 'pendiente').length,
               sin_resolver: reclamaciones.filter((p) => p.estado === 'pendiente').length,
               analisis_abierto: analisis_estado === 'abierto',
+              pasos: ocho?.pasos.map((p) => p.falta),
             }),
             ...(await datosQueFaltan(db, orgDe(u), x.tipo_id, datos)),
           ]
@@ -388,9 +401,11 @@ noConformidades.post('/:id/estado', async (c) => {
   let detalle: string;
   let duplicada: number | null = null;
   if (a === 'cerrada') {
+    const acciones = await accionesDe(db, x.id);
     const falta = faltaParaCerrar({
       ...x,
-      acciones: await accionesDe(db, x.id),
+      acciones,
+      pasos: (await leerOcho(db, x, acciones))?.pasos.map((p) => p.falta),
       analisis_abierto: x.analisis_estado === 'abierto',
       sin_autorizar: sinAutorizar(x),
       sin_mirar: await sinMirar(db, x.id),
@@ -438,4 +453,5 @@ noConformidades.post('/:id/estado', async (c) => {
 rutasCoste(noConformidades, { buscar });
 rutasAlcance(noConformidades, { buscar, apuntar });
 rutasPeticiones(noConformidades, { buscar, apuntar });
+rutasOcho(noConformidades, { buscar, apuntar });
 rutasReclamaciones(noConformidades, { buscar, apuntar });
