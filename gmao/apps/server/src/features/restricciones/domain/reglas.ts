@@ -101,7 +101,7 @@ export function comprobarEscritura<T extends Record<string, unknown>>(
     // adivinarlo probando).
     const visto = actual === null || l.ocultos.includes(k) ? vacio : actual[k];
     if (igual(salida[k], visto)) {
-      salida[k] = actual === null ? vacio : actual[k];
+      salida[k] = actual?.[k] ?? vacio;
       continue;
     }
     const nombre = (CAMPOS_RESTRINGIBLES[recurso] as Record<string, { nombre: string }>)[k]?.nombre ?? k;

@@ -3,9 +3,10 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { api } from '#lib/api/client.ts';
+  import { api, type Respuesta } from '#lib/api/client.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
+  import MaquinasAMedias from '#lib/features/activos/MaquinasAMedias.svelte';
   import MaquinasFuera from '#lib/features/activos/MaquinasFuera.svelte';
   import TarjetaMaquina from '#lib/features/activos/TarjetaMaquina.svelte';
   import { accionesMaquina } from '#lib/features/activos/acciones-maquina.ts';
@@ -33,6 +34,12 @@
   const veIndicadores = sesion.puede('indicadores.ver');
   // La búsqueda general llega con ?nueva=1 para dar de alta.
   const alta = new PaginaAlta('maquina', page.url.searchParams.get('nueva') === '1' && sesion.puede('activos.editar'));
+  /** La ficha a medias que se está terminando. */
+  let aMedias = $state.raw<Respuesta<'/api/activos/borradores'>[number] | null>(null);
+  const cerrarAlta = () => {
+    aMedias = null;
+    alta.cerrar();
+  };
   let buscar = $state('');
   const VISTAS = [
     { valor: 'lista', nombre: 'Lista', icono: 'list' },
@@ -114,8 +121,9 @@
 
 {#if alta.abierta}
   <AltaActivo
-    alGuardar={(id) => goto(resolve('/activos/[id]', { id: String(id) }), { replace: true })}
-    alCancelar={() => alta.cerrar()}
+    {aMedias}
+    alGuardar={(id) => (id ? goto(resolve('/activos/[id]', { id: String(id) }), { replace: true }) : cerrarAlta())}
+    alCancelar={cerrarAlta}
   />
 {:else}
   <div class="cabecera">
@@ -130,6 +138,14 @@
       {/if}
     </div>
   </div>
+  {#if sesion.puede('activos.editar')}
+    <MaquinasAMedias
+      abrir={(x) => {
+        aMedias = x;
+        alta.abrir();
+      }}
+    />
+  {/if}
   <MaquinasFuera />
   <Cargando promesa={datos}>
     {#snippet children([lista, averias, paradas, porClase, disponibilidades])}

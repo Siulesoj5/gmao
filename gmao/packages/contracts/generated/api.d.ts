@@ -572,6 +572,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/borradores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fichas de máquina a medias */
+        get: operations["getActivosBorradores"];
+        put?: never;
+        /** Guardar una ficha de máquina a medias */
+        post: operations["postActivosBorradores"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/borradores/{borrador}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una ficha a medias */
+        put: operations["putActivosBorradoresByBorrador"];
+        post?: never;
+        /** Borrar una ficha a medias */
+        delete: operations["deleteActivosBorradoresByBorrador"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/codigo/{codigo}": {
         parameters: {
             query?: never;
@@ -12255,8 +12291,13 @@ export interface components {
             /** @description Sube con cada cambio de la ficha */
             version: number;
         };
+        ActivoAMedias: {
+            [key: string]: string | number | null;
+        };
         ActivoEntrada: {
             anio?: number | null;
+            /** @description La ficha a medias de la que sale; al darla de alta se quita. Hay que decir dónde está o quién la mantiene */
+            borrador_id?: number | null;
             centro_coste?: string | null;
             /** @description Tiempo de ciclo ideal por pieza, en segundos */
             ciclo_ideal_s?: number | null;
@@ -14720,6 +14761,114 @@ export interface operations {
                         /** @description Planes por horas en uso, que cambian de fecha */
                         planes: number;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosBorradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cambiado: string;
+                        datos: components["schemas"]["ActivoAMedias"];
+                        id: number;
+                        nombre: string;
+                        quien: string | null;
+                        version: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosBorradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    datos: components["schemas"]["ActivoAMedias"];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosBorradoresByBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrador: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    datos: components["schemas"]["ActivoAMedias"];
+                    version?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteActivosBorradoresByBorrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrador: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

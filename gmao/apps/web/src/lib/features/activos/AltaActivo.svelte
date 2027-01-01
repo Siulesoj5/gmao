@@ -25,37 +25,47 @@
    */
   let {
     activo = null,
+    aMedias = null,
     alGuardar,
     alCancelar,
-  }: { activo?: Esquema<'Activo'> | null; alGuardar: (id: number) => void; alCancelar?: () => void } = $props();
+  }: {
+    activo?: Esquema<'Activo'> | null;
+    /** La ficha a medias que se sigue rellenando. */
+    aMedias?: Respuesta<'/api/activos/borradores'>[number] | null;
+    alGuardar: (id: number) => void;
+    alCancelar?: () => void;
+  } = $props();
 
   const a = untrack(() => activo);
-  let codigo = $state(a?.codigo ?? '');
-  let nombre = $state(a?.nombre ?? '');
-  let clase_id = $state<number | ''>(a?.clase_id ?? '');
-  let fabricante = $state(a?.fabricante ?? '');
-  let modelo = $state(a?.modelo ?? '');
-  let modelo_id = $state(a?.modelo_id ?? 0);
-  let anio = $state<number | null>(a?.anio ?? null);
-  let ubicacion_id = $state(a?.ubicacion_id ?? 0);
-  let criticidad = $state<'A' | 'B' | 'C'>(a?.criticidad ?? 'B');
-  let estado = $state<'servicio' | 'parada' | 'baja'>(a?.estado ?? 'servicio');
-  let numero_serie = $state(a?.numero_serie ?? '');
-  let fecha_puesta_servicio = $state(a?.fecha_puesta_servicio ?? '');
-  let garantia_hasta = $state(a?.garantia_hasta ?? '');
-  let proveedor_id = $state(a?.proveedor_id ?? 0);
-  let valor_reposicion = $state<number | null>(a?.valor_reposicion ?? null);
-  let ciclo_ideal_s = $state<number | null>(a?.ciclo_ideal_s ?? null);
-  let notas = $state(a?.notas ?? '');
-  let padre_id = $state(a?.padre_id ?? 0);
-  let centro_coste = $state(a?.centro_coste ?? '');
-  let responsable_id = $state(a?.responsable_id ?? 0);
-  let operativo_id = $state(a?.operativo_id ?? 0);
-  let titularidad = $state<keyof typeof TITULARIDADES>(a?.titularidad ?? '');
-  let fecha_compra = $state(a?.fecha_compra ?? '');
-  let vendedor_id = $state(a?.vendedor_id ?? 0);
-  let coste_compra = $state<number | null>(a?.coste_compra ?? null);
-  let serie_motivo = $state(a?.serie_motivo ?? '');
+  const borrador = untrack(() => aMedias);
+  /** Lo que ya está escrito: de la máquina o de la ficha a medias. */
+  const escrito = a ?? (borrador?.datos as Partial<Esquema<'Activo'>> | undefined);
+  let codigo = $state(escrito?.codigo ?? '');
+  let nombre = $state(escrito?.nombre ?? '');
+  let clase_id = $state<number | ''>(escrito?.clase_id ?? '');
+  let fabricante = $state(escrito?.fabricante ?? '');
+  let modelo = $state(escrito?.modelo ?? '');
+  let modelo_id = $state(escrito?.modelo_id ?? 0);
+  let anio = $state<number | null>(escrito?.anio ?? null);
+  let ubicacion_id = $state(escrito?.ubicacion_id ?? 0);
+  let criticidad = $state<'A' | 'B' | 'C'>(escrito?.criticidad ?? 'B');
+  let estado = $state<'servicio' | 'parada' | 'baja'>(escrito?.estado ?? 'servicio');
+  let numero_serie = $state(escrito?.numero_serie ?? '');
+  let fecha_puesta_servicio = $state(escrito?.fecha_puesta_servicio ?? '');
+  let garantia_hasta = $state(escrito?.garantia_hasta ?? '');
+  let proveedor_id = $state(escrito?.proveedor_id ?? 0);
+  let valor_reposicion = $state<number | null>(escrito?.valor_reposicion ?? null);
+  let ciclo_ideal_s = $state<number | null>(escrito?.ciclo_ideal_s ?? null);
+  let notas = $state(escrito?.notas ?? '');
+  let padre_id = $state(escrito?.padre_id ?? 0);
+  let centro_coste = $state(escrito?.centro_coste ?? '');
+  let responsable_id = $state(escrito?.responsable_id ?? 0);
+  let operativo_id = $state(escrito?.operativo_id ?? 0);
+  let titularidad = $state<keyof typeof TITULARIDADES>(escrito?.titularidad ?? '');
+  let fecha_compra = $state(escrito?.fecha_compra ?? '');
+  let vendedor_id = $state(escrito?.vendedor_id ?? 0);
+  let coste_compra = $state<number | null>(escrito?.coste_compra ?? null);
+  let serie_motivo = $state(escrito?.serie_motivo ?? '');
   const personas = api('GET', '/api/asignables').catch(() => []);
   let motivo = $state('');
   /** Trasladarla o cambiarle el código queda en su historial, con el porqué. */
@@ -167,10 +177,27 @@
         );
         alGuardar(a.id);
       } else {
-        const { id } = await api('POST', '/api/activos', { body });
+        if (!ubicacion_id && !responsable_id)
+          throw new Error('Di dónde está o quién la mantiene. Si todavía no lo sabes, guárdala a medias');
+        const { id } = await api('POST', '/api/activos', { body: { ...body, borrador_id: borrador?.id ?? null } });
         avisos.ok('Máquina dada de alta');
         alGuardar(id);
       }
+    });
+  }
+  /** Guarda lo escrito sin darla de alta. Basta con el nombre o el código. */
+  function guardarAMedias() {
+    void form.run(async () => {
+      const { estado: _, ...datos } = cuerpo();
+      void _;
+      if (borrador)
+        await api('PUT', '/api/activos/borradores/{borrador}', {
+          params: { borrador: borrador.id },
+          body: { datos, version: borrador.version },
+        });
+      else await api('POST', '/api/activos/borradores', { body: { datos } });
+      avisos.ok('Guardada a medias: todavía no cuenta como máquina');
+      alGuardar(0);
     });
   }
   void restricciones.cargar();
@@ -186,6 +213,11 @@
   onsubmit={enviar}
   {alCancelar}
 >
+  {#snippet otra()}
+    {#if !a}
+      <button class="btn" type="button" disabled={form.ocupado} onclick={guardarAMedias}>Guardar a medias</button>
+    {/if}
+  {/snippet}
   {#snippet cabeza()}
     <input
       class="nombre-ficha"
