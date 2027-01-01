@@ -756,6 +756,30 @@ const MAQUINAS: Record<string, TablaDatos> = {
     pantalla: '/activos',
     enlace: FICHA_ACTIVO,
   },
+  activo_enlaces: {
+    nombre: 'Qué une a unas máquinas con otras',
+    uso: 'Cuál alimenta a cuál, cuál depende de otra, cuál controla y cuáles se sustituyen.',
+    cubre: ['activo_enlaces'],
+    permiso: 'activos.ver',
+    desde: 'activo_enlaces x JOIN activos a ON a.id = x.activo_id JOIN activos ot ON ot.id = x.otro_id',
+    filtro: (u) =>
+      `${deActivo(u)}${u.activos ? ` AND ot.id IN (SELECT a.id FROM activos a WHERE ${deActivo(u)})` : ''}`,
+    columnas: [
+      MAQUINA,
+      opcion('Qué las une', 'x.tipo', {
+        ...{ alimenta: 'Alimenta a', depende: 'Depende de', controla: 'Controla a', sustituye: 'Se sustituyen' },
+      }),
+      texto('La otra', "ot.codigo || ' · ' || ot.nombre"),
+      texto('Nota', 'x.nota'),
+      persona('Quién lo apuntó', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
+      persona('Quién lo quitó', 'x.quitado_por'),
+      sello('Quitado', 'x.quitado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/activos',
+    enlace: FICHA_ACTIVO,
+  },
   activo_riesgos: {
     nombre: 'Riesgos de cada máquina',
     uso: 'Qué peligros tiene apuntados cada máquina.',
