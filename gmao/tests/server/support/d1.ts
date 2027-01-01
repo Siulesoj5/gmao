@@ -1,10 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { copyFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { MAX_UNIDOS, recorridosRepetidos, selectUnidos } from './lecturas.ts';
 
 /**
- * Una base de datos D1 para las pruebas: SQLite en memoria (node:sqlite) con todas las migraciones de
+ * Una base de datos D1 para las pruebas: SQLite (node:sqlite) con todas las migraciones de
  * apps/server/migrations aplicadas, detrás de la misma API que da Cloudflare (prepare, bind, first, all, run, batch,
  * exec). D1 es SQLite, así que las consultas se comportan igual; cada prueba crea la suya y empieza vacía.
  *
@@ -17,6 +20,37 @@ const migrationSql = readdirSync(MIGRATIONS)
   .filter((f) => f.endsWith('.sql'))
   .sort()
   .map((f) => readFileSync(MIGRATIONS + f, 'utf8'));
+
+/**
+ * Aplicar todas las migraciones lleva casi medio segundo, y cada prueba quiere su base. Se aplican una vez, se guardan
+ * en un archivo temporal con el nombre de su contenido y cada prueba abre una copia, que es cuestión de milisegundos.
+ */
+const PLANTILLA = join(
+  tmpdir(),
+  `gmao-pruebas-${createHash('sha256').update(process.version).update(migrationSql.join('\0')).digest('hex').slice(0, 16)}.db`,
+);
+function abrirCopia(): DatabaseSync {
+  const propia = `${PLANTILLA}.${randomUUID()}`;
+  if (!existsSync(PLANTILLA)) {
+    const db = new DatabaseSync(':memory:');
+    db.exec('PRAGMA foreign_keys = ON');
+    for (const sql of migrationSql) db.exec(sql);
+    db.prepare('VACUUM INTO ?').run(propia);
+    db.close();
+    // De golpe, porque otras pruebas a la vez pueden estar mirando si ya está.
+    renameSync(propia, PLANTILLA);
+  }
+  copyFileSync(PLANTILLA, propia);
+  const db = new DatabaseSync(propia);
+  db.exec('PRAGMA journal_mode = MEMORY; PRAGMA synchronous = OFF; PRAGMA foreign_keys = ON');
+  // En Linux y Mac el archivo abierto sigue valiendo sin nombre; en Windows se queda hasta que se vacíe la carpeta temporal.
+  try {
+    rmSync(propia, { force: true });
+  } catch {
+    // Windows no deja borrar un archivo abierto.
+  }
+  return db;
+}
 
 type Value = string | number | boolean | null | ArrayBuffer | ArrayBufferView;
 
@@ -104,9 +138,7 @@ class TestStatement {
 }
 
 export function createTestDb(): D1Database {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  for (const sql of migrationSql) db.exec(sql);
+  const db = abrirCopia();
   const contar = () => void viajes.set(d1, (viajes.get(d1) ?? 0) + 1);
   const d1 = {
     prepare: (sql: string) => new TestStatement(db, sql, [], contar),
