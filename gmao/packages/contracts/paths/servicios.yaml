@@ -18,6 +18,106 @@
             schema:
               type: object
               properties:
+                visitas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      orden_id:
+                        type: integer
+                      proveedor_id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      dia:
+                        type: string
+                      hora:
+                        type: string
+                      horas:
+                        type: number
+                      primer_dia:
+                        type: string
+                      responsable_id:
+                        type: [integer, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [propuesta, confirmada, hecha, no_vino, anulada]
+                      nota:
+                        type: string
+                      motivo:
+                        type: string
+                      avisos:
+                        type: array
+                        items:
+                          type: string
+                          enum: [homologacion, ausente]
+                      cambios:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            antes:
+                              type: string
+                            despues:
+                              type: string
+                            de:
+                              type: string
+                              enum: [proveedor, nosotros]
+                            motivo:
+                              type: string
+                            creado:
+                              type: string
+                            creado_por:
+                              type: [string, 'null']
+                          required: [antes, despues, de, motivo, creado, creado_por]
+                    required:
+                      [
+                        id,
+                        orden_id,
+                        proveedor_id,
+                        proveedor,
+                        dia,
+                        hora,
+                        horas,
+                        primer_dia,
+                        responsable_id,
+                        responsable,
+                        estado,
+                        nota,
+                        motivo,
+                        avisos,
+                        cambios,
+                      ]
+                criterios:
+                  type: string
+                  description: Qué tiene que cumplir el trabajo para aceptarlo
+                recepciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      proveedor:
+                        type: string
+                      resultado:
+                        type: string
+                        enum: [todo, parte, rechazado]
+                      comprobado:
+                        type: string
+                      falta:
+                        type: string
+                      antes_de:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      creado_por:
+                        type: [string, 'null']
+                    required: [id, proveedor, resultado, comprobado, falta, antes_de, creado, creado_por]
                 ofertas:
                   description: Null si no las puede ver
                   type: [array, 'null']
@@ -155,7 +255,7 @@
                         resultado,
                         cerrada,
                       ]
-              required: [ofertas, tiempos, reclamaciones]
+              required: [visitas, criterios, recepciones, ofertas, tiempos, reclamaciones]
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/ofertas:
@@ -393,6 +493,206 @@
     responses:
       '200':
         description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/visitas:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdVisitas
+    summary: Apuntar cuándo viene el proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              hora:
+                type: string
+              horas:
+                type: number
+              responsable_id:
+                type: [integer, 'null']
+              nota:
+                type: string
+              confirmada:
+                type: boolean
+            required: [dia, hora, horas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/visitas/{visita}:
+  put:
+    tags:
+      - servicios
+    operationId: putOrdenesByIdVisitasByVisita
+    summary: Cambiar una visita
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: visita
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              dia:
+                type: string
+              hora:
+                type: string
+              horas:
+                type: number
+              responsable_id:
+                type: [integer, 'null']
+              nota:
+                type: string
+              confirmada:
+                type: boolean
+              de:
+                type: string
+                enum: [proveedor, nosotros]
+              motivo:
+                type: string
+            required: [dia, hora, horas]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/visitas/{visita}/paso:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdVisitasByVisitaPaso
+    summary: Confirmar una visita o decir cómo ha acabado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: visita
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              a:
+                type: string
+                enum: [confirmada, hecha, no_vino, anulada]
+              motivo:
+                type: string
+            required: [a]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/criterios:
+  put:
+    tags:
+      - servicios
+    operationId: putOrdenesByIdCriterios
+    summary: Qué tiene que cumplir el trabajo del proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              criterios:
+                type: string
+            required: [criterios]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/recepcion:
+  post:
+    tags:
+      - servicios
+    operationId: postOrdenesByIdRecepcion
+    summary: Aceptar o no el trabajo del proveedor
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: string
+                enum: [todo, parte, rechazado]
+              comprobado:
+                type: string
+              falta:
+                type: string
+              antes_de:
+                type: [string, 'null']
+            required: [resultado, comprobado]
+    responses:
+      '201':
+        description: Creado
         content:
           application/json:
             schema:

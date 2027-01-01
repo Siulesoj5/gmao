@@ -1,6 +1,6 @@
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
-import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
+import { orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
@@ -17,8 +17,7 @@ import {
 } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import type { SessionUser } from '../../../shared/user.ts';
-import type { Estado } from '../../ordenes/domain/estados.ts';
-import { apunteHistorial, buscarOrden } from '../../ordenes/infra/d1-repo.ts';
+import { buscarOrden } from '../../ordenes/infra/d1-repo.ts';
 import { sentenciasExternalizar } from '../../ordenes/infra/externalizar.ts';
 import { comprobarHomologado } from '../../proveedores/infra/http.ts';
 import {
@@ -29,13 +28,14 @@ import {
   pideMotivoOferta,
 } from '../domain/reglas.ts';
 import { medidas, type Tiempos } from '../domain/tiempos.ts';
+import { apuntar, encargando, type Orden } from './comun.ts';
+import { recepcionDe, visitas, visitasDe } from './visitas.ts';
 
 /** Lo que se trata con el proveedor de una orden: ofertas, tiempos y reclamaciones. Se monta en /api/ordenes. */
 export const servicios = new Hono<AppEnv>();
+servicios.route('/', visitas);
 
 type R = OpResponse<'getOrdenesByIdServicios'>;
-type Orden = Awaited<ReturnType<typeof buscarOrden>>;
-const ACABADA = ['terminada', 'cerrada', 'cancelada'];
 const hoy = () => nowStamp().slice(0, 10);
 
 /** Las ofertas las ve quien encarga o quien decide el gasto; los precios de unos no son cosa de todos. */
@@ -59,7 +59,7 @@ servicios.get('/:id/servicios', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
   const o = await buscarOrden(db, param(c), u);
-  const [ofertas, tiempos, reclamaciones] = await Promise.all([
+  const [ofertas, tiempos, reclamaciones, suyas, recepcion] = await Promise.all([
     veOfertas(u)
       ? db
           .prepare(`${OFERTAS} ORDER BY x.estado IN ('sustituida', 'no_recibida'), x.importe IS NULL, x.importe, x.id`)
@@ -71,10 +71,14 @@ servicios.get('/:id/servicios', async (c) => {
       .bind(o.id)
       .first<Tiempos & { espera_motivo: string }>(),
     db.prepare(`${RECLAMACIONES} ORDER BY x.id DESC`).bind(o.id).all<Reclamacion>(),
+    visitasDe(db, o.id),
+    recepcionDe(db, o.id),
   ]);
   const ve = tiene(u, 'costes.ver');
   return reply<'getOrdenesByIdServicios'>(c, {
     ofertas: ofertas?.results ?? null,
+    visitas: suyas,
+    ...recepcion,
     tiempos: tiempos && {
       ...{ avisado: tiempos.avisado, llega: tiempos.llega, resuelve: tiempos.resuelve },
       ...{ espera_horas: tiempos.espera_horas, espera_motivo: tiempos.espera_motivo },
@@ -84,20 +88,10 @@ servicios.get('/:id/servicios', async (c) => {
   });
 });
 
-/** Quien planifica, con el módulo de externos. Con `abierta`, solo mientras la orden no está terminada. */
-async function encargando(c: Context<AppEnv>, abierta = true): Promise<Orden> {
-  requirePermiso(c, 'ordenes.planificar');
-  requireModulo(c, 'externos');
-  const o = await buscarOrden(c.env.DB, param(c), c.get('user'));
-  if (abierta && ACABADA.includes(o.estado)) fail(409, 'La orden ya está terminada');
-  return o;
-}
 /** El contrato o la garantía con que se hace la orden. */
 const coberturaDe = async (db: D1Database, orden: number) =>
   (await db.prepare('SELECT cobertura_id AS id FROM ordenes WHERE id = ?').bind(orden).first<{ id: number | null }>())
     ?.id ?? null;
-const apuntar = (c: Context<AppEnv>, o: Orden, que: string) =>
-  apunteHistorial(c.env.DB, o.id, c.get('user').id, o.estado as Estado, o.estado as Estado, que);
 
 /** Pedir oferta a uno o a varios. A quien ya tiene una sin contestar no se le pide otra vez. */
 servicios.post('/:id/ofertas', async (c) => {

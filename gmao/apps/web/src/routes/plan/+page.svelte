@@ -14,6 +14,7 @@
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
   import SelectorVista from '#lib/ui/SelectorVista.svelte';
+  import { AVISOS_VISITA, ESTADOS_VISITA } from '#lib/features/servicios/vista.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { fecha, fechaLocal, numero, sumarDias } from '#lib/ui/formato.ts';
@@ -599,6 +600,27 @@
       La cartera es el trabajo pendiente medido en semanas del equipo. Entre 2 y 4 semanas es lo habitual: menos, hay
       gente ociosa; más, el trabajo se acumula. Las órdenes sin horas estimadas no cuentan: estímalas.
     </p>
+
+    {#if p.visitas.length}
+      <Grupo
+        nombre="Visitas de proveedores"
+        n={p.visitas.length}
+        plegado={plegados.plegado('visitas')}
+        alternar={() => plegados.alternar('visitas')}
+      >
+        <ul>
+          {#each p.visitas as v (v.id)}
+            <li>
+              {fecha(v.dia)} a las {v.hora}: {v.proveedor}, {numero(v.horas, 2)} h.
+              <a href={resolve('/ordenes/[id]', { id: String(v.orden_id) })}>{v.activo_codigo} · {v.titulo}</a>
+              <span class="chapa {ESTADOS_VISITA[v.estado].tono}">{ESTADOS_VISITA[v.estado].nombre}</span>
+              {#if v.responsable}<span class="muted">Le recibe {v.responsable}.</span>{/if}
+              {#each v.avisos as a (a)}<span class="chapa alerta">{AVISOS_VISITA[a]}</span>{/each}
+            </li>
+          {/each}
+        </ul>
+      </Grupo>
+    {/if}
 
     <Grupo
       nombre="Ventanas de parada de producción"

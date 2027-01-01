@@ -5407,6 +5407,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/criterios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Qué tiene que cumplir el trabajo del proveedor */
+        put: operations["putOrdenesByIdCriterios"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/deshacer": {
         parameters: {
             query?: never;
@@ -5716,6 +5733,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/recepcion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceptar o no el trabajo del proveedor */
+        post: operations["postOrdenesByIdRecepcion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/rechazar-gasto": {
         parameters: {
             query?: never;
@@ -5940,6 +5974,57 @@ export interface paths {
         put?: never;
         /** Unir un aviso repetido a la avería que ya estaba */
         post: operations["postOrdenesByIdUnir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/visitas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar cuándo viene el proveedor */
+        post: operations["postOrdenesByIdVisitas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/visitas/{visita}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar una visita */
+        put: operations["putOrdenesByIdVisitasByVisita"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/visitas/{visita}/paso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar una visita o decir cómo ha acabado */
+        post: operations["postOrdenesByIdVisitasByVisitaPaso"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25349,6 +25434,35 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putOrdenesByIdCriterios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    criterios: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdDeshacer: {
         parameters: {
             query?: never;
@@ -25996,6 +26110,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postOrdenesByIdRecepcion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    antes_de?: string | null;
+                    comprobado: string;
+                    falta?: string;
+                    /** @enum {string} */
+                    resultado: "todo" | "parte" | "rechazado";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postOrdenesByIdRechazarGasto: {
         parameters: {
             query?: never;
@@ -26313,6 +26460,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Qué tiene que cumplir el trabajo para aceptarlo */
+                        criterios: string;
                         /** @description Null si no las puede ver */
                         ofertas: {
                             decidida: string | null;
@@ -26335,6 +26484,17 @@ export interface operations {
                             valida_hasta: string | null;
                             version: number;
                         }[] | null;
+                        recepciones: {
+                            antes_de: string | null;
+                            comprobado: string;
+                            creado: string;
+                            creado_por: string | null;
+                            falta: string;
+                            id: number;
+                            proveedor: string;
+                            /** @enum {string} */
+                            resultado: "todo" | "parte" | "rechazado";
+                        }[];
                         reclamaciones: {
                             cerrada: string | null;
                             cobertura: string;
@@ -26363,6 +26523,32 @@ export interface operations {
                             resuelve: string | null;
                             solucion: components["schemas"]["TiempoProveedor"];
                         };
+                        visitas: {
+                            avisos: ("homologacion" | "ausente")[];
+                            cambios: {
+                                antes: string;
+                                creado: string;
+                                creado_por: string | null;
+                                /** @enum {string} */
+                                de: "proveedor" | "nosotros";
+                                despues: string;
+                                motivo: string;
+                            }[];
+                            dia: string;
+                            /** @enum {string} */
+                            estado: "propuesta" | "confirmada" | "hecha" | "no_vino" | "anulada";
+                            hora: string;
+                            horas: number;
+                            id: number;
+                            motivo: string;
+                            nota: string;
+                            orden_id: number;
+                            primer_dia: string;
+                            proveedor: string;
+                            proveedor_id: number;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                        }[];
                     };
                 };
             };
@@ -26453,6 +26639,110 @@ export interface operations {
             content: {
                 "application/json": {
                     orden_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdVisitas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirmada?: boolean;
+                    dia: string;
+                    hora: string;
+                    horas: number;
+                    nota?: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdVisitasByVisita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                visita: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    confirmada?: boolean;
+                    /** @enum {string} */
+                    de?: "proveedor" | "nosotros";
+                    dia: string;
+                    hora: string;
+                    horas: number;
+                    motivo?: string;
+                    nota?: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdVisitasByVisitaPaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                visita: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    a: "confirmada" | "hecha" | "no_vino" | "anulada";
+                    motivo?: string;
                 };
             };
         };
@@ -29135,6 +29425,20 @@ export interface operations {
                             id: number;
                             motivo: string;
                             parada_id: number | null;
+                        }[];
+                        visitas: {
+                            activo_codigo: string;
+                            avisos: ("homologacion" | "ausente")[];
+                            dia: string;
+                            /** @enum {string} */
+                            estado: "propuesta" | "confirmada" | "hecha" | "no_vino" | "anulada";
+                            hora: string;
+                            horas: number;
+                            id: number;
+                            orden_id: number;
+                            proveedor: string;
+                            responsable: string | null;
+                            titulo: string;
                         }[];
                     };
                 };
