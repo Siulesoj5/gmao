@@ -38,7 +38,8 @@ export function resultado(o: { estado: Estado; fin: string | null }, domingo: st
 export const porcentaje = (parte: number, total: number): number | null =>
   total > 0 ? Math.round((parte / total) * 100) : null;
 
-export type Falta = 'persona' | 'horas' | 'permiso' | 'gasto' | 'material' | 'freno';
+export type Falta =
+  'persona' | 'horas' | 'habilitacion' | 'seguridad' | 'permiso' | 'gasto' | 'material' | 'visita' | 'freno';
 
 /** Lo que le falta a una orden para poder hacerse. Vacío: no falta nada de lo que el programa puede comprobar. */
 export function queFalta(o: {
@@ -50,13 +51,22 @@ export function queFalta(o: {
   sin_gasto: boolean;
   sin_material: number;
   frenos: number;
+  /** De esos frenos, los que son porque hacerla no es seguro. */
+  frenos_seguridad: number;
+  /** La visita del proveedor está propuesta y nadie la ha confirmado. */
+  sin_visita: number;
+  /** A quien la tiene le falta algo obligatorio para trabajar en esa máquina ese día. */
+  sin_habilitar: boolean;
 }): Falta[] {
   const f: Falta[] = [];
   if (!o.asignado_id) f.push('persona');
   if (o.horas_estimadas === null) f.push('horas');
+  if (o.sin_habilitar) f.push('habilitacion');
+  if (o.frenos_seguridad) f.push('seguridad');
   if (o.permiso && !o.permiso_autorizado) f.push('permiso');
   if (o.sin_gasto && ['pendiente', 'asignada'].includes(o.estado)) f.push('gasto');
   if (o.sin_material) f.push('material');
-  if (o.frenos) f.push('freno');
+  if (o.sin_visita) f.push('visita');
+  if (o.frenos > o.frenos_seguridad) f.push('freno');
   return f;
 }

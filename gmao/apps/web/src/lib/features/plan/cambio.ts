@@ -20,15 +20,47 @@ interface Persona {
 export const FALTA = {
   persona: 'sin persona',
   horas: 'sin horas previstas',
+  habilitacion: 'le falta algo obligatorio a quien la tiene',
+  seguridad: 'no es seguro todavía',
   permiso: 'sin autorizar el permiso',
   gasto: 'sin aprobar el gasto',
   material: 'sin material',
+  visita: 'la visita no está confirmada',
   freno: 'algo la frena',
 } as const;
 
 /** Lo que le falta a una orden, en palabras. Del material dice cuándo llega, si se sabe. */
 export const faltaEnPalabras = (falta: readonly (keyof typeof FALTA)[], llega: string | null): string =>
   falta.map((f) => (f === 'material' && llega ? `el material llega el ${dma(llega)}` : FALTA[f])).join(', ');
+
+/** Lo que pasa si no llega lo que falta, para no tener que escribirlo casi nunca. */
+export function riesgoDe(falta: readonly (keyof typeof FALTA)[]): string {
+  if (falta.includes('material')) return 'Si no llega el material, se cambia de día';
+  if (falta.includes('visita')) return 'Si no viene el proveedor, se cambia de día';
+  if (falta.includes('permiso')) return 'Sin el permiso no se empieza';
+  if (falta.includes('gasto')) return 'Si no se aprueba el gasto, no se hace';
+  return 'Si no se arregla, se cambia de día';
+}
+
+interface AvisoSemana {
+  que: 'plazo' | 'no_trabaja' | 'sobrecarga' | 'misma_maquina' | 'recuento';
+  de: string;
+  dia: string;
+  limite: string | null;
+  horas: number | null;
+  libres: number | null;
+}
+
+/** Lo que conviene mirar antes de acordar la semana, en palabras. */
+export function avisoEnPalabras(a: AvisoSemana): string {
+  const el = `el ${dma(a.dia)}`;
+  if (a.que === 'plazo')
+    return `La orden ${a.de} está puesta ${el} y se pasa de plazo: el último día es el ${dma(a.limite!)}.`;
+  if (a.que === 'no_trabaja') return `${a.de} no trabaja ${el} y tiene ${numero(a.horas!)} h.`;
+  if (a.que === 'sobrecarga') return `${a.de} tiene ${numero(a.horas!)} h ${el} y solo ${numero(a.libres!)} h libres.`;
+  if (a.que === 'misma_maquina') return `En ${a.de} coinciden varias personas ${el}.`;
+  return `Se cuenta ${a.de} ${el}: puede costar más sacar material.`;
+}
 
 /** Por qué una orden no ha entrado en el reparto propuesto. */
 export const SIN_SITIO = {

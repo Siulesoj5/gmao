@@ -41,7 +41,7 @@ describe('semana acordada', () => {
   it('qué le falta', () => {
     const o = {
       ...{ estado: 'asignada', asignado_id: 1, horas_estimadas: 2, permiso: '', permiso_autorizado: null },
-      ...{ sin_gasto: false, sin_material: 0, frenos: 0 },
+      ...{ sin_gasto: false, sin_material: 0, frenos: 0, frenos_seguridad: 0, sin_visita: 0, sin_habilitar: false },
     };
     expect(queFalta(o)).toEqual([]);
     expect(queFalta({ ...o, asignado_id: null, horas_estimadas: null, permiso: 'altura' })).toEqual([
@@ -49,5 +49,9 @@ describe('semana acordada', () => {
     ]);
     expect(queFalta({ ...o, sin_gasto: true, sin_material: 2, frenos: 1 })).toEqual(['gasto', 'material', 'freno']);
     expect(queFalta({ ...o, estado: 'en_curso', sin_gasto: true })).toEqual([]);
+    expect(queFalta({ ...o, frenos: 1, frenos_seguridad: 1 })).toEqual(['seguridad']);
+    expect(queFalta({ ...o, frenos: 2, frenos_seguridad: 1, sin_visita: 1, sin_habilitar: true })).toEqual([
+      ...['habilitacion', 'seguridad', 'visita', 'freno'],
+    ]);
   });
 });
