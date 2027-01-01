@@ -16,7 +16,7 @@ import {
 } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
-import { loteQueSale } from '../../almacen/infra/lotes.ts';
+import { loteQueSale, porQueEseLote } from '../../almacen/infra/lotes.ts';
 import { estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { type Aparato, aptitud } from '../../instrumentos/domain/aptitud.ts';
 import { actuacionesVivas } from '../../instrumentos/infra/consultas.ts';
@@ -153,6 +153,7 @@ entregas.post('/', async (c) => {
     const r = await estadoRepuesto(db, id, almacen_id, org);
     if (r.enAlmacen < cantidad) fail(409, `En ese almacén quedan ${r.enAlmacen}`);
     const lote = await loteQueSale(db, org, r, almacen_id, b.lote_id, cantidad, true);
+    const salta = await porQueEseLote(db, lote, almacen_id, b.motivo_lote);
     const x = (await db
       .prepare(
         `SELECT r.descripcion, r.vida_meses, (SELECT caduca FROM lotes WHERE id = ?) AS caduca FROM repuestos r
@@ -170,7 +171,10 @@ entregas.post('/', async (c) => {
       ),
       ...sentenciasMovimiento(db, {
         ...{ repuesto_id: id, almacen_id, cantidad: -cantidad, precio: r.precio, usuario_id: u.id, lote_id: lote },
-        ...{ tipo: modo === 'prestamo' ? 'prestamo' : 'salida', comentario: 'Entregado a una persona' },
+        ...{
+          tipo: modo === 'prestamo' ? 'prestamo' : 'salida',
+          comentario: ['Entregado a una persona', salta].filter(Boolean).join('. '),
+        },
       }),
     );
   }

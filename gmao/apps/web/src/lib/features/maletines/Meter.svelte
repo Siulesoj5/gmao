@@ -15,6 +15,7 @@
   }: { id: number; linea: Ficha['lineas'][number]; alGuardar: () => void; alCancelar: () => void } = $props();
   let almacen_id = $state<number | null>(null);
   let lote_id = $state<number | null>(null);
+  let motivo_lote = $state('');
   // svelte-ignore state_referenced_locally
   let cantidad = $state<number | null>(linea.falta);
   // svelte-ignore state_referenced_locally
@@ -34,7 +35,9 @@
         params: { id },
         body: {
           linea_id: linea.id,
-          ...(linea.repuesto_id === null ? {} : { almacen_id, lote_id, cantidad: cantidad ?? linea.falta }),
+          ...(linea.repuesto_id === null
+            ? {}
+            : { almacen_id, lote_id, motivo_lote, cantidad: cantidad ?? linea.falta }),
         },
       });
       avisos.ok('Está en el maletín');
@@ -55,7 +58,13 @@
             {/each}
           </select>
         </label>
-        {#if almacen_id}<ElegirLote repuestoId={linea.repuesto_id!} almacenId={almacen_id} usar bind:lote_id />{/if}
+        {#if almacen_id}<ElegirLote
+            repuestoId={linea.repuesto_id!}
+            almacenId={almacen_id}
+            usar
+            bind:lote_id
+            bind:motivo={motivo_lote}
+          />{/if}
         <label class="campo">
           Cuántos <input type="number" required min="0.001" step="any" max={linea.falta} bind:value={cantidad} />
         </label>

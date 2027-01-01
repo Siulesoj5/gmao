@@ -28820,6 +28820,8 @@ export interface operations {
                     lote_id?: number | null;
                     /** @enum {string} */
                     modo: "suyo" | "prestamo" | "gasto";
+                    /** @description Por qué no se coge el que antes caduca */
+                    motivo_lote?: string;
                     persona_id: number;
                     repuesto_id?: number | null;
                     vuelve?: string | null;
@@ -34385,6 +34387,8 @@ export interface operations {
                     cantidad?: number;
                     linea_id: number;
                     lote_id?: number | null;
+                    /** @description Por qué no se coge el que antes caduca */
+                    motivo_lote?: string;
                 };
             };
         };
@@ -37580,6 +37584,8 @@ export interface operations {
                     comentario?: string;
                     devolver?: boolean;
                     lote_id?: number | null;
+                    /** @description Por qué no se coge el que antes caduca */
+                    motivo_lote?: string;
                     repuesto_id: number;
                 };
             };

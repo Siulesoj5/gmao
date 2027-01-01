@@ -42,7 +42,7 @@ import {
   EJECUCIONES,
   faltaAprobarGasto,
 } from '../domain/externos.ts';
-import { loteQueSale } from '../../almacen/infra/lotes.ts';
+import { loteQueSale, porQueEseLote } from '../../almacen/infra/lotes.ts';
 import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
@@ -938,6 +938,7 @@ ordenes.post('/:id/materiales', async (c) => {
   // Lo devuelto vuelve al precio al que salió, para que el coste de la orden quede bien.
   let precio = r.precio;
   let lote_id = optionalId(b.lote_id, 'Lote');
+  let salta = '';
   if (b.devolver) {
     const usada = (await materiales(db, o.id)).find(
       (m) => m.repuesto_id === r.id && m.almacen_id === almacenId && m.lote_id === lote_id,
@@ -948,6 +949,7 @@ ordenes.post('/:id/materiales', async (c) => {
     fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
   } else {
     lote_id = await loteQueSale(db, orgDe(u), r, almacenId, b.lote_id, cantidad, true);
+    salta = await porQueEseLote(db, lote_id, almacenId, b.motivo_lote);
   }
   await db.batch([
     // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
@@ -978,7 +980,7 @@ ordenes.post('/:id/materiales', async (c) => {
       lote_id,
       orden_id: o.id,
       usuario_id: u.id,
-      comentario: optionalText(b.comentario, 300),
+      comentario: [optionalText(b.comentario, 300), salta].filter(Boolean).join('. '),
     }),
   ]);
   if (!b.devolver) await avisoStockBajo(db, r.id, orgDe(u));

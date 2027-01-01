@@ -123,7 +123,7 @@
         </p>
       {/if}
       <p class="muted">
-        Una avería se repite si falla la misma pieza de la misma máquina en los 30 días siguientes a arreglarla. De una
+        Una avería se repite si falla la misma pieza de la misma máquina en los 90 días siguientes a arreglarla. De una
         no conformidad cuentan las órdenes y los gastos apuntados en su ficha. Sin lo aceptado como inversión.
       </p>
     {/snippet}

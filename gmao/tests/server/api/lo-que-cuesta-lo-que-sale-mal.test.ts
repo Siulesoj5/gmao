@@ -86,12 +86,12 @@ describe('lo que cuesta lo que sale mal', () => {
     expect((await t.ver(nc)).gastado).toBe(200);
   });
 
-  it('una avería repetida es la misma pieza en 30 días, y no se cuenta dos veces', async () => {
+  it('una avería repetida es la misma pieza en 90 días, y no se cuenta dos veces', async () => {
     const t = await taller();
     const pieza = (await t.s.db.prepare('SELECT id FROM tax_elementos LIMIT 1').first<{ id: number }>())!.id;
     const primera = await t.orden('2026-03-01', 100, { pieza });
     const vuelve = await t.orden('2026-03-21', 80, { creada: '2026-03-20', pieza });
-    await t.orden('2026-05-10', 70, { creada: '2026-05-09', pieza }); // Casi dos meses después.
+    await t.orden('2026-06-25', 70, { creada: '2026-06-24', pieza }); // Más de 90 días después.
     await t.orden('2026-03-22', 60, { creada: '2026-03-21' }); // No dice qué pieza.
     let d = await t.total();
     expect(d).toMatchObject({ total: 80, averias: 310, resto: 0 });

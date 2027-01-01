@@ -15,7 +15,7 @@ import {
 } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
-import { loteQueSale } from '../../almacen/infra/lotes.ts';
+import { loteQueSale, porQueEseLote } from '../../almacen/infra/lotes.ts';
 import { estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { sin } from '../../entregas/infra/consultas.ts';
 import { type Aparato, aptitud } from '../../instrumentos/domain/aptitud.ts';
@@ -219,6 +219,7 @@ maletines.post('/:id/meter', async (c) => {
     const r = await estadoRepuesto(db, n.repuesto_id!, almacen_id, org);
     if (r.enAlmacen < cantidad) fail(409, `En ese almacén quedan ${r.enAlmacen}`);
     const lote_id = await loteQueSale(db, org, r, almacen_id, b.lote_id, cantidad, true);
+    const salta = await porQueEseLote(db, lote_id, almacen_id, b.motivo_lote);
     sentencias = [
       exigir(
         db,
@@ -227,7 +228,7 @@ maletines.post('/:id/meter', async (c) => {
       ),
       ...sentenciasMovimiento(db, {
         ...{ repuesto_id: r.id, almacen_id, cantidad: -cantidad, precio: r.precio, usuario_id: u.id, lote_id },
-        ...{ tipo: 'salida', comentario: `Para el maletín ${m.nombre}` },
+        ...{ tipo: 'salida', comentario: [`Para el maletín ${m.nombre}`, salta].filter(Boolean).join('. ') },
       }),
       db
         .prepare('INSERT INTO maletin_contenido (maletin_id, repuesto_id, lote_id, cantidad) VALUES (?, ?, ?, ?)')

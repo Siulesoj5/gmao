@@ -6,7 +6,7 @@ export type SaleMal = Respuesta<'/api/costes/sale-mal'>;
 export const PARTES: { clave: keyof SaleMal['partes']; nombre: string; cuando: string }[] = [
   { clave: 'arreglar', nombre: 'Arreglar no conformidades', cuando: 'Las órdenes que se hicieron para eso' },
   { clave: 'gastos', nombre: 'Otros gastos que trajeron', cuando: 'Facturas, portes, material' },
-  { clave: 'repetidas', nombre: 'Volver a arreglar lo mismo', cuando: 'Averías que vuelven en menos de un mes' },
+  { clave: 'repetidas', nombre: 'Volver a arreglar lo mismo', cuando: 'Averías que vuelven en menos de 90 días' },
   { clave: 'material', nombre: 'Material que llegó mal', cuando: 'Solo el que se tiró' },
 ];
 

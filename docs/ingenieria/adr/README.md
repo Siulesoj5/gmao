@@ -195,6 +195,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0188](0188-lo-que-cuesta-lo-que-sale-mal.md) | Lo que cuesta cada no conformidad y, en conjunto, lo que sale mal |
 | [0189](0189-caracteristicas-de-los-repuestos.md) | Qué medidas se piden a cada familia de repuestos, y compararlos por ellas |
 | [0190](0190-equivalentes-dados-por-buenos.md) | Equivalentes con condiciones, quién los da por buenos y cómo se usan en una orden |
+| [0191](0191-sacar-antes-lo-que-antes-caduca.md) | Proponer el lote que antes caduca y decir por qué se coge otro |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

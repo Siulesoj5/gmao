@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { revisarAvisos } from '../../../apps/server/src/features/notificaciones/infra/revisar.ts';
+import { enAlmacen, queCaducaAntes } from '../../../apps/web/src/lib/features/almacen/lotes.ts';
 import { createTestServer } from '../support/server.ts';
 
 const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
@@ -34,11 +35,11 @@ async function almacen(control: 'lote' | 'serie') {
       body: { activo_id: torno, titulo: 'Cambiar', tipo: 'correctiva', asignado_id: tec.id },
     })
   ).data.id;
-  const sacar = (cantidad: number, lote_id: number | null, devolver = false) =>
+  const sacar = (cantidad: number, lote_id: number | null, devolver = false, motivo_lote = '') =>
     s.api('POST', '/api/ordenes/{id}/materiales', {
       as: tec,
       params: { id: orden },
-      body: { repuesto_id: id, almacen_id: gen, cantidad, lote_id, devolver },
+      body: { repuesto_id: id, almacen_id: gen, cantidad, lote_id, devolver, motivo_lote },
     });
   if (control === 'serie') await llevar('serie');
   return { s, jefe, tec, id, gen, orden, llevar, entra, contar, ver, lote, sacar };
@@ -65,6 +66,32 @@ describe('lotes', () => {
     expect(await t.ver()).toMatchObject({ sueltas: [{ cantidad: 1 }] });
     // Ya hay lotes: no se puede dejar de llevar así.
     expect((await t.llevar('no')).status).toBe(409);
+  });
+
+  it('para no usar el que antes caduca hay que decir por qué, y queda apuntado', async () => {
+    const t = await almacen('lote');
+    await t.llevar('lote');
+    await t.entra(8, [
+      { codigo: 'SIN', cantidad: 2 },
+      { codigo: 'TARDE', cantidad: 2, caduca: dia(300) },
+      { codigo: 'PRONTO', cantidad: 2, caduca: dia(30) },
+      { codigo: 'PASADO', cantidad: 2, caduca: dia(-3) },
+    ]);
+    const id = async (c: string) => (await t.lote(c)).id;
+    expect(await t.sacar(1, await id('TARDE'))).toMatchObject({
+      ...{ status: 409, data: { error: expect.stringContaining('PRONTO caduca antes') } },
+    });
+    expect((await t.sacar(1, await id('SIN'))).status).toBe(409);
+    expect((await t.sacar(1, await id('TARDE'), false, 'El otro está empezado')).status).toBe(201);
+    const m = await t.s.db
+      .prepare("SELECT comentario FROM movimientos WHERE tipo = 'salida' ORDER BY id DESC LIMIT 1")
+      .first<{ comentario: string }>();
+    expect(m!.comentario).toBe('Se deja PRONTO, que caduca antes: El otro está empezado');
+    // Con el que antes caduca no se pregunta nada, ni con los demás cuando ya no queda de ese.
+    expect((await t.sacar(2, await id('PRONTO'))).status).toBe(201);
+    expect((await t.sacar(1, await id('TARDE'))).status).toBe(201);
+    const d = await t.ver();
+    expect(queCaducaAntes(enAlmacen(d, t.gen), await id('SIN'))).toBeNull();
   });
 
   it('sale de un lote, vuelve a él y queda en qué orden se usó', async () => {

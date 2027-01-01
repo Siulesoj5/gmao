@@ -18,6 +18,7 @@
   let instrumento_id = $state<number | null>(null);
   let almacen_id = $state<number | null>(null);
   let lote_id = $state<number | null>(null);
+  let motivo_lote = $state('');
   let cantidad = $state<number | null>(1);
   let vuelve = $state('');
   let estado = $state('');
@@ -54,7 +55,7 @@
           ...{ persona_id, modo, estado: estado.trim(), vuelve: modo === 'prestamo' ? vuelve : null },
           ...(que === 'aparato'
             ? { instrumento_id }
-            : { repuesto_id: repuesto_id || null, almacen_id, lote_id, cantidad: cantidad ?? 1 }),
+            : { repuesto_id: repuesto_id || null, almacen_id, lote_id, motivo_lote, cantidad: cantidad ?? 1 }),
         },
       });
       avisos.ok('Entregado');
@@ -110,7 +111,13 @@
               {/each}
             </select>
           </label>
-          {#if almacen_id}<ElegirLote repuestoId={repuesto_id} almacenId={almacen_id} usar bind:lote_id />{/if}
+          {#if almacen_id}<ElegirLote
+              repuestoId={repuesto_id}
+              almacenId={almacen_id}
+              usar
+              bind:lote_id
+              bind:motivo={motivo_lote}
+            />{/if}
           <label class="campo">
             Cuántos
             <input type="number" required max="100000" {...cantidadDe(elegido?.unidad ?? 'ud')} bind:value={cantidad} />

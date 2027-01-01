@@ -85,6 +85,35 @@ export async function loteQueSale(
   return id;
 }
 
+/**
+ * Lo que antes caduca sale antes (FEFO). Si se coge otro habiendo en ese almacén uno que se puede usar y caduca antes,
+ * hay que decir por qué. Devuelve lo que se apunta en el movimiento, vacío si no hacía falta.
+ */
+export async function porQueEseLote(
+  db: D1Database,
+  lote: number | null,
+  almacen: number,
+  motivo: unknown,
+): Promise<string> {
+  if (lote === null) return '';
+  const antes = await db
+    .prepare(
+      `SELECT x.codigo, x.caduca FROM lotes e JOIN lotes x ON x.repuesto_id = e.repuesto_id
+         AND x.organizacion_id = e.organizacion_id
+       WHERE e.id = ?1 AND x.id <> e.id AND x.retirado = '' AND x.caduca >= ?3
+         AND (e.caduca IS NULL OR x.caduca < e.caduca)
+         AND (SELECT COALESCE(SUM(m.cantidad), 0) FROM movimientos m
+           WHERE m.lote_id = x.id AND m.almacen_id = ?2) > 0.0001
+       ORDER BY x.caduca, x.id LIMIT 1`,
+    )
+    .bind(lote, almacen, hoy())
+    .first<{ codigo: string; caduca: string }>();
+  if (!antes) return '';
+  const dicho = optionalText(motivo, 200);
+  if (!dicho) fail(409, `${antes.codigo} caduca antes (${antes.caduca}): usa ese o di por qué no`);
+  return `Se deja ${antes.codigo}, que caduca antes: ${dicho}`;
+}
+
 /** Lo que queda de un lote en un almacén. */
 export const quedaDeLote = async (db: D1Database, lote: number, almacen: number): Promise<number> =>
   (await db
