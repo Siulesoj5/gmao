@@ -20,6 +20,7 @@ import {
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { buscarComponente, sentenciasSustituir } from '../../componentes/infra/d1-repo.ts';
 import { COLUMNAS_VENCIMIENTO, cuentaDesde, type PlanVencimiento } from '../../preventivo/domain/vencimiento.ts';
+import { sentenciaAceptar, sentenciasNoAceptar, sentenciasVolverAProponer } from '../../preventivo/infra/propuestas.ts';
 import { esUrgente } from '../../costes/domain/disponible.ts';
 import { disponiblePara, huellaAprobados, mismosAprobados, paraSinPresupuesto } from '../../costes/infra/disponible.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
@@ -72,6 +73,7 @@ import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
+import { exigirRevisada, finDeUrgencia } from './urgencias.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
 import {
@@ -314,7 +316,11 @@ ordenes.post('/:id/acciones', async (c) => {
     await asignarA(optionalId(b.asignado_id, 'Persona asignada')!);
     a = 'asignada';
   }
-  if (accion === 'rechazar') {
+  // Una orden preventiva sin aprobar es una propuesta de su plan o de su punto de medida.
+  const propuesta = o.tipo === 'preventiva' && de === 'aviso';
+  if (accion === 'aprobar' && propuesta) stmts.push(sentenciaAceptar(db, u.id, [o.id]));
+  if (accion === 'rechazar' && propuesta) stmts.push(...sentenciasNoAceptar(db, o, b, u.id));
+  if (accion === 'rechazar' && !propuesta) {
     const motivo = optionalText(b.comentario, 1000) || fail(400, 'Explica en el comentario por qué se rechaza');
     stmts.push(...(await sentenciasRechazar(c, o, b)));
     if (o.solicitante_id !== null)
@@ -355,6 +361,7 @@ ordenes.post('/:id/acciones', async (c) => {
       fail(403, 'Has trabajado en esta orden: la valida otra persona');
   }
   if (accion === 'cerrar') await exigirAceptado(db, o.id);
+  if (accion === 'cerrar') await exigirRevisada(db, o.id);
   if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
     const mal = await db
       .prepare(`SELECT ${SIGUE_MAL('?')} AS mal`)
@@ -462,7 +469,8 @@ ordenes.post('/:id/acciones', async (c) => {
            WHERE id = ?`,
         )
         .bind(
-          ahora,
+          // Una urgencia apuntada después acabó cuando acabó; si se devuelve y se vuelve a terminar, ahora.
+          (o.fin === null ? await finDeUrgencia(db, o.id) : null) ?? ahora,
           cierre.trabajo_realizado,
           cierre.horas_trabajo,
           cierre.horas_parada,
@@ -539,6 +547,7 @@ ordenes.post('/:id/deshacer', async (c) => {
         .bind(o.asignado_id, enlace(o.id), ultimo!.creado),
     );
   }
+  if (vuelve === 'aviso' && o.tipo === 'preventiva') stmts.push(...sentenciasVolverAProponer(db, o));
   if (vuelve === 'asignada' && estado === 'en_curso') {
     stmts.push(
       db.prepare('DELETE FROM orden_documentos WHERE orden_id = ?').bind(o.id),

@@ -8607,6 +8607,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/propuestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las órdenes del preventivo que esperan a que alguien las acepte */
+        get: operations["getPlanesPropuestas"];
+        put?: never;
+        /** Aceptar una o varias propuestas */
+        post: operations["postPlanesPropuestas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plantillas-tecnicas/{clase}": {
         parameters: {
             query?: never;
@@ -9987,6 +10005,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/urgencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una urgencia que ya se ha atendido */
+        post: operations["postUrgencias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/urgencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se apuntó de una urgencia ya atendida y su revisión */
+        get: operations["getUrgenciasById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/urgencias/{id}/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revisar una urgencia que atendió otra persona */
+        post: operations["postUrgenciasByIdRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios": {
         parameters: {
             query?: never;
@@ -10684,7 +10753,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "preventivo_solo" | "preventivo_tope" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -11255,6 +11324,11 @@ export interface components {
             cada_horas: number | null;
             /** @description Lo que cobra el proveedor cada vez. Null si no se sabe o no se pueden ver los costes */
             coste_servicio: number | null;
+            /**
+             * @description Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
+             * @enum {string|null}
+             */
+            emision: "automatica" | "propuesta" | null;
             especialidad: string;
             /** @description Qué día llegará a las horas que toca, al ritmo de uso de los últimos tres meses */
             estimada: string | null;
@@ -11312,6 +11386,11 @@ export interface components {
             coste_servicio?: number | null;
             /** @description El día desde el que vale el cambio. Sin él, en cuanto se aprueba */
             desde?: string | null;
+            /**
+             * @description Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
+             * @enum {string|null}
+             */
+            emision?: "automatica" | "propuesta" | null;
             especialidad?: string;
             evita?: string;
             fija?: boolean;
@@ -29012,6 +29091,11 @@ export interface operations {
                     coste_materiales?: number;
                     deteccion?: string;
                     elemento_id?: number;
+                    /**
+                     * Format: date
+                     * @description Al rechazar una propuesta del preventivo, cuándo se vuelve a proponer
+                     */
+                    hasta?: string;
                     horas_parada?: number;
                     horas_trabajo?: number;
                     mecanismo?: string;
@@ -34671,6 +34755,8 @@ export interface operations {
                     "application/json": {
                         condicionales: number;
                         creadas: number;
+                        /** @description De las creadas, las que esperan a que alguien las acepte */
+                        propuestas: number;
                         sistematicas: number;
                     };
                 };
@@ -34813,6 +34899,70 @@ export interface operations {
                             obligado: boolean;
                             titulo: string;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanesPropuestas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string;
+                        activo_id: number;
+                        activo_nombre: string;
+                        horas: number | null;
+                        id: number;
+                        limite: string | null;
+                        plan_id: number | null;
+                        /** @enum {string} */
+                        por: "plan" | "organizacion" | "tope";
+                        prioridad: number;
+                        punto_id: number | null;
+                        titulo: string;
+                        toca: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesPropuestas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ordenes: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aceptadas: number;
                     };
                 };
             };
@@ -38587,6 +38737,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUrgencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    acabo?: string | null;
+                    activo_id: number;
+                    descripcion?: string;
+                    empezo: string;
+                    especialidad?: string;
+                    medidas: string;
+                    motivo: string;
+                    riesgo?: boolean;
+                    segura?: boolean;
+                    sigue_parada?: boolean;
+                    sin_seguridad?: string;
+                    titulo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getUrgenciasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        urgencia: {
+                            acabo: string | null;
+                            comentario: string;
+                            empezo: string;
+                            le_faltaba: string;
+                            medidas: string;
+                            motivo: string;
+                            puede_revisar: boolean;
+                            registra: string | null;
+                            registrada: string;
+                            registrada_por: number | null;
+                            /** @enum {string} */
+                            resultado: "" | "bien" | "mejorar" | "podia_esperar";
+                            revisa: string | null;
+                            revisada: string | null;
+                            revisada_por: number | null;
+                            /** @enum {integer} */
+                            segura: 0 | 1;
+                            sin_seguridad: string;
+                        } | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postUrgenciasByIdRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    comentario?: string;
+                    /** @enum {string} */
+                    resultado: "bien" | "mejorar" | "podia_esperar";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

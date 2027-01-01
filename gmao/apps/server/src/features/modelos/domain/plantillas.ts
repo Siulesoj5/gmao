@@ -28,6 +28,7 @@ export interface PlanDeMaquina extends Contenido {
   plantilla_id: number | null;
   plantilla_revision: number | null;
   tipo_inspeccion: string | null;
+  emision: string | null;
   /** Tiene un cambio por aprobar o aprobado para otro día. */
   cambio_abierto: 0 | 1;
 }

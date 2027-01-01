@@ -266,6 +266,7 @@ describe('apartados generados', () => {
       ...['ventanas_actualizacion', 'actualizaciones', 'versiones_instaladas'],
       // La personaliza quien administra cada organización.
       'personalizacion_interfaz',
+      ...['orden_propuestas', 'orden_urgencias'],
       ...['panel_plantillas', 'panel_plantilla_versiones', 'panel_vistas'],
     ];
     expect(vacias.filter((t) => !previstas.includes(t))).toEqual([]);

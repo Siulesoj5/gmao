@@ -15,7 +15,7 @@ import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
  * que se pide, se aprueba si la organización lo tiene así, y empieza a valer ese día o el que se diga. Cuándo se hizo por
  * última vez, el proveedor y si está parado no son parte de la versión.
  */
-export const CAMPOS_VERSION = [...CAMPOS_PLANTILLA, 'tipo_inspeccion'] as const;
+export const CAMPOS_VERSION = [...CAMPOS_PLANTILLA, 'tipo_inspeccion', 'emision'] as const;
 
 const EN_JSON = `json_object(${CAMPOS_VERSION.map((k) => `'${k}', p.${k}`).join(', ')})`;
 const ABIERTA = "estado IN ('pendiente', 'aprobada')";

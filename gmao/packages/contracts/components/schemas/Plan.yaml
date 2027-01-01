@@ -42,6 +42,10 @@ properties:
     type: integer
     enum: [0, 1]
     description: Cuenta desde la fecha que tocaba, no desde el día en que se hizo
+  emision:
+    type: [string, 'null']
+    enum: [automatica, propuesta, null]
+    description: Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
   antelacion_dias:
     type: integer
     description: Días antes de que toque en que se crea la orden
@@ -179,6 +183,7 @@ required:
   - orden_abierta
   - cada_horas
   - fija
+  - emision
   - antelacion_dias
   - margen_dias
   - aplazado_a

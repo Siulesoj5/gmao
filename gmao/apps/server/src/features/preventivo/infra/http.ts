@@ -17,6 +17,7 @@ import {
   camposPlan,
   COLUMNAS_VENCIMIENTO,
   diaDeHoras,
+  EMISIONES,
   ORIGENES,
   type PlanVencimiento,
   proxima,
@@ -29,6 +30,7 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { costePrevisto, desviacionesPlanes, probarPlanes } from './coste-previsto.ts';
 import { prevision } from './prevision.ts';
+import { aceptarPropuestas, ES_PROPUESTA, propuestas } from './propuestas.ts';
 import { generarCondicionales, generarPreventivas } from './generar.ts';
 import { comprobarGama } from '../../ordenes/infra/crear.ts';
 import { CAMPOS_PLANTILLA } from '../../modelos/domain/plantillas.ts';
@@ -78,7 +80,7 @@ export const planes = new Hono<AppEnv>();
 planes.use('*', conPermiso('preventivo.ver'));
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
-  p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.activo, a.horas_uso,
+  p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.emision, p.activo, a.horas_uso,
   p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id AND v.estado = 'pendiente') AS por_aprobar,
   p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
@@ -125,6 +127,10 @@ planes.get('/', async (c) => {
     results.map((p) => conFechas(p, d, tiene(c.get('user'), 'costes.ver'))),
   );
 });
+
+/** Las órdenes que esperan a que alguien las acepte. */
+planes.get('/propuestas', propuestas);
+planes.post('/propuestas', aceptarPropuestas);
 
 /** Lo que va a tocar en los próximos meses: horas de trabajo y repuestos. */
 planes.get('/prevision', (c) => prevision(c, COLUMNAS, DESDE));
@@ -202,8 +208,8 @@ planes.post('/', async (c) => {
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
        ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes,
-       antelacion_dias, margen_dias, origen, evita, version, coste_servicio)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       antelacion_dias, margen_dias, origen, evita, version, coste_servicio, emision)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -227,6 +233,7 @@ planes.post('/', async (c) => {
       f.evita ?? '',
       aprobar ? 0 : 1,
       coste,
+      f.emision ?? null,
     )
     .first<{ id: number }>();
   const db = c.env.DB;
@@ -267,6 +274,7 @@ planes.put('/:id', async (c) => {
     margen_dias: f.margen_dias ?? p.margen_dias,
     origen: f.origen ?? p.origen,
     evita: f.evita ?? p.evita,
+    emision: f.emision === undefined ? p.emision : f.emision,
   };
   const motivo = optionalText(b.motivo, 300);
   // Lo que dice el plan es una versión, que quizá tenga que aprobar otra persona. Lo demás cambia ya.
@@ -316,7 +324,7 @@ async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
     `SELECT p.id, p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
          AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
-       p.coste_servicio,       p.origen, p.evita, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
+       p.coste_servicio, p.origen, p.evita, p.emision, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
      FROM planes p WHERE p.id = ? AND p.activo_id IN (SELECT a.id FROM activos a WHERE ${filtroActivos(c.get('user'))})`,
   )
@@ -336,6 +344,7 @@ async function planVisible(c: Context<AppEnv>) {
         coste_servicio: number | null;
         origen: (typeof ORIGENES)[number];
         evita: string;
+        emision: (typeof EMISIONES)[number] | null;
         horas_uso: number;
         orden_abierta: number | null;
       }
@@ -465,7 +474,20 @@ planes.post('/:id/plantilla', async (c) => {
  */
 planes.post('/generar', async (c) => {
   requirePermiso(c, 'preventivo.gestionar');
-  const sistematicas = await generarPreventivas(c.env.DB, hoy(), orgDe(c.get('user')));
-  const condicionales = await generarCondicionales(c.env.DB, hoy(), undefined, orgDe(c.get('user')));
-  return reply<'postPlanesGenerar'>(c, { creadas: sistematicas + condicionales, sistematicas, condicionales });
+  const org = orgDe(c.get('user'));
+  const esperan = async () =>
+    (await c.env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM ordenes o JOIN activos a ON a.id = o.activo_id
+         WHERE ${ES_PROPUESTA} AND a.organizacion_id = ?`,
+    )
+      .bind(org)
+      .first<number>('n')) ?? 0;
+  const antes = await esperan();
+  const sistematicas = await generarPreventivas(c.env.DB, hoy(), org);
+  const condicionales = await generarCondicionales(c.env.DB, hoy(), undefined, org);
+  const creadas = sistematicas + condicionales;
+  return reply<'postPlanesGenerar'>(c, {
+    ...{ creadas, sistematicas, condicionales },
+    propuestas: Math.max(0, (await esperan()) - antes),
+  });
 });

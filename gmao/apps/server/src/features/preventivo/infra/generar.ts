@@ -2,8 +2,9 @@ import { estadoPunto, type Lectura, ordenNecesaria, type PuntoCondicion } from '
 import { COLUMNAS_VENCIMIENTO, hayQueEmitir, type PlanVencimiento, plazoDe } from '../domain/vencimiento.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { sentenciasCrearOrden } from '../../ordenes/infra/crear.ts';
+import { type Emision, repartoDe, sentenciaProponer } from './propuestas.ts';
 import { ponerVigentes } from './versiones.ts';
-import { notificar } from '../../notificaciones/infra/notificar.ts';
+import { notificar, sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 
 /** Solo se generan órdenes en las organizaciones en uso (en prueba o activas), no en las suspendidas o de baja. */
 const EN_USO = "a.organizacion_id IN (SELECT id FROM organizaciones WHERE estado IN ('prueba', 'activa'))";
@@ -18,10 +19,13 @@ interface PlanParaGenerar extends PlanVencimiento {
   gama_id: number | null;
   horas_gama: number | null;
   tipo_inspeccion: string | null;
+  emision: Emision | null;
+  organizacion_id: number;
 }
 
 /**
- * Crea una orden preventiva «pendiente» por cada plan activo que ya toca y que no tiene otra orden abierta.
+ * Crea una orden preventiva por cada plan activo que ya toca y que no tiene otra orden abierta: «pendiente» o, si hay
+ * que aceptarla antes, como propuesta (ver `propuestas.ts`).
  * La llaman la tarea programada (cada hora, en todas las organizaciones) y el botón «Generar ahora» del responsable
  * (solo en la suya, `org`). Devuelve cuántas ha creado.
  */
@@ -36,7 +40,8 @@ export async function generarPreventivas(
   const { results } = await db
     .prepare(
       `SELECT p.id, p.activo_id, p.titulo, p.instrucciones, p.especialidad, ${COLUMNAS_VENCIMIENTO},
-         a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion
+         a.horas_uso, p.gama_id, g.horas_estimadas AS horas_gama, p.tipo_inspeccion,
+         p.emision, a.organizacion_id
        FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR a.organizacion_id = ?)
          AND (? IS NULL OR p.id = ?)
@@ -47,23 +52,43 @@ export async function generarPreventivas(
     .all<PlanParaGenerar>();
   const toca = results.filter((p) => solo?.aunqueNoToque || hayQueEmitir(p, p.horas_uso, hoy));
   // Todas en un lote: cada orden copia las tareas y los repuestos de su gama, y o se crean todas o ninguna.
-  const stmts = toca.flatMap((p) =>
-    sentenciasCrearOrden(db, {
+  const reparto = toca.length && !solo?.aunqueNoToque ? await repartoDe(db, hoy) : () => null;
+  const conReparto = toca.map((p) => ({ ...p, por: p.tipo_inspeccion ? null : reparto(p.organizacion_id, p.emision) }));
+  const stmts = conReparto.flatMap((p) => [
+    ...sentenciasCrearOrden(db, {
       activo_id: p.activo_id,
       plan_id: p.id,
       plan_plazo: plazoDe(p, p.horas_uso, hoy),
       tipo: 'preventiva',
       prioridad: p.tipo_inspeccion ? 2 : 3,
-      estado: 'pendiente',
+      estado: p.por ? 'aviso' : 'pendiente',
       titulo: p.titulo,
       descripcion: p.instrucciones,
       especialidad: p.especialidad,
       modalidad: 'sistematico',
       gama_id: p.gama_id,
       horas_estimadas: p.horas_gama,
-      comentario: p.tipo_inspeccion ? 'Generada por la inspección obligatoria' : 'Generada por el plan preventivo',
+      comentario: p.tipo_inspeccion
+        ? 'Generada por la inspección obligatoria'
+        : p.por
+          ? 'Propuesta por el plan preventivo'
+          : 'Generada por el plan preventivo',
     }),
-  );
+    ...(p.por ? [sentenciaProponer(db, p.por)] : []),
+  ]);
+  const proponen = new Map<number, string[]>();
+  for (const p of conReparto)
+    if (p.por) proponen.set(p.organizacion_id, [...(proponen.get(p.organizacion_id) ?? []), p.titulo]);
+  for (const [organizacion, suyas] of proponen)
+    stmts.push(
+      ...sentenciasNotificar(db, {
+        ...{ para: 'ordenes.planificar', organizacion, tipo: 'plan', enlace: '/preventivo' },
+        texto:
+          suyas.length === 1
+            ? `Una propuesta de mantenimiento por aceptar: ${suyas[0]}`
+            : `${suyas.length} propuestas de mantenimiento por aceptar`,
+      }),
+    );
   // Otra ejecución a la vez (la tarea de cada hora y el botón) puede haber creado ya alguna: entonces no se crea ninguna.
   const sinOrden = exigir(
     db,
@@ -137,19 +162,24 @@ export async function generarCondicionales(
        JOIN activos a ON a.id = p.activo_id
        WHERE p.activo = 1 AND a.estado != 'baja' AND ${EN_USO} AND (? IS NULL OR p.id = ?)
          AND (? IS NULL OR a.organizacion_id = ?) AND NOT EXISTS (
-         SELECT 1 FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada'))`,
+         SELECT 1 FROM ordenes o WHERE o.punto_id = p.id AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada'))
+         AND NOT EXISTS (SELECT 1 FROM ordenes o JOIN orden_propuestas x ON x.orden_id = o.id
+           WHERE o.punto_id = p.id AND x.resultado = 'rechazada' AND x.hasta > ?)`,
     )
-    .bind(soloPunto ?? null, soloPunto ?? null, org ?? null, org ?? null)
+    .bind(soloPunto ?? null, soloPunto ?? null, org ?? null, org ?? null, hoy)
     .all<PuntoParaGenerar>();
   const lecturas = await lecturasVigentesDe(
     db,
     results.map((p) => p.id),
   );
   let creadas = 0;
+  let reparto: Awaited<ReturnType<typeof repartoDe>> | undefined;
   for (const p of results) {
     const e = estadoPunto(p, lecturas.get(p.id) ?? [], hoy);
     const modalidad = ordenNecesaria(p, e, hoy);
     if (!modalidad) continue;
+    reparto ??= await repartoDe(db, hoy);
+    const por = reparto(p.organizacion_id, null);
     const medida = `${e.ultimo_valor} ${p.unidad} el ${e.ultima_fecha} (alarma: ${p.valor_alarma} ${p.unidad})`;
     const titulo =
       modalidad === 'condicional'
@@ -168,7 +198,7 @@ export async function generarCondicionales(
       punto_id: p.id,
       tipo: 'preventiva',
       prioridad: modalidad === 'condicional' ? 2 : 3,
-      estado: 'pendiente',
+      estado: por ? 'aviso' : 'pendiente',
       titulo,
       descripcion,
       especialidad: p.especialidad,
@@ -183,13 +213,14 @@ export async function generarCondicionales(
         p.id,
       ),
       ...crear,
+      ...(por ? [sentenciaProponer(db, por)] : []),
     ]);
     const id = fila!.results[0]!.id;
     await notificar(db, {
       para: 'ordenes.planificar',
       organizacion: p.organizacion_id,
       tipo: 'alarma',
-      texto: titulo,
+      texto: por ? `Por aceptar. ${titulo}` : titulo,
       enlace: `/ordenes/${id}`,
     });
     creadas++;

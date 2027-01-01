@@ -91,7 +91,7 @@ describe('mantenimiento basado en la condición y predictivo', () => {
     const { s, jefe, punto } = await preparar();
     await s.db.prepare("INSERT INTO lecturas (punto_id, fecha, valor) VALUES (?, date('now'), 6)").bind(punto).run();
     const g = await s.api('POST', '/api/planes/generar', { as: jefe });
-    expect(g.data).toEqual({ creadas: 1, sistematicas: 0, condicionales: 1 });
+    expect(g.data).toEqual({ creadas: 1, sistematicas: 0, condicionales: 1, propuestas: 0 });
   });
 
   it('permisos: el técnico mide pero no crea puntos; el operador no mide', async () => {

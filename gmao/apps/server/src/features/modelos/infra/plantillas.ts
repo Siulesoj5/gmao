@@ -38,7 +38,7 @@ async function maquinasConPlantillas(c: Context<AppEnv>, modelo: number) {
       .all<{ id: number; codigo: string; nombre: string }>(),
     db
       .prepare(
-        `SELECT p.id, p.activo_id, p.plantilla_id, p.plantilla_revision, p.tipo_inspeccion,
+        `SELECT p.id, p.activo_id, p.plantilla_id, p.plantilla_revision, p.tipo_inspeccion, p.emision,
            EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
              AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto,
            ${CAMPOS_PLANTILLA.map((k) => `p.${k}`).join(', ')}
@@ -117,7 +117,7 @@ export function rutasPlantillas(modelos: Hono<AppEnv>) {
         db,
         cambian.map((x) => ({
           plan_id: x.plan.id,
-          datos: { ...contenido(x.plantilla), tipo_inspeccion: x.plan.tipo_inspeccion },
+          datos: { ...contenido(x.plantilla), tipo_inspeccion: x.plan.tipo_inspeccion, emision: x.plan.emision },
           cambios: `De la plantilla de su modelo. ${x.cambios}`.slice(0, 1000),
           ...{ plantilla_id: x.plantilla.id, plantilla_revision: x.plantilla.revision },
         })),

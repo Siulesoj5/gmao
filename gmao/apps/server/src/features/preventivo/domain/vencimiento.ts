@@ -130,6 +130,9 @@ export function diaDeHoras(horas: number, horasUso: number, horasDia: number, ho
   return dias <= 3650 ? sumarDias(hoy, dias) : null;
 }
 
+/** Cómo salen las órdenes de un plan. Sin decirlo, como diga la organización. */
+export const EMISIONES = ['automatica', 'propuesta'] as const;
+
 /** Lo que afina cuándo toca y por qué se hace. Lo que no viene se queda sin definir, para no cambiarlo. */
 function camposCuando(b: Record<string, unknown>, tipo: Frecuencia) {
   const si = <T>(clave: string, leer: () => T): T | undefined => (b[clave] === undefined ? undefined : leer());
@@ -139,6 +142,7 @@ function camposCuando(b: Record<string, unknown>, tipo: Frecuencia) {
     fija: porHoras ? (0 as const) : si('fija', () => (b.fija ? (1 as const) : (0 as const))),
     antelacion_dias: si('antelacion_dias', () => optionalInteger(b.antelacion_dias, 'Antelación', 0, 180) ?? 0),
     margen_dias: si('margen_dias', () => optionalInteger(b.margen_dias, 'Margen', 0, 180) ?? 0),
+    emision: si('emision', () => (b.emision === null ? null : oneOf(b.emision, EMISIONES, 'Cómo salen sus órdenes'))),
     origen: si('origen', () => oneOf(b.origen, ORIGENES, 'De dónde sale')),
     evita: si('evita', () => optionalText(b.evita, 300)),
   };

@@ -134,6 +134,8 @@ tags:
     description: Vistos buenos, documentos que no pueden faltar y a qué afecta cambiar uno
   - name: mi-panel
     description: El panel de «Mi resumen», el de la organización y los de cada persona
+  - name: urgencias
+    description: Averías que no podían esperar y se apuntan después de atenderlas
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -923,6 +925,12 @@ paths:
     $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas
   /api/plan/ventanas/{id}:
     $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas~1{id}
+  /api/urgencias:
+    $ref: ./paths/urgencias.yaml#/~1api~1urgencias
+  /api/urgencias/{id}:
+    $ref: ./paths/urgencias.yaml#/~1api~1urgencias~1{id}
+  /api/urgencias/{id}/revision:
+    $ref: ./paths/urgencias.yaml#/~1api~1urgencias~1{id}~1revision
   /api/planes:
     $ref: ./paths/preventivo.yaml#/~1api~1planes
   /api/planes/generar:
@@ -935,6 +943,8 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1desviaciones
   /api/planes/prevision:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1prevision
+  /api/planes/propuestas:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1propuestas
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
   /api/planes/{id}/version:

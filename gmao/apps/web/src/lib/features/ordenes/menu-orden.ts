@@ -1,6 +1,6 @@
 import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
 import type { Permiso } from '#lib/features/sesion/sesion.svelte.ts';
-import { type Accion, MOTIVOS_ESPERA, type MotivoEspera, type Orden, PRIORIDADES } from './etiquetas.ts';
+import { type Accion, esPropuesta, MOTIVOS_ESPERA, type MotivoEspera, type Orden, PRIORIDADES } from './etiquetas.ts';
 
 /**
  * El clic derecho sobre una orden (fila de la lista, tarjeta del Kanban o del calendario y las del inicio).
@@ -90,7 +90,7 @@ export function menuOrden(
     ...posibles
       .filter((x) => EN_LA_ORDEN[x])
       .map((x) => ({
-        texto: EN_LA_ORDEN[x]!,
+        texto: x === 'rechazar' && esPropuesta(o) ? 'No hacerla ahora…' : EN_LA_ORDEN[x]!,
         peligro: x === 'cancelar' || x === 'rechazar',
         hacer: () => a.abrir(o.id),
       })),

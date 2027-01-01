@@ -5,7 +5,15 @@
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
-  import { ESTADOS, pasado, PRIORIDADES, tonoEstado, TIPOS, type Estado } from '#lib/features/ordenes/etiquetas.ts';
+  import {
+    esPropuesta,
+    ESTADOS,
+    pasado,
+    PRIORIDADES,
+    tonoEstado,
+    TIPOS,
+    type Estado,
+  } from '#lib/features/ordenes/etiquetas.ts';
   import {
     ORDEN_ESTADOS,
     CRITERIOS,
@@ -18,6 +26,7 @@
   } from '#lib/features/ordenes/lista.ts';
   import Busquedas from '#lib/features/ordenes/Busquedas.svelte';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
+  import ApuntarUrgencia from '#lib/features/ordenes/ApuntarUrgencia.svelte';
   import NuevaOrden from '#lib/features/ordenes/NuevaOrden.svelte';
   import { accionesOrden } from '#lib/features/ordenes/acciones-orden.ts';
   import { menuOrden, type OrdenMenu } from '#lib/features/ordenes/menu-orden.ts';
@@ -64,6 +73,7 @@
   let verAcabadas = $state(estadoInicial === 'todas');
   let mias = $state(!veTodas || q.get('mias') === '1');
   const nueva = new PaginaAlta('orden', q.get('nueva') === '1');
+  const urgencia = new PaginaAlta('urgencia', q.get('urgencia') === '1' && sesion.puede('ordenes.ejecutar'));
   const tipoInicial = q.get('tipo');
   let tipo = $state<keyof typeof TIPOS | ''>(
     tipoInicial && tipoInicial in TIPOS ? (tipoInicial as keyof typeof TIPOS) : '',
@@ -165,12 +175,26 @@
       alCrear={(id) => goto(resolve('/ordenes/[id]', { id: String(id) }), { replace: true })}
     />
   {/await}
+{:else if urgencia.abierta}
+  {#await activos then lista}
+    <ApuntarUrgencia
+      activos={lista}
+      activoInicial={activo_id || null}
+      alCancelar={() => urgencia.cerrar()}
+      alCrear={(id) => goto(resolve('/ordenes/[id]', { id: String(id) }), { replace: true })}
+    />
+  {/await}
 {:else}
   <div class="cabecera">
     <h1>Órdenes de trabajo</h1>
     <SelectorVista opciones={VISTAS} valor={vista.valor} cambiar={(v) => vista.poner(v)} />
     <div class="herramientas">
       <input type="search" bind:value={texto} placeholder="Buscar" aria-label="Buscar en el título o la descripción" />
+      {#if sesion.puede('ordenes.ejecutar')}
+        <button class="btn" type="button" onclick={() => urgencia.abrir()}>
+          <Icono nombre="clock" tamano={15} />Urgencia ya atendida
+        </button>
+      {/if}
       {#if sesion.puede('ordenes.avisar')}
         <button class="btn primario" type="button" onclick={() => nueva.abrir()}>
           <Icono nombre="plus" tamano={15} />
@@ -293,6 +317,7 @@
                         {#if o.maquina_parada}<span class="parada" title="Máquina parada">
                             <Icono nombre="circle-alert" tamano={15} />
                           </span>{/if}
+                        {#if esPropuesta(o)}<span class="chapa sin-punto">Propuesta</span>{/if}
                         {#if o.riesgo}<span class="chapa alerta sin-punto">Peligro</span>{/if}
                         {#if pasado(o.vence)}<span class="chapa alerta sin-punto">Fuera de plazo</span>{/if}
                         <span class="sub">{o.activo_codigo} · {o.activo_nombre} · {TIPOS[o.tipo]}</span>

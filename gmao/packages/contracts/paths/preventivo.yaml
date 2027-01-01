@@ -508,6 +508,94 @@
               required: [hoy, hasta, meses, especialidades, planes, sin_uso, repuestos]
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/propuestas:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesPropuestas
+    summary: Las órdenes del preventivo que esperan a que alguien las acepte
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  titulo:
+                    type: string
+                  activo_id:
+                    type: integer
+                  activo_codigo:
+                    type: string
+                  activo_nombre:
+                    type: string
+                  prioridad:
+                    type: integer
+                  toca:
+                    type: [string, 'null']
+                  limite:
+                    type: [string, 'null']
+                  horas:
+                    type: [number, 'null']
+                  por:
+                    type: string
+                    enum: [plan, organizacion, tope]
+                  plan_id:
+                    type: [integer, 'null']
+                  punto_id:
+                    type: [integer, 'null']
+                required:
+                  [
+                    id,
+                    titulo,
+                    activo_id,
+                    activo_codigo,
+                    activo_nombre,
+                    prioridad,
+                    toca,
+                    limite,
+                    horas,
+                    por,
+                    plan_id,
+                    punto_id,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesPropuestas
+    summary: Aceptar una o varias propuestas
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ordenes:
+                type: array
+                items:
+                  type: integer
+            required: [ordenes]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aceptadas:
+                  type: integer
+              required: [aceptadas]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/planes/{id}:
   get:
     tags:
@@ -681,8 +769,12 @@
                   type: integer
                 condicionales:
                   type: integer
+                propuestas:
+                  type: integer
+                  description: De las creadas, las que esperan a que alguien las acepte
               required:
                 - creadas
+                - propuestas
                 - sistematicas
                 - condicionales
       default:

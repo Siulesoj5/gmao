@@ -15,6 +15,7 @@ const NOMBRES: Record<string, string> = {
   fija: 'Fecha fija',
   antelacion_dias: 'Días de antelación',
   margen_dias: 'Días de margen',
+  emision: 'Cómo salen sus órdenes',
   origen: 'De dónde sale',
   evita: 'Qué evita',
 };
@@ -27,8 +28,17 @@ const conFrecuencia = (p: Plan): Plan => {
   const tipo = String(p.frecuencia_tipo);
   return { ...p, frecuencia: `${p.frecuencia_valor} ${UNIDADES[tipo] ?? tipo}` };
 };
+const EMISION: Record<string, string> = { automatica: 'se mandan solas', propuesta: 'se proponen' };
 const dicho = (v: unknown, clave: string): string =>
-  clave === 'fija' ? (v ? 'sí' : 'no') : v === null || v === '' || v === undefined ? 'nada' : String(v);
+  clave === 'emision'
+    ? (EMISION[String(v)] ?? 'como diga la organización')
+    : clave === 'fija'
+      ? v
+        ? 'sí'
+        : 'no'
+      : v === null || v === '' || v === undefined
+        ? 'nada'
+        : String(v);
 
 export function cambiosDe(antes: Plan, despues: Plan): string {
   const [a, d] = [conFrecuencia(antes), conFrecuencia(despues)];

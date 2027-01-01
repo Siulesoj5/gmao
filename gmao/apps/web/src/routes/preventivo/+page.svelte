@@ -9,6 +9,7 @@
   import { api } from '#lib/api/client.ts';
   import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
   import FormPunto from '#lib/features/preventivo/FormPunto.svelte';
+  import Propuestas from '#lib/features/preventivo/Propuestas.svelte';
   import Reglamentario from '#lib/features/preventivo/Reglamentario.svelte';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
@@ -48,6 +49,7 @@
    */
   const sesion = leerSesion();
   const gestiona = sesion.puede('preventivo.gestionar');
+  const decide = sesion.puede('ordenes.planificar');
   const mide = sesion.puede('preventivo.medir');
   const PESTANAS = [
     { valor: 'sistematico', nombre: 'Sistemático', icono: 'planes' },
@@ -274,7 +276,7 @@
     const r = await api('POST', '/api/planes/generar');
     avisos.ok(
       r.creadas
-        ? `Creadas ${r.creadas} órdenes: ${r.sistematicas} sistemáticas y ${r.condicionales} por condición`
+        ? `Creadas ${r.creadas} órdenes: ${r.sistematicas} sistemáticas y ${r.condicionales} por condición${r.propuestas ? `. Por aceptar: ${r.propuestas}` : ''}`
         : 'No toca ninguna todavía',
     );
     version++;
@@ -403,6 +405,10 @@
       </table>
     </div>
   {/snippet}
+
+  {#if pestana !== 'reglamentario' && decide}
+    {#key version}<Propuestas alCambiar={() => version++} />{/key}
+  {/if}
 
   {#if pestana === 'sistematico'}
     <Cargando promesa={planes}>
