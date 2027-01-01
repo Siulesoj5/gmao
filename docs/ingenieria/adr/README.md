@@ -117,6 +117,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0110](0110-unidades-de-obra.md) | Las unidades de obra tienen versiones y su precio se fija al aprobarlas |
 | [0111](0111-presupuestos-de-trabajos.md) | El presupuesto de un trabajo guarda sus versiones y los precios con que se hizo |
 | [0112](0112-revisiones-de-externalizacion.md) | Si compensa encargar fuera se mira cada cierto tiempo, comparando trabajos parecidos |
+| [0113](0113-material-y-recuentos-en-la-planificacion.md) | La planificación dice qué día llega el material, y calla si no se sabe |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

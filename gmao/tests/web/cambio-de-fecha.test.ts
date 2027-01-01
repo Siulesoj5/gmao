@@ -30,6 +30,9 @@ describe('mover una orden', () => {
       'Es un trabajo de la parada «Enero».',
     ]);
     expect(consecuencias(orden({ limite: '2027-01-06' }), null, null, plan)).toHaveLength(1);
+    const espera = orden({ material_llega: '2027-01-07' });
+    expect(consecuencias(espera, '2027-01-07', null, plan)).toEqual([]);
+    expect(consecuencias(espera, '2027-01-06', null, plan)).toEqual(['El material no llega hasta el 07/01/2027.']);
   });
 
   it('pide el motivo si toca una semana acordada', () => {

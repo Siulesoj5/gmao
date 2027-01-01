@@ -497,6 +497,12 @@
   .fija {
     table-layout: fixed;
   }
+  /* En el móvil cada fila es una tarjeta; en lo demás, el nombre no se queda sin sitio. */
+  @media (min-width: 721px) {
+    .fija {
+      min-width: 1060px;
+    }
+  }
   .grupo-nombre {
     font-weight: 600;
     font-size: 14.5px;

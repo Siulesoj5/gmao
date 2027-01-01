@@ -160,4 +160,36 @@ describe('lo que frena una orden', () => {
       .run();
     expect((await enPlan(id)).falta).toEqual([]);
   });
+
+  it('dice qué día llega lo que falta, y calla si con lo pedido no basta', async () => {
+    const { s, puesta, enPlan } = await taller();
+    const id = await puesta(1);
+    const r = await s.db
+      .prepare("INSERT INTO repuestos (codigo, descripcion) VALUES ('COR-1', 'Correa') RETURNING id")
+      .first<number>('id');
+    await s.db
+      .prepare('INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad) VALUES (?, ?, 3)')
+      .bind(id, r)
+      .run();
+    const proveedor = await s.db
+      .prepare("INSERT INTO proveedores (codigo, nombre) VALUES ('P', 'P') RETURNING id")
+      .first<number>('id');
+    const pedir = async (cantidad: number, dia: string, estado = 'pedido') => {
+      const p = await s.db
+        .prepare(
+          'INSERT INTO pedidos (proveedor_id, organizacion_id, estado, fecha_prevista) VALUES (?, 1, ?, ?) RETURNING id',
+        )
+        .bind(proveedor, estado, dia)
+        .first<number>('id');
+      await s.db
+        .prepare('INSERT INTO pedido_lineas (pedido_id, repuesto_id, cantidad) VALUES (?, ?, ?)')
+        .bind(p, r, cantidad)
+        .run();
+    };
+    await pedir(2, '2030-01-10');
+    await pedir(5, '2030-01-01', 'borrador');
+    expect(await enPlan(id)).toMatchObject({ falta: ['material'], material_llega: null });
+    await pedir(1, '2030-01-20');
+    expect((await enPlan(id)).material_llega).toBe('2030-01-20');
+  });
 });
