@@ -7820,6 +7820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/prioridad-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Planificar una orden antes o después de lo que le toca
+         * @description No cambia la prioridad de la orden ni sus plazos. Sin prioridad, vuelve a la suya. Una orden con peligro no se puede retrasar.
+         */
+        put: operations["putOrdenesByIdPrioridadPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/que-se-nota": {
         parameters: {
             query?: never;
@@ -12631,7 +12651,7 @@ export interface components {
             vence: string | null;
         };
         /** @enum {string} */
-        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "etiquetas" | "habilitaciones" | "tipologias" | "niveles_organizacion";
+        ListaMaestra: "especialidades" | "familias" | "magnitudes" | "sintomas" | "modos" | "mecanismos" | "causas" | "deteccion" | "reparaciones" | "riesgos" | "epis" | "unidades" | "inspecciones" | "monedas" | "modalidades_uso" | "centros_coste" | "motivos_externalizacion" | "motivos_fecha" | "motivos_planificar" | "etiquetas" | "habilitaciones" | "tipologias" | "niveles_organizacion";
         /** @enum {string} */
         MetricaConsumo: "personas" | "maquinas" | "cuentas_tecnicas" | "almacenamiento";
         ModeloEntrada: {
@@ -34898,6 +34918,14 @@ export interface operations {
                         /** @description De 1 (muy grave) a 4 (leve). Vacío si nadie la ha evaluado */
                         gravedad: number | null;
                         matriz: number[][];
+                        /** @description Con qué prioridad se planifica, si no es la suya */
+                        planificar: {
+                            creado: string;
+                            motivo: string;
+                            nota: string;
+                            prioridad: number;
+                            usuario: string | null;
+                        } | null;
                         plazos: {
                             cumplido: string | null;
                             /** @enum {string} */
@@ -34942,6 +34970,37 @@ export interface operations {
                     prioridad: number;
                     riesgo?: boolean;
                     urgencia?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putOrdenesByIdPrioridadPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo?: string;
+                    nota?: string;
+                    prioridad: number | null;
                 };
             };
         };
@@ -39199,6 +39258,9 @@ export interface operations {
                             parada: string | null;
                             permiso: string;
                             permiso_autorizado: string | null;
+                            plan_motivo: string | null;
+                            /** @description Con qué prioridad se planifica, si no es la suya */
+                            plan_prioridad: number | null;
                             prioridad: number;
                             /** @enum {string} */
                             tipo: "correctiva" | "preventiva" | "mejora";

@@ -25,6 +25,7 @@ export const QUE_ES: Record<ListaMaestra, string> = {
   centros_coste: 'un centro de coste',
   motivos_externalizacion: 'un motivo',
   motivos_fecha: 'un motivo',
+  motivos_planificar: 'un motivo',
   etiquetas: 'una etiqueta',
   habilitaciones: 'una habilitación',
   tipologias: 'una tipología',

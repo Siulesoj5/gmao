@@ -8,9 +8,10 @@
   import MotivoCambio from '#lib/features/plan/MotivoCambio.svelte';
   import CargaFutura from '#lib/features/plan/CargaFutura.svelte';
   import Borradores from '#lib/features/plan/Borradores.svelte';
+  import Turno from '#lib/features/plan/Turno.svelte';
   import Semana from '#lib/features/plan/Semana.svelte';
   import { page } from '$app/state';
-  import { colocar, posicionAhora, reloj } from '#lib/features/plan/dia.ts';
+  import { colocar, posicionAhora, reloj, turnoDe } from '#lib/features/plan/dia.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Grupo from '#lib/ui/Grupo.svelte';
   import { Plegados, Recordado } from '#lib/ui/recordar.svelte.ts';
@@ -53,6 +54,8 @@
   const plegados = new Plegados('plan', ['ventanas']);
   let especialidad = $state('');
   let abierta = $state(0);
+  /** La que se está adelantando o retrasando. */
+  let cambiando = $state(0);
 
   const lunesDe = (f: string) => {
     const d = new Date(`${f}T12:00:00Z`);
@@ -110,6 +113,14 @@
     p.ordenes.filter(
       (o) => deEspecialidad(o.especialidad) && (!o.fecha_programada || o.fecha_programada < desde || !o.asignado_id),
     );
+  /** Por qué va en ese puesto: lo mismo que mira el servidor para ordenarlas, en el mismo orden. */
+  const porQue = (o: OrdenPlan) =>
+    [
+      `${o.plan_prioridad ? 'puesta como ' : ''}${PRIORIDADES[turnoDe(o)]?.toLowerCase()}`,
+      o.limite ? `hasta el ${fecha(o.limite)}` : 'sin plazo',
+      `máquina ${o.criticidad}`,
+      `del ${fecha(o.creada)}`,
+    ].join(', ');
   const personasDe = (p: Plan) => p.personas.filter((x) => deEspecialidad(x.especialidad));
   /** Lunes a viernes, y sábado y domingo solo si hay algo programado o alguien trabaja. */
   const diasVisibles = (p: Plan) =>
@@ -342,6 +353,9 @@
       <div class="plano">
         <aside class="pendientes" aria-label="Por programar">
           <div class="pend-cabeza"><b>Por programar</b><span class="muted">{pendientes.length}</span></div>
+          {#if pendientes.length > 1}
+            <p class="muted ayuda">Van por prioridad, plazo, lo que importa la máquina y antigüedad.</p>
+          {/if}
           {#each pendientes as o (o.id)}
             {@const e = elegido(o)}
             {@const falta = o.falta.filter((f) => f !== 'persona' && f !== 'horas' && f !== 'permiso')}
@@ -369,13 +383,24 @@
                   {#if o.permiso && !o.permiso_autorizado}<span class="muted">permiso sin autorizar</span>{/if}
                 </div>
               {/if}
-              {#if falta.length || o.limite}
+              {#if falta.length || (o.limite && o.limite < hoy)}
                 <div class="t-avisos">
-                  {#if o.limite}<span class={o.limite < hoy ? 'rojo' : 'muted'}>hasta el {fecha(o.limite)}</span>{/if}
+                  {#if o.limite && o.limite < hoy}<span class="rojo">fuera de plazo</span>{/if}
                   {#if falta.length}<span class="rojo">{faltaEnPalabras(falta, o.material_llega)}</span>{/if}
                 </div>
               {/if}
-              {#if abierta === o.id}
+              <div class="t-avisos muted">{porQue(o)}</div>
+              {#if o.plan_motivo}<div class="t-avisos muted">«{o.plan_motivo}»</div>{/if}
+              {#if cambiando === o.id}
+                <Turno
+                  orden={o}
+                  alGuardar={() => {
+                    cambiando = 0;
+                    version++;
+                  }}
+                  alCancelar={() => (cambiando = 0)}
+                />
+              {:else if abierta === o.id}
                 <div class="programar">
                   <select
                     aria-label="Quién"
@@ -396,7 +421,14 @@
                   </button>
                 </div>
               {:else}
-                <button class="btn sutil peq abrir" type="button" onclick={() => (abierta = o.id)}>Programar…</button>
+                <div class="t-botones">
+                  <button class="btn sutil peq abrir" type="button" onclick={() => (abierta = o.id)}>Programar…</button>
+                  {#if !borrador}
+                    <button class="btn sutil peq abrir" type="button" onclick={() => (cambiando = o.id)}>
+                      Antes o después…
+                    </button>
+                  {/if}
+                </div>
               {/if}
             </div>
           {:else}
@@ -756,6 +788,11 @@
     display: grid;
     gap: 3px;
     font-size: 13.5px;
+  }
+  .t-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
   .t-titulo {
     color: var(--text);

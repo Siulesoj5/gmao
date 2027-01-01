@@ -1969,7 +1969,22 @@
                           - string
                           - 'null'
                     required: [id, de, a, motivo, creado, usuario]
-              required: [gravedad, urgencia, tope, puede_quitar_peligro, matriz, plazos, cambios]
+                planificar:
+                  type: [object, 'null']
+                  description: Con qué prioridad se planifica, si no es la suya
+                  properties:
+                    prioridad:
+                      type: integer
+                    motivo:
+                      type: string
+                    nota:
+                      type: string
+                    usuario:
+                      type: [string, 'null']
+                    creado:
+                      type: string
+                  required: [prioridad, motivo, nota, usuario, creado]
+              required: [gravedad, urgencia, tope, puede_quitar_peligro, matriz, plazos, cambios, planificar]
       default:
         $ref: ../components/responses/Error.yaml
   put:
@@ -2006,6 +2021,42 @@
               riesgo:
                 type: boolean
               motivo:
+                type: string
+            required: [prioridad]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/prioridad-plan:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdPrioridadPlan
+    summary: Planificar una orden antes o después de lo que le toca
+    description: No cambia la prioridad de la orden ni sus plazos. Sin prioridad, vuelve a la suya. Una orden con peligro no se puede retrasar.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              prioridad:
+                type: [integer, 'null']
+              motivo:
+                type: string
+              nota:
                 type: string
             required: [prioridad]
     responses:

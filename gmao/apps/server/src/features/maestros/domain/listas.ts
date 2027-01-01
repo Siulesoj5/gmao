@@ -160,6 +160,12 @@ export const LISTAS = {
     fijos: ['PAR'],
     usos: ['SELECT COUNT(*) FROM orden_fechas WHERE motivo = ?'],
   },
+  motivos_planificar: {
+    tabla: 'motivos_planificar',
+    nombre: 'Motivos para adelantar o retrasar',
+    detalle: null,
+    usos: ['SELECT COUNT(*) FROM orden_turnos WHERE motivo = ?'],
+  },
   etiquetas: {
     tabla: 'etiquetas_orden',
     nombre: 'Etiquetas de las órdenes',

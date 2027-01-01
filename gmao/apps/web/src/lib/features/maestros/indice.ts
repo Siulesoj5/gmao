@@ -12,6 +12,7 @@ export type TablaSimple =
   | 'monedas'
   | 'motivos_externalizacion'
   | 'motivos_fecha'
+  | 'motivos_planificar'
   | 'etiquetas'
   | 'habilitaciones'
   | 'riesgos'
@@ -96,6 +97,12 @@ export const INDICE: readonly { grupo: string; tablas: readonly EntradaIndice[] 
         nombre: 'Motivos para cambiar una fecha',
         icono: 'calendar',
         uso: 'Por qué se mueve una orden de una semana ya acordada.',
+      },
+      {
+        clave: 'motivos_planificar',
+        nombre: 'Motivos para adelantar o retrasar',
+        icono: 'list',
+        uso: 'Por qué, al planificar, una orden va antes o después de lo que le toca.',
       },
       {
         clave: 'etiquetas',

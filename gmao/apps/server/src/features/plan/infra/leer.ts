@@ -52,7 +52,8 @@ export async function leerPlan(
   const { results: filas } = await db
     .prepare(
       `SELECT o.id, o.titulo, o.tipo, o.modalidad, o.prioridad, o.estado, o.especialidad, o.activo_id,
-         a.codigo AS activo_codigo, a.criticidad, o.asignado_id, o.fecha_programada, o.horas_estimadas,
+         a.codigo AS activo_codigo, a.criticidad, t.prioridad AS plan_prioridad,
+         m.nombre AS plan_motivo, o.asignado_id, o.fecha_programada, o.horas_estimadas,
          o.maquina_parada, o.creada, o.permiso, o.permiso_autorizado,
          o.ejecucion, o.presupuesto_externo, o.gasto_aprobado,
          substr(COALESCE((SELECT MIN(h.vence) FROM orden_plazos h WHERE h.orden_id = o.id AND h.hito = 'resolver'
@@ -70,9 +71,11 @@ export async function leerPlan(
              > COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
                WHERE e.repuesto_id = x.repuesto_id AND al.organizacion_id = a.organizacion_id), 0)) AS sin_material
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
+         LEFT JOIN orden_turnos t ON t.id = (SELECT MAX(w.id) FROM orden_turnos w WHERE w.orden_id = o.id)
+         LEFT JOIN motivos_planificar m ON m.codigo = t.motivo
        WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND ${filtroActivos(u)}
          AND (o.fecha_programada IS NULL OR o.fecha_programada < ? OR o.fecha_programada BETWEEN ? AND ?)
-       ORDER BY o.prioridad, limite IS NULL, limite, a.criticidad, o.creada, o.id`,
+       ORDER BY COALESCE(t.prioridad, o.prioridad), limite IS NULL, limite, a.criticidad, o.creada, o.id`,
     )
     .bind(desde, desde, hasta)
     .all<{
@@ -86,6 +89,8 @@ export async function leerPlan(
       activo_id: number;
       activo_codigo: string;
       criticidad: 'A' | 'B' | 'C';
+      plan_prioridad: number | null;
+      plan_motivo: string | null;
       asignado_id: number | null;
       fecha_programada: string | null;
       horas_estimadas: number | null;

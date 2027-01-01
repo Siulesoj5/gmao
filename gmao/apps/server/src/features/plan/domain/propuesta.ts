@@ -105,7 +105,8 @@ export interface Propuesta {
 /**
  * Reparte las órdenes. `mover`: también las que ya tienen día, para hacer sitio a lo urgente; cada una intenta quedarse
  * donde estaba. No se tocan las empezadas ni las que son de una parada. `noPuede` dice quién no está habilitado.
- * Las órdenes llegan ya de más a menos urgente (prioridad, plazo, criticidad y antigüedad).
+ * Las órdenes llegan ya de más a menos urgente (prioridad para planificar, plazo, criticidad y antigüedad).
+ * El hueco para urgencias solo lo ocupan las que son urgentes de verdad, no las que se adelantan al planificar.
  */
 export function proponer(
   ordenes: readonly OrdenPlan[],

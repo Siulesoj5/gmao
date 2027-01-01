@@ -7,6 +7,8 @@
 export interface OrdenDia {
   id: number;
   prioridad: number;
+  /** Con cuál se planifica, si no es la suya. */
+  plan_prioridad?: number | null;
   horas_estimadas: number | null;
 }
 
@@ -21,9 +23,12 @@ export interface Tramo<T> {
 /** Horas que ocupa en la línea una orden sin estimar: una, para que se vea y se pueda abrir. */
 export const HORAS_SIN_ESTIMAR = 1;
 
+/** La prioridad con la que se planifica. */
+export const turnoDe = (o: Pick<OrdenDia, 'prioridad' | 'plan_prioridad'>) => o.plan_prioridad ?? o.prioridad;
+
 /** Coloca las órdenes de una persona en su jornada, por prioridad (1 = urgente) y luego por número de orden. */
 export function colocar<T extends OrdenDia>(ordenes: readonly T[], jornada: number) {
-  const ordenadas = [...ordenes].sort((a, b) => a.prioridad - b.prioridad || a.id - b.id);
+  const ordenadas = [...ordenes].sort((a, b) => turnoDe(a) - turnoDe(b) || a.id - b.id);
   const tramos: Tramo<T>[] = [];
   let t = 0;
   for (const o of ordenadas) {

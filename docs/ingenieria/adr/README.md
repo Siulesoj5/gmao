@@ -165,6 +165,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0158](0158-areas-de-calidad.md) | Las áreas de calidad abarcan un sitio o un proceso; lo que falla en una máquina va a la suya y a quien responde |
 | [0159](0159-datos-propios-de-calidad.md) | Cada organización pide sus propios datos en las no conformidades; cambiarlos no toca lo ya apuntado |
 | [0160](0160-quien-responde-de-cada-maquina.md) | Cada máquina dice quién la mantiene y quién responde de su uso, que se enteran de sus averías; un número de serie repetido pide un motivo |
+| [0161](0161-prioridad-para-planificar.md) | Una orden se planifica antes o después de lo que le toca diciendo por qué, sin cambiar su prioridad ni sus plazos |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
