@@ -288,6 +288,7 @@
   </Cargando>
 
   {#if puntos}
+    <p><a href="{resolve('/diagnosticos')}?activo_id={id}">Informes de vibraciones, termografías y aceites</a></p>
     <Cargando promesa={puntos}>
       {#snippet children(lista)}
         {#if lista.length}

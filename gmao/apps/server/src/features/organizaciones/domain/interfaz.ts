@@ -21,6 +21,7 @@ export const RUTAS_MENU = [
   '/preventivo/prevision',
   '/averias',
   '/rondas',
+  '/diagnosticos',
   '/procedimientos',
   '/documentos',
   '/normas',

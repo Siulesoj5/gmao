@@ -209,7 +209,7 @@ export const CLAVES_AJUSTE = Object.keys(AJUSTES) as ClaveAjuste[];
 export const MODULOS = {
   preventivo: {
     nombre: 'Preventivo y basado en la condición',
-    rutas: ['/api/planes', '/api/puntos', '/api/gamas'],
+    rutas: ['/api/planes', '/api/puntos', '/api/gamas', '/api/diagnosticos'],
     requiere: [],
   },
   correctivo: {
