@@ -49,6 +49,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/almacen': 'stock existencias piezas recambios repuestos inventario',
   '/proveedores': 'servicios externos subcontratas empresas homologación valoración evaluación nota',
   '/costes': 'gastos dinero euros presupuesto',
+  '/costes/trabajos': 'presupuesto detallado obra partidas capítulos oferta cliente',
   '/costes/unidades': 'precios descompuestos partidas metro catálogo tarifas',
   '/instrumentos': 'calibracion calibre micrometro instrumento metrologia patron certificado verificacion',
   '/controles':
