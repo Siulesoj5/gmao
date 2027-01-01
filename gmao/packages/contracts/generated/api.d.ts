@@ -4131,6 +4131,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/externalizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las revisiones de lo que se encarga fuera y los proveedores que toca mirar */
+        get: operations["getExternalizacion"];
+        put?: never;
+        /** Guardar una revisión con sus cifras y lo que se propone */
+        post: operations["postExternalizacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/externalizacion/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una revisión, con sus acciones y la anterior */
+        get: operations["getExternalizacionById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/externalizacion/{id}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar lo que propone una revisión */
+        post: operations["postExternalizacionByIdEstado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/externalizacion/cifras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo ha ido un proveedor al lado del personal propio y de los demás */
+        get: operations["getExternalizacionCifras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/externos/pendientes": {
         parameters: {
             query?: never;
@@ -10086,6 +10155,8 @@ export interface components {
             eficacia: "" | "eficaz" | "no_eficaz";
             /** @enum {string} */
             estado: "pendiente" | "en_curso" | "hecha" | "descartada";
+            externalizacion: string | null;
+            externalizacion_id: number | null;
             fecha_limite: string | null;
             fecha_original: string | null;
             hecha: string | null;
@@ -11255,6 +11326,7 @@ export interface operations {
                     autoevaluacion_id?: number | null;
                     criterio?: string;
                     descripcion?: string;
+                    externalizacion_id?: number | null;
                     fecha_limite?: string | null;
                     no_conformidad_id?: number | null;
                     proyecto_id?: number | null;
@@ -17126,7 +17198,7 @@ export interface operations {
                             de: {
                                 id: number;
                                 /** @enum {string} */
-                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion" | "riesgo" | "revision";
+                                tipo: "no_conformidad" | "proyecto" | "analisis" | "amfe" | "autoevaluacion" | "riesgo" | "revision" | "externalizacion";
                             } | null;
                             fecha: string | null;
                             grave: boolean;
@@ -22797,6 +22869,289 @@ export interface operations {
                         tipo: "incidencia" | "problema" | "solicitud" | "consulta" | "mejora" | "seguridad" | "cambio" | "mantenimiento";
                         titulo: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExternalizacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        revisiones: {
+                            cobertura_id: number | null;
+                            contrato: string | null;
+                            creado: string;
+                            creado_por: string | null;
+                            /** @enum {string} */
+                            decision: "seguir" | "cambiar" | "otro" | "dentro";
+                            desde: string;
+                            /** @enum {string} */
+                            estado: "propuesta" | "aprobada" | "descartada";
+                            hasta: string;
+                            id: number;
+                            proveedor: string;
+                            proveedor_id: number;
+                            proxima: string | null;
+                        }[];
+                        sin_revisar: {
+                            id: number;
+                            nombre: string;
+                            proxima: string | null;
+                            trabajos: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExternalizacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cobertura_id?: number | null;
+                    /** @enum {string} */
+                    decision: "seguir" | "cambiar" | "otro" | "dentro";
+                    desde?: string | null;
+                    hasta?: string | null;
+                    motivo: string;
+                    proveedor_id: number;
+                    proxima?: string | null;
+                    riesgos?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExternalizacionById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acciones: components["schemas"]["Accion"][];
+                        antes: {
+                            /** @enum {string} */
+                            decision: "seguir" | "cambiar" | "otro" | "dentro";
+                            desde: string;
+                            hasta: string;
+                            id: number;
+                            resultado: {
+                                criticas: number;
+                                cuotas: number | null;
+                                maquinas: number;
+                                otros: {
+                                    coste: number | null;
+                                    coste_medio: number | null;
+                                    parada_media: number | null;
+                                    plazos_pct: number | null;
+                                    repite_pct: number | null;
+                                    trabajos: number;
+                                };
+                                propio: {
+                                    coste: number | null;
+                                    coste_medio: number | null;
+                                    parada_media: number | null;
+                                    plazos_pct: number | null;
+                                    repite_pct: number | null;
+                                    trabajos: number;
+                                };
+                                suyo: {
+                                    coste: number | null;
+                                    coste_medio: number | null;
+                                    parada_media: number | null;
+                                    plazos_pct: number | null;
+                                    repite_pct: number | null;
+                                    trabajos: number;
+                                };
+                            };
+                        } | null;
+                        cobertura_id: number | null;
+                        contrato: string | null;
+                        creado: string;
+                        creado_por: string | null;
+                        decidida: string | null;
+                        decidida_por: string | null;
+                        /** @enum {string} */
+                        decision: "seguir" | "cambiar" | "otro" | "dentro";
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "propuesta" | "aprobada" | "descartada";
+                        hasta: string;
+                        id: number;
+                        motivo: string;
+                        proveedor: string;
+                        proveedor_id: number;
+                        proxima: string | null;
+                        puede_aprobar: boolean;
+                        puede_encargar: boolean;
+                        respuesta: string;
+                        resultado: {
+                            criticas: number;
+                            cuotas: number | null;
+                            maquinas: number;
+                            otros: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                            propio: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                            suyo: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                        };
+                        riesgos: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postExternalizacionByIdEstado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "aprobar" | "descartar";
+                    respuesta?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExternalizacionCifras: {
+        parameters: {
+            query?: {
+                cobertura_id?: number;
+                desde?: string;
+                hasta?: string;
+                proveedor_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        desde: string;
+                        hasta: string;
+                        resultado: {
+                            criticas: number;
+                            cuotas: number | null;
+                            maquinas: number;
+                            otros: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                            propio: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                            suyo: {
+                                coste: number | null;
+                                coste_medio: number | null;
+                                parada_media: number | null;
+                                plazos_pct: number | null;
+                                repite_pct: number | null;
+                                trabajos: number;
+                            };
+                        };
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -122,6 +122,8 @@ tags:
     description: Unidades de obra
   - name: presupuestos-trabajos
     description: Presupuestos de trabajos
+  - name: externalizacion
+    description: Si compensa encargar fuera
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -763,6 +765,14 @@ paths:
     $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}~1aprobar
   /api/costes/unidades/{id}/copiar:
     $ref: ./paths/unidades-obra.yaml#/~1api~1costes~1unidades~1{id}~1copiar
+  /api/externalizacion:
+    $ref: ./paths/externalizacion.yaml#/~1api~1externalizacion
+  /api/externalizacion/cifras:
+    $ref: ./paths/externalizacion.yaml#/~1api~1externalizacion~1cifras
+  /api/externalizacion/{id}:
+    $ref: ./paths/externalizacion.yaml#/~1api~1externalizacion~1{id}
+  /api/externalizacion/{id}/estado:
+    $ref: ./paths/externalizacion.yaml#/~1api~1externalizacion~1{id}~1estado
   /api/datos:
     $ref: ./paths/datos.yaml#/~1api~1datos
   /api/datos/{tabla}:

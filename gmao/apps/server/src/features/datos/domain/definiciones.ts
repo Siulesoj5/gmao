@@ -4316,6 +4316,39 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/proveedores/valoraciones',
     enlace: "'/proveedores/' || x.proveedor_id",
   },
+  externalizacion_revisiones: {
+    nombre: 'Revisiones de lo que se encarga fuera',
+    uso: 'Si compensa seguir con cada proveedor, qué se propone y quién lo decidió. Las cifras están en su ficha.',
+    cubre: ['externalizacion_revisiones'],
+    permiso: 'proveedores.ver',
+    modulo: 'proveedores',
+    desde: `externalizacion_revisiones x JOIN proveedores pr ON pr.id = x.proveedor_id
+      LEFT JOIN coberturas cb ON cb.id = x.cobertura_id`,
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Proveedor', 'pr.nombre'),
+      texto('Contrato', 'cb.titulo'),
+      fecha('Desde', 'x.desde'),
+      fecha('Hasta', 'x.hasta'),
+      num('Trabajos', "json_extract(x.resultado, '$.suyo.trabajos')"),
+      opcion('Qué se propone', 'x.decision', {
+        ...{ seguir: 'Seguir igual', cambiar: 'Seguir, con cambios' },
+        ...{ otro: 'Buscar otro proveedor', dentro: 'Hacerlo nosotros' },
+      }),
+      texto('Por qué', 'x.motivo'),
+      texto('Riesgos', 'x.riesgos'),
+      fecha('Próxima', 'x.proxima'),
+      opcion('Estado', 'x.estado', { propuesta: 'Por aprobar', aprobada: 'Aprobada', descartada: 'Descartada' }),
+      texto('Respuesta', 'x.respuesta'),
+      persona('Quién decidió', 'x.decidida_por'),
+      sello('Decidida', 'x.decidida'),
+      persona('Quién la hizo', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/proveedores/revisiones',
+    enlace: "'/proveedores/revisiones/' || x.id",
+  },
   control_planes: {
     nombre: 'Planes de control',
     uso: 'Qué se comprueba en cada trabajo o en lo que llega.',
@@ -4669,7 +4702,8 @@ const CALIDAD: Record<string, TablaDatos> = {
       LEFT JOIN no_conformidades nc ON nc.id = x.no_conformidad_id LEFT JOIN proyectos_mejora pm ON pm.id = x.proyecto_id
       LEFT JOIN amfe_filas af ON af.id = x.amfe_fila_id
       LEFT JOIN autoevaluaciones ev ON ev.id = x.autoevaluacion_id LEFT JOIN sgc_riesgos sr ON sr.id = x.sgc_riesgo_id
-      LEFT JOIN sgc_revisiones sv ON sv.id = x.sgc_revision_id`,
+      LEFT JOIN sgc_revisiones sv ON sv.id = x.sgc_revision_id
+      LEFT JOIN externalizacion_revisiones xr ON xr.id = x.externalizacion_id LEFT JOIN proveedores pe ON pe.id = xr.proveedor_id`,
     filtro: (u) => filtroOrg(u, 'x'),
     columnas: [
       texto('Acción', 'x.titulo'),
@@ -4689,6 +4723,7 @@ const CALIDAD: Record<string, TablaDatos> = {
       texto('Autoevaluación', 'ev.titulo'),
       texto('Riesgo', 'sr.titulo'),
       texto('Revisión por la dirección', 'sv.titulo'),
+      texto('Revisión de un proveedor', 'pe.nombre'),
       texto('Cómo se sabrá si funciona', 'x.criterio'),
       texto('Eficacia', 'x.eficacia'),
       fecha('Primera fecha límite', 'x.fecha_original'),

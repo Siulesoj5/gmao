@@ -40,12 +40,13 @@ const DESDE_ANALISIS = `FROM analisis n LEFT JOIN activos a ON a.id = n.activo_i
 export const COLUMNAS_ACCION = `x.id, x.analisis_id, n.titulo AS analisis, x.titulo, x.descripcion, x.responsable_id,
   u.nombre AS responsable, x.fecha_limite, x.estado, x.eficacia, x.creado, x.hecha, x.no_conformidad_id,
   nc.titulo AS no_conformidad, x.proyecto_id, pm.titulo AS proyecto, x.amfe_fila_id, af.amfe_id, am.titulo AS amfe, x.sgc_riesgo_id, sr.titulo AS sgc_riesgo, x.sgc_revision_id, sv.titulo AS sgc_revision, x.autoevaluacion_id,
-  ev.titulo AS autoevaluacion, x.criterio, x.fecha_original, x.prorroga_motivo`;
+  ev.titulo AS autoevaluacion, x.externalizacion_id, pe.nombre AS externalizacion, x.criterio, x.fecha_original, x.prorroga_motivo`;
 export const DESDE_ACCION = `FROM acciones x LEFT JOIN analisis n ON n.id = x.analisis_id LEFT JOIN usuarios u ON u.id = x.responsable_id
   LEFT JOIN no_conformidades nc ON nc.id = x.no_conformidad_id LEFT JOIN proyectos_mejora pm ON pm.id = x.proyecto_id
   LEFT JOIN amfe_filas af ON af.id = x.amfe_fila_id LEFT JOIN amfes am ON am.id = af.amfe_id
   LEFT JOIN sgc_riesgos sr ON sr.id = x.sgc_riesgo_id
-  LEFT JOIN sgc_revisiones sv ON sv.id = x.sgc_revision_id LEFT JOIN autoevaluaciones ev ON ev.id = x.autoevaluacion_id`;
+  LEFT JOIN sgc_revisiones sv ON sv.id = x.sgc_revision_id LEFT JOIN autoevaluaciones ev ON ev.id = x.autoevaluacion_id
+  LEFT JOIN externalizacion_revisiones xr ON xr.id = x.externalizacion_id LEFT JOIN proveedores pe ON pe.id = xr.proveedor_id`;
 
 mejora.get('/analisis', async (c) => {
   const estado = c.req.query('estado') || null;
@@ -327,6 +328,17 @@ mejora.post('/acciones', async (c) => {
       .first())
   )
     fail(400, 'Esa revisión no existe');
+  const externalizacion_id = optionalId(b.externalizacion_id, 'Revisión');
+  if (
+    externalizacion_id !== null &&
+    !(await db
+      .prepare(
+        `SELECT 1 FROM externalizacion_revisiones WHERE id = ? AND organizacion_id = ? AND estado <> 'descartada'`,
+      )
+      .bind(externalizacion_id, orgDe(c.get('user')))
+      .first())
+  )
+    fail(400, 'Esa revisión no existe');
   // En una no conformidad, cómo se sabrá si ha funcionado se escribe antes de hacerla, no después.
   const criterio =
     no_conformidad_id === null ? optionalText(b.criterio, 500) : text(b.criterio, 'cómo se sabrá si funciona', 500);
@@ -337,8 +349,9 @@ mejora.post('/acciones', async (c) => {
   const fila = await db
     .prepare(
       `INSERT INTO acciones (analisis_id, titulo, descripcion, responsable_id, fecha_limite, organizacion_id,
-         no_conformidad_id, criterio, proyecto_id, amfe_fila_id, autoevaluacion_id, sgc_riesgo_id, sgc_revision_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+         no_conformidad_id, criterio, proyecto_id, amfe_fila_id, autoevaluacion_id, sgc_riesgo_id, sgc_revision_id,
+         externalizacion_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       analisis_id,
@@ -354,6 +367,7 @@ mejora.post('/acciones', async (c) => {
       autoevaluacion_id,
       sgc_riesgo_id,
       sgc_revision_id,
+      externalizacion_id,
     )
     .first<{ id: number }>();
   if (responsable_id !== null && responsable_id !== c.get('user').id) {
@@ -373,7 +387,9 @@ mejora.post('/acciones', async (c) => {
                 ? `/sistema-calidad/riesgos/${sgc_riesgo_id}`
                 : sgc_revision_id
                   ? `/sistema-calidad/revisiones/${sgc_revision_id}`
-                  : '/mejora',
+                  : externalizacion_id
+                    ? `/proveedores/revisiones/${externalizacion_id}`
+                    : '/mejora',
     });
   }
   return reply<'postAcciones'>(c, { id: fila!.id }, 201);

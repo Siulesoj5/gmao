@@ -50,7 +50,8 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
              WHEN amfe_fila_id IS NOT NULL THEN '/amfe/' || (SELECT amfe_id FROM amfe_filas f WHERE f.id = amfe_fila_id)
              WHEN autoevaluacion_id IS NOT NULL THEN '/autoevaluacion/' || autoevaluacion_id
              WHEN sgc_riesgo_id IS NOT NULL THEN '/sistema-calidad/riesgos/' || sgc_riesgo_id
-             WHEN sgc_revision_id IS NOT NULL THEN '/sistema-calidad/revisiones/' || sgc_revision_id ELSE '/mejora?pestana=acciones' END
+             WHEN sgc_revision_id IS NOT NULL THEN '/sistema-calidad/revisiones/' || sgc_revision_id
+             WHEN externalizacion_id IS NOT NULL THEN '/proveedores/revisiones/' || externalizacion_id ELSE '/mejora?pestana=acciones' END
          FROM acciones WHERE estado IN ('pendiente', 'en_curso') AND fecha_limite < ?1
          UNION ALL SELECT 'auditoria', id, titulo, organizacion_id, auditor_id, fecha, '/auditorias/' || id
          FROM calidad_auditorias WHERE estado = 'planificada' AND fecha < ?1

@@ -44,6 +44,8 @@
         return resolve('/sistema-calidad/riesgos/[id]', { id });
       case 'revision':
         return resolve('/sistema-calidad/revisiones/[id]', { id });
+      case 'externalizacion':
+        return resolve('/proveedores/revisiones/[id]', { id });
       case 'objetivo':
         return `${resolve('/sistema-calidad')}?ver=objetivos`;
       case 'requisito':
