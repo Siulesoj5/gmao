@@ -727,6 +727,8 @@ paths:
     $ref: ./paths/adjuntos.yaml#/~1api~1adjuntos~1{id}~1firmas
   /api/ajustes:
     $ref: ./paths/ajustes.yaml#/~1api~1ajustes
+  /api/almacen/cuentas:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1cuentas
   /api/almacen/almacenes:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1almacenes
   /api/almacen/almacenes/{id}:

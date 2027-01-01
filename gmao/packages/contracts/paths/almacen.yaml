@@ -2534,3 +2534,158 @@
                 ]
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/cuentas:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenCuentas
+    summary: Si lo que dice el programa que hay cuadra con sus movimientos, sus lotes, sus reservas y lo cargado a las órdenes
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revisados:
+                  type: integer
+                descuadres:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      hay:
+                        type: number
+                      libro:
+                        type: number
+                    required: [repuesto_id, codigo, descripcion, unidad, almacen_id, almacen, hay, libro]
+                lotes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      hay:
+                        type: number
+                      en_lotes:
+                        type: number
+                      bajo_cero:
+                        type: [string, 'null']
+                    required: [repuesto_id, codigo, descripcion, unidad, almacen_id, almacen, hay, en_lotes, bajo_cero]
+                reservas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      hay:
+                        type: number
+                      reservado:
+                        type: number
+                    required: [repuesto_id, codigo, descripcion, unidad, hay, reservado]
+                devueltas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      de_mas:
+                        type: number
+                    required: [repuesto_id, codigo, descripcion, unidad, orden_id, titulo, de_mas]
+                sin_precio:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      repuesto_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      veces:
+                        type: integer
+                      cantidad:
+                        type: number
+                    required: [repuesto_id, codigo, descripcion, unidad, veces, cantidad]
+              required: [revisados, descuadres, lotes, reservas, devueltas, sin_precio]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenCuentas
+    summary: Arreglar una cuenta que no cuadra con lo que se ha contado de verdad
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              almacen_id:
+                type: integer
+              hay:
+                type: number
+              libro:
+                type: number
+              contado:
+                type: number
+              motivo:
+                type: string
+            required: [repuesto_id, almacen_id, hay, libro, contado, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

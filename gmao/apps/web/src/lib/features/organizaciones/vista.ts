@@ -515,6 +515,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'costes.aprobar_presupuesto': 'Aprobó el presupuesto',
   'almacen.inventario': 'Cambió un inventario del almacén',
   'almacen.guardado': 'Cambió cómo se guarda un repuesto o cuánto cabe',
+  'almacen.cuadrar': 'Arregló la cuenta de un repuesto que no cuadraba',
   'almacen.ciclo': 'Cambió cada cuánto se cuenta el almacén',
   'almacen.clasificar': 'Guardó una clasificación ABC',
   'almacen.cambiar_clase': 'Cambió la clase ABC de un repuesto',

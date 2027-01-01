@@ -1173,6 +1173,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/cuentas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si lo que dice el programa que hay cuadra con sus movimientos, sus lotes, sus reservas y lo cargado a las órdenes */
+        get: operations["getAlmacenCuentas"];
+        put?: never;
+        /** Arreglar una cuenta que no cuadra con lo que se ha contado de verdad */
+        post: operations["postAlmacenCuentas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/familias": {
         parameters: {
             query?: never;
@@ -17548,6 +17566,107 @@ export interface operations {
                             nombre: string;
                         }[];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenCuentas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        descuadres: {
+                            almacen: string;
+                            almacen_id: number;
+                            codigo: string;
+                            descripcion: string;
+                            hay: number;
+                            libro: number;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        devueltas: {
+                            codigo: string;
+                            de_mas: number;
+                            descripcion: string;
+                            orden_id: number;
+                            repuesto_id: number;
+                            titulo: string;
+                            unidad: string;
+                        }[];
+                        lotes: {
+                            almacen: string;
+                            almacen_id: number;
+                            bajo_cero: string | null;
+                            codigo: string;
+                            descripcion: string;
+                            en_lotes: number;
+                            hay: number;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        reservas: {
+                            codigo: string;
+                            descripcion: string;
+                            hay: number;
+                            repuesto_id: number;
+                            reservado: number;
+                            unidad: string;
+                        }[];
+                        revisados: number;
+                        sin_precio: {
+                            cantidad: number;
+                            codigo: string;
+                            descripcion: string;
+                            repuesto_id: number;
+                            unidad: string;
+                            veces: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenCuentas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id: number;
+                    contado: number;
+                    hay: number;
+                    libro: number;
+                    motivo: string;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
