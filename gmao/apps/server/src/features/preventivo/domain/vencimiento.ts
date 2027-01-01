@@ -40,6 +40,11 @@ export const COLUMNAS_VENCIMIENTO = `p.frecuencia_tipo, p.frecuencia_valor, p.ul
   (SELECT ROUND(k.ultimo + k.cada - ct.valor, 2) FROM plan_contadores k JOIN contadores ct ON ct.id = k.contador_id
     WHERE k.plan_id = p.id AND k.aprobado IS NOT NULL AND ct.activo_id = p.activo_id) AS falta_contador`;
 
+/** Lo que trabaja al día la máquina de un plan `p`, de media en 90 días. Solo si el plan va por horas de uso. */
+export const COLUMNA_HORAS_DIA = `CASE WHEN p.frecuencia_tipo = 'horas' OR p.cada_horas IS NOT NULL THEN
+    (SELECT SUM(u.horas) / MAX(7, MIN(90, julianday('now') - julianday(MIN(u.fecha)))) FROM usos u
+      WHERE u.activo_id = p.activo_id AND u.fecha >= date('now', '-90 days')) END AS horas_dia`;
+
 export const ORIGENES = ['', 'fabricante', 'norma', 'experiencia', 'analisis', 'contrato'] as const;
 
 /** Suma días a una fecha AAAA-MM-DD (en UTC, para que no influya el horario de verano). */

@@ -918,3 +918,91 @@
               required: [ordenes]
       default:
         $ref: ../components/responses/Error.yaml
+/api/plan/carga:
+  get:
+    tags:
+      - plan
+    operationId: getPlanCarga
+    summary: El trabajo que viene frente a las horas del equipo
+    description: Con día y persona, con día y sin persona, y las revisiones que tocarán. Lo que hace un proveedor no cuenta.
+    parameters:
+      - name: cada
+        in: query
+        schema:
+          type: string
+          enum: [dia, semana, mes]
+      - name: especialidad
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cada:
+                  type: string
+                  enum: [dia, semana, mes]
+                hoy:
+                  type: string
+                reserva:
+                  type: number
+                sin_dia:
+                  type: object
+                  properties:
+                    ordenes:
+                      type: integer
+                    horas:
+                      type: number
+                  required: [ordenes, horas]
+                periodos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      capacidad:
+                        type: number
+                      firme:
+                        type: number
+                      sin_persona:
+                        type: number
+                      previsto:
+                        type: number
+                      sin_estimar:
+                        type: integer
+                      trabajos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            que:
+                              type: string
+                              enum: [firme, sin_persona, previsto]
+                            orden_id:
+                              type: [integer, 'null']
+                            plan_id:
+                              type: [integer, 'null']
+                            dia:
+                              type: string
+                            activo:
+                              type: string
+                            titulo:
+                              type: string
+                            horas:
+                              type: [number, 'null']
+                            persona:
+                              type: [string, 'null']
+                            atrasado:
+                              type: boolean
+                          required: [que, orden_id, plan_id, dia, activo, titulo, horas, persona, atrasado]
+                    required: [desde, hasta, capacidad, firme, sin_persona, previsto, sin_estimar, trabajos]
+              required: [cada, hoy, reserva, sin_dia, periodos]
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -16,6 +16,7 @@ import { exigir } from '../../../shared/simultaneo.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import {
   camposPlan,
+  COLUMNA_HORAS_DIA,
   COLUMNAS_VENCIMIENTO,
   diaDeHoras,
   EMISIONES,
@@ -105,9 +106,7 @@ const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
     ORDER BY o.id DESC LIMIT 1) AS orden_abierta,
   (SELECT group_concat(substr(o.fin, 1, 10)) FROM ordenes o WHERE o.plan_id = p.id
     AND o.estado IN ('terminada', 'cerrada') AND o.fin >= date('now', '-13 months')) AS hechas,
-  CASE WHEN p.frecuencia_tipo = 'horas' OR p.cada_horas IS NOT NULL THEN
-    (SELECT SUM(u.horas) / MAX(7, MIN(90, julianday('now') - julianday(MIN(u.fecha)))) FROM usos u
-      WHERE u.activo_id = p.activo_id AND u.fecha >= date('now', '-90 days')) END AS horas_dia`;
+  ${COLUMNA_HORAS_DIA}`;
 const DESDE = `planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
   LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
   LEFT JOIN posiciones po ON po.id = p.posicion_id`;

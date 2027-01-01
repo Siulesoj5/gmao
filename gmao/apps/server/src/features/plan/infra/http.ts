@@ -6,6 +6,7 @@ import { fail } from '../../../shared/errors.ts';
 import { isoDate, optionalId, optionalText, param } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import { borradores } from './borradores.ts';
+import { carga } from './carga.ts';
 import { leerPlan } from './leer.ts';
 import { semana } from './semana.ts';
 
@@ -26,6 +27,9 @@ plan.get('/', async (c) => {
   if (hasta < desde) fail(400, 'El final va antes que el principio');
   return reply<'getPlan'>(c, await leerPlan(c.env.DB, c.get('user'), desde, hasta));
 });
+
+/** El trabajo que viene, por días, semanas o meses, frente a las horas del equipo. */
+plan.get('/carga', carga);
 
 plan.post('/ventanas', async (c) => {
   const b = await readOpBody<'postPlanVentanas'>(c);

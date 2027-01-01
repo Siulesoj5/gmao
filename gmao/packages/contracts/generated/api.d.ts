@@ -9508,6 +9508,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/carga": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El trabajo que viene frente a las horas del equipo
+         * @description Con día y persona, con día y sin persona, y las revisiones que tocarán. Lo que hace un proveedor no cuenta.
+         */
+        get: operations["getPlanCarga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/semana": {
         parameters: {
             query?: never;
@@ -38983,6 +39003,60 @@ export interface operations {
                 content: {
                     "application/json": {
                         ordenes: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanCarga: {
+        parameters: {
+            query?: {
+                cada?: "dia" | "semana" | "mes";
+                especialidad?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        cada: "dia" | "semana" | "mes";
+                        hoy: string;
+                        periodos: {
+                            capacidad: number;
+                            desde: string;
+                            firme: number;
+                            hasta: string;
+                            previsto: number;
+                            sin_estimar: number;
+                            sin_persona: number;
+                            trabajos: {
+                                activo: string;
+                                atrasado: boolean;
+                                dia: string;
+                                horas: number | null;
+                                orden_id: number | null;
+                                persona: string | null;
+                                plan_id: number | null;
+                                /** @enum {string} */
+                                que: "firme" | "sin_persona" | "previsto";
+                                titulo: string;
+                            }[];
+                        }[];
+                        reserva: number;
+                        sin_dia: {
+                            horas: number;
+                            ordenes: number;
+                        };
                     };
                 };
             };

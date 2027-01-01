@@ -1047,6 +1047,8 @@ paths:
     $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}
   /api/paradas/{id}/trabajos/{trabajo}/hecho:
     $ref: ./paths/paradas.yaml#/~1api~1paradas~1{id}~1trabajos~1{trabajo}~1hecho
+  /api/plan/carga:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1carga
   /api/plan:
     $ref: ./paths/plan.yaml#/~1api~1plan
   /api/plan/borradores:

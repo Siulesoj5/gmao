@@ -7,6 +7,7 @@ import { lectorDeFaltas } from '../../habilitaciones/infra/comprobar.ts';
 import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
 import { semanasAcordadas } from '../../ordenes/infra/fechas.ts';
 import { visitasEntre } from '../../servicios/infra/visitas.ts';
+import { personasDelPlan } from './personas.ts';
 import { cuandoLlega, type EnCamino, type Hueco } from '../domain/material.ts';
 import { queFalta } from '../domain/semana.ts';
 import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
@@ -47,15 +48,7 @@ export async function leerPlan(
   hasta: string,
 ): Promise<OpResponse<'getPlan'>> {
   const org = orgDe(u);
-  const { results: personas } = await db
-    .prepare(
-      `SELECT u.id, u.nombre, u.especialidad, u.horas_semana FROM usuarios u JOIN relaciones r ON r.usuario_id = u.id
-       WHERE u.activo = 1 AND u.tecnica = 0 AND r.organizacion_id = ? AND r.estado = 'activa'
-         AND (r.hasta IS NULL OR r.hasta > datetime('now')) AND r.rol IN ('tecnico', 'responsable', 'administrador')
-       ORDER BY r.rol = 'tecnico' DESC, u.nombre`,
-    )
-    .bind(org)
-    .all<{ id: number; nombre: string; especialidad: string; horas_semana: number }>();
+  const personas = await personasDelPlan(db, org);
   const { results: filas } = await db
     .prepare(
       `SELECT o.id, o.titulo, o.tipo, o.modalidad, o.prioridad, o.estado, o.especialidad, o.activo_id,
