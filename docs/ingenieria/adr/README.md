@@ -197,6 +197,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0190](0190-equivalentes-dados-por-buenos.md) | Equivalentes con condiciones, quién los da por buenos y cómo se usan en una orden |
 | [0191](0191-sacar-antes-lo-que-antes-caduca.md) | Proponer el lote que antes caduca y decir por qué se coge otro |
 | [0192](0192-comparar-maquinas-iguales.md) | Comparar las máquinas del mismo modelo y avisar de la que falla más |
+| [0193](0193-ocho-pasos.md) | Resolver una no conformidad en equipo y en ocho pasos (8D) |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

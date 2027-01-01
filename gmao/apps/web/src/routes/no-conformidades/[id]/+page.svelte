@@ -6,6 +6,7 @@
   import Acciones from '#lib/features/calidad/Acciones.svelte';
   import Alcance from '#lib/features/calidad/Alcance.svelte';
   import CosteDe from '#lib/features/calidad/CosteDe.svelte';
+  import OchoPasos from '#lib/features/calidad/OchoPasos.svelte';
   import Peticiones from '#lib/features/calidad/Peticiones.svelte';
   import Reclamaciones from '#lib/features/calidad/Reclamaciones.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
@@ -138,6 +139,8 @@
         </form>
       {/if}
       {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+
+      {#key x}<OchoPasos ficha={x} alCambiar={() => void leer()} />{/key}
 
       <h2>Qué ha pasado</h2>
       <p class="texto">{x.descripcion}</p>
