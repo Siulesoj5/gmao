@@ -49,6 +49,14 @@
       alCambiar();
     });
   }
+  const sinAprobar =
+    abierta && o.ejecucion !== 'interna' && !!o.presupuesto_externo && !o.gasto_aprobado && !o.gasto_rechazado;
+  const queda =
+    sinAprobar && (sesion.puede('compras.aprobar') || sesion.puede('costes.ver'))
+      ? api('GET', '/api/ordenes/{id}/presupuesto', { params: { id: o.id } }).catch(() => null)
+      : Promise.resolve(null);
+  /** Por qué se aprueba aunque no llegue el presupuesto. */
+  let porque = $state('');
   let rechazando = $state(false);
   let motivoRechazo = $state('');
   async function rechazar(e: SubmitEvent) {
@@ -65,7 +73,10 @@
   }
   async function aprobar() {
     try {
-      await api('POST', '/api/ordenes/{id}/aprobar-gasto', { params: { id: o.id } });
+      await api('POST', '/api/ordenes/{id}/aprobar-gasto', {
+        params: { id: o.id },
+        body: { motivo: porque.trim() },
+      });
       avisos.ok('Gasto aprobado');
       alCambiar();
     } catch (e) {
@@ -109,6 +120,31 @@
           Motivo: «{o.gasto_rechazo_motivo}». Para seguir, cambia el presupuesto o el proveedor, o hazla interna.
         </p>
       {/if}
+      {#await queda then q}
+        {#if q?.falta}
+          <div class="falta">
+            <p><strong>No llega el presupuesto de {q.anio}.</strong></p>
+            <ul>
+              {#each q.ambitos.filter((a) => a.falta) as a (a.maquina)}
+                <li>
+                  {a.maquina ? `De ${a.maquina}` : 'De todo el taller'}
+                  {a.libre > 0 ? `quedan ${euros(a.libre)}` : 'no queda nada'} y faltan {euros(a.falta)}.
+                </li>
+              {/each}
+            </ul>
+            {#if sesion.puede('compras.aprobar')}
+              {#if q.para && !q.urgente && !sesion.puede('costes.gestionar')}
+                <p>Lo tiene que aprobar alguien que lleve el presupuesto.</p>
+              {:else}
+                <label>
+                  Por qué se aprueba así{q.para ? '' : ', si quieres decirlo'}
+                  <input maxlength="300" bind:value={porque} />
+                </label>
+              {/if}
+            {/if}
+          </div>
+        {/if}
+      {/await}
       <div class="fila">
         {#if puedeCambiar && !editando}
           <button class="btn" type="button" onclick={() => (editando = true)}>Cambiar</button>
@@ -175,3 +211,20 @@
     {/if}
   </section>
 {/if}
+
+<style>
+  .falta {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border-left: 3px solid var(--warn);
+  }
+  .falta p,
+  .falta ul {
+    margin: 0 0 6px;
+  }
+  .falta label {
+    display: grid;
+    gap: 4px;
+    max-width: 520px;
+  }
+</style>

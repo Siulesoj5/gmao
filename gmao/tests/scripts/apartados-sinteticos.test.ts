@@ -144,6 +144,7 @@ describe('apartados generados', () => {
         'sobrantes',
         'presupuesto_aprobaciones',
         'presupuesto_cambios',
+        'gasto_excesos',
         'coste_cierres',
         'visitas_proveedor',
         'papeles_tipos',

@@ -167,42 +167,67 @@ export async function apuntarCuotas(db: D1Database, hoy: string): Promise<number
 
 /**
  * Lo que ya se ha decidido gastar ese año y todavía no se ha gastado: las cuotas que quedan y, en el año en curso, los
- * trabajos de proveedores sin terminar con el presupuesto aprobado o que no necesitan aprobación.
+ * trabajos de proveedores sin terminar con el presupuesto aprobado o que no necesitan aprobación. Los que esperan
+ * aprobación van aparte. `salvo` es una orden que no se cuenta.
  */
 export async function comprometido(
-  c: Context<AppEnv>,
+  db: D1Database,
+  u: SessionUser,
   anio: number,
   hoy: string,
-): Promise<{ cuotas: number; trabajos: number }> {
-  const db = c.env.DB;
-  const u = c.get('user');
+  salvo = 0,
+): Promise<{ cuotas: number; trabajos: number; por_aprobar: number; porMaquina: Map<number, number> }> {
+  const porMaquina = new Map<number, number>();
+  const sumar = (activo: number, n: number) => porMaquina.set(activo, (porMaquina.get(activo) ?? 0) + n);
   let cuotas = 0;
   const fin = `${anio}-12-31`;
   if (hoy < fin) {
     const { results } = await db.prepare(`${CONTRATOS} AND ${filtroOrg(u, 'x')}`).all<Contrato>();
     const { results: suyas } = await db
       .prepare(
-        `SELECT ca.cobertura_id AS id, COUNT(*) AS todas, SUM(${filtroActivos(u)}) AS ve
-         FROM cobertura_activos ca JOIN activos a ON a.id = ca.activo_id GROUP BY ca.cobertura_id`,
+        `SELECT ca.cobertura_id AS id, ca.activo_id, ${filtroActivos(u)} AS ve FROM coberturas x
+         JOIN cobertura_activos ca ON ca.cobertura_id = x.id JOIN activos a ON a.id = ca.activo_id
+         WHERE ${filtroOrg(u, 'x')}`,
       )
-      .all<{ id: number; todas: number; ve: number }>();
-    const parte = new Map(suyas.map((s) => [s.id, s.ve / s.todas]));
-    for (const x of results)
-      cuotas += diasDeCuota(x, `${anio}-01-01`, fin).filter((d) => d > hoy).length * x.cuota * (parte.get(x.id) ?? 0);
+      .all<{ id: number; activo_id: number; ve: number }>();
+    for (const x of results) {
+      const falta = diasDeCuota(x, `${anio}-01-01`, fin).filter((d) => d > hoy).length * x.cuota;
+      const maquinas = suyas.filter((s) => s.id === x.id);
+      for (const m of maquinas) {
+        if (!m.ve) continue;
+        cuotas += falta / maquinas.length;
+        sumar(m.activo_id, falta / maquinas.length);
+      }
+    }
   }
   let trabajos = 0;
+  let por_aprobar = 0;
   if (hoy.startsWith(String(anio))) {
     const umbral = Number((await ajustesDe(db, orgDe(u))).umbral_aprobacion_gasto) || 0;
     const { results } = await db
       .prepare(
-        `SELECT o.ejecucion, o.presupuesto_externo, o.gasto_aprobado FROM ordenes o JOIN activos a ON a.id = o.activo_id
+        `SELECT o.activo_id, o.ejecucion, o.presupuesto_externo, o.gasto_aprobado FROM ordenes o
+           JOIN activos a ON a.id = o.activo_id
          WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND o.ejecucion <> 'interna'
-           AND o.presupuesto_externo > 0 AND o.gasto_rechazado IS NULL AND ${filtroActivos(u)}`,
+           AND o.presupuesto_externo > 0 AND o.gasto_rechazado IS NULL AND o.id <> ? AND ${filtroActivos(u)}`,
       )
-      .all<{ ejecucion: 'externa' | 'mixta'; presupuesto_externo: number; gasto_aprobado: string | null }>();
-    trabajos = results.filter((o) => !faltaAprobarGasto(o, umbral)).reduce((s, o) => s + o.presupuesto_externo, 0);
+      .bind(salvo)
+      .all<{
+        activo_id: number;
+        ejecucion: 'externa' | 'mixta';
+        presupuesto_externo: number;
+        gasto_aprobado: string | null;
+      }>();
+    for (const o of results) {
+      if (faltaAprobarGasto(o, umbral)) por_aprobar += o.presupuesto_externo;
+      else {
+        trabajos += o.presupuesto_externo;
+        sumar(o.activo_id, o.presupuesto_externo);
+      }
+    }
   }
-  return { cuotas: Math.round(cuotas * 100) / 100, trabajos: Math.round(trabajos * 100) / 100 };
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return { cuotas: r2(cuotas), trabajos: r2(trabajos), por_aprobar: r2(por_aprobar), porMaquina };
 }
 
 /** Las órdenes terminadas ese año a las que les falta algún dato, así que cuestan más de lo que parece. */

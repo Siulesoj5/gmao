@@ -52,7 +52,7 @@ cierres.post('/cierres', async (c) => {
   const b = await readOpBody<'postCostesCierres'>(c);
   const mes = typeof b.mes === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(b.mes) ? b.mes : fail(400, 'Falta el mes');
   if (mes >= nowStamp().slice(0, 7)) fail(400, 'Ese mes todavía no ha acabado');
-  const g = await gastoDelAnio(c, Number(mes.slice(0, 4)));
+  const g = await gastoDelAnio(db, u, Number(mes.slice(0, 4)));
   const i = Number(mes.slice(5)) - 1;
   if (g.meses[i]!.cerrado) fail(409, 'Ese mes ya está cerrado');
   if (i > 0 && !g.meses[i - 1]!.cerrado) fail(409, 'Antes hay que cerrar los meses anteriores');

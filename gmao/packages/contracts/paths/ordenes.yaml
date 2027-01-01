@@ -1200,6 +1200,55 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/presupuesto:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdPresupuesto
+    summary: Si el encargo de una orden cabe en lo que queda del presupuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anio:
+                  type: integer
+                falta:
+                  type: number
+                urgente:
+                  type: boolean
+                para:
+                  type: boolean
+                ambitos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      maquina:
+                        type: [string, 'null']
+                      presupuesto:
+                        type: number
+                      gastado:
+                        type: number
+                      comprometido:
+                        type: number
+                      libre:
+                        type: number
+                      falta:
+                        type: number
+                    required: [maquina, presupuesto, gastado, comprometido, libre, falta]
+              required: [anio, falta, urgente, para, ambitos]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/aprobar-gasto:
   post:
     tags:
@@ -1215,6 +1264,16 @@
         required: true
         schema:
           type: integer
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                description: Por qué se aprueba aunque no llegue el presupuesto
+                type: string
     responses:
       '200':
         description: Correcto

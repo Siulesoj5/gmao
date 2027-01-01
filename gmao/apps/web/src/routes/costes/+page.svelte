@@ -5,6 +5,7 @@
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
   import MesesCerrados from '#lib/features/costes/MesesCerrados.svelte';
   import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
+  import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
   import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
@@ -262,7 +263,7 @@
         </Cargando>
       </div>
 
-      {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos}
+      {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos + c.comprometido.por_aprobar}
       {#if decidido || c.recuperado || (c.disponible !== null && c.sin_maquina)}
         <section class="hoja">
           <h2 class="doc-seccion"><Icono nombre="wallet" tamano={17} />Lo que queda por gastar</h2>
@@ -298,6 +299,12 @@
                 <tr>
                   <td><b>{c.disponible < 0 ? 'Falta' : 'Queda libre'}</b></td>
                   <td class="num" class:alerta={c.disponible < 0}><b>{euros(Math.abs(c.disponible))}</b></td>
+                </tr>
+              {/if}
+              {#if c.comprometido.por_aprobar}
+                <tr>
+                  <td class="muted">Encargos que esperan aprobación, sin restar todavía</td>
+                  <td class="num muted">{euros(c.comprometido.por_aprobar)}</td>
                 </tr>
               {/if}
             </tbody>
@@ -403,6 +410,7 @@
           </table>
         </section>
       </div>
+      <SinPresupuesto {anio} {gestiona} />
       <MesesCerrados costes={c} nombres={NOMBRES} {mesActual} {gestiona} alCambiar={() => version++} />
       <p class="muted nota">
         Cuentan las órdenes terminadas, en el mes en que se terminaron, y los gastos sin orden, en el de su fecha. El

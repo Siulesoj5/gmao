@@ -2826,6 +2826,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/excesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Encargos aprobados sin que llegara el presupuesto */
+        get: operations["getCostesExcesos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/excesos/{id}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar cómo se ha arreglado un encargo sin presupuesto */
+        post: operations["postCostesExcesosByIdResolver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/presupuestos": {
         parameters: {
             query?: never;
@@ -5963,6 +5997,23 @@ export interface paths {
          * @description Quien planifica. Solo cambia lo que llega. Cambiar el permiso de trabajo quita su autorización.
          */
         put: operations["putOrdenesByIdPlanificacion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/presupuesto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si el encargo de una orden cabe en lo que queda del presupuesto */
+        get: operations["getOrdenesByIdPresupuesto"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9899,7 +9950,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -18793,6 +18844,8 @@ export interface operations {
                         /** @description Lo que ya se ha decidido gastar ese año y no se ha gastado todavía */
                         comprometido: {
                             cuotas: number;
+                            /** @description Encargos que esperan aprobación. Todavía no se restan de lo que queda */
+                            por_aprobar: number;
                             trabajos: number;
                         };
                         /** @description Qué parte de lo gastado son cuotas de contratos */
@@ -19027,6 +19080,72 @@ export interface operations {
             content: {
                 "application/json": {
                     motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesExcesos: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string;
+                        creado: string;
+                        creado_por: string | null;
+                        falta: number;
+                        id: number;
+                        importe: number;
+                        motivo: string;
+                        orden_id: number;
+                        resuelto: string | null;
+                        resuelto_por: string | null;
+                        solucion: string;
+                        titulo: string;
+                        urgente: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesExcesosByIdResolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    solucion: string;
                 };
             };
         };
@@ -26309,7 +26428,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Por qué se aprueba aunque no llegue el presupuesto */
+                    motivo?: string;
+                };
+            };
+        };
         responses: {
             /** @description Correcto */
             200: {
@@ -27076,6 +27202,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdPresupuesto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ambitos: {
+                            comprometido: number;
+                            falta: number;
+                            gastado: number;
+                            libre: number;
+                            maquina: string | null;
+                            presupuesto: number;
+                        }[];
+                        anio: number;
+                        falta: number;
+                        para: boolean;
+                        urgente: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

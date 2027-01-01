@@ -47,7 +47,10 @@
                       type: number
                     trabajos:
                       type: number
-                  required: [cuotas, trabajos]
+                    por_aprobar:
+                      description: Encargos que esperan aprobación. Todavía no se restan de lo que queda
+                      type: number
+                  required: [cuotas, trabajos, por_aprobar]
                 disponible:
                   type:
                     - number
@@ -706,6 +709,102 @@
               motivo:
                 type: string
             required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/excesos:
+  get:
+    tags:
+      - costes
+    operationId: getCostesExcesos
+    summary: Encargos aprobados sin que llegara el presupuesto
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  orden_id:
+                    type: integer
+                  titulo:
+                    type: string
+                  activo_codigo:
+                    type: string
+                  importe:
+                    type: number
+                  falta:
+                    type: number
+                  urgente:
+                    type: boolean
+                  motivo:
+                    type: string
+                  creado:
+                    type: string
+                  creado_por:
+                    type: [string, 'null']
+                  resuelto:
+                    type: [string, 'null']
+                  resuelto_por:
+                    type: [string, 'null']
+                  solucion:
+                    type: string
+                required:
+                  [
+                    id,
+                    orden_id,
+                    titulo,
+                    activo_codigo,
+                    importe,
+                    falta,
+                    urgente,
+                    motivo,
+                    creado,
+                    creado_por,
+                    resuelto,
+                    resuelto_por,
+                    solucion,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/excesos/{id}/resolver:
+  post:
+    tags:
+      - costes
+    operationId: postCostesExcesosByIdResolver
+    summary: Apuntar cómo se ha arreglado un encargo sin presupuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              solucion:
+                type: string
+            required: [solucion]
     responses:
       '200':
         description: Correcto
