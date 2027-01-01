@@ -10,4 +10,8 @@ properties:
     type: string
   motivo:
     type: string
-required: [indicador, meta, limite, desde, motivo]
+  meses:
+    type: integer
+  de:
+    type: [string, 'null']
+required: [indicador, meta, limite, desde, motivo, meses, de]

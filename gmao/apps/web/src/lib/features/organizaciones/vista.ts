@@ -387,6 +387,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'informes.revisar': 'Mandó un informe a revisar',
   'informes.devolver': 'Devolvió un informe',
   'informes.aprobar': 'Aprobó un informe',
+  'indicadores.alerta': 'Dijo que miraba un indicador lejos de su objetivo',
   'indicadores.dato': 'Revisó un dato que no cuadraba',
   'indicadores.cierre': 'Volvió a calcular un mes cerrado',
   'instrumentos.crear': 'Dio de alta un aparato de medida',

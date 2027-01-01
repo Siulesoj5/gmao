@@ -142,3 +142,87 @@ describe('meses cerrados', () => {
     ]);
   });
 });
+
+describe('objetivos por máquina y por sitio', () => {
+  it('manda el más cercano, y al quitarlo vuelve el de más arriba', async () => {
+    const t = await taller();
+    const sitio = async (nombre: string, padre: number | null) =>
+      Number(
+        (
+          await t.s.db
+            .prepare('INSERT INTO ubicaciones (nombre, padre_id, organizacion_id) VALUES (?, ?, 1)')
+            .bind(nombre, padre)
+            .run()
+        ).meta.last_row_id,
+      );
+    const nave = await sitio('Nave', null);
+    const linea = await sitio('Línea', nave);
+    const otra = await sitio('Otra nave', null);
+    await t.s.db.prepare('UPDATE activos SET ubicacion_id = ? WHERE id = ?').bind(linea, t.torno).run();
+    const mttr = async (q: object) => (await t.ver(t.jefe, q)).get('mttr');
+    const maquina = { activo_id: t.torno };
+    expect((await mttr(maquina))!.objetivo).toMatchObject({ meta: 4, de: 'toda la organización' });
+    expect((await t.objetivo({ meta: 1, ubicacion_id: nave })).status).toBe(200);
+    expect((await mttr(maquina))!.objetivo).toMatchObject({ meta: 1, de: 'Nave' });
+    expect(await mttr({ ubicacion_id: nave })).toMatchObject({ valor: 2, cumple: 'mal', objetivo: { de: null } });
+    expect(await mttr({ ubicacion_id: otra })).toMatchObject({ valor: null, objetivo: { meta: 4 } });
+    await t.objetivo({ meta: 2.5, ...maquina });
+    expect(await mttr(maquina)).toMatchObject({ cumple: 'bien', objetivo: { meta: 2.5, de: null } });
+    await t.objetivo({ meta: null, ...maquina });
+    expect((await mttr(maquina))!.objetivo).toMatchObject({ meta: 1, de: 'Nave' });
+    // El general no ha cambiado, y uno de recuento de toda la planta no vale para una máquina.
+    expect((await mttr({}))!.objetivo).toMatchObject({ meta: 4, de: null });
+    await t.objetivo({ indicador: 'pendientes', meta: 5 });
+    expect((await t.ver(t.jefe, maquina)).get('pendientes')!.objetivo).toBeNull();
+    expect((await t.objetivo({ ...maquina, ubicacion_id: nave })).status).toBe(400);
+    expect((await t.objetivo({ indicador: 'exactitud_almacen', ...maquina })).status).toBe(400);
+    expect((await t.objetivo({ activo_id: 9999 })).status).toBe(404);
+    const { data } = await t.s.api('GET', '/api/indicadores/{codigo}/detalle', {
+      ...{ as: t.jefe, params: { codigo: 'mttr' }, query: { ...t.query, ubicacion_id: otra } },
+    });
+    expect(data).toEqual([]);
+  });
+
+  it('la alerta espera los meses que hagan falta, avisa una vez y se cierra al volver al objetivo', async () => {
+    const t = await taller();
+    await t.objetivo({ indicador: 'preventivo', meta: 65, limite: 50, meses: 2, desde: '2026-01-01' });
+    const trabajo = (mes: string, preventivo: number, correctivo: number) =>
+      t.s.db.batch(
+        [
+          ['preventiva', preventivo],
+          ['correctiva', correctivo],
+        ].map(([tipo, h]) =>
+          t.s.db
+            .prepare(
+              `INSERT INTO ordenes (activo_id, tipo, estado, titulo, creada, fin, horas_trabajo)
+               VALUES (?, ?, 'cerrada', 'Trabajo', ?, ?, ?)`,
+            )
+            .bind(t.torno, tipo!, `${mes}-10 08:00:00`, `${mes}-10 10:00:00`, h!),
+        ),
+      );
+    // Noviembre, 40 %. Diciembre, 30 %. Enero, 55 %: cerca. Febrero, 80 %.
+    await trabajo('2026-12', 3, 7);
+    await trabajo('2027-01', 5.5, 4.5);
+    await trabajo('2027-02', 8, 2);
+    const alerta = async () => (await t.ver()).get('preventivo')!.alerta;
+    const avisos = async () =>
+      (await t.s.api('GET', '/api/notificaciones', { as: t.jefe })).data.lista.filter((n) =>
+        n.enlace.startsWith('/indicadores/cierres'),
+      ).length;
+    await cerrarMeses(t.s.db, '2026-12-05');
+    expect([await alerta(), await avisos()]).toEqual([null, 0]);
+    await cerrarMeses(t.s.db, '2027-01-05');
+    expect(await alerta()).toMatchObject({ desde_mes: '2026-11', meses: 2, reconocida: null });
+    expect(await avisos()).toBe(1);
+    const mirar = (id: number, as = t.jefe) =>
+      t.s.api('PUT', '/api/indicadores/alertas/{id}', { as, params: { id }, body: { nota: 'Repasar los planes' } });
+    const { id } = (await alerta())!;
+    expect((await mirar(id, t.tec)).status).toBe(403);
+    expect((await mirar(id)).status).toBe(200);
+    await cerrarMeses(t.s.db, '2027-02-05');
+    expect(await alerta()).toMatchObject({ nota: 'Repasar los planes', meses: 2 });
+    await cerrarMeses(t.s.db, '2027-03-05');
+    expect([await alerta(), await avisos()]).toEqual([null, 1]);
+    expect((await mirar(id)).status).toBe(404);
+  });
+});
