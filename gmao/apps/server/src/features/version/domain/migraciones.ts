@@ -119,4 +119,5 @@ export const MIGRACIONES = [
   '0177_reparaciones_de_material.sql',
   '0178_lecturas_y_copias_de_documentos.sql',
   '0179_vistos_buenos_y_documentos_obligatorios.sql',
+  '0180_panel_a_medida.sql',
 ] as const;

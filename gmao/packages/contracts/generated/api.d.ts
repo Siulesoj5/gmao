@@ -5694,6 +5694,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mi-panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué sale en «Mi resumen» y en qué orden */
+        get: operations["getMiPanel"];
+        /** Elegir el panel que se abre, uno propio o el de la organización */
+        put: operations["putMiPanel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mi-panel/vistas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guardar un panel propio */
+        post: operations["postMiPanelVistas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mi-panel/vistas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un panel propio */
+        put: operations["putMiPanelVistasById"];
+        post?: never;
+        /** Borrar un panel propio */
+        delete: operations["deleteMiPanelVistasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/modelos": {
         parameters: {
             query?: never;
@@ -7818,6 +7871,58 @@ export interface paths {
         get: operations["getPanel"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paneles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los paneles que ha preparado la organización, con sus versiones */
+        get: operations["getPaneles"];
+        put?: never;
+        /** Preparar un panel para los demás */
+        post: operations["postPaneles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paneles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un panel de la organización */
+        put: operations["putPanelesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paneles/{id}/publicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enseñar una versión a la gente o dejar de enseñarla */
+        post: operations["postPanelesByIdPublicar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27364,6 +27469,177 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getMiPanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        base: {
+                            /** @enum {string} */
+                            bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                            fijo: boolean;
+                            /** @enum {string} */
+                            tamano: "entero" | "ancho" | "estrecho";
+                        }[];
+                        disponibles: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                        organizacion: string | null;
+                        vistas: {
+                            bloques: {
+                                /** @enum {string} */
+                                bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                                fijo: boolean;
+                                /** @enum {string} */
+                                tamano: "entero" | "ancho" | "estrecho";
+                            }[];
+                            elegida: boolean;
+                            id: number;
+                            nombre: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMiPanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    vista_id: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMiPanelVistas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: {
+                        /** @enum {string} */
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        fijo: boolean;
+                        /** @enum {string} */
+                        tamano: "entero" | "ancho" | "estrecho";
+                    }[];
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMiPanelVistasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: {
+                        /** @enum {string} */
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        fijo: boolean;
+                        /** @enum {string} */
+                        tamano: "entero" | "ancho" | "estrecho";
+                    }[];
+                    nombre: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMiPanelVistasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getModelos: {
         parameters: {
             query?: never;
@@ -32536,6 +32812,163 @@ export interface operations {
                             seguridad: number;
                         } | null;
                         sugerencias_nuevas: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPaneles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bloques: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                        perfiles: {
+                            /** @enum {string} */
+                            perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                            ve: ("cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes")[];
+                        }[];
+                        plantillas: {
+                            id: number;
+                            nombre: string;
+                            /** @enum {string} */
+                            perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                            publicada: number | null;
+                            versiones: {
+                                bloques: {
+                                    /** @enum {string} */
+                                    bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                                    fijo: boolean;
+                                    /** @enum {string} */
+                                    tamano: "entero" | "ancho" | "estrecho";
+                                }[];
+                                creado: string;
+                                numero: number;
+                                persona: string | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPaneles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: {
+                        /** @enum {string} */
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        fijo: boolean;
+                        /** @enum {string} */
+                        tamano: "entero" | "ancho" | "estrecho";
+                    }[];
+                    nombre: string;
+                    /** @enum {string} */
+                    perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPanelesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: {
+                        /** @enum {string} */
+                        bloque: "cifras" | "por_hacer" | "mis_avisos" | "preventivo" | "indicadores" | "accesos" | "urgentes" | "maquinas" | "documentos" | "calidad" | "almacen" | "caducidades" | "costes";
+                        fijo: boolean;
+                        /** @enum {string} */
+                        tamano: "entero" | "ancho" | "estrecho";
+                    }[];
+                    nombre: string;
+                    /** @enum {string} */
+                    perfil: "" | "administrador" | "responsable" | "tecnico" | "operador" | "consulta";
+                    version?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPanelesByIdPublicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

@@ -15,6 +15,10 @@ const PROPIAS: Record<string, string> = {
   'POST /api/notificaciones/leidas': 'Marcar como leídas las propias notificaciones',
   'PUT /api/yo/preferencias': 'Las propias preferencias de pantalla',
   'DELETE /api/ver-como': 'Dejar de ver como otra persona (si no se estaba, no cambia nada)',
+  'PUT /api/mi-panel': 'Elegir el propio panel',
+  'POST /api/mi-panel/vistas': 'Guardar un panel propio',
+  'PUT /api/mi-panel/vistas/{id}': 'Cambiar un panel propio',
+  'DELETE /api/mi-panel/vistas/{id}': 'Borrar un panel propio',
   'POST /api/planes/probar': 'Solo hace cuentas: no guarda nada, y pide ver los costes',
 };
 const VALIDA_ANTES: Record<string, string> = {
