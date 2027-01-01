@@ -4,8 +4,17 @@
   import { api } from '#lib/api/client.ts';
   import Adjuntos from '#lib/features/adjuntos/Adjuntos.svelte';
   import Acciones from '#lib/features/calidad/Acciones.svelte';
+  import Alcance from '#lib/features/calidad/Alcance.svelte';
   import Tratamiento from '#lib/features/calidad/Tratamiento.svelte';
-  import { DISPOSICIONES, ESTADOS, type Ficha, GRAVEDADES, ORIGENES, QUE } from '#lib/features/calidad/vista.ts';
+  import {
+    DISPOSICIONES,
+    ESTADOS,
+    type Ficha,
+    GRAVEDADES,
+    ORIGENES,
+    perjuicio,
+    QUE,
+  } from '#lib/features/calidad/vista.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -32,6 +41,12 @@
       await api('POST', '/api/no-conformidades/{id}/estado', { params, body });
       avisos.ok('Hecho');
       [pasando, texto] = [null, ''];
+      await leer();
+    });
+  const autorizar = () =>
+    form.run(async () => {
+      await api('POST', '/api/no-conformidades/{id}/autorizacion', { params });
+      avisos.ok('Autorizado');
       await leer();
     });
 </script>
@@ -148,6 +163,17 @@
           x.disposicion &&
             `${DISPOSICIONES[x.disposicion]}${x.disposicion_detalle ? `: ${x.disposicion_detalle}` : ''}`,
         )}
+        {#if x.disposicion === 'concesion'}
+          <dt>Quién lo autoriza</dt>
+          <dd>
+            {#if x.autorizada}
+              {x.autorizada_por ?? 'Alguien que ya no está'}, {fechaHora(x.autorizada)}
+            {:else if x.puede_cambiar && x.estado === 'abierta'}
+              <button class="btn" type="button" disabled={form.ocupado} onclick={autorizar}>Autorizar</button>
+            {:else}<span class="muted">Nadie todavía</span>{/if}
+          </dd>
+        {/if}
+        {@render dato('A qué perjudica', perjuicio(x))}
         {@render dato('Quién la lleva', x.responsable)}
         {@render dato('Cerrada antes del', x.fecha_objetivo && fecha(x.fecha_objetivo))}
         {@render dato(
@@ -163,6 +189,8 @@
           <dd><a href={resolve('/mejora/[id]', { id: String(x.analisis_id) })}>{x.analisis}</a></dd>
         {/if}
       </dl>
+
+      <Alcance ficha={x} alCambiar={() => void leer()} />
 
       <h2>Acciones para que no se repita</h2>
       {#key x}<Acciones

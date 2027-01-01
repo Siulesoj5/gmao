@@ -7,6 +7,10 @@ export const ORIGENES = ['trabajo', 'recepcion', 'proveedor', 'medicion', 'audit
 export const GRAVEDADES = ['menor', 'mayor', 'critica'] as const;
 export const DISPOSICIONES = ['correccion', 'retrabajo', 'devolucion', 'desecho', 'concesion'] as const;
 
+/** A qué perjudica. Sin valorar no es lo mismo que «no». */
+export const IMPACTOS = ['seguridad', 'ambiente', 'produccion', 'coste', 'calidad'] as const;
+export const CUANTO = ['no', 'poco', 'mucho'] as const;
+
 export interface ParaCerrar {
   gravedad: (typeof GRAVEDADES)[number] | null;
   contencion: string;
@@ -14,6 +18,10 @@ export interface ParaCerrar {
   necesita_accion: 0 | 1 | null;
   /** Del análisis de causa raíz enlazado, si lo hay. */
   analisis_abierto: boolean;
+  /** Se acepta así, pero nadie lo ha autorizado. */
+  sin_autorizar: boolean;
+  /** Cosas a las que les puede pasar lo mismo y que nadie ha mirado. */
+  sin_mirar: number;
   acciones: readonly { estado: 'pendiente' | 'en_curso' | 'hecha' | 'descartada'; eficacia: string }[];
 }
 
@@ -28,6 +36,8 @@ export function faltaParaCerrar(x: ParaCerrar): string[] {
     !x.gravedad && 'decir cómo de grave es',
     x.gravedad && x.gravedad !== 'menor' && !x.contencion && 'apuntar qué se hizo nada más verlo',
     !x.disposicion && 'decidir qué se hace con lo que está mal',
+    x.sin_autorizar && 'autorizar que se acepte así',
+    x.sin_mirar > 0 && `mirar si le pasa lo mismo a ${x.sin_mirar} ${x.sin_mirar === 1 ? 'cosa' : 'cosas'} de la lista`,
     x.necesita_accion === null && 'decidir si hay que quitar la causa',
     x.necesita_accion === 1 && !vivas.length && 'encargar alguna acción para quitar la causa',
     sinHacer > 0 && (sinHacer === 1 ? 'terminar 1 acción' : `terminar ${sinHacer} acciones`),

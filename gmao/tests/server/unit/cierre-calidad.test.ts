@@ -3,7 +3,12 @@ import { faltaParaCerrar, type ParaCerrar } from '../../../apps/server/src/featu
 
 const lista: ParaCerrar = {
   ...{ gravedad: 'mayor', contencion: 'Piezas apartadas', disposicion: 'retrabajo', necesita_accion: 1 },
-  ...{ analisis_abierto: false, acciones: [{ estado: 'hecha', eficacia: 'eficaz' }] },
+  ...{
+    analisis_abierto: false,
+    sin_autorizar: false,
+    sin_mirar: 0,
+    acciones: [{ estado: 'hecha', eficacia: 'eficaz' }],
+  },
 };
 const falta = (b: Partial<ParaCerrar>) => faltaParaCerrar({ ...lista, ...b });
 
@@ -38,5 +43,13 @@ describe('lo que falta para cerrar una no conformidad', () => {
 
   it('un análisis abierto no deja cerrarla', () => {
     expect(falta({ analisis_abierto: true })).toEqual(['cerrar el análisis de la causa']);
+  });
+
+  it('no deja cosas sin mirar ni concesiones sin autorizar', () => {
+    expect(falta({ sin_mirar: 1 })).toEqual(['mirar si le pasa lo mismo a 1 cosa de la lista']);
+    expect(falta({ sin_mirar: 3, sin_autorizar: true })).toEqual([
+      'autorizar que se acepte así',
+      'mirar si le pasa lo mismo a 3 cosas de la lista',
+    ]);
   });
 });

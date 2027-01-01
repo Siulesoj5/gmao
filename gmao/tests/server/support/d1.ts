@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { recorridosRepetidos } from './lecturas.ts';
+import { MAX_UNIDOS, recorridosRepetidos, selectUnidos } from './lecturas.ts';
 
 /**
  * Una base de datos D1 para las pruebas: SQLite en memoria (node:sqlite) con todas las migraciones de
@@ -39,6 +39,8 @@ function revisar(db: DatabaseSync, sql: string): void {
       `Esta consulta lee ${malas.join(', ')} de principio a fin una vez por cada fila de otra tabla y agotaría el cupo ` +
         `de D1. Falta un índice (ver tests/server/support/lecturas.ts):\n${sql}`,
     );
+  if (selectUnidos(sql) > MAX_UNIDOS)
+    throw new Error(`Esta consulta une ${selectUnidos(sql)} SELECT y D1 solo deja ${MAX_UNIDOS}:\n${sql}`);
   revisadas.add(sql);
 }
 

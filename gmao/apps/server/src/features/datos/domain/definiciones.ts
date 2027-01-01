@@ -48,6 +48,7 @@ const deMiGente = (columna: string) => (u: SessionUser) =>
 
 const MAQUINA = texto('Máquina', "a.codigo || ' · ' || a.nombre");
 const ORDEN = texto('Orden', 'o.id');
+const CUANTO_PERJUDICA = { no: 'No', poco: 'Poco', mucho: 'Mucho' };
 const ESTADOS_SOLICITUD = {
   pendiente: 'Por decidir',
   aprobada: 'Aprobada',
@@ -4265,6 +4266,14 @@ const CALIDAD: Record<string, TablaDatos> = {
         ...{ desecho: 'Se tira', concesion: 'Se acepta así' },
       }),
       texto('Detalle', 'x.disposicion_detalle'),
+      persona('Quién propone aceptarlo así', 'x.propuesta_por'),
+      persona('Quién lo autoriza', 'x.autorizada_por'),
+      sello('Autorizado', 'x.autorizada'),
+      opcion('Daño a la seguridad', 'x.impacto_seguridad', CUANTO_PERJUDICA),
+      opcion('Daño al ambiente', 'x.impacto_ambiente', CUANTO_PERJUDICA),
+      opcion('Daño a la producción', 'x.impacto_produccion', CUANTO_PERJUDICA),
+      opcion('Coste', 'x.impacto_coste', CUANTO_PERJUDICA),
+      opcion('Daño a la calidad', 'x.impacto_calidad', CUANTO_PERJUDICA),
       siNo('Hay que quitar la causa', 'x.necesita_accion'),
       texto('Por qué no', 'x.necesita_motivo'),
       texto('Análisis', 'an.titulo'),
@@ -4278,6 +4287,38 @@ const CALIDAD: Record<string, TablaDatos> = {
     orden: 'x.id DESC',
     pantalla: '/no-conformidades',
     enlace: "'/no-conformidades/' || x.id",
+  },
+  no_conformidad_alcance: {
+    nombre: 'A qué más le pasa',
+    uso: 'Las máquinas, órdenes, aparatos y lotes a los que les puede pasar lo mismo que a una no conformidad, y si se han mirado.',
+    cubre: ['no_conformidad_alcance'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `no_conformidad_alcance x JOIN no_conformidades nc ON nc.id = x.no_conformidad_id LEFT JOIN ordenes o ON o.id = x.orden_id
+      LEFT JOIN activos a ON a.id = COALESCE(x.activo_id, o.activo_id, nc.activo_id) LEFT JOIN instrumentos it ON it.id = x.instrumento_id
+      LEFT JOIN no_conformidades re ON re.id = x.relacionada_id`,
+    filtro: (u) => `${filtroOrg(u, 'nc')}${u.activos ? ` AND (a.id IS NULL OR (${deActivo(u)}))` : ''}`,
+    columnas: [
+      texto('No conformidad', 'nc.titulo'),
+      opcion('Qué es', 'x.tipo', {
+        ...{ maquina: 'Una máquina', orden: 'Una orden', aparato: 'Un aparato', lote: 'Un lote u otra cosa' },
+        relacionada: 'Otra no conformidad',
+      }),
+      MAQUINA,
+      texto('Orden', 'x.orden_id'),
+      texto('Aparato', 'it.codigo'),
+      texto('Otra no conformidad', 're.titulo'),
+      texto('Lote u otra cosa', 'x.texto'),
+      opcion('Resultado', 'x.resultado', { afectado: 'Le pasa lo mismo', bien: 'Está bien' }),
+      texto('Qué se ha visto', 'x.nota'),
+      persona('Quién lo miró', 'x.revisado_por'),
+      sello('Cuándo', 'x.revisado'),
+      persona('Quién lo apuntó', 'x.creado_por'),
+      sello('Alta', 'x.creado'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/no-conformidades',
+    enlace: "'/no-conformidades/' || x.no_conformidad_id",
   },
   no_conformidad_cambios: {
     nombre: 'Cambios de las no conformidades',
