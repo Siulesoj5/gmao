@@ -1225,6 +1225,8 @@ paths:
     $ref: ./paths/papeles.yaml#/~1api~1papeles~1{id}~1revision
   /api/proveedores:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores
+  /api/proveedores/{id}/incumplimientos:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1{id}~1incumplimientos
   /api/proveedores/{id}:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1{id}
   /api/puntos:

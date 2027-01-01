@@ -17,25 +17,32 @@
     orden = 0,
     maquina = 0,
     instrumento = 0,
+    proveedor = 0,
+    acordado = '',
     alGuardar,
     alCancelar,
   }: {
     orden?: number;
     maquina?: number;
     instrumento?: number;
+    proveedor?: number;
+    /** Lo que se había acordado, si viene de algo que no se ha cumplido. */
+    acordado?: string;
     alGuardar: (id: number) => void;
     alCancelar: () => void;
   } = $props();
   const sesion = leerSesion();
   let titulo = $state('');
-  let origen = $state<NoConformidad['origen']>(untrack(() => (instrumento ? 'medicion' : 'trabajo')));
+  let origen = $state<NoConformidad['origen']>(
+    untrack(() => (instrumento ? 'medicion' : proveedor ? 'proveedor' : 'trabajo')),
+  );
   let detectada = $state(fechaLocal());
   let descripcion = $state('');
-  let requisito = $state('');
+  let requisito = $state(untrack(() => acordado));
   let evidencia = $state('');
   let contencion = $state('');
   let activo_id = $state(untrack(() => maquina));
-  let proveedor_id = $state(0);
+  let proveedor_id = $state(untrack(() => proveedor));
   const maquinas = untrack(() => orden) ? null : api('GET', '/api/activos');
   let tipo_id = $state(0);
   const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);

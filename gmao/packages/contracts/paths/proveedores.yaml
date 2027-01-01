@@ -214,3 +214,73 @@
             schema:
               $ref: ../components/schemas/Ok.yaml
       default: *a1
+/api/proveedores/{id}/incumplimientos:
+  get:
+    tags:
+      - proveedores
+    operationId: getProveedoresByIdIncumplimientos
+    summary: Lo que un proveedor no ha cumplido en el último año
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: cobertura_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clase:
+                        type: string
+                        enum: [plazo, defecto]
+                      que:
+                        type: string
+                      acordado:
+                        type: string
+                      fecha:
+                        type: string
+                      de:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                      pedido_id:
+                        type: [integer, 'null']
+                      no_conformidad_id:
+                        type: [integer, 'null']
+                      no_conformidad:
+                        type: [string, 'null']
+                      no_conformidad_abierta:
+                        type: boolean
+                    required:
+                      [
+                        clase,
+                        que,
+                        acordado,
+                        fecha,
+                        de,
+                        orden_id,
+                        pedido_id,
+                        no_conformidad_id,
+                        no_conformidad,
+                        no_conformidad_abierta,
+                      ]
+                trabajos:
+                  type: integer
+                pedidos:
+                  type: integer
+              required: [lista, trabajos, pedidos]
+      default:
+        $ref: ../components/responses/Error.yaml
