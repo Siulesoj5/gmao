@@ -162,6 +162,29 @@ describe('juntar repuestos repetidos', () => {
     expect(await cuentas(b)).toEqual({ apuntado: 0, hay: 0 });
   });
 
+  it('lo pedido que falta por llegar entra ya en el que se queda', async () => {
+    const { s, jefe, gen, a, b, juntar, cuentas } = await almacen();
+    await s.db.prepare("INSERT INTO proveedores (codigo, nombre) VALUES ('P', 'P')").run();
+    await s.db
+      .prepare("INSERT INTO pedidos (proveedor_id, estado) VALUES (1, 'parcial'), (1, 'recibido'), (1, 'pedido')")
+      .run();
+    await s.db
+      .prepare(
+        `INSERT INTO pedido_lineas (pedido_id, repuesto_id, cantidad, recibida, precio)
+         VALUES (1, ?1, 5, 2, 4), (2, ?1, 3, 3, 4), (3, ?1, 1, 0, 4)`,
+      )
+      .bind(b)
+      .run();
+    expect((await juntar()).status).toBe(201);
+    const { results } = await s.db.prepare('SELECT pedido_id, repuesto_id FROM pedido_lineas ORDER BY id').all();
+    expect(results.map((x) => x.repuesto_id)).toEqual([a, b, a]);
+    const r = await s.request('POST', '/api/almacen/pedidos/1/recepcion', {
+      ...{ as: jefe, body: { almacen_id: gen, lineas: [{ linea_id: 1, cantidad: 3 }] } },
+    });
+    expect([r.status, r.status < 300 ? '' : await r.text()]).toEqual([200, '']);
+    expect(await cuentas(a)).toEqual({ apuntado: 3, hay: 3 });
+  });
+
   it('no deja si harían falsas las cuentas, y dice por qué', async () => {
     const { s, jefe, gen, a, nuevo, mirar, juntar, admin } = await almacen();
     const kilos = await nuevo('ROD-KG', { unidad: 'kg' });

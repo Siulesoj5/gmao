@@ -73,7 +73,7 @@ const VIVO = {
   entregas: `material_entregas WHERE repuesto_id = ?2 AND quedan > 0`,
   reparaciones: `reparaciones_material WHERE repuesto_id = ?2 AND estado NOT IN ('apta', 'baja')`,
   pedidos: `pedido_lineas WHERE repuesto_id = ?2 AND recibida < cantidad
-     AND pedido_id IN (SELECT id FROM pedidos WHERE estado IN ('borrador', 'pedido'))`,
+     AND pedido_id IN (SELECT id FROM pedidos WHERE estado IN ('borrador', 'pedido', 'parcial'))`,
   solicitudes: `solicitud_compra_lineas WHERE repuesto_id = ?2
      AND solicitud_id IN (SELECT id FROM solicitudes_compra WHERE estado IN ('pendiente', 'aprobada'))`,
   componentes: 'componentes WHERE repuesto_id = ?2 AND desmontado IS NULL',
