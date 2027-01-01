@@ -77,6 +77,9 @@
                   por_mirar:
                     type: boolean
                     description: Le toca a esta persona dar su visto bueno
+                  datos:
+                    type: string
+                    description: Los datos propios, para buscar
                   codigos_antes:
                     type: string
                     description: Los códigos que tuvo antes, separados por espacios
@@ -124,6 +127,7 @@
                   - por_leer
                   - por_mirar
                   - codigos_antes
+                  - datos
                   - vigente
                   - revisar
                   - caduca
@@ -145,6 +149,7 @@
             properties:
               codigo:
                 type: string
+                description: Puede faltar si el programa pone los de ese tipo
               titulo:
                 type: string
               tipo:
@@ -219,12 +224,22 @@
                 type: array
                 items:
                   type: integer
+              datos:
+                type: array
+                description: Los datos propios de la organización. El valor va siempre como texto.
+                items:
+                  type: object
+                  properties:
+                    campo_id:
+                      type: integer
+                    valor:
+                      type: string
+                  required: [campo_id, valor]
               clases:
                 type: array
                 items:
                   type: integer
             required:
-              - codigo
               - titulo
               - tipo
               - procedencia
@@ -234,7 +249,13 @@
         content:
           application/json:
             schema:
-              $ref: ../components/schemas/Id.yaml
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+              required: [id, codigo]
       default:
         $ref: ../components/responses/Error.yaml
 /api/documentos/{id}:
@@ -304,6 +325,27 @@
                   type: string
                 palabras:
                   type: string
+                datos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      campo_id:
+                        type: integer
+                      nombre:
+                        type: string
+                      clase:
+                        type: string
+                        enum: [texto, numero, fecha, lista, si_no, documento]
+                      valor:
+                        type: string
+                      otro_id:
+                        type: [integer, 'null']
+                      otro:
+                        type: [string, 'null']
+                      retirado:
+                        type: boolean
+                    required: [campo_id, nombre, clase, valor, otro_id, otro, retirado]
                 codigos_antes:
                   type: string
                 general:
@@ -561,6 +603,7 @@
                   type: string
                   description: Por qué esta persona no puede aprobar la revisión enviada; vacío si puede
               required:
+                - datos
                 - id
                 - codigo
                 - titulo
@@ -685,6 +728,17 @@
                 type: array
                 items:
                   type: integer
+              datos:
+                type: array
+                description: Los datos propios de la organización. El valor va siempre como texto.
+                items:
+                  type: object
+                  properties:
+                    campo_id:
+                      type: integer
+                    valor:
+                      type: string
+                  required: [campo_id, valor]
               clases:
                 type: array
                 items:
@@ -988,5 +1042,202 @@
               required:
                 - ok
                 - avisados
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/ajustes:
+  get:
+    tags:
+      - documentos
+    operationId: getDocumentosAjustes
+    summary: Cómo son los códigos y qué datos propios se apuntan
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                codigos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      tipo:
+                        type: string
+                        enum:
+                          [
+                            manual,
+                            plano,
+                            esquema,
+                            ficha,
+                            certificado,
+                            instruccion,
+                            procedimiento,
+                            protocolo,
+                            software,
+                            registro,
+                            normativa,
+                            otro,
+                          ]
+                      prefijo:
+                        type: string
+                      con_anio:
+                        type: boolean
+                      cifras:
+                        type: integer
+                      siguiente:
+                        type: string
+                    required: [tipo, prefijo, con_anio, cifras, siguiente]
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      clase:
+                        type: string
+                        enum: [texto, numero, fecha, lista, si_no, documento]
+                      opciones:
+                        type: array
+                        items:
+                          type: string
+                      tipo:
+                        type: [string, 'null']
+                      cuando:
+                        type: string
+                        enum: [nunca, ficha, aprobar]
+                      version:
+                        type: integer
+                      retirado:
+                        type: boolean
+                    required: [id, nombre, clase, opciones, tipo, cuando, version, retirado]
+              required: [codigos, campos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/ajustes/codigos:
+  put:
+    tags:
+      - documentos
+    operationId: putDocumentosAjustesCodigos
+    summary: Poner cómo son los códigos de un tipo, o dejar de ponerlos
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum:
+                  [
+                    manual,
+                    plano,
+                    esquema,
+                    ficha,
+                    certificado,
+                    instruccion,
+                    procedimiento,
+                    protocolo,
+                    software,
+                    registro,
+                    normativa,
+                    otro,
+                  ]
+              prefijo:
+                type: string
+              con_anio:
+                type: boolean
+              cifras:
+                type: integer
+            required: [tipo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/ajustes/campos:
+  post:
+    tags:
+      - documentos
+    operationId: postDocumentosAjustesCampos
+    summary: Añadir un dato a la ficha
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              clase:
+                type: string
+                enum: [texto, numero, fecha, lista, si_no, documento]
+              opciones:
+                type: array
+                items:
+                  type: string
+              tipo:
+                type: [string, 'null']
+              cuando:
+                type: string
+                enum: [nunca, ficha, aprobar]
+            required: [nombre, clase]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/documentos/ajustes/campos/{id}:
+  put:
+    tags:
+      - documentos
+    operationId: putDocumentosAjustesCamposById
+    summary: Cambiar un dato de la ficha o dejar de pedirlo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              opciones:
+                type: array
+                items:
+                  type: string
+              cuando:
+                type: string
+                enum: [nunca, ficha, aprobar]
+              retirado:
+                type: boolean
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

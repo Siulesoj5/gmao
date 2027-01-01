@@ -550,6 +550,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'documento.descartado': 'Descartó una revisión sin publicar',
   'documento.aprobado': 'Aprobó un documento',
   'documento.enlace': 'Miró si funciona el enlace de un documento',
+  'documento.ajustes': 'Cambió los códigos o los datos de los documentos',
   'documento.exigencia': 'Cambió qué documentos no pueden faltar',
   'documento.retirado': 'Retiró un documento',
   'activo.horas': 'Corrigió las horas de una máquina',

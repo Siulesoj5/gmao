@@ -73,7 +73,7 @@
             (!tipo || d.tipo === tipo) &&
             (!ver || FILTROS[ver]!.vale(d)) &&
             contiene(
-              `${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras} ${d.codigos_antes}`,
+              `${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras} ${d.datos} ${d.codigos_antes}`,
               buscar,
             ),
         )
@@ -94,6 +94,9 @@
               </a>
             </span>
           {/await}
+          {#if sesion.puede('documentos.aprobar')}
+            <span><a href={resolve('/documentos/ajustes')}>Códigos y datos propios</a></span>
+          {/if}
         </p>
       {/if}
       {#if visibles.length}

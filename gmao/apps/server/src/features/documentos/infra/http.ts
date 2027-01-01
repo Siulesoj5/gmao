@@ -34,6 +34,7 @@ import {
 } from '../domain/documento.ts';
 import { enTramo, leerTramo, type Tramo, valePara } from '../domain/aplica.ts';
 import { filtroDocumentos, veTodo } from './acceso.ts';
+import { ajustes, codigoNuevo, type Dato, datosDe, exigirDatos, leerDatos, sentenciasDatos } from './ajustes.ts';
 import { atender } from './atender.ts';
 import { coberturas } from './cobertura.ts';
 import { distribucion, sentenciasLecturas } from './distribucion.ts';
@@ -42,6 +43,7 @@ import { aQuienToca, avisarVisto, leerRevisores, vistos, vistosDe } from './vist
 /** Documentos con revisiones, aprobación y vigencia. Se monta en /api/documentos. */
 export const documentos = new Hono<AppEnv>();
 documentos.use('*', conPermiso('documentos.ver'));
+documentos.route('/', ajustes);
 documentos.route('/', atender);
 documentos.route('/', coberturas);
 documentos.route('/', distribucion);
@@ -155,6 +157,7 @@ interface Ficha {
   clases: number[];
   modelos: (Tramo & { modelo_id: number })[];
   excluidas: number[];
+  datos: Dato[] | null;
 }
 const CAMPOS = [
   ...['codigo', 'titulo', 'tipo', 'procedencia', 'idioma', 'fabricante', 'referencia', 'palabras'],
@@ -173,7 +176,10 @@ function leerModelos(v: unknown): Ficha['modelos'] {
 async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>, propio: number): Promise<Ficha> {
   const db = c.env.DB;
   const org = orgDe(c.get('user'));
-  const codigo = codigoMaestro(b.codigo);
+  const tipo = oneOf(b.tipo, TIPOS, 'Tipo');
+  // Sin código, el programa pone el siguiente si los de ese tipo los pone él.
+  const suyo = !propio && !b.codigo ? await codigoNuevo(db, org, tipo) : null;
+  const codigo = suyo ?? codigoMaestro(b.codigo);
   const general = flag(b.general, false);
   const ids = (v: unknown, que: string, siempre = false): number[] => {
     if ((general && !siempre) || v === undefined) return [];
@@ -221,13 +227,13 @@ async function leerFicha(c: Context<AppEnv>, b: Partial<Record<string, unknown>>
     .prepare('SELECT titulo FROM documentos WHERE organizacion_id = ? AND codigo = ? AND id <> ?')
     .bind(org, codigo, propio)
     .first<{ titulo: string }>();
-  if (otro) fail(409, `El código ${codigo} ya lo tiene «${otro.titulo}»`);
+  if (otro && !suyo) fail(409, `El código ${codigo} ya lo tiene «${otro.titulo}»`);
   return {
-    ...{ activos, clases, modelos, excluidas },
+    ...{ activos, clases, modelos, excluidas, datos: await leerDatos(c, tipo, b.datos, propio) },
     valores: [
       codigo,
       text(b.titulo, 'el título'),
-      oneOf(b.tipo, TIPOS, 'Tipo'),
+      tipo,
       oneOf(b.procedencia, PROCEDENCIAS, 'Procedencia'),
       oneOf(b.idioma ?? 'es', IDIOMAS, 'Idioma'),
       optionalText(b.fabricante, 100),
@@ -272,6 +278,7 @@ documentos.get('/', async (c) => {
          WHERE x.documento_id = d.id) AS para,
          (SELECT GROUP_CONCAT(n.nombre, ', ') FROM (SELECT DISTINCT mm.nombre FROM documento_modelos dm
            JOIN modelos_maquina mm ON mm.id = dm.modelo_id WHERE dm.documento_id = d.id) n) AS para_modelos,
+         (SELECT GROUP_CONCAT(x.valor, ' ') FROM documento_datos x WHERE x.documento_id = d.id) AS datos,
          EXISTS (SELECT 1 FROM documento_revisiones r JOIN documento_lecturas l ON l.revision_id = r.id
            WHERE r.documento_id = d.id AND l.usuario_id = ${Number(u.id)} AND l.leido IS NULL AND l.quitada IS NULL
              AND ${valeHoy('r')}) AS por_leer,
@@ -282,7 +289,15 @@ documentos.get('/', async (c) => {
        FROM ${DESDE} WHERE ${filtroDocumentos(u)} ${deMaquina} ORDER BY d.general, d.titulo`,
     )
     .bind(...(activo ? [activo] : []))
-    .all<Documento & { para: string | null; para_modelos: string | null; por_leer: number; por_mirar: number }>();
+    .all<
+      Documento & {
+        para: string | null;
+        para_modelos: string | null;
+        datos: string | null;
+        por_leer: number;
+        por_mirar: number;
+      }
+    >();
   const { results: revs } = await db
     .prepare(
       `SELECT r.id, r.documento_id, r.numero, r.estado, r.vigor_desde, r.vigor_hasta, r.revisar, r.caduca
@@ -308,6 +323,7 @@ documentos.get('/', async (c) => {
         fabricante: d.fabricante,
         referencia: d.referencia,
         palabras: d.palabras,
+        datos: d.datos ?? '',
         codigos_antes: d.codigos_antes,
         general: d.general === 1,
         critico: d.critico === 1,
@@ -445,17 +461,17 @@ documentos.get('/:id', async (c) => {
         .map(({ id, nombre, tipo, huella }) => ({ id, nombre, tipo, huella })),
     })),
     eventos: eventos?.results ?? [],
+    datos: await datosDe(c, d.id),
     puede_editar: tiene(u, 'documentos.editar'),
     no_puede_aprobar: abierta ? (await porQueNoAprueba(c, d, abierta)) || faltanVistos(suyos) : '',
     mi_visto: [...toca].find((v) => v.usuario_id === u.id)?.id ?? null,
   });
 });
 
-documentos.post('/', async (c) => {
-  requirePermiso(c, 'documentos.editar');
+/** Da de alta la ficha y su primera revisión. */
+async function crear(c: Context<AppEnv>, f: Ficha): Promise<number> {
   const db = c.env.DB;
   const org = orgDe(c.get('user'));
-  const f = await leerFicha(c, await readOpBody<'postDocumentos'>(c), 0);
   const suyo = 'SELECT id FROM documentos WHERE organizacion_id = ? AND codigo = ?';
   const codigo = f.valores[0] as string;
   const [alta] = await db.batch<{ id: number }>([
@@ -466,13 +482,28 @@ documentos.post('/', async (c) => {
       )
       .bind(...f.valores, org),
     ...ambitos(db, f, suyo, org, codigo),
+    ...sentenciasDatos(db, f.datos, suyo, org, codigo),
     db
       .prepare(
         `INSERT INTO documento_revisiones (documento_id, numero, cambios, autor_id) SELECT (${suyo}), 1, 'Primera', ?`,
       )
       .bind(org, codigo, c.get('user').id),
   ]);
-  return reply<'postDocumentos'>(c, { id: alta!.results[0]!.id }, 201);
+  return alta!.results[0]!.id;
+}
+
+documentos.post('/', async (c) => {
+  requirePermiso(c, 'documentos.editar');
+  const b = await readOpBody<'postDocumentos'>(c);
+  const f = await leerFicha(c, b, 0);
+  for (let intento = 1; ; intento++)
+    try {
+      return reply<'postDocumentos'>(c, { id: await crear(c, f), codigo: f.valores[0] as string }, 201);
+    } catch (e) {
+      // Otra persona ha cogido el mismo número a la vez: se pide el siguiente.
+      if (b.codigo || intento === 5 || !String(e).includes('UNIQUE')) throw e;
+      f.valores[0] = await codigoNuevo(c.env.DB, orgDe(c.get('user')), f.valores[2] as TipoDocumento);
+    }
 });
 
 documentos.put('/:id', async (c) => {
@@ -513,6 +544,7 @@ documentos.put('/:id', async (c) => {
       )
       .bind(d.id),
     ...ambitos(db, f, '?', d.id),
+    ...sentenciasDatos(db, f.datos, '?', d.id),
     apunte(c, d, 'ficha', 'cambios en la ficha'),
   ]);
   return reply<'putDocumentosById'>(c, { ok: true });
@@ -625,6 +657,7 @@ documentos.post('/:id/enviar', async (c) => {
   if (!results.length && !r.contenido && !r.enlace) fail(409, 'Está vacío: añade un archivo, un texto o un enlace');
   const malo = results.find((a) => a.retenido);
   if (malo) fail(409, `«${malo.nombre}» está retenido: permite abrirlo o quítalo antes de enviarlo`);
+  await exigirDatos(db, orgDe(c.get('user')), d);
   const revisores = await leerRevisores(c, b.revisores);
   const primeros = b.en_orden ? revisores.slice(0, 1) : revisores;
   await db.batch([

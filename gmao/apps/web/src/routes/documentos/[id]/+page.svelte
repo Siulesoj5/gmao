@@ -14,7 +14,7 @@
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fecha, fechaHora } from '#lib/ui/formato.ts';
+  import { fecha, fechaHora, numero } from '#lib/ui/formato.ts';
   import Interruptor from '#lib/ui/Interruptor.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -240,6 +240,20 @@
           <dt>Responsable</dt>
           <dd>{d.responsable ?? '—'}</dd>
         </div>
+        {#each d.datos as x (x.campo_id)}
+          <div>
+            <dt>{x.nombre}{x.retirado ? ' (ya no se pide)' : ''}</dt>
+            <dd>
+              {#if x.otro_id && x.otro}
+                <a href={resolve('/documentos/[id]', { id: String(x.otro_id) })}>{x.otro}</a>
+              {:else if x.otro_id}Un documento que no puedes ver
+              {:else if x.clase === 'fecha'}{fecha(x.valor)}
+              {:else if x.clase === 'si_no'}{x.valor === 'si' ? 'Sí' : 'No'}
+              {:else if x.clase === 'numero'}{numero(Number(x.valor), 6)}
+              {:else}{x.valor}{/if}
+            </dd>
+          </div>
+        {/each}
         {#if d.codigos_antes}
           <div>
             <dt>Códigos que tuvo antes</dt>
