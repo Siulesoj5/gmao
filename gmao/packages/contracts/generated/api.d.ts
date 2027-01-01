@@ -13464,6 +13464,10 @@ export interface components {
             activo_codigo: string;
             activo_id: number;
             activo_nombre: string;
+            /** @description La alarma por el otro lado, si también es malo por ahí */
+            alarma_contraria: number | null;
+            /** @description La alerta por el otro lado, por abajo si empeora al subir */
+            alerta_contraria: number | null;
             antelacion_dias: number;
             elemento: string | null;
             elemento_id: number | null;
@@ -13475,15 +13479,21 @@ export interface components {
             instrucciones: string;
             magnitud: string;
             magnitud_nombre: string;
+            /** @description Cuántas medidas seguidas en alarma hacen falta para crear la orden */
+            muestras: number;
             /** @enum {string} */
             nivel: "sin_datos" | "normal" | "alerta" | "alarma";
             nombre: string;
             orden_abierta: number | null;
             /** @description Cambio de la medida por día según la tendencia */
             pendiente_dia: number | null;
+            /** @description Cuántas medidas más en alarma faltan para crear la orden. 0 si no está en alarma o ya está confirmada */
+            por_confirmar: number;
             proxima_medida: string | null;
             /** @enum {string} */
             sentido: "sube" | "baja";
+            /** @description El día de la última medida, si hace demasiado que no llega ninguna */
+            sin_medir_desde: string | null;
             toca_medir: boolean;
             ultima_fecha: string | null;
             /** @description Valores de las últimas seis medidas vigentes, de la más antigua a la más reciente */
@@ -43138,12 +43148,15 @@ export interface operations {
                 "application/json": {
                     activo?: boolean;
                     activo_id: number;
+                    alarma_contraria?: number | null;
+                    alerta_contraria?: number | null;
                     antelacion_dias?: number;
                     elemento_id?: number | null;
                     especialidad?: string;
                     frecuencia_dias?: number;
                     instrucciones?: string;
                     magnitud: string;
+                    muestras?: number;
                     nombre: string;
                     /** @enum {string} */
                     sentido?: "sube" | "baja";
@@ -43200,6 +43213,8 @@ export interface operations {
                         }[];
                         /** @description Los límites que tuvo antes, el más antiguo primero. Valen para las medidas de antes de ese día */
                         limites_antes: {
+                            alarma_contraria: number | null;
+                            alerta_contraria: number | null;
                             hasta: string;
                             motivo: string;
                             /** @enum {string} */
@@ -43235,6 +43250,8 @@ export interface operations {
                 "application/json": {
                     activo?: boolean;
                     activo_id?: number;
+                    alarma_contraria?: number | null;
+                    alerta_contraria?: number | null;
                     antelacion_dias?: number;
                     elemento_id?: number | null;
                     especialidad?: string;
@@ -43243,6 +43260,7 @@ export interface operations {
                     magnitud: string;
                     /** @description Por qué cambian los límites, si cambian */
                     motivo?: string;
+                    muestras?: number;
                     nombre: string;
                     /** @enum {string} */
                     sentido?: "sube" | "baja";

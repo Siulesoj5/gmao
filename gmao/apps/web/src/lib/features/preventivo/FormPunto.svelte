@@ -34,6 +34,11 @@
   let sentido = $state<'sube' | 'baja'>(p?.sentido ?? 'sube');
   let valor_alerta = $state<number | null>(p?.valor_alerta ?? null);
   let valor_alarma = $state<number | null>(p?.valor_alarma ?? null);
+  /** También es malo por el otro lado: una presión que ni suba ni baje. */
+  let alerta_contraria = $state<number | null>(p?.alerta_contraria ?? null);
+  let alarma_contraria = $state<number | null>(p?.alarma_contraria ?? null);
+  let dosLados = $state((p?.alarma_contraria ?? null) !== null);
+  let muestras = $state(p?.muestras ?? 1);
   let frecuencia_dias = $state<number | null>(p?.frecuencia_dias ?? 30);
   let antelacion_dias = $state<number | null>(p?.antelacion_dias ?? 14);
   let especialidad = $state(p?.especialidad ?? '');
@@ -42,7 +47,12 @@
   /** Por qué cambian los límites: lo que ya se midió se sigue juzgando con los de antes. */
   let motivo = $state('');
   const cambian = $derived(
-    p !== null && (sentido !== p.sentido || valor_alerta !== p.valor_alerta || valor_alarma !== p.valor_alarma),
+    p !== null &&
+      (sentido !== p.sentido ||
+        valor_alerta !== p.valor_alerta ||
+        valor_alarma !== p.valor_alarma ||
+        (dosLados ? alerta_contraria : null) !== p.alerta_contraria ||
+        (dosLados ? alarma_contraria : null) !== p.alarma_contraria),
   );
   const form = new EstadoForm();
 
@@ -56,6 +66,9 @@
     sentido,
     valor_alerta,
     valor_alarma: valor_alarma ?? 0,
+    alerta_contraria: dosLados ? alerta_contraria : null,
+    alarma_contraria: dosLados ? alarma_contraria : null,
+    muestras,
     frecuencia_dias: frecuencia_dias ?? 30,
     antelacion_dias: antelacion_dias ?? 14,
     especialidad,
@@ -168,6 +181,27 @@
       <label class="campo">
         <span><Icono nombre="octagon-x" tamano={16} />Valor de alarma</span>
         <input placeholder="Obligatorio" type="number" step="any" required bind:value={valor_alarma} />
+      </label>
+      <div class="campo">
+        <span><Icono nombre="gauge" tamano={16} />También es malo si {sentido === 'sube' ? 'baja' : 'sube'}</span>
+        <Interruptor etiqueta="También es malo por el otro lado" bind:marcado={dosLados} />
+      </div>
+      {#if dosLados}
+        <label class="campo">
+          <span><Icono nombre="averias" tamano={16} />Alerta al {sentido === 'sube' ? 'bajar' : 'subir'}</span>
+          <input placeholder="Añadir" type="number" step="any" bind:value={alerta_contraria} />
+        </label>
+        <label class="campo">
+          <span><Icono nombre="octagon-x" tamano={16} />Alarma al {sentido === 'sube' ? 'bajar' : 'subir'}</span>
+          <input placeholder="Obligatorio" type="number" step="any" required bind:value={alarma_contraria} />
+        </label>
+      {/if}
+      <label class="campo">
+        <span><Icono nombre="list-checks" tamano={16} />Crear la orden con</span>
+        <select bind:value={muestras}>
+          <option value={1}>La primera medida en alarma</option>
+          {#each [2, 3, 4, 5] as n (n)}<option value={n}>{n} medidas seguidas en alarma</option>{/each}
+        </select>
       </label>
       {#if cambian}
         <label class="campo">
