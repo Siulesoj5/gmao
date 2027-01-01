@@ -155,6 +155,7 @@ describe('apartados generados', () => {
         'abc_calculos',
         'abc_lineas',
         'almacen_ciclos',
+        'activo_listas',
         'sobrantes',
         'presupuesto_aprobaciones',
         'presupuesto_cambios',

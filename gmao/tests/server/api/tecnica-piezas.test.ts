@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { comparar } from '../../../apps/web/src/lib/features/activos/versiones-piezas.ts';
 import { createTestServer } from '../support/server.ts';
 
 const POTENCIA = { clave: 'potencia', nombre: 'Potencia', tipo: 'numero', unidad: 'kW', decimales: 2 } as const;
@@ -141,5 +142,56 @@ describe('piezas de una máquina', () => {
       body: { maquinas: [{ activo_id: id, cantidad: 4 }] },
     });
     expect((await leer())[0]!.piezas[0]).toMatchObject({ ...pieza, cantidad: 4 });
+  });
+
+  it('cada cambio guarda la lista entera, desde cuándo vale y por qué', async () => {
+    const { s, jefe, tec, id, version } = await taller();
+    const nuevo = async (codigo: string) =>
+      (await s.db
+        .prepare('INSERT INTO repuestos (codigo, descripcion) VALUES (?1, ?1) RETURNING id')
+        .bind(codigo)
+        .first<{ id: number }>())!.id;
+    const [r1, r2] = [await nuevo('R-1'), await nuevo('R-2')];
+    // Lo que ya llevaba antes de que se guardaran las versiones.
+    await s.db
+      .prepare('INSERT INTO repuestos_activos (repuesto_id, activo_id, cantidad) VALUES (?, ?, 2)')
+      .bind(r1, id)
+      .run();
+    const poner = async (piezas: object[], x: object = {}) =>
+      s.request('PUT', `/api/activos/${id}/piezas`, { as: jefe, body: { version: await version(), piezas, ...x } });
+    const ver = async () =>
+      (await s.api('GET', '/api/activos/{id}/piezas/versiones', { as: tec, params: { id } })).data;
+    const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const dos = { repuesto_id: r2, cantidad: 1, posicion: 'Mesa' };
+    expect((await poner([dos])).status).toBe(400);
+    expect((await poner([dos], { motivo: 'x', desde: dia(1) })).status).toBe(400);
+    expect((await poner([{ repuesto_id: r1, cantidad: 4 }, dos], { motivo: 'Refuerzo', desde: dia(-5) })).status).toBe(
+      200,
+    );
+    const l = await ver();
+    expect(l.map((v) => [v.numero, v.desde, v.motivo])).toEqual([
+      [2, dia(-5), 'Refuerzo'],
+      [1, null, 'Como estaba'],
+    ]);
+    expect(comparar(l[1]!.piezas, l[0]!.piezas).map((d) => [d.codigo, d.que, d.detalle])).toEqual([
+      ['R-1', 'cambia', 'de 2 a 4 ud'],
+      ['R-2', 'entra', '1 ud'],
+    ]);
+    expect(comparar(l[0]!.piezas, l[1]!.piezas).map((d) => d.que)).toEqual(['cambia', 'sale']);
+    expect(comparar(l[0]!.piezas, l[0]!.piezas)).toEqual([]);
+    expect((await poner([dos], { motivo: 'x', desde: dia(-6) })).status).toBe(400);
+
+    // Guardar lo mismo no hace otra versión; quitarla desde el repuesto, sí.
+    await poner([{ repuesto_id: r1, cantidad: 4 }, dos], { motivo: 'Nada' });
+    expect(await ver()).toHaveLength(2);
+    await s.api('PUT', '/api/almacen/repuestos/{id}/maquinas', {
+      ...{ as: jefe, params: { id: r1 }, body: { maquinas: [] } },
+    });
+    expect((await ver())[0]).toMatchObject({
+      ...{ numero: 3, motivo: 'Desde la ficha del repuesto', piezas: [{ codigo: 'R-2', posicion: 'Mesa' }] },
+    });
+    const otra = await s.organizacion({ codigo: 'OTRA', nombre: 'Otra' });
+    const ajeno = await s.persona({ rol: 'responsable', organizacion_id: otra });
+    expect((await s.api('GET', '/api/activos/{id}/piezas/versiones', { as: ajeno, params: { id } })).status).toBe(404);
   });
 });

@@ -513,6 +513,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/piezas/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cómo ha ido siendo la lista de piezas de la máquina
+         * @description La última, primero. Como mucho, 50.
+         */
+        get: operations["getActivosByIdPiezasVersiones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/programas": {
         parameters: {
             query?: never;
@@ -15230,6 +15250,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /**
+                     * Format: date
+                     * @description Desde cuándo vale. Si falta, hoy
+                     */
+                    desde?: string;
+                    /** @description Por qué cambia. Hace falta si ya había lista */
+                    motivo?: string;
                     piezas: {
                         cantidad: number;
                         funcion?: string;
@@ -15250,6 +15277,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdPiezasVersiones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creado: string;
+                        /** @description Nulo si ya estaba así antes de empezar a guardarlas */
+                        desde: string | null;
+                        motivo: string;
+                        numero: number;
+                        piezas: {
+                            cantidad: number;
+                            codigo: string;
+                            descripcion: string;
+                            funcion: string;
+                            notas: string;
+                            posicion: string;
+                            repuesto_id: number;
+                            unidad: string;
+                        }[];
+                        usuario: string | null;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

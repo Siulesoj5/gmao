@@ -132,6 +132,14 @@ describe('juntar repuestos repetidos', () => {
       { repuesto_id: a, activo_id: torno, cantidad: 1 },
       { repuesto_id: a, activo_id: fresa, cantidad: 4 },
     ]);
+    const versiones = await s.db
+      .prepare('SELECT numero, json_array_length(piezas) AS n FROM activo_listas WHERE activo_id = ? ORDER BY numero')
+      .bind(torno)
+      .all();
+    expect(versiones.results).toEqual([
+      { numero: 1, n: 2 },
+      { numero: 2, n: 1 },
+    ]);
     expect((await s.db.prepare('SELECT * FROM repuesto_equivalentes').all()).results).toEqual([
       { repuesto_a: a, repuesto_b: c },
     ]);

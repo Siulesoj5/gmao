@@ -5,6 +5,7 @@ import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, optionalId, text } from '../../../shared/http.ts';
+import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { parejas } from '../domain/parecidos.ts';
 import { precioMedio } from '../domain/valoracion.ts';
@@ -237,6 +238,11 @@ repetidos.post('/repetidos/juntar', async (c) => {
   };
   const total = (id: string) =>
     `round(COALESCE((SELECT SUM(cantidad) FROM existencias WHERE repuesto_id = ${id}), 0), 4)`;
+  const { results: maquinas } = await db
+    .prepare('SELECT DISTINCT activo_id AS id FROM repuestos_activos WHERE repuesto_id IN (?, ?)')
+    .bind(queda, quita)
+    .all<{ id: number }>();
+  const suyas = maquinas.map((m) => m.id);
   const nota = `Juntado: ${p.quita.codigo} pasa a ser ${p.queda.codigo}`;
   const res = await db.batch([
     // Mientras se miraba nadie ha movido ni cambiado ninguno de los dos.
@@ -282,7 +288,9 @@ repetidos.post('/repetidos/juntar', async (c) => {
     ),
     mover('controles'),
     mover('instrumentos'),
+    guardarComoEstaba(db, suyas),
     ...unir(db, 'repuestos_activos', queda, quita),
+    guardarVersion(db, suyas, { desde: nowStamp().slice(0, 10), motivo: nota, usuario: u.id }),
     ...unir(db, 'gama_repuestos', queda, quita),
     ...unir(db, 'modelo_repuestos', queda, quita),
     ...unir(db, 'datos_rodamiento', queda, quita),

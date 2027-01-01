@@ -1309,6 +1309,14 @@
               version:
                 type: integer
                 description: La de la máquina
+              desde:
+                type: string
+                format: date
+                description: Desde cuándo vale. Si falta, hoy
+              motivo:
+                type: string
+                maxLength: 300
+                description: Por qué cambia. Hace falta si ya había lista
               piezas:
                 type: array
                 items:
@@ -1337,6 +1345,65 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/piezas/versiones:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdPiezasVersiones
+    summary: Cómo ha ido siendo la lista de piezas de la máquina
+    description: La última, primero. Como mucho, 50.
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  numero:
+                    type: integer
+                  desde:
+                    type: [string, 'null']
+                    description: Nulo si ya estaba así antes de empezar a guardarlas
+                  motivo:
+                    type: string
+                  creado:
+                    type: string
+                  usuario:
+                    type: [string, 'null']
+                  piezas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        repuesto_id:
+                          type: integer
+                        codigo:
+                          type: string
+                        descripcion:
+                          type: string
+                        unidad:
+                          type: string
+                        cantidad:
+                          type: number
+                        posicion:
+                          type: string
+                        funcion:
+                          type: string
+                        notas:
+                          type: string
+                      required: [repuesto_id, codigo, descripcion, unidad, cantidad, posicion, funcion, notas]
+                required: [numero, desde, motivo, creado, usuario, piezas]
       default:
         $ref: ../components/responses/Error.yaml
 /api/activos/{id}/enlaces:
