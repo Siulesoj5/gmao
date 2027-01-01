@@ -16,12 +16,11 @@
     }),
   );
   let todas = $state(false);
-  const apuntar = (x: Falta) => {
-    const q = new URLSearchParams({ proveedor: String(proveedor) });
-    if (x.orden_id) q.set('orden', String(x.orden_id));
-    if (x.acordado) q.set('requisito', x.acordado.slice(0, 1000));
-    return q.toString();
-  };
+  const apuntar = (x: Falta) =>
+    Object.entries({ proveedor, orden: x.orden_id, requisito: x.acordado.slice(0, 1000) })
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+      .join('&');
 </script>
 
 <section>
@@ -46,8 +45,8 @@
                   {#if x.orden_id}
                     <a href={resolve('/ordenes/[id]', { id: String(x.orden_id) })}>{x.de}</a>
                   {:else}<a href={resolve('/almacen/pedidos/[id]', { id: String(x.pedido_id) })}>{x.de}</a>{/if}
-                  {x.acordado ? `. Lo acordado: ${x.acordado}` : ''}
                 </div>
+                {#if x.acordado}<div class="muted">Lo acordado: {x.acordado}</div>{/if}
               </div>
               {#if x.no_conformidad_id}
                 <a href={resolve('/no-conformidades/[id]', { id: String(x.no_conformidad_id) })}>
