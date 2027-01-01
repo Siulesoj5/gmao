@@ -10456,6 +10456,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/proveedores/{id}/incumplimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que un proveedor no ha cumplido en el último año */
+        get: operations["getProveedoresByIdIncumplimientos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proyectos": {
         parameters: {
             query?: never;
@@ -42112,6 +42129,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getProveedoresByIdIncumplimientos: {
+        parameters: {
+            query?: {
+                cobertura_id?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lista: {
+                            acordado: string;
+                            /** @enum {string} */
+                            clase: "plazo" | "defecto";
+                            de: string;
+                            fecha: string;
+                            no_conformidad: string | null;
+                            no_conformidad_abierta: boolean;
+                            no_conformidad_id: number | null;
+                            orden_id: number | null;
+                            pedido_id: number | null;
+                            que: string;
+                        }[];
+                        pedidos: number;
+                        trabajos: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];

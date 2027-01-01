@@ -17,7 +17,12 @@
   const orden = Number(page.url.searchParams.get('orden')) || 0;
   const maquina = Number(page.url.searchParams.get('maquina')) || 0;
   const instrumento = Number(page.url.searchParams.get('instrumento')) || 0;
-  const nueva = new PaginaAlta('no-conformidad', orden > 0 || maquina > 0 || instrumento > 0);
+  const proveedor = Number(page.url.searchParams.get('proveedor')) || 0;
+  const requisito = page.url.searchParams.get('requisito') ?? '';
+  const nueva = new PaginaAlta(
+    'no-conformidad',
+    [orden, maquina, instrumento, proveedor].some((x) => x > 0),
+  );
   const lista = api('GET', '/api/no-conformidades');
   const hoy = fechaLocal();
   let area = $state(Number(page.url.searchParams.get('area')) || 0);
@@ -29,6 +34,8 @@
     {orden}
     {maquina}
     {instrumento}
+    {proveedor}
+    acordado={requisito}
     alGuardar={(id) => goto(resolve('/no-conformidades/[id]', { id: String(id) }), { replace: true })}
     alCancelar={() => nueva.cerrar()}
   />

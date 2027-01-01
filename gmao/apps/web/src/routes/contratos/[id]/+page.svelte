@@ -5,6 +5,7 @@
   import FormCobertura from '#lib/features/coberturas/FormCobertura.svelte';
   import { CADA_CUOTA, CLASES, queCubre, SITUACIONES } from '#lib/features/coberturas/vista.ts';
   import { ESTADOS, tonoEstado } from '#lib/features/ordenes/etiquetas.ts';
+  import Incumplimientos from '#lib/features/proveedores/Incumplimientos.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fecha, fechaHora, numero } from '#lib/ui/formato.ts';
@@ -187,6 +188,8 @@
           </table>
         </div>
       {:else}<p class="muted">Todavía ninguna.</p>{/if}
+
+      {#if c.clase === 'contrato'}<Incumplimientos proveedor={c.proveedor_id} contrato={c.id} />{/if}
 
       <h2>Cambios</h2>
       <ul class="lista">
