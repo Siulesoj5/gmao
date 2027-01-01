@@ -41,7 +41,7 @@
         <option value="todas">Todas</option>
       </select>
       {#if sesion.puede('maestros.gestionar')}
-        <a class="btn" href={resolve('/no-conformidades/tipos')}>Tipos y plazos</a>
+        <a class="btn" href={resolve('/no-conformidades/tipos')}>Tipos y datos</a>
       {/if}
       {#if sesion.puede('ordenes.avisar')}
         <button class="btn primario" type="button" onclick={() => nueva.abrir()}>

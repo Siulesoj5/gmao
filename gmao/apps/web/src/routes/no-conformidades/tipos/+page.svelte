@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
+  import CamposCalidad from '#lib/features/calidad/CamposCalidad.svelte';
   import { GRAVEDADES, plazosDe, type Tipo } from '#lib/features/calidad/vista.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
@@ -189,6 +190,7 @@
       {:else}
         <p class="muted">Todavía no hay ninguno. No hacen falta para apuntar no conformidades.</p>
       {/each}
+      <CamposCalidad tipos={l} {puede} />
     {/if}
   {/snippet}
 </Cargando>

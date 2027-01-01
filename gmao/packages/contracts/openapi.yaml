@@ -219,6 +219,10 @@ tags:
   - name: busqueda
     description: Búsqueda general (Ctrl+K)
 paths:
+  /api/campos-calidad:
+    $ref: ./paths/calidad.yaml#/~1api~1campos-calidad
+  /api/campos-calidad/{id}:
+    $ref: ./paths/calidad.yaml#/~1api~1campos-calidad~1{id}
   /api/areas-calidad:
     $ref: ./paths/calidad.yaml#/~1api~1areas-calidad
   /api/areas-calidad/{id}:

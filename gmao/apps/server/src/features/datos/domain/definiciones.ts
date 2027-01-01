@@ -4616,6 +4616,55 @@ const CALIDAD: Record<string, TablaDatos> = {
     pantalla: '/no-conformidades',
     enlace: "'/no-conformidades/' || x.id",
   },
+  calidad_campos: {
+    nombre: 'Datos propios de las no conformidades',
+    uso: 'Lo que cada organización pide de más al apuntar o al cerrar.',
+    cubre: ['calidad_campos'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: 'calidad_campos x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Dato', 'x.nombre'),
+      opcion('Qué es', 'x.clase', {
+        ...{ texto: 'Un texto', numero: 'Un número', fecha: 'Una fecha', lista: 'Una lista', si_no: 'Sí o no' },
+      }),
+      texto('Opciones', "(SELECT group_concat(value, ', ') FROM json_each(x.opciones))"),
+      texto(
+        'Solo en el tipo',
+        '(SELECT v.nombre FROM calidad_tipo_versiones v WHERE v.tipo_id = x.tipo_id ORDER BY v.numero DESC LIMIT 1)',
+      ),
+      opcion('No puede faltar', 'x.cuando', {
+        nunca: 'Nunca se exige',
+        apuntar: 'Al apuntarla',
+        cerrar: 'Al cerrarla',
+      }),
+      num('Versión', 'x.version'),
+      sello('Ya no se pide desde', 'x.retirado'),
+    ],
+    orden: 'x.id',
+    pantalla: '/no-conformidades/tipos',
+    enlace: "'/no-conformidades/tipos'",
+  },
+  no_conformidad_datos: {
+    nombre: 'Lo rellenado en cada no conformidad',
+    uso: 'Los datos propios, con el nombre que tenían al rellenarlos.',
+    cubre: ['no_conformidad_datos'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `no_conformidad_datos d JOIN no_conformidades x ON x.id = d.no_conformidad_id
+      LEFT JOIN activos a ON a.id = x.activo_id`,
+    filtro: (u) => `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${deActivo(u)}))` : ''}`,
+    columnas: [
+      texto('No conformidad', "x.referencia || ' · ' || x.titulo"),
+      texto('Dato', 'd.nombre'),
+      texto('Valor', 'd.valor'),
+      num('Versión del dato', 'd.campo_version'),
+    ],
+    orden: 'd.no_conformidad_id DESC, d.campo_id',
+    pantalla: '/no-conformidades',
+    enlace: "'/no-conformidades/' || x.id",
+  },
   calidad_areas: {
     nombre: 'Áreas de calidad',
     uso: 'Qué sitio o proceso abarca cada área, quién responde y desde cuándo.',
@@ -8033,6 +8082,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
   },
   calidad_auditorias: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   calidad_auditoria_puntos: { reservado: 'Con quién se habló: solo lo ve el equipo que audita, en su ficha' },
+  no_conformidad_datos: { campo_id: 'Sale su nombre, el que tenía al rellenarlo' },
   no_conformidades: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   plan_versiones: {
     datos: 'El plan entero en esa versión; se ve en su ficha',

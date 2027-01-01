@@ -16,6 +16,7 @@
     ORIGENES,
     perjuicio,
     QUE,
+    valorVisible,
   } from '#lib/features/calidad/vista.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -156,6 +157,7 @@
           <dd><a href={resolve('/instrumentos/[id]', { id: String(x.instrumento_id) })}>{x.instrumento}</a></dd>
         {/if}
         {@render dato('Proveedor', x.proveedor)}
+        {#each x.datos as k (k.campo_id)}{@render dato(k.nombre, valorVisible(k))}{/each}
       </dl>
 
       <h2>Qué se hace con ello</h2>

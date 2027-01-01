@@ -1,4 +1,5 @@
 import type { Respuesta } from '#lib/api/client.ts';
+import { fecha } from '#lib/ui/formato.ts';
 
 export type NoConformidad = Respuesta<'/api/no-conformidades'>[number];
 export type Ficha = Respuesta<'/api/no-conformidades/{id}'>;
@@ -27,6 +28,16 @@ export const tiposDeHoy = (l: readonly Tipo[]) =>
     const v = t.activo && t.versiones.find((x) => x.numero === t.vigente);
     return v ? [{ ...v, id: t.id }] : [];
   });
+/** Los datos que cada organización añade a sus no conformidades. */
+export type Campo = Respuesta<'/api/campos-calidad'>[number];
+export const camposDelTipo = (l: readonly Campo[], tipo: number): Campo[] =>
+  l.filter((k) => !k.retirado && (k.tipo_id === null || k.tipo_id === tipo));
+/** Lo rellenado, como se lee. */
+export const valorVisible = ({ clase, valor }: Ficha['datos'][number]): string => {
+  if (!valor) return '';
+  if (clase === 'si_no') return valor === 'si' ? 'Sí' : 'No';
+  return clase === 'fecha' ? fecha(valor) : valor;
+};
 /** «Menor 30 días · Crítica 2 días», o nada si no lleva plazos. */
 export const plazosDe = (v: Record<`dias_${keyof typeof GRAVEDADES}`, number | null>): string =>
   (Object.keys(GRAVEDADES) as (keyof typeof GRAVEDADES)[])
