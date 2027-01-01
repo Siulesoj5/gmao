@@ -37,7 +37,8 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
     .prepare(
       `SELECT o.id, substr(o.fin, 1, 7) AS mes, o.activo_id, a.centro_coste, a.codigo, a.nombre, o.tipo,
          ${SQL_MANO_OBRA} AS mano_obra, ${SQL_REPUESTOS} AS repuestos,
-         COALESCE(o.coste_materiales, 0) AS materiales, COALESCE(o.coste_externo, 0) AS externo
+         COALESCE(o.coste_materiales, 0) AS materiales, COALESCE(o.coste_externo, 0) AS externo,
+         o.factura_pendiente
        FROM ordenes o JOIN activos a ON a.id = o.activo_id
        WHERE o.estado IN ('terminada', 'cerrada') AND substr(o.fin, 1, 4) = ? AND ${filtroActivos(u)}`,
     )
@@ -54,12 +55,15 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       repuestos: number;
       materiales: number;
       externo: number;
+      factura_pendiente: number;
     }>();
   const partes = await partesDelAnio(db, u, anio);
   const centros = new Map<string | null, number>();
   const enCentro = (centro: string | null, importe: number) =>
     centros.set(centro, (centros.get(centro) ?? 0) + importe);
   let sinMaquina = 0;
+  // Lo que está dentro de lo gastado pero es una estimación, a la espera de la factura.
+  let porConfirmar = 0;
   const vacio = () => ({ mano_obra: 0, repuestos: 0, otros_materiales: 0, externo: 0, total: 0 });
   const meses = Array.from({ length: 12 }, (_, i) => ({
     mes: `${anio}-${String(i + 1).padStart(2, '0')}`,
@@ -74,6 +78,7 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       otros_materiales: Math.max(0, f.materiales - f.repuestos),
       externo: f.externo,
     };
+    if (f.factura_pendiente) porConfirmar += f.externo;
     const t = p.mano_obra + p.repuestos + p.otros_materiales + p.externo;
     const sumar = (o: ReturnType<typeof vacio>, parte = 1) => {
       o.mano_obra += p.mano_obra * parte;
@@ -99,7 +104,7 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
   }
   const { results: sueltos } = await db
     .prepare(
-      `SELECT substr(x.fecha, 1, 7) AS mes, x.clase, x.partida, x.importe, x.activo_id, a.codigo, a.nombre, a.centro_coste FROM cargos x
+      `SELECT substr(x.fecha, 1, 7) AS mes, x.clase, x.partida, x.importe, x.estimado, x.activo_id, a.codigo, a.nombre, a.centro_coste FROM cargos x
        LEFT JOIN activos a ON a.id = x.activo_id
        WHERE x.anulado IS NULL AND substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(u)}`,
     )
@@ -109,6 +114,7 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       clase: 'gasto' | 'cuota' | 'recuperacion';
       partida: 'materiales' | 'externo';
       importe: number;
+      estimado: number;
       activo_id: number | null;
       codigo: string | null;
       nombre: string | null;
@@ -127,6 +133,7 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       o.total += f.importe;
     };
     sumar(meses[Number(f.mes.slice(5, 7)) - 1]!);
+    if (f.estimado) porConfirmar += f.importe;
     sumar(general);
     enCentro(f.centro_coste, f.importe);
     if (f.clase === 'cuota') cuotas += f.importe;
@@ -143,6 +150,6 @@ export async function gastoDelAnio(db: D1Database, u: SessionUser, anio: number)
       meses,
       cierres.filter((x) => !x.reabierto),
     ),
-    ...{ cierres, activos, tipos, general, recuperado, sinMaquina, cuotas, centros },
+    ...{ cierres, activos, tipos, general, recuperado, sinMaquina, cuotas, centros, porConfirmar },
   };
 }

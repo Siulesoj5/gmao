@@ -647,6 +647,9 @@
               coste_externo:
                 type: number
                 minimum: 0
+              factura_pendiente:
+                type: boolean
+                description: El importe del proveedor es una estimación, porque su factura no ha llegado
               seguridad:
                 type: boolean
                 description: Confirmo la consignación y los EPI

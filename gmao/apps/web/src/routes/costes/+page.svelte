@@ -280,7 +280,7 @@
       </div>
 
       {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos + c.comprometido.por_aprobar}
-      {#if decidido || c.recuperado || (c.disponible !== null && c.sin_maquina)}
+      {#if decidido || c.recuperado || c.por_confirmar || (c.disponible !== null && c.sin_maquina)}
         <section class="hoja">
           <h2 class="doc-seccion"><Icono nombre="wallet" tamano={17} />Lo que queda por gastar</h2>
           <table class="lineas">
@@ -296,7 +296,15 @@
                   <td class="num">{euros(c.presupuesto)}</td>
                 </tr>
               {/if}
-              <tr><td>Gastado</td><td class="num">−{euros(c.real)}</td></tr>
+              <tr>
+                <td>
+                  Gastado
+                  {#if c.por_confirmar}
+                    <span class="muted">({euros(c.por_confirmar)} son un cálculo, a falta de la factura)</span>
+                  {/if}
+                </td>
+                <td class="num">−{euros(c.real)}</td>
+              </tr>
               {#if c.recuperado}
                 <tr><td>Ha vuelto en abonos y garantías</td><td class="num">+{euros(c.recuperado)}</td></tr>
               {/if}

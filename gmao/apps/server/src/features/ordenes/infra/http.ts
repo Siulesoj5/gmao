@@ -8,6 +8,7 @@ import { fail } from '../../../shared/errors.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
 import {
+  flag,
   isoDate,
   nowStamp,
   oneOf,
@@ -494,7 +495,7 @@ ordenes.post('/:id/acciones', async (c) => {
              coste_materiales = round(? + COALESCE((SELECT SUM(-m.cantidad * m.precio) FROM movimientos m
                WHERE m.orden_id = ordenes.id), 0), 2),
              elemento_id = ?, modo = ?, mecanismo = ?, causa = ?, deteccion = ?, tipo_reparacion = ?,
-             proveedor_id = COALESCE(?, proveedor_id), coste_externo = ?, resultado_inspeccion = ?,
+             proveedor_id = COALESCE(?, proveedor_id), coste_externo = ?, factura_pendiente = ?, resultado_inspeccion = ?,
              ejecucion = CASE WHEN ejecucion = 'interna' AND ? IS NOT NULL
                THEN CASE WHEN COALESCE(?, 0) > 0 THEN 'mixta' ELSE 'externa' END ELSE ejecucion END
            WHERE id = ?`,
@@ -515,6 +516,7 @@ ordenes.post('/:id/acciones', async (c) => {
           cierre.tipo_reparacion,
           cierre.proveedor_id,
           cierre.coste_externo,
+          cierre.proveedor_id !== null && flag(b.factura_pendiente, false) ? 1 : 0,
           resultado,
           cierre.proveedor_id,
           cierre.horas_trabajo,

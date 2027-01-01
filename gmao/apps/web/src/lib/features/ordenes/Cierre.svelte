@@ -43,6 +43,7 @@
   let coste_materiales = $state<number | null>(null);
   let proveedor_id = $state(0);
   let coste_externo = $state<number | null>(null);
+  let factura_pendiente = $state(false);
   let elemento_id = $state<number | ''>('');
   let modo = $state('');
   let mecanismo = $state('');
@@ -98,7 +99,7 @@
         ...(orden.tipo_inspeccion ? { resultado_inspeccion } : {}),
         horas_parada: horas_parada ?? undefined,
         coste_materiales: coste_materiales ?? undefined,
-        ...(proveedor_id ? { proveedor_id, coste_externo: coste_externo ?? 0 } : {}),
+        ...(proveedor_id ? { proveedor_id, coste_externo: coste_externo ?? 0, factura_pendiente } : {}),
         ...(elemento_id ? { elemento_id } : {}),
         ...(modo ? { modo } : {}),
         ...(mecanismo ? { mecanismo } : {}),
@@ -168,7 +169,11 @@
       </label>
       {#if proveedor_id}
         <label class="campo">
-          <span><Icono nombre="euro" tamano={16} />Importe del proveedor (€)</span>
+          <span>
+            <Icono nombre="euro" tamano={16} />{factura_pendiente
+              ? 'Lo que calculas que cobrará (€)'
+              : 'Importe del proveedor (€)'}
+          </span>
           <input
             placeholder="Obligatorio"
             type="number"
@@ -179,6 +184,7 @@
             bind:value={coste_externo}
           />
         </label>
+        <Interruptor texto="La factura todavía no ha llegado" bind:marcado={factura_pendiente} />
       {/if}
     {/if}
   </div>

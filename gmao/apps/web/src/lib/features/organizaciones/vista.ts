@@ -440,6 +440,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'calidad.autorizar': 'Autorizó aceptar algo que no cumple',
   'calidad.estado': 'Cerró o reabrió una no conformidad',
   'cargos.crear': 'Apuntó un gasto',
+  'cargos.factura': 'Apuntó la factura de un gasto estimado',
+  'costes.factura': 'Apuntó la factura del proveedor de una orden',
   'cargos.anular': 'Anuló un gasto',
   'coberturas.crear': 'Creó un contrato o una garantía',
   'coberturas.cambiar': 'Cambió un contrato o una garantía',

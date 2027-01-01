@@ -7,6 +7,7 @@ import { desviacion, type Partidas, presupuestoPorMeses } from '../domain/coste.
 import { cargos, comprometido, faltanDatos } from './cargos.ts';
 import { cierres } from './cierres.ts';
 import { excesos } from './disponible.ts';
+import { facturas } from './facturas.ts';
 import { gastoDelAnio } from './gasto.ts';
 import { costeParadas } from './paradas.ts';
 import { reparto } from './reparto.ts';
@@ -25,6 +26,7 @@ costes.use('*', conPermiso('costes.ver'));
 costes.route('/', cargos);
 costes.route('/', cierres);
 costes.route('/', excesos);
+costes.route('/', facturas);
 costes.route('/', costeParadas);
 costes.route('/', presupuestos);
 costes.route('/', reparto);
@@ -72,6 +74,7 @@ costes.get('/', async (c) => {
     real,
     cuotas: r2(cuotas),
     recuperado: r2(recuperado),
+    por_confirmar: r2(gasto.porConfirmar),
     sin_maquina: r2(sinMaquina),
     comprometido: pendiente,
     disponible: total > 0 ? r2(total - real + recuperado - pendiente.cuotas - pendiente.trabajos) : null,
