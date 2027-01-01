@@ -814,3 +814,260 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/paradas:
+  get:
+    tags:
+      - costes
+    operationId: getCostesParadas
+    summary: Lo que se pierde mientras las máquinas están paradas
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anio:
+                  type: integer
+                coste:
+                  type: number
+                horas:
+                  type: number
+                sin_valorar:
+                  type: number
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: integer
+                      activo:
+                        type: string
+                      paradas:
+                        type: integer
+                      horas:
+                        type: number
+                      sin_valorar:
+                        type: number
+                      coste:
+                        type: number
+                    required: [activo_id, activo, paradas, horas, sin_valorar, coste]
+                paradas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      tipo:
+                        type: string
+                      activo_id:
+                        type: integer
+                      activo:
+                        type: string
+                      dia:
+                        type: string
+                      horas:
+                        type: number
+                      repetidas:
+                        type: number
+                      recuperadas:
+                        type: number
+                      motivo:
+                        type: string
+                      perdidas:
+                        type: number
+                      euros_hora:
+                        type: [number, 'null']
+                      coste:
+                        type: [number, 'null']
+                      tarifa_de:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        titulo,
+                        tipo,
+                        activo_id,
+                        activo,
+                        dia,
+                        horas,
+                        repetidas,
+                        recuperadas,
+                        motivo,
+                        perdidas,
+                        euros_hora,
+                        coste,
+                        tarifa_de,
+                      ]
+                tarifas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_id:
+                        type: integer
+                      activo:
+                        type: string
+                      euros_hora:
+                        type: number
+                      margen_unidad:
+                        type: [number, 'null']
+                      unidades_hora:
+                        type: [number, 'null']
+                      desde:
+                        type: string
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      aprobada:
+                        type: [string, 'null']
+                      aprobada_por:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        activo_id,
+                        activo,
+                        euros_hora,
+                        margen_unidad,
+                        unidades_hora,
+                        desde,
+                        motivo,
+                        creado,
+                        usuario,
+                        aprobada,
+                        aprobada_por,
+                      ]
+                puede_gestionar:
+                  type: boolean
+              required: [anio, coste, horas, sin_valorar, maquinas, paradas, tarifas, puede_gestionar]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/paradas/tarifas:
+  post:
+    tags:
+      - costes
+    operationId: postCostesParadasTarifas
+    summary: Decir lo que se pierde en una hora de parada de una máquina
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              euros_hora:
+                type: [number, 'null']
+              margen_unidad:
+                type: [number, 'null']
+              unidades_hora:
+                type: [number, 'null']
+              desde:
+                type: string
+              motivo:
+                type: string
+            required: [activo_id, desde, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                aprobada:
+                  type: boolean
+              required: [id, aprobada]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/paradas/tarifas/{id}/decidir:
+  post:
+    tags:
+      - costes
+    operationId: postCostesParadasTarifasDecidir
+    summary: Aprobar o descartar una tarifa de parada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              aprobar:
+                type: boolean
+            required: [aprobar]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/paradas/ordenes/{id}/recuperadas:
+  put:
+    tags:
+      - costes
+    operationId: putCostesParadasOrdenesRecuperadas
+    summary: Apuntar las horas de una parada que se recuperaron después
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              horas:
+                type: number
+              motivo:
+                type: string
+            required: [horas, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
