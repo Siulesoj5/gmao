@@ -81,6 +81,7 @@ describe('menú según los permisos', () => {
       'Almacén',
       'Solicitudes de compra',
       'Material por revisar',
+      'Piezas por arreglar',
       'Recuentos',
       'Gasto y sobrantes',
       'Proveedores',

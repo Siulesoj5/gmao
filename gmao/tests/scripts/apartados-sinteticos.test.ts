@@ -224,6 +224,8 @@ describe('apartados generados', () => {
         'solicitudes_compra',
         'solicitud_compra_lineas',
         'solicitud_compra_pasos',
+        'reparaciones_material',
+        'reparacion_material_pasos',
         'ofertas_material',
         'oferta_material_lineas',
         'oferta_material_elecciones',

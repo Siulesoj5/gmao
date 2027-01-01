@@ -126,6 +126,8 @@ tags:
     description: Si compensa encargar fuera
   - name: ofertas-material
     description: Ofertas de material
+  - name: reparaciones-material
+    description: Piezas que se arreglan y vuelven al almacén
   - name: instrumentos
     description: Aparatos de medida y sus calibraciones
   - name: almacen
@@ -351,6 +353,10 @@ paths:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}
   /api/plantillas-tecnicas/{clase}/impacto:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
+  /api/almacen/reparaciones:
+    $ref: ./paths/reparaciones-material.yaml#/~1api~1almacen~1reparaciones
+  /api/almacen/reparaciones/{id}/paso:
+    $ref: ./paths/reparaciones-material.yaml#/~1api~1almacen~1reparaciones~1{id}~1paso
   /api/almacen/solicitudes:
     $ref: ./paths/solicitudes-compra.yaml#/~1api~1almacen~1solicitudes
   /api/almacen/solicitudes/{id}/ofertas:

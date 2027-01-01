@@ -70,6 +70,7 @@ export const CA: Readonly<Record<string, string>> = {
   Previsión: 'Previsió',
   'Solicitudes de compra': 'Sol·licituds de compra',
   'Material por revisar': 'Material per revisar',
+  'Piezas por arreglar': 'Peces per arreglar',
   Recuentos: 'Recomptes',
   'Gasto y sobrantes': 'Despesa i sobrants',
   'Contratos y garantías': 'Contractes i garanties',

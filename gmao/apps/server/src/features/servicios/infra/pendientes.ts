@@ -70,6 +70,15 @@ externos.get('/pendientes', async (c) => {
            WHERE x.estado = 'pedida' AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada') AND ${f}`,
         )
       : [],
+    tiene(u, 'almacen.ver')
+      ? filas(
+          `SELECT 'por_volver' AS clase, p.id AS proveedor_id, p.nombre AS proveedor, x.prevista AS fecha,
+             '/almacen/reparaciones' AS ruta, r.codigo || ' · ' || r.descripcion AS que
+           FROM reparaciones_material x JOIN proveedores p ON p.id = x.proveedor_id
+           JOIN repuestos r ON r.id = x.repuesto_id WHERE x.estado = 'reparando' AND x.organizacion_id = ?`,
+          orgDe(u),
+        )
+      : [],
     tiene(u, 'almacen.gestionar') || tiene(u, 'compras.aprobar')
       ? filas(
           `SELECT 'oferta' AS clase, p.id AS proveedor_id, p.nombre AS proveedor, x.limite AS fecha,

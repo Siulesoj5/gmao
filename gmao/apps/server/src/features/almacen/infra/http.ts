@@ -46,6 +46,7 @@ import { analisis } from './analisis.ts';
 import { inventarios } from './inventarios.ts';
 import { recuentos } from './recuentos.ts';
 import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
+import { reparaciones } from './reparaciones.ts';
 import { ofertasMaterial } from './ofertas.ts';
 import { solicitudes } from './solicitudes.ts';
 import { traslados } from './traslados.ts';
@@ -72,6 +73,7 @@ almacen.route('/', traslados);
 almacen.route('/', solicitudes);
 almacen.route('/', ofertasMaterial);
 almacen.route('/', revisiones);
+almacen.route('/', reparaciones);
 almacen.route('/', lotes);
 
 // ─── Almacenes (tabla maestra) ───

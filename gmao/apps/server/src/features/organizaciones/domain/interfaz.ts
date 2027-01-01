@@ -41,6 +41,7 @@ export const RUTAS_MENU = [
   '/almacen',
   '/almacen/solicitudes',
   '/almacen/revisiones',
+  '/almacen/reparaciones',
   '/almacen/recuentos',
   '/almacen/analisis',
   '/proveedores',
