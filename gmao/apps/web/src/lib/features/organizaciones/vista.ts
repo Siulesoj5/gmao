@@ -550,6 +550,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'inventario.reapertura': 'Volvió a abrir un inventario',
   'criticidad.metodo': 'Cambió los criterios de criticidad',
   'organizacion.panel': 'Cambió un panel de la organización',
+  'organizacion.pantalla': 'Cambió una pantalla del taller',
   'planes.aceptar': 'Aceptar propuestas del preventivo',
   'urgencias.apuntar': 'Apuntar una urgencia ya atendida',
   'urgencias.revisar': 'Revisar una urgencia',

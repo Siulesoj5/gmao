@@ -9048,6 +9048,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pantalla": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que enseña una pantalla del taller
+         * @description Sin sesión. El código del enlace va en la cabecera Authorization, como Bearer. Sin personas, textos ni dinero.
+         */
+        get: operations["getPantalla"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantallas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pantallas del taller de la organización */
+        get: operations["getPantallas"];
+        put?: never;
+        /** Preparar una pantalla. El código del enlace solo sale aquí */
+        post: operations["postPantallas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantallas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar, encender o apagar una pantalla */
+        put: operations["putPantallasById"];
+        post?: never;
+        /** Borrar una pantalla */
+        delete: operations["deletePantallasById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pantallas/{id}/codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hacer otro enlace. El de antes deja de valer */
+        post: operations["postPantallasByIdCodigo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/papeles": {
         parameters: {
             query?: never;
@@ -37574,6 +37647,210 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPantalla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ahora: string;
+                        averias: {
+                            codigo: string;
+                            desde: string;
+                            estado: string;
+                            fecha_programada: string | null;
+                            id: number;
+                            nombre: string;
+                            prioridad: number;
+                            tipo: string;
+                        }[];
+                        bloques: ("cifras" | "paradas" | "averias" | "hoy")[];
+                        cifras: {
+                            abiertas: number;
+                            atrasadas: number;
+                            maquinas: number;
+                            paradas: number;
+                            terminadas: number;
+                        } | null;
+                        hoy: {
+                            codigo: string;
+                            desde: string;
+                            estado: string;
+                            fecha_programada: string | null;
+                            id: number;
+                            nombre: string;
+                            prioridad: number;
+                            tipo: string;
+                        }[];
+                        nombre: string;
+                        organizacion: string;
+                        paradas: {
+                            codigo: string;
+                            desde: string | null;
+                            nombre: string;
+                            ubicacion: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPantallas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bloques: ("cifras" | "paradas" | "averias" | "hoy")[];
+                        encendida: boolean;
+                        id: number;
+                        nombre: string;
+                        ubicacion: string | null;
+                        ubicacion_id: number | null;
+                        ultimo_uso: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPantallas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: ("cifras" | "paradas" | "averias" | "hoy")[];
+                    nombre: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putPantallasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bloques: ("cifras" | "paradas" | "averias" | "hoy")[];
+                    encendida?: boolean;
+                    nombre: string;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deletePantallasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPantallasByIdCodigo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        codigo: string;
                     };
                 };
             };

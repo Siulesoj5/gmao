@@ -13,6 +13,8 @@ export const RUTAS_PUBLICAS = new Set([
   '/api/estado-inicial',
   '/api/invitaciones/consultar',
   '/api/invitaciones/aceptar',
+  // La abre el código de su enlace, que se comprueba en la propia ruta.
+  '/api/pantalla',
 ]);
 
 /** Con la contraseña inicial solo se puede ver la propia cuenta, cambiar la contraseña o salir. */

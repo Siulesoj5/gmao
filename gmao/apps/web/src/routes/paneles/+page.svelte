@@ -3,6 +3,7 @@
   import { api } from '#lib/api/client.ts';
   import type { Respuesta } from '#lib/api/client.ts';
   import EditorPanel from '#lib/features/inicio/EditorPanel.svelte';
+  import Pantallas from '#lib/features/inicio/Pantallas.svelte';
   import Panel from '#lib/features/inicio/Panel.svelte';
   import { BLOQUES, type Pieza } from '#lib/features/inicio/panel.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -198,6 +199,7 @@
       {:else}
         <p class="muted vacio">Todavía no hay ninguno: todos ven el de siempre.</p>
       {/each}
+      <Pantallas />
     {/if}
   {/snippet}
 </Cargando>

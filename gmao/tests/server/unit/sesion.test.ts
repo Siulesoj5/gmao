@@ -15,6 +15,7 @@ describe('reglas de la sesión', () => {
       '/api/estado-inicial',
       '/api/invitaciones/aceptar',
       '/api/invitaciones/consultar',
+      '/api/pantalla',
       '/api/primera-cuenta',
       '/api/salud',
     ]);
