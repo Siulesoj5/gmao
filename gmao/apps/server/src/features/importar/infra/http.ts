@@ -7,6 +7,7 @@ import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireCatalogoComun, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { ApiException, fail } from '../../../shared/errors.ts';
+import { optionalText } from '../../../shared/http.ts';
 import { camposActivo, COLUMNAS_ACTIVO } from '../../activos/domain/reglas.ts';
 import { CAMPOS_REPUESTO, leerCamposRepuesto } from '../../almacen/infra/http.ts';
 import { elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
@@ -16,6 +17,8 @@ import { CARGAS, TIPOS_CARGA } from '../domain/correspondencia.ts';
 import { cambiosDeHoja, MAX_CAMBIOS, sentenciasCambiar, serieDeOtra } from './cambiar.ts';
 import { filasDe, nombreArchivo, opcion, terminar, validarFilas } from './carga.ts';
 import { correspondencias } from './correspondencias.ts';
+import { mensajeParecido } from '../../almacen/domain/parecidos.ts';
+import { catalogo } from '../../almacen/infra/parecidos.ts';
 import { cargarPersonas } from './personas.ts';
 import { cargarPlanes } from './planes.ts';
 
@@ -155,7 +158,8 @@ importar.post('/activos', async (c) => {
 
 /**
  * Columnas: codigo, descripcion, familia (código o nombre), unidad, fabricante, referencia_fabricante, proveedor
- * (código o nombre), referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico (sí/no), notas.
+ * (código o nombre), referencia_proveedor, precio, stock_minimo, stock_maximo, punto_pedido, critico (sí/no), notas y
+ * parecido_motivo (en qué se diferencia, si se parece a otro: ADR 0180).
  */
 importar.post('/repuestos', async (c) => {
   requirePermiso(c, 'almacen.gestionar');
@@ -163,7 +167,7 @@ importar.post('/repuestos', async (c) => {
   const db = c.env.DB;
   const b = await readOpBody<'postImportarRepuestos'>(c);
   const { filas, correspondencia } = await filasDe(c, 'repuestos', b);
-  const [familias, proveedores, unidades, existentes] = await Promise.all([
+  const [familias, proveedores, unidades, existentes, parecidos] = await Promise.all([
     db.prepare('SELECT codigo AS id, codigo, nombre FROM familias_repuesto WHERE activo = 1').all<Opcion>(),
     db.prepare('SELECT id, codigo, nombre FROM proveedores WHERE activo = 1').all<Opcion>(),
     leerUnidades(db),
@@ -172,6 +176,7 @@ importar.post('/repuestos', async (c) => {
       fabricante: string;
       referencia_fabricante: string;
     }>(),
+    catalogo(db),
   ]);
   const ocupados = new Set(existentes.results.map((r) => r.codigo.toUpperCase()));
   const refs = new Set(
@@ -206,7 +211,13 @@ importar.post('/repuestos', async (c) => {
       }
       const precio = Number(numeroCelda(f.precio) ?? 0);
       if (!Number.isFinite(precio) || precio < 0 || precio > 1_000_000) throw new ApiException(400, 'Precio no válido');
-      return { ...r, precio };
+      const parecido_motivo = optionalText(f.parecido_motivo, 300);
+      const otros = parecidos.buscar(r);
+      if (otros.length && !parecido_motivo)
+        throw new ApiException(409, `${mensajeParecido(otros.map((o) => o.x.codigo))} en la columna parecido_motivo`);
+      // Las filas que vienen detrás también se comparan con esta.
+      parecidos.poner({ ...r, id: 0, activo: 1 });
+      return { ...r, precio, parecido_motivo: otros.length ? parecido_motivo : '' };
     },
     (r) => r.codigo,
   );
@@ -224,10 +235,10 @@ importar.post('/repuestos', async (c) => {
       buenas.map(({ x: r }) =>
         db
           .prepare(
-            `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio)
-           VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?)`,
+            `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio, parecido_motivo)
+           VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?, ?)`,
           )
-          .bind(...CAMPOS_REPUESTO.map((k) => r[k]), r.precio),
+          .bind(...CAMPOS_REPUESTO.map((k) => r[k]), r.precio, r.parecido_motivo),
       ),
   });
   return reply<'postImportarRepuestos'>(c, res);

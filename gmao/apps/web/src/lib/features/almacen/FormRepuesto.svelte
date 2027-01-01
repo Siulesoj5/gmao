@@ -5,7 +5,8 @@
   import Icono from '#lib/features/marco/Icono.svelte';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { untrack } from 'svelte';
-  import { api, type Esquema } from '#lib/api/client.ts';
+  import { resolve } from '$app/paths';
+  import { api, type Esquema, type Respuesta } from '#lib/api/client.ts';
   import SelectorMaestro from '#lib/features/maestros/SelectorMaestro.svelte';
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
@@ -64,6 +65,22 @@
     [...new Set(otros.map((x) => x.fabricante).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')),
   );
 
+  // Antes de dar otro de alta, los que se le parecen: si es el mismo, se usa ese.
+  let parecidos = $state.raw<Respuesta<'/api/almacen/repuestos/parecidos'>>([]);
+  let parecido_motivo = $state('');
+  const PORQUE = { codigo: 'mismo código', referencia: 'misma referencia', descripcion: 'misma descripción' };
+  $effect(() => {
+    if (r) return;
+    const query = { codigo, descripcion, fabricante, referencia_fabricante, talla: clase === 'epi' ? talla : '' };
+    const espera = setTimeout(() => {
+      if (!`${codigo}${descripcion}${referencia_fabricante}`.trim()) return void (parecidos = []);
+      api('GET', '/api/almacen/repuestos/parecidos', { query })
+        .then((l) => (parecidos = l))
+        .catch(() => undefined);
+    }, 400);
+    return () => clearTimeout(espera);
+  });
+
   const cuerpo = () => ({
     codigo: codigo.trim(),
     descripcion: descripcion.trim(),
@@ -102,7 +119,9 @@
         );
         alGuardar(r.id);
       } else {
-        const { id } = await api('POST', '/api/almacen/repuestos', { body: { ...body, precio: precio ?? 0 } });
+        const { id } = await api('POST', '/api/almacen/repuestos', {
+          body: { ...body, precio: precio ?? 0, parecido_motivo: parecido_motivo.trim() },
+        });
         avisos.ok('Repuesto dado de alta');
         alGuardar(id);
       }
@@ -137,6 +156,30 @@
       bind:valor={codigo}
     />
   {/snippet}
+  {#if parecidos.length || parecido_motivo || form.error.startsWith('Se parece a')}
+    <div class="parecidos" role="status">
+      <p><strong>Puede que ya esté.</strong> Si es uno de estos, no hace falta darlo de alta otra vez.</p>
+      <ul>
+        {#each parecidos as x (x.id)}
+          <li>
+            <a href={resolve('/almacen/[id]', { id: String(x.id) })} target="_blank">{x.codigo}</a>
+            {x.descripcion}{x.fabricante ? ` · ${x.fabricante}` : ''}{x.referencia_fabricante
+              ? ` ${x.referencia_fabricante}`
+              : ''}
+            <span class="muted">({PORQUE[x.porque]}{x.activo ? '' : ', de baja'})</span>
+          </li>
+        {/each}
+      </ul>
+    </div>
+    <label class="campo">
+      <span><Icono nombre="info" tamano={16} />Si es otro, en qué se diferencia</span><input
+        placeholder="Obligatorio si es otro"
+        required={parecidos.length > 0}
+        maxlength="300"
+        bind:value={parecido_motivo}
+      />
+    </label>
+  {/if}
   <h2 class="doc-seccion"><Icono nombre="tag" tamano={17} />Qué es</h2>
   <label class="campo">
     <span><Icono nombre="shapes" tamano={16} />Clase</span>
@@ -292,3 +335,20 @@
     </div>
   {/snippet}
 </PaginaFormulario>
+
+<style>
+  .parecidos {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warning, #d97706);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 0 0 10px;
+  }
+  .parecidos p {
+    margin: 0;
+  }
+  .parecidos ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+</style>

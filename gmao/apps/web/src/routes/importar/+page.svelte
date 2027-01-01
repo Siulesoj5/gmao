@@ -80,6 +80,7 @@
         'punto_pedido',
         'critico',
         'notas',
+        'parecido_motivo',
       ],
       ejemplo: [
         '6205-2RS',
@@ -491,7 +492,8 @@
           especialidad, la tipología y quien responde de ella tienen que existir ya. No pongas contraseñas en la hoja:
           se dan después, desde Personal.
         {:else}
-          La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no.
+          La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no. Si uno
+          se parece a otro que ya está, di en «parecido_motivo» en qué se diferencia.
         {/if}
       </p>
       <div class="fila">

@@ -1264,6 +1264,7 @@ const ALMACEN: Record<string, TablaDatos> = {
       siNo('Crítico', 'rp.critico'),
       fecha('Próxima calibración', 'rp.proxima_calibracion'),
       texto('Notas', 'rp.notas'),
+      texto('En qué se diferencia de otro parecido', 'rp.parecido_motivo'),
       siNo('En uso', 'rp.activo'),
       sello('Alta', 'rp.creado'),
     ],

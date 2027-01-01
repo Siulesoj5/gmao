@@ -46,6 +46,7 @@ import {
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
 import { inventarios } from './inventarios.ts';
+import { comprobarParecidos, parecidos } from './parecidos.ts';
 import { prevision } from './prevision.ts';
 import { recuentos } from './recuentos.ts';
 import { avisarLlegada, avisarRevision, revisiones } from './revisiones.ts';
@@ -80,6 +81,7 @@ almacen.route('/', revisiones);
 almacen.route('/', reparaciones);
 almacen.route('/', lotes);
 almacen.route('/', prevision);
+almacen.route('/', parecidos);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -235,9 +237,12 @@ almacen.get('/repuestos/:id', async (c) => {
   const org = orgDe(u);
   const r =
     (await db
-      .prepare(`SELECT ${columnasRepuesto(org)}, p.plazo_entrega_dias ${DESDE_REPUESTO} WHERE r.id = ?`)
+      .prepare(
+        `SELECT ${columnasRepuesto(org)}, r.parecido_motivo, p.plazo_entrega_dias ${DESDE_REPUESTO} WHERE r.id = ?`,
+      )
       .bind(id)
-      .first<FilaBase & { plazo_entrega_dias: number | null }>()) ?? fail(404, 'Ese repuesto no existe');
+      .first<FilaBase & { plazo_entrega_dias: number | null; parecido_motivo: string }>()) ??
+    fail(404, 'Ese repuesto no existe');
   const [existencias, movimientos, maquinas, porDia] = await Promise.all([
     db
       .prepare(
@@ -268,12 +273,13 @@ almacen.get('/repuestos/:id', async (c) => {
       .bind(id, org)
       .all<{ dia: string; salidas: number }>(),
   ]);
-  const { plazo_entrega_dias, ...base } = r;
+  const { plazo_entrega_dias, parecido_motivo, ...base } = r;
   const salidas = porDia.results.reduce((s, d) => s + d.salidas, 0);
   const diario = consumoDiario(salidas);
   const sigma = desviacionDiaria(porDia.results.map((d) => d.salidas));
   return reply<'getAlmacenRepuestosById'>(c, {
     ...completar(base),
+    parecido_motivo,
     por_almacen: existencias.results,
     movimientos,
     maquinas: maquinas.results,
@@ -420,12 +426,15 @@ almacen.post('/repuestos', async (c) => {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
   await referenciaLibre(c.env.DB, f);
+  // Un código automático no dice nada de la pieza: solo se compara el que se ha escrito.
+  const motivo = await comprobarParecidos(c.env.DB, b.codigo ? f : { ...f, codigo: '' }, b.parecido_motivo);
   const precio = optionalNumber(b.precio, 'Precio', 0, 1_000_000) ?? 0;
   f = await cod.dar(f);
   const fila = await c.env.DB.prepare(
-    `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio) VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?) RETURNING id`,
+    `INSERT INTO repuestos (${CAMPOS_REPUESTO.join(', ')}, precio, parecido_motivo)
+     VALUES (${CAMPOS_REPUESTO.map(() => '?').join(', ')}, ?, ?) RETURNING id`,
   )
-    .bind(...CAMPOS_REPUESTO.map((k) => f[k]), precio)
+    .bind(...CAMPOS_REPUESTO.map((k) => f[k]), precio, motivo)
     .first<{ id: number }>();
   await sincronizarHabitual(c.env.DB, fila!.id, f);
   return reply<'postAlmacenRepuestos'>(c, { id: fila!.id }, 201);

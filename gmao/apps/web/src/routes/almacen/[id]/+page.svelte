@@ -504,6 +504,7 @@
             <p class="muted">Ningún movimiento todavía.</p>
           {/if}
           {#if r.notas}<p class="muted">{r.notas}</p>{/if}
+          {#if r.parecido_motivo}<p class="muted">Se parece a otro. En qué se diferencia: {r.parecido_motivo}</p>{/if}
         </article>
 
         <aside>
