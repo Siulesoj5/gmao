@@ -5,7 +5,7 @@ import { fail } from '../../../shared/errors.ts';
  * (la placa, un certificado), y los archivos de cada revisión de un documento. Se guardan en la base de datos, así que el tamaño está limitado: las fotos se
  * reducen en el móvil antes de subirlas.
  */
-export const DE_CALIDAD = ['control', 'no_conformidad', 'auditoria', 'calibracion', 'proyecto'] as const;
+export const DE_CALIDAD = ['control', 'no_conformidad', 'auditoria', 'calibracion', 'proyecto', 'diagnostico'] as const;
 export const ENTIDADES = ['orden', 'activo', 'revision', 'habilitacion', ...DE_CALIDAD] as const;
 export type Entidad = (typeof ENTIDADES)[number];
 

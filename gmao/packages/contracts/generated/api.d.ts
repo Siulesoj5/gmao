@@ -3526,6 +3526,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/diagnosticos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Informes de especialistas */
+        get: operations["getDiagnosticos"];
+        put?: never;
+        /** Apuntar el informe de un especialista */
+        post: operations["postDiagnosticos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnosticos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un informe con sus medidas y las de la vez anterior */
+        get: operations["getDiagnosticosById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnosticos/{id}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular un informe mal apuntado */
+        post: operations["postDiagnosticosByIdAnular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/diagnosticos/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué se hace con lo que dice un informe */
+        post: operations["postDiagnosticosByIdDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos": {
         parameters: {
             query?: never;
@@ -13218,7 +13287,7 @@ export interface operations {
     getAdjuntos: {
         parameters: {
             query?: {
-                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "habilitacion";
+                entidad?: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "diagnostico" | "habilitacion";
                 id?: number;
             };
             header?: never;
@@ -13269,7 +13338,7 @@ export interface operations {
                     /** @description El archivo en base64; como mucho 1,5 MB */
                     datos: string;
                     /** @enum {string} */
-                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "habilitacion";
+                    entidad: "orden" | "activo" | "revision" | "control" | "no_conformidad" | "auditoria" | "calibracion" | "proyecto" | "diagnostico" | "habilitacion";
                     entidad_id: number;
                     nombre: string;
                     /** @enum {string} */
@@ -22183,6 +22252,249 @@ export interface operations {
                         id: number;
                         nombre: string;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDiagnosticos: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+                por_decidir?: number;
+                tecnica?: "vibraciones" | "termografia" | "aceite" | "ultrasonidos" | "electrico" | "otra";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lista: {
+                            activo: string;
+                            activo_id: number;
+                            anulado: string | null;
+                            creado: string;
+                            /** @enum {string|null} */
+                            decision: "orden" | "nada" | null;
+                            fecha: string;
+                            id: number;
+                            observacion: string;
+                            orden_id: number | null;
+                            /** @enum {string} */
+                            resultado: "bien" | "vigilar" | "actuar";
+                            /** @enum {string} */
+                            tecnica: "vibraciones" | "termografia" | "aceite" | "ultrasonidos" | "electrico" | "otra";
+                        }[];
+                        por_decidir: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDiagnosticos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id: number;
+                    carga_pct?: number | null;
+                    condiciones?: string;
+                    /** @enum {string|null} */
+                    confianza?: "alta" | "media" | "baja" | null;
+                    diagnostico?: string;
+                    especialista?: string;
+                    fecha: string;
+                    horizonte_dias?: number | null;
+                    instrumento_id?: number | null;
+                    medidas?: {
+                        alarma?: number | null;
+                        alerta?: number | null;
+                        nombre?: string;
+                        punto_id?: number | null;
+                        /** @enum {string} */
+                        sentido?: "sube" | "baja";
+                        unidad?: string;
+                        valor: number;
+                    }[];
+                    metodo?: string;
+                    observacion: string;
+                    pronostico?: string;
+                    proveedor_id?: number | null;
+                    recomendacion?: string;
+                    /** @enum {string} */
+                    resultado: "bien" | "vigilar" | "actuar";
+                    /** @enum {string} */
+                    tecnica: "vibraciones" | "termografia" | "aceite" | "ultrasonidos" | "electrico" | "otra";
+                    velocidad_rpm?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDiagnosticosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: string;
+                        activo_id: number;
+                        anulado: string | null;
+                        anulado_motivo: string;
+                        carga_pct: number | null;
+                        condiciones: string;
+                        /** @enum {string|null} */
+                        confianza: "alta" | "media" | "baja" | null;
+                        creado: string;
+                        decidido: string | null;
+                        decidido_por: string | null;
+                        /** @enum {string|null} */
+                        decision: "orden" | "nada" | null;
+                        decision_motivo: string;
+                        diagnostico: string;
+                        especialista: string;
+                        fecha: string;
+                        horizonte_dias: number | null;
+                        id: number;
+                        instrumento: string | null;
+                        medidas: {
+                            alarma: number | null;
+                            alerta: number | null;
+                            antes: {
+                                fecha: string;
+                                valor: number;
+                            } | null;
+                            id: number;
+                            /** @enum {string} */
+                            nivel: "sin_datos" | "normal" | "alerta" | "alarma";
+                            nombre: string;
+                            punto_id: number | null;
+                            /** @enum {string} */
+                            sentido: "sube" | "baja";
+                            unidad: string;
+                            valor: number;
+                        }[];
+                        metodo: string;
+                        observacion: string;
+                        orden_id: number | null;
+                        pronostico: string;
+                        proveedor: string | null;
+                        puede_anular: boolean;
+                        puede_decidir: boolean;
+                        recomendacion: string;
+                        /** @enum {string} */
+                        resultado: "bien" | "vigilar" | "actuar";
+                        /** @enum {string} */
+                        tecnica: "vibraciones" | "termografia" | "aceite" | "ultrasonidos" | "electrico" | "otra";
+                        usuario: string | null;
+                        velocidad_rpm: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDiagnosticosByIdAnular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDiagnosticosByIdDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "orden" | "nada";
+                    motivo?: string;
+                    orden_id?: number | null;
+                    prioridad?: number;
+                    titulo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        orden_id: number | null;
+                    };
                 };
             };
             default: components["responses"]["Error"];

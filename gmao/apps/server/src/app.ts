@@ -20,6 +20,7 @@ import { proyectos } from './features/mejora/infra/proyectos.ts';
 import { notificaciones } from './features/notificaciones/infra/http.ts';
 import { plan } from './features/plan/infra/http.ts';
 import { produccion } from './features/produccion/infra/http.ts';
+import { diagnosticos } from './features/diagnosticos/infra/http.ts';
 import { rondas } from './features/rondas/infra/http.ts';
 import { metodoCriticidad } from './features/activos/infra/criticidad.ts';
 import { activos } from './features/activos/infra/http.ts';
@@ -173,6 +174,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/adjuntos', adjuntos);
   app.route('/api/documentos', documentos);
   app.route('/api/rondas', rondas);
+  app.route('/api/diagnosticos', diagnosticos);
   app.route('/api', mejora);
   app.route('/api/proyectos', proyectos);
   app.route('/api/calidad', panelCalidad);

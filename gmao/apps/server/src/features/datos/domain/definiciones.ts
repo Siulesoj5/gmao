@@ -3282,6 +3282,78 @@ const ORDENES: Record<string, TablaDatos> = {
     pantalla: '/ordenes',
     enlace: FICHA_ORDEN,
   },
+  diagnosticos: {
+    nombre: 'Informes de especialistas',
+    uso: 'Lo que han visto en las máquinas quienes miden vibraciones, temperaturas o aceites, y qué se decidió.',
+    cubre: ['diagnosticos'],
+    permiso: 'preventivo.ver',
+    modulo: 'preventivo',
+    desde: `diagnosticos x JOIN activos a ON a.id = x.activo_id LEFT JOIN instrumentos i ON i.id = x.instrumento_id
+      LEFT JOIN proveedores p ON p.id = x.proveedor_id`,
+    filtro: deActivo,
+    columnas: [
+      texto('Máquina', 'a.codigo'),
+      opcion('Técnica', 'x.tecnica', {
+        vibraciones: 'Vibraciones',
+        termografia: 'Termografía',
+        aceite: 'Aceite y lubricantes',
+        ultrasonidos: 'Ultrasonidos',
+        electrico: 'Medidas eléctricas',
+        otra: 'Otra',
+      }),
+      fecha('Fecha', 'x.fecha'),
+      texto('Método', 'x.metodo'),
+      num('Carga (%)', 'x.carga_pct'),
+      num('Velocidad (rpm)', 'x.velocidad_rpm'),
+      texto('Condiciones', 'x.condiciones'),
+      texto('Aparato', 'i.codigo'),
+      texto('Empresa', 'p.nombre'),
+      texto('Especialista', 'x.especialista'),
+      texto('Qué se ha visto', 'x.observacion'),
+      texto('Qué se cree que pasa', 'x.diagnostico'),
+      texto('Qué se espera', 'x.pronostico'),
+      num('En cuántos días', 'x.horizonte_dias'),
+      opcion('Confianza', 'x.confianza', { alta: 'Alta', media: 'Media', baja: 'Baja' }),
+      opcion('Resultado', 'x.resultado', { bien: 'Está bien', vigilar: 'Seguir mirándolo', actuar: 'Hay que actuar' }),
+      texto('Recomendación', 'x.recomendacion'),
+      persona('Quién lo apuntó', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+      opcion('Decisión', 'x.decision', { orden: 'Una orden', nada: 'No se hace nada' }),
+      num('Orden', 'x.orden_id'),
+      texto('Por qué', 'x.decision_motivo'),
+      sello('Decidido', 'x.decidido'),
+      persona('Quién lo decidió', 'x.decidido_por_id'),
+      sello('Anulado', 'x.anulado'),
+      texto('Por qué se anuló', 'x.anulado_motivo'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/diagnosticos',
+    enlace: "'/diagnosticos/' || x.id",
+  },
+  diagnostico_medidas: {
+    nombre: 'Medidas de los informes de especialistas',
+    uso: 'Cada valor de un informe, con los límites que valían ese día.',
+    cubre: ['diagnostico_medidas'],
+    permiso: 'preventivo.ver',
+    modulo: 'preventivo',
+    desde: `diagnostico_medidas x JOIN diagnosticos d ON d.id = x.diagnostico_id JOIN activos a ON a.id = d.activo_id
+      LEFT JOIN puntos_medida p ON p.id = x.punto_id`,
+    filtro: deActivo,
+    columnas: [
+      num('Informe', 'x.diagnostico_id'),
+      texto('Máquina', 'a.codigo'),
+      texto('Qué se midió', 'x.nombre'),
+      num('Valor', 'x.valor'),
+      texto('Unidad', 'x.unidad'),
+      opcion('Empeora cuando', 'x.sentido', { sube: 'Sube', baja: 'Baja' }),
+      num('Alerta', 'x.alerta'),
+      num('Alarma', 'x.alarma'),
+      texto('Punto de medida', 'p.nombre'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/diagnosticos',
+    enlace: "'/diagnosticos/' || x.diagnostico_id",
+  },
   orden_adendas: {
     nombre: 'Aclaraciones de órdenes cerradas',
     uso: 'Lo que se ha aclarado o corregido después de cerrar una orden.',
@@ -6305,16 +6377,17 @@ const REGISTROS: Record<string, TablaDatos> = {
       LEFT JOIN no_conformidades nc ON x.entidad = 'no_conformidad' AND nc.id = x.entidad_id
       LEFT JOIN calidad_auditorias au ON x.entidad = 'auditoria' AND au.id = x.entidad_id
       LEFT JOIN proyectos_mejora pm ON x.entidad = 'proyecto' AND pm.id = x.entidad_id
-      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id)`,
+      LEFT JOIN diagnosticos dg ON x.entidad = 'diagnostico' AND dg.id = x.entidad_id
+      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id, dg.activo_id)`,
     filtro: (u) =>
-      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, pm.organizacion_id) = ${orgDe(u)}
+      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, pm.organizacion_id, dg.organizacion_id) = ${orgDe(u)}
        AND (a.id IS NULL OR (${filtroActivos(u)}))`,
     columnas: [
       texto('Archivo', 'x.nombre'),
       texto(
         'De qué es',
         `CASE x.entidad WHEN 'control' THEN 'Control ' || k.id WHEN 'auditoria' THEN 'Auditoría: ' || au.titulo
-           WHEN 'proyecto' THEN 'Proyecto: ' || pm.titulo ELSE 'No conformidad: ' || nc.titulo END`,
+           WHEN 'proyecto' THEN 'Proyecto: ' || pm.titulo WHEN 'diagnostico' THEN 'Informe ' || dg.id ELSE 'No conformidad: ' || nc.titulo END`,
       ),
       texto('Formato', 'x.tipo'),
       num('Tamaño (kB)', 'ROUND(x.tamano / 1000.0, 1)'),
@@ -6329,7 +6402,7 @@ const REGISTROS: Record<string, TablaDatos> = {
     orden: 'x.id DESC',
     pantalla: '/calidad',
     enlace: `CASE x.entidad WHEN 'control' THEN '/controles/' WHEN 'auditoria' THEN '/auditorias/'
-      WHEN 'proyecto' THEN '/proyectos/' ELSE '/no-conformidades/' END || x.entidad_id`,
+      WHEN 'proyecto' THEN '/proyectos/' WHEN 'diagnostico' THEN '/diagnosticos/' ELSE '/no-conformidades/' END || x.entidad_id`,
   },
   adjunto_firmas: {
     nombre: 'Archivos de calidad revisados',
@@ -6345,10 +6418,11 @@ const REGISTROS: Record<string, TablaDatos> = {
       LEFT JOIN instrumento_actuaciones ia ON y.entidad = 'calibracion' AND ia.id = y.entidad_id
       LEFT JOIN instrumentos i ON i.id = ia.instrumento_id
       LEFT JOIN proyectos_mejora pm ON y.entidad = 'proyecto' AND pm.id = y.entidad_id
-      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id)`,
+      LEFT JOIN diagnosticos dg ON y.entidad = 'diagnostico' AND dg.id = y.entidad_id
+      LEFT JOIN activos a ON a.id = COALESCE(o.activo_id, nc.activo_id, dg.activo_id)`,
     filtro: (u) =>
-      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, i.organizacion_id, pm.organizacion_id)
-       = ${orgDe(u)} AND (a.id IS NULL OR (${filtroActivos(u)}))`,
+      `COALESCE(k.organizacion_id, nc.organizacion_id, au.organizacion_id, i.organizacion_id, pm.organizacion_id,
+         dg.organizacion_id) = ${orgDe(u)} AND (a.id IS NULL OR (${filtroActivos(u)}))`,
     columnas: [
       texto('Archivo', 'y.nombre'),
       opcion('Resultado', 'x.resultado', { vale: 'Vale', no_vale: 'No vale' }),
@@ -6360,7 +6434,7 @@ const REGISTROS: Record<string, TablaDatos> = {
     orden: 'x.id DESC',
     pantalla: '/calidad',
     enlace: `CASE y.entidad WHEN 'control' THEN '/controles/' || k.id WHEN 'auditoria' THEN '/auditorias/' || au.id
-      WHEN 'proyecto' THEN '/proyectos/' || pm.id WHEN 'calibracion' THEN '/instrumentos/' || i.id
+      WHEN 'proyecto' THEN '/proyectos/' || pm.id WHEN 'diagnostico' THEN '/diagnosticos/' || dg.id WHEN 'calibracion' THEN '/instrumentos/' || i.id
       ELSE '/no-conformidades/' || nc.id END`,
   },
   adjuntos_habilitaciones: {
@@ -7289,6 +7363,8 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     manifiesto: 'Los archivos y su huella: se ven en su ficha',
   },
   notificaciones: { clave: 'Evita avisos repetidos' },
+  diagnosticos: { organizacion_id: 'Solo salen los de la organización en la que se trabaja' },
+  diagnostico_medidas: { lectura_id: 'La misma medida en la gráfica de su punto' },
   activos: {
     copia_de: 'De dónde se copió en un entorno de prueba',
     transferencia_id: 'Con qué transferencia llegó a un entorno de prueba: se ve en las transferencias',

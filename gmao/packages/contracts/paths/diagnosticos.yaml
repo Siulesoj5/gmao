@@ -1,0 +1,394 @@
+/api/diagnosticos:
+  get:
+    tags:
+      - diagnosticos
+    operationId: getDiagnosticos
+    summary: Informes de especialistas
+    parameters:
+      - name: activo_id
+        in: query
+        schema:
+          type: integer
+      - name: por_decidir
+        in: query
+        schema:
+          type: integer
+      - name: tecnica
+        in: query
+        schema:
+          type: string
+          enum: [vibraciones, termografia, aceite, ultrasonidos, electrico, otra]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                por_decidir:
+                  type: integer
+                lista:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_id:
+                        type: integer
+                      activo:
+                        type: string
+                      tecnica:
+                        type: string
+                        enum: [vibraciones, termografia, aceite, ultrasonidos, electrico, otra]
+                      fecha:
+                        type: string
+                      resultado:
+                        type: string
+                        enum: [bien, vigilar, actuar]
+                      observacion:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                      decision:
+                        type: [string, 'null']
+                        enum: [orden, nada, null]
+                      anulado:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        activo_id,
+                        activo,
+                        tecnica,
+                        fecha,
+                        resultado,
+                        observacion,
+                        orden_id,
+                        decision,
+                        anulado,
+                        creado,
+                      ]
+              required: [por_decidir, lista]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - diagnosticos
+    operationId: postDiagnosticos
+    summary: Apuntar el informe de un especialista
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              tecnica:
+                type: string
+                enum: [vibraciones, termografia, aceite, ultrasonidos, electrico, otra]
+              fecha:
+                type: string
+              metodo:
+                type: string
+              carga_pct:
+                type: [number, 'null']
+              velocidad_rpm:
+                type: [number, 'null']
+              condiciones:
+                type: string
+              instrumento_id:
+                type: [integer, 'null']
+              proveedor_id:
+                type: [integer, 'null']
+              especialista:
+                type: string
+              observacion:
+                type: string
+              diagnostico:
+                type: string
+              pronostico:
+                type: string
+              horizonte_dias:
+                type: [integer, 'null']
+              confianza:
+                type: [string, 'null']
+                enum: [alta, media, baja, null]
+              resultado:
+                type: string
+                enum: [bien, vigilar, actuar]
+              recomendacion:
+                type: string
+              medidas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nombre:
+                      type: string
+                    valor:
+                      type: number
+                    unidad:
+                      type: string
+                    sentido:
+                      type: string
+                      enum: [sube, baja]
+                    alerta:
+                      type: [number, 'null']
+                    alarma:
+                      type: [number, 'null']
+                    punto_id:
+                      type: [integer, 'null']
+                  required: [valor]
+            required: [activo_id, tecnica, fecha, observacion, resultado]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/diagnosticos/{id}:
+  get:
+    tags:
+      - diagnosticos
+    operationId: getDiagnosticosById
+    summary: Un informe con sus medidas y las de la vez anterior
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                activo_id:
+                  type: integer
+                activo:
+                  type: string
+                tecnica:
+                  type: string
+                  enum: [vibraciones, termografia, aceite, ultrasonidos, electrico, otra]
+                fecha:
+                  type: string
+                resultado:
+                  type: string
+                  enum: [bien, vigilar, actuar]
+                observacion:
+                  type: string
+                orden_id:
+                  type: [integer, 'null']
+                decision:
+                  type: [string, 'null']
+                  enum: [orden, nada, null]
+                anulado:
+                  type: [string, 'null']
+                creado:
+                  type: string
+                metodo:
+                  type: string
+                carga_pct:
+                  type: [number, 'null']
+                velocidad_rpm:
+                  type: [number, 'null']
+                condiciones:
+                  type: string
+                especialista:
+                  type: string
+                diagnostico:
+                  type: string
+                pronostico:
+                  type: string
+                horizonte_dias:
+                  type: [integer, 'null']
+                confianza:
+                  type: [string, 'null']
+                  enum: [alta, media, baja, null]
+                recomendacion:
+                  type: string
+                decision_motivo:
+                  type: string
+                decidido:
+                  type: [string, 'null']
+                anulado_motivo:
+                  type: string
+                instrumento:
+                  type: [string, 'null']
+                proveedor:
+                  type: [string, 'null']
+                usuario:
+                  type: [string, 'null']
+                decidido_por:
+                  type: [string, 'null']
+                medidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      valor:
+                        type: number
+                      unidad:
+                        type: string
+                      sentido:
+                        type: string
+                        enum: [sube, baja]
+                      alerta:
+                        type: [number, 'null']
+                      alarma:
+                        type: [number, 'null']
+                      punto_id:
+                        type: [integer, 'null']
+                      nivel:
+                        type: string
+                        enum: [sin_datos, normal, alerta, alarma]
+                      antes:
+                        type: [object, 'null']
+                        properties:
+                          valor:
+                            type: number
+                          fecha:
+                            type: string
+                        required: [valor, fecha]
+                    required: [id, nombre, valor, unidad, sentido, alerta, alarma, punto_id, nivel, antes]
+                puede_decidir:
+                  type: boolean
+                puede_anular:
+                  type: boolean
+              required:
+                [
+                  id,
+                  activo_id,
+                  activo,
+                  tecnica,
+                  fecha,
+                  resultado,
+                  observacion,
+                  orden_id,
+                  decision,
+                  anulado,
+                  creado,
+                  metodo,
+                  carga_pct,
+                  velocidad_rpm,
+                  condiciones,
+                  especialista,
+                  diagnostico,
+                  pronostico,
+                  horizonte_dias,
+                  confianza,
+                  recomendacion,
+                  decision_motivo,
+                  decidido,
+                  anulado_motivo,
+                  instrumento,
+                  proveedor,
+                  usuario,
+                  decidido_por,
+                  medidas,
+                  puede_decidir,
+                  puede_anular,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/diagnosticos/{id}/decidir:
+  post:
+    tags:
+      - diagnosticos
+    operationId: postDiagnosticosByIdDecidir
+    summary: Decidir qué se hace con lo que dice un informe
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [orden, nada]
+              motivo:
+                type: string
+              orden_id:
+                type: [integer, 'null']
+              titulo:
+                type: string
+              prioridad:
+                type: integer
+            required: [decision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orden_id:
+                  type: [integer, 'null']
+              required: [orden_id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/diagnosticos/{id}/anular:
+  post:
+    tags:
+      - diagnosticos
+    operationId: postDiagnosticosByIdAnular
+    summary: Anular un informe mal apuntado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

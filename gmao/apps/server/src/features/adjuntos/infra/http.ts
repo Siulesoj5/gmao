@@ -71,6 +71,13 @@ const CALIDAD = {
     desde: '(SELECT y.*, NULL AS activo_id FROM proyectos_mejora y) x LEFT JOIN activos a ON a.id = x.activo_id',
     cerrado: "x.estado <> 'abierto'",
   },
+  diagnostico: {
+    ver: ['preventivo.ver'],
+    subir: ['preventivo.medir'],
+    gestiona: 'preventivo.gestionar',
+    desde: 'diagnosticos x LEFT JOIN activos a ON a.id = x.activo_id',
+    cerrado: 'x.decidido IS NOT NULL OR x.anulado IS NOT NULL',
+  },
 } as const;
 const esDeCalidad = (e: Entidad): e is keyof typeof CALIDAD => (DE_CALIDAD as readonly string[]).includes(e);
 

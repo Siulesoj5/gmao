@@ -64,6 +64,7 @@ export const CA: Readonly<Record<string, string>> = {
   Repuestos: 'Recanvis',
   'Restricciones por campo': 'Restriccions per camp',
   'Roles propios': 'Rols propis',
+  'Informes de especialistas': "Informes d'especialistes",
   'Rondas de medida': 'Rondes de mesura',
   'Servicios externos': 'Serveis externs',
   'Tablas maestras': 'Taules mestres',

@@ -64,6 +64,7 @@ export const EN: Readonly<Record<string, string>> = {
   Repuestos: 'Spare parts',
   'Restricciones por campo': 'Field restrictions',
   'Roles propios': 'Custom roles',
+  'Informes de especialistas': 'Specialist reports',
   'Rondas de medida': 'Measurement rounds',
   'Servicios externos': 'External services',
   'Tablas maestras': 'Master tables',
