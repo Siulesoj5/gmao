@@ -345,6 +345,14 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos
   /api/activos/codigo/{codigo}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
+  /api/activos/fuera:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1fuera
+  /api/activos/{id}/salidas:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas
+  /api/activos/{id}/salidas/{salida}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas~1{salida}
+  /api/activos/{id}/salidas/{salida}/vuelta:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas~1{salida}~1vuelta
   /api/activos/{id}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}
   /api/activos/{id}/eventos:
