@@ -318,7 +318,12 @@ indicadores.put('/objetivos', async (c) => {
   const tope = d.unidad === '%' ? 100 : 1e9;
   const meta = optionalNumber(b.meta, 'Objetivo', 0, tope);
   const limite = meta === null ? null : optionalNumber(b.limite, 'Límite', 0, tope);
-  if (meta !== null && limite !== null && (d.sentido === 'sube' ? limite >= meta : limite <= meta))
+  const hasta = meta === null ? null : optionalNumber(b.hasta, 'Hasta', 0, tope);
+  if (meta !== null && hasta !== null && hasta <= meta)
+    fail(400, 'El segundo valor tiene que ser mayor que el primero');
+  if (meta !== null && hasta === null && d.sentido === 'sin')
+    fail(400, 'Ese indicador no mejora ni al subir ni al bajar: su objetivo es estar entre dos valores');
+  if (hasta === null && meta !== null && limite !== null && (d.sentido === 'sube' ? limite >= meta : limite <= meta))
     fail(400, d.sentido === 'sube' ? 'El límite va por debajo del objetivo' : 'El límite va por encima del objetivo');
   const desde = isoDate(b.desde) ?? fail(400, 'Falta desde cuándo vale');
   const motivo = text(b.motivo, 'el motivo', 300);
@@ -326,14 +331,14 @@ indicadores.put('/objetivos', async (c) => {
   const meses = cadena.length ? 1 : Math.trunc(optionalNumber(b.meses, 'Meses', 1, 12) ?? 1);
   await c.env.DB.prepare(
     `INSERT INTO indicador_objetivos
-       (organizacion_id, indicador, meta, limite, desde, motivo, usuario_id, activo_id, ubicacion_id, meses)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (organizacion_id, indicador, meta, limite, hasta, desde, motivo, usuario_id, activo_id, ubicacion_id, meses)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(orgDe(u), d.codigo, meta, limite, desde, motivo, u.id, activo, ubicacion, meses)
+    .bind(orgDe(u), d.codigo, meta, limite, hasta, desde, motivo, u.id, activo, ubicacion, meses)
     .run();
   await auditar(c, {
     ...{ accion: 'indicadores.objetivo', modulo: 'indicadores', objeto: `indicador:${d.codigo}`, motivo },
-    detalle: `${cadena[0] ? `${cadena[0].nombre}: ` : ''}${meta === null ? 'sin objetivo' : `${meta} ${d.unidad}`} desde ${desde}`,
+    detalle: `${cadena[0] ? `${cadena[0].nombre}: ` : ''}${meta === null ? 'sin objetivo' : `${hasta === null ? meta : `entre ${meta} y ${hasta}`} ${d.unidad}`} desde ${desde}`,
   }).run();
   return reply<'putIndicadoresObjetivos'>(c, { ok: true });
 });
@@ -435,7 +440,7 @@ indicadores.get('/cierres', async (c) => {
   const [{ results }, ahora] = await Promise.all([
     db
       .prepare(
-        `SELECT indicador, version, valor, estado, componentes, meta FROM indicador_cierres
+        `SELECT indicador, version, valor, estado, componentes, meta, meta_hasta FROM indicador_cierres
          WHERE organizacion_id = ? AND mes = ? AND revision = ? ORDER BY id`,
       )
       .bind(org, mes, revision)
@@ -446,6 +451,7 @@ indicadores.get('/cierres', async (c) => {
         estado: 'valido' | 'parcial' | 'no_evaluable';
         componentes: string;
         meta: number | null;
+        meta_hasta: number | null;
       }>(),
     medidas.medir(db, {
       ...{ ...limitesDe(mes), activo: null, organizacion: org, definiciones },
@@ -462,7 +468,11 @@ indicadores.get('/cierres', async (c) => {
         {
           ...x,
           ...{ nombre: d.nombre, familia: d.familia, unidad: d.unidad, decimales: d.decimales, hoy: r.valor },
-          cumple: cumple(d.sentido, x.valor, x.meta === null ? null : { meta: x.meta, limite: null }),
+          cumple: cumple(
+            d.sentido,
+            x.valor,
+            x.meta === null ? null : { meta: x.meta, hasta: x.meta_hasta, limite: null },
+          ),
           otra_formula: d.version !== x.version,
           componentes: JSON.parse(componentes) as { nombre: string; valor: number }[],
         },

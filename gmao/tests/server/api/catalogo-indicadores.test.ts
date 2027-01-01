@@ -104,6 +104,21 @@ describe('catálogo de indicadores', () => {
     await t.objetivo({ meta: null, desde: '2026-11-20' });
     expect((await t.ver()).get('mttr')).toMatchObject({ cumple: null, objetivo: null });
   });
+
+  it('puede ser estar entre dos valores, y así se guarda al cerrar el mes', async () => {
+    const t = await taller();
+    expect((await t.objetivo({ meta: 3, hasta: 3 })).status).toBe(400);
+    expect((await t.objetivo({ meta: 1, hasta: 2 })).status).toBe(200);
+    expect((await t.ver()).get('mttr')).toMatchObject({ cumple: 'bien', objetivo: { meta: 1, hasta: 2 } });
+    // Vale 2, medio por debajo de lo mínimo.
+    await t.objetivo({ meta: 2.5, hasta: 4, limite: 0.5 });
+    expect((await t.ver()).get('mttr')).toMatchObject({ cumple: 'aviso' });
+    await t.objetivo({ meta: 2.5, hasta: 4, limite: 0.4 });
+    await cerrarMeses(t.s.db, '2026-12-05');
+    await t.objetivo({ meta: 9 });
+    const { data } = await t.s.api('GET', '/api/indicadores/cierres', { as: t.jefe, query: { mes: '2026-11' } });
+    expect(data.lista.find((x) => x.indicador === 'mttr')).toMatchObject({ meta: 2.5, meta_hasta: 4, cumple: 'mal' });
+  });
 });
 
 describe('meses cerrados', () => {

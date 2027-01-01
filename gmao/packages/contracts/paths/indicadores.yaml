@@ -424,6 +424,9 @@
                 type: [number, 'null']
               limite:
                 type: [number, 'null']
+              hasta:
+                type: [number, 'null']
+                description: Para un objetivo entre dos valores, el de arriba
               desde:
                 type: string
               motivo:
@@ -517,6 +520,8 @@
                         enum: [valido, parcial, no_evaluable]
                       meta:
                         type: [number, 'null']
+                      meta_hasta:
+                        type: [number, 'null']
                       cumple:
                         type: [string, 'null']
                         enum: [bien, aviso, mal, null]
@@ -544,6 +549,7 @@
                         valor,
                         estado,
                         meta,
+                        meta_hasta,
                         cumple,
                         hoy,
                         componentes,

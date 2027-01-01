@@ -63,7 +63,7 @@ function definir(f: Ficha, antes: readonly ClaveCifra[] = []): Definicion {
     formula: legible(f.formula, f.porcentaje),
     fuera: 'Lo mismo que no cuentan las cifras que usa',
     sin_datos: 'Se divide entre cero o falta algún dato',
-    con_objetivo: f.sentido !== 'sin',
+    con_objetivo: true,
     por_maquina: usa.every((k) => !cifra(k).solo_todo),
     permiso: permisos.includes('costes.ver') ? 'costes.ver' : (permisos[0] ?? 'indicadores.ver'),
     propia: { arbol, porcentaje: f.porcentaje, cifras: [...new Set([...usa, ...antes])] },
