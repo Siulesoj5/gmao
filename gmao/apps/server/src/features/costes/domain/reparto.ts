@@ -30,9 +30,13 @@ export function comprobarPartes(partes: readonly Parte[]): void {
  * Un importe según esos tantos por ciento. Cada parte se redondea hacia abajo al céntimo y los que sobran van a las que
  * más habían perdido, así que siempre suman el importe: 100 € al 33,33, 33,33 y 33,34 % son 33,33, 33,33 y 33,34.
  */
-export function segunPartes(importe: number, pcts: readonly number[]): number[] {
+export const segunPartes = (importe: number, pcts: readonly number[]): number[] => segunPesos(importe, pcts, 100);
+
+/** Lo mismo con cualquier peso (horas, piezas, euros…): a cada uno, la parte que su peso es de la suma. */
+export function segunPesos(importe: number, pesos: readonly number[], suma = pesos.reduce((s, p) => s + p, 0)) {
+  if (!(suma > 0)) return pesos.map(() => 0);
   const total = Math.round(importe * 100);
-  const justo = pcts.map((p) => (total * p) / 100);
+  const justo = pesos.map((p) => (total * p) / suma);
   const centimos = justo.map((x) => Math.floor(x + 1e-9));
   const orden = justo.map((x, i) => [x - centimos[i]!, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   let sobran = total - centimos.reduce((s, x) => s + x, 0);

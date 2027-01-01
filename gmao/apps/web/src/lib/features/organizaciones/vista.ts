@@ -380,6 +380,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'maestros.alta': 'Añadió un código a una tabla maestra',
   'maestros.cambio': 'Cambió un código de una tabla maestra',
   'maestros.sinonimos': 'Cambió las otras formas de llamar a un código',
+  'costes.comunes': 'Repartió los gastos de todas las máquinas',
   'marcas.alta': 'Apuntó una marca',
   'marcas.cambio': 'Cambió una marca',
   'marcas.juntar': 'Juntó dos marcas',

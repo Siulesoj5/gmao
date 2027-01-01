@@ -59,6 +59,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/costes/trabajos': 'presupuesto detallado obra partidas capítulos oferta cliente',
   '/costes/maquinas':
     'renovar sustituir reparar cambiar coste por hora pieza pareto ciclo de vida valor de reposición amortizar',
+  '/costes/comunes': 'gastos comunes generales indirectos luz compresor repartir imputar máquinas clave de reparto',
   '/costes/prevision':
     'previsión gasto años que vienen escenarios simular inflación subida precios presupuesto plurianual',
   '/costes/sale-mal': 'no calidad fallos retrabajo repetir averías garantía reclamación rechazado desechar',

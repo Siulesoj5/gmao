@@ -2179,3 +2179,125 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/comunes:
+  get:
+    tags:
+      - costes
+    operationId: getCostesComunes
+    summary: Los gastos que no son de ninguna máquina y con qué se pueden repartir entre todas
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anio:
+                  type: integer
+                comun:
+                  type: number
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      gasto:
+                        type: number
+                      valor:
+                        type: [number, 'null']
+                      horas:
+                        type: number
+                      piezas:
+                        type: number
+                    required: [id, codigo, nombre, gasto, valor, horas, piezas]
+                guardados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      clave:
+                        type: string
+                        enum: [iguales, gasto, valor, horas, piezas, mano]
+                      importe:
+                        type: number
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      partes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            activo_id:
+                              type: integer
+                            codigo:
+                              type: string
+                            peso:
+                              type: number
+                            importe:
+                              type: number
+                          required: [activo_id, codigo, peso, importe]
+                    required: [id, clave, importe, motivo, creado, usuario, partes]
+              required: [anio, comun, maquinas, guardados]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesComunes
+    summary: Guarda el reparto de los gastos de todas en un año
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              clave:
+                type: string
+                enum: [iguales, gasto, valor, horas, piezas, mano]
+              motivo:
+                type: string
+              pesos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    activo_id:
+                      type: integer
+                    peso:
+                      type: number
+                  required: [activo_id, peso]
+            required: [anio, clave]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
