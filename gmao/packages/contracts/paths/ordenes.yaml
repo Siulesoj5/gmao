@@ -382,6 +382,10 @@
                           - usuario
                           - usuario_id
                           - hecho
+                    correcciones:
+                      type: array
+                      items:
+                        $ref: ../components/schemas/Correccion.yaml
                     partes:
                       type: array
                       items:
@@ -399,7 +403,13 @@
                             type: number
                           comentario:
                             type: string
+                          aprobado:
+                            type: [string, 'null']
+                          aprobado_por:
+                            type: [string, 'null']
                         required:
+                          - aprobado
+                          - aprobado_por
                           - id
                           - usuario_id
                           - usuario
@@ -526,6 +536,7 @@
                     - acciones
                     - materiales
                     - tareas
+                    - correcciones
                     - partes
                     - ayudantes
                     - reservas
@@ -1129,12 +1140,80 @@
               $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/partes/aprobar:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdPartesAprobar
+    summary: Dar por buenas las horas que han apuntado los demás
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                aprobadas:
+                  type: integer
+              required: [aprobadas]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/partes/{parte}:
+  put:
+    tags:
+      - ordenes
+    operationId: putOrdenesByIdPartesByParte
+    summary: Corregir o quitar unas horas ya apuntadas, diciendo por qué
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: parte
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              horas:
+                type: number
+              fecha:
+                type: string
+              comentario:
+                type: string
+              quitar:
+                type: boolean
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
   delete:
     tags:
       - ordenes
     operationId: deleteOrdenesByIdPartesByParte
-    summary: Borrar un parte de horas
+    summary: Deshacer unas horas que se acaban de apuntar
     parameters:
       - name: id
         in: path

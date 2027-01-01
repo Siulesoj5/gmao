@@ -9,7 +9,7 @@ import { sha256 } from '../../../shared/crypto.ts';
  */
 export const VERSION = 1;
 /** Lo añadido más tarde: mientras está vacío no entra en la huella, y así las órdenes ya cerradas siguen coincidiendo. */
-const DESPUES: ReadonlySet<string> = new Set(['instrumento_id']);
+const DESPUES: ReadonlySet<string> = new Set(['instrumento_id', 'aprobado_por', 'aprobado']);
 export type Fila = Record<string, string | number | null>;
 type Tipo = 'texto' | 'numero' | 'momento';
 export interface Apartado {
@@ -92,13 +92,15 @@ export const APARTADOS: readonly Apartado[] = [
   },
   {
     ...{ clave: 'partes', nombre: 'Quién trabajó' },
-    sql: `SELECT x.usuario_id, x.fecha, x.horas, x.comentario, p.nombre AS v_usuario
-      FROM orden_partes x ${PERSONA('x.usuario_id')} WHERE x.orden_id = ?1 ORDER BY x.fecha, x.id`,
+    sql: `SELECT x.usuario_id, x.fecha, x.horas, x.comentario, x.aprobado_por, x.aprobado, p.nombre AS v_usuario,
+        v.nombre AS v_aprobado
+      FROM orden_partes x ${PERSONA('x.usuario_id')} ${PERSONA('x.aprobado_por', 'v')} WHERE x.orden_id = ?1 ORDER BY x.fecha, x.id`,
     columnas: [
       ['Quién', 'v_usuario'],
       ['Día', 'fecha', 'momento'],
       ['Horas', 'horas', 'numero'],
       ['Comentario', 'comentario'],
+      ['Las dio por buenas', 'v_aprobado'],
     ],
   },
   {

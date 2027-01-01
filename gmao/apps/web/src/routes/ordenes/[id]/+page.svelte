@@ -353,6 +353,8 @@
         <Partes
           ordenId={o.id}
           partes={o.partes}
+          correcciones={o.correcciones}
+          puedeCorregir={sesion.puede('ordenes.ejecutar') && !['cerrada', 'cancelada'].includes(o.estado)}
           {yo}
           {planifica}
           {personas}

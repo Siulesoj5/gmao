@@ -1,5 +1,6 @@
 import { filtroActivos } from '../../../shared/acceso.ts';
 import type { OpResponse } from '../../../shared/contract.ts';
+import { correccionesDe } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { enDudaSql } from '../../instrumentos/infra/consultas.ts';
@@ -226,7 +227,7 @@ export async function esAyudante(db: D1Database, ordenId: number, usuarioId: num
 /** Lo que acompaña a la orden en su ficha: checklist, partes de horas, ayudantes, reservas y la seguridad. */
 export async function detalleOrden(db: D1Database, o: FilaOrden) {
   type D = OpResponse<'getOrdenesById'>;
-  const [tareas, partes, ayudantes, reservas, riesgos, activo] = await Promise.all([
+  const [tareas, partes, ayudantes, reservas, riesgos, activo, correcciones] = await Promise.all([
     db
       .prepare(
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
@@ -239,8 +240,9 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .all<D['tareas'][number]>(),
     db
       .prepare(
-        `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario FROM orden_partes p
-         JOIN usuarios u ON u.id = p.usuario_id WHERE p.orden_id = ? ORDER BY p.fecha, p.id`,
+        `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario, p.aprobado,
+           v.nombre AS aprobado_por FROM orden_partes p JOIN usuarios u ON u.id = p.usuario_id
+         LEFT JOIN usuarios v ON v.id = p.aprobado_por WHERE p.orden_id = ? ORDER BY p.fecha, p.id`,
       )
       .bind(o.id)
       .all<D['partes'][number]>(),
@@ -271,6 +273,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .prepare('SELECT consignacion, epis FROM activos WHERE id = ?')
       .bind(o.activo_id)
       .first<{ consignacion: string; epis: string }>(),
+    correccionesDe(db, 'orden_id', o.id),
   ]);
   const quien = (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
     db
@@ -281,6 +284,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
   return {
     tareas: tareas.results,
     partes: partes.results,
+    correcciones,
     ayudantes: ayudantes.results,
     reservas: reservas.results,
     seguridad: {
