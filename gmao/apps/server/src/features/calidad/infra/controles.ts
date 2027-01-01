@@ -27,6 +27,7 @@ import {
   type Resultado,
   TIPOS_CARACTERISTICA,
 } from '../domain/control.ts';
+import { areaDeMaquina } from './areas.ts';
 
 /** Planes de control y controles: qué se mide, qué se acepta y qué se decide. En /api/controles. */
 export const controles = new Hono<AppEnv>();
@@ -741,6 +742,7 @@ controles.post('/:id/decidir', async (c) => {
   const abrir = b.abrir_no_conformidad === true;
   if (abrir && x.resultado === 'conforme') fail(400, 'Ha salido bien: no hay ninguna no conformidad que abrir');
   const de = `Control ${x.referencia}: ${x.plan}`;
+  const area = abrir ? await areaDeMaquina(db, orgDe(u), x.activo_id) : null;
   await db.batch([
     exigir(db, `(SELECT estado FROM controles WHERE id = ?) = 'por_decidir'`, x.id),
     ...(abrir
@@ -748,12 +750,13 @@ controles.post('/:id/decidir', async (c) => {
           db
             .prepare(
               `INSERT INTO no_conformidades (organizacion_id, titulo, origen, detectada, descripcion, requisito, evidencia,
-                 activo_id, orden_id, proveedor_id, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                 activo_id, orden_id, proveedor_id, creado_por, area_id, responsable_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               ...[orgDe(u), `No pasa el control: ${x.plan}`.slice(0, 160), x.orden_id ? 'trabajo' : 'recepcion'],
               ...[nowStamp().slice(0, 10), motivo, `Plan de control «${x.plan}», versión ${x.version}`, de],
-              ...[x.activo_id, x.orden_id, x.proveedor_id, u.id],
+              ...[x.activo_id, x.orden_id, x.proveedor_id, u.id, area?.id ?? null, area?.responsable_id ?? null],
             ),
           db
             .prepare(

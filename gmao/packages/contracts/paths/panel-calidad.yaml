@@ -144,7 +144,21 @@
                           acumulado:
                             type: number
                         required: [clave, valor, porcentaje, acumulado]
-                  required: [origen, gravedad, maquina, proveedor]
+                    area:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          clave:
+                            type: string
+                          valor:
+                            type: number
+                          porcentaje:
+                            type: number
+                          acumulado:
+                            type: number
+                        required: [clave, valor, porcentaje, acumulado]
+                  required: [origen, gravedad, maquina, proveedor, area]
               required: [hoy, desde, meses, no_conformidades, pendientes, pareto]
       default:
         $ref: ../components/responses/Error.yaml

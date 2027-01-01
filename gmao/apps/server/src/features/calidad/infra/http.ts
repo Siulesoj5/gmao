@@ -14,6 +14,7 @@ import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES 
 import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
 import { fechaDelTipo, fechaQueQueda, pocoGrave, CLASES_FECHA } from '../domain/tipos.ts';
+import { areaDeMaquina, areaVigente } from './areas.ts';
 import { tipoDeVersion, tipoVigente } from './tipos.ts';
 import { leerReclamaciones, rutasReclamaciones, sinResolver } from './reclamaciones.ts';
 
@@ -26,11 +27,11 @@ type Ficha = OpResponse<'getNoConformidadesById'>;
 
 const COLUMNAS = `x.id, x.referencia, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x.activo_id, a.codigo AS activo_codigo,
   x.responsable_id, r.nombre AS responsable, x.fecha_objetivo, x.fecha_clase, x.cerrada,
-  tv.tipo_id, tv.nombre AS tipo,
+  tv.tipo_id, tv.nombre AS tipo, x.area_id, ar.nombre AS area,
   (SELECT COUNT(*) FROM acciones z WHERE z.no_conformidad_id = x.id AND z.estado IN ('pendiente', 'en_curso'))
     AS acciones_abiertas`;
 const DESDE = `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios r ON r.id = x.responsable_id
-  LEFT JOIN calidad_tipo_versiones tv ON tv.id = x.tipo_version_id`;
+  LEFT JOIN calidad_tipo_versiones tv ON tv.id = x.tipo_version_id LEFT JOIN calidad_areas ar ON ar.id = x.area_id`;
 /** Las de su organización; quien solo ve algunas máquinas, las de esas y las que no son de ninguna. */
 export const noConformidadesVisibles = (u: SessionUser) =>
   `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${filtroActivos(u)}))` : ''}`;
@@ -185,9 +186,12 @@ noConformidades.post('/', async (c) => {
     fail(400, 'Ese aparato no existe');
   const titulo = text(b.titulo, 'el título', 160);
   const tipo = await tipoVigente(db, orgDe(u), optionalId(b.tipo_id, 'Tipo'));
-  const responsable_id = tipo?.responsable_id ?? null;
+  // Sin decir el área, la de la máquina. La lleva quien diga el tipo y, si no dice, quien responde del área.
+  const elegida = optionalId(b.area_id, 'Área');
+  const area = elegida ? await areaVigente(db, orgDe(u), elegida) : await areaDeMaquina(db, orgDe(u), activo_id);
+  const responsable_id = tipo?.responsable_id ?? area?.responsable_id ?? null;
   const f = {
-    ...{ tipo_version_id: tipo?.id ?? null, responsable_id },
+    ...{ tipo_version_id: tipo?.id ?? null, area_id: area?.id ?? null, responsable_id },
     titulo,
     origen: oneOf(b.origen, ORIGENES, 'De dónde sale'),
     detectada,
@@ -250,6 +254,7 @@ const NOMBRES: Record<string, string> = {
   fecha_objetivo: 'Fecha objetivo',
   fecha_clase: 'De dónde sale la fecha',
   tipo_version_id: 'Tipo',
+  area_id: 'Área',
 };
 
 noConformidades.put('/:id', async (c) => {
@@ -268,6 +273,8 @@ noConformidades.put('/:id', async (c) => {
   const tipo = pedido === x.tipo_id ? antes : await tipoVigente(db, orgDe(u), pedido);
   if (pocoGrave(gravedad, tipo?.gravedad_minima ?? null))
     fail(400, `Las de «${tipo!.nombre}» como poco son ${tipo!.gravedad_minima === 'critica' ? 'críticas' : 'mayores'}`);
+  const area_id = b.area_id === undefined ? x.area_id : optionalId(b.area_id, 'Área');
+  if (area_id !== null && area_id !== x.area_id) await areaVigente(db, orgDe(u), area_id);
   const f = {
     titulo: text(b.titulo, 'el título', 160),
     descripcion: text(b.descripcion, 'qué ha pasado', 2000),
@@ -275,6 +282,7 @@ noConformidades.put('/:id', async (c) => {
     evidencia: optionalText(b.evidencia, 2000),
     gravedad,
     tipo_version_id: tipo?.id ?? null,
+    area_id,
     fecha_clase: oneOf(b.fecha_clase ?? x.fecha_clase, CLASES_FECHA, 'De dónde sale la fecha'),
     contencion: optionalText(b.contencion, 2000),
     alcance: optionalText(b.alcance, 2000),

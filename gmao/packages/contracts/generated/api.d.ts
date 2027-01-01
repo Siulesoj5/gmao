@@ -1932,6 +1932,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/areas-calidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las áreas de calidad de la organización */
+        get: operations["getAreasCalidad"];
+        put?: never;
+        /** Un área nueva */
+        post: operations["postAreasCalidad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/areas-calidad/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un área */
+        put: operations["putAreasCalidadById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/asignables": {
         parameters: {
             query?: never;
@@ -12587,6 +12622,8 @@ export interface components {
             acciones_abiertas: number;
             activo_codigo: string | null;
             activo_id: number | null;
+            area: string | null;
+            area_id: number | null;
             cerrada: string | null;
             detectada: string;
             /** @enum {string} */
@@ -18714,6 +18751,108 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAreasCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        abiertas: number;
+                        desde: string;
+                        hasta: string | null;
+                        id: number;
+                        nombre: string;
+                        proceso: string | null;
+                        proceso_id: number | null;
+                        responsable: string | null;
+                        responsable_id: number | null;
+                        ubicacion: string | null;
+                        ubicacion_id: number | null;
+                        vigente: boolean;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAreasCalidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde?: string | null;
+                    hasta?: string | null;
+                    nombre: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAreasCalidadById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    desde?: string | null;
+                    hasta?: string | null;
+                    nombre: string;
+                    proceso_id?: number | null;
+                    responsable_id?: number | null;
+                    ubicacion_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAsignables: {
         parameters: {
             query?: {
@@ -20105,6 +20244,12 @@ export interface operations {
                         meses: number;
                         no_conformidades: number;
                         pareto: {
+                            area: {
+                                acumulado: number;
+                                clave: string;
+                                porcentaje: number;
+                                valor: number;
+                            }[];
                             gravedad: {
                                 acumulado: number;
                                 clave: string;
@@ -31742,6 +31887,7 @@ export interface operations {
             content: {
                 "application/json": {
                     activo_id?: number | null;
+                    area_id?: number | null;
                     contencion?: string;
                     descripcion: string;
                     detectada: string;
@@ -31931,6 +32077,7 @@ export interface operations {
                 "application/json": {
                     alcance?: string;
                     analisis_id?: number | null;
+                    area_id?: number | null;
                     contencion?: string;
                     descripcion: string;
                     /** @enum {string|null} */

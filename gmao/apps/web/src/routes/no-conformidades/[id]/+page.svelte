@@ -61,7 +61,9 @@
     <p>
       <span class="chapa {ESTADOS[x.estado].tono}">{ESTADOS[x.estado].nombre}</span>
       {#if x.gravedad}<span class="chapa {GRAVEDADES[x.gravedad].tono}">{GRAVEDADES[x.gravedad].nombre}</span>{/if}
-      N.º {x.referencia}{x.tipo ? ` · ${x.tipo}` : ''} · {ORIGENES[x.origen]} · {fecha(x.detectada)}
+      N.º {x.referencia}{x.tipo ? ` · ${x.tipo}` : ''}{x.area ? ` · ${x.area}` : ''} · {ORIGENES[x.origen]} · {fecha(
+        x.detectada,
+      )}
     </p>
     {#if x.duplicada_de}
       <p>

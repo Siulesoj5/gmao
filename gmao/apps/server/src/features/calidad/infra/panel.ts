@@ -207,12 +207,13 @@ panelCalidad.get('/', async (c) => {
     db
       .prepare(
         `SELECT x.origen, COALESCE(x.gravedad, '') AS gravedad, COALESCE(a.codigo || ' · ' || a.nombre, '') AS maquina,
-           COALESCE(p.nombre, '') AS proveedor
+           COALESCE(p.nombre, '') AS proveedor, COALESCE(ar.nombre, '') AS area
          FROM no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN proveedores p ON p.id = x.proveedor_id
+         LEFT JOIN calidad_areas ar ON ar.id = x.area_id
          WHERE x.estado <> 'duplicada' AND x.detectada BETWEEN ? AND ? AND ${noConformidadesVisibles(u)} LIMIT 5000`,
       )
       .bind(desde, hoy)
-      .all<Record<'origen' | 'gravedad' | 'maquina' | 'proveedor', string>>(),
+      .all<Record<'origen' | 'gravedad' | 'maquina' | 'proveedor' | 'area', string>>(),
     aparatos
       ? db
           .prepare(
@@ -260,14 +261,20 @@ panelCalidad.get('/', async (c) => {
       ...{ responsable_id: i.custodio_id, responsable: i.custodio, grave: a.aptitud === 'no_apto' },
     });
   }
-  const por = (k: 'origen' | 'gravedad' | 'maquina' | 'proveedor') => {
+  const por = (k: 'origen' | 'gravedad' | 'maquina' | 'proveedor' | 'area') => {
     const m = new Map<string, number>();
     for (const x of ncs.results) m.set(x[k], (m.get(x[k]) ?? 0) + 1);
     return pareto([...m].map(([clave, valor]) => ({ clave, valor })));
   };
   const salida: OpResponse<'getCalidad'> = {
     ...{ hoy, desde, meses, pendientes: ordenar(pendientes, hoy), no_conformidades: ncs.results.length },
-    pareto: { origen: por('origen'), gravedad: por('gravedad'), maquina: por('maquina'), proveedor: por('proveedor') },
+    pareto: {
+      origen: por('origen'),
+      gravedad: por('gravedad'),
+      maquina: por('maquina'),
+      proveedor: por('proveedor'),
+      area: por('area'),
+    },
   };
   return reply<'getCalidad'>(c, salida);
 });

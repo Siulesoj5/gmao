@@ -25,8 +25,12 @@ export const DIMENSIONES: Record<Dimension, string> = {
   gravedad: 'Cómo de graves son',
   maquina: 'En qué máquina',
   proveedor: 'De qué proveedor',
+  area: 'En qué área',
 };
 
+const VACIAS: Record<Dimension, string> = {
+  ...{ origen: '', gravedad: 'Sin valorar', maquina: 'Sin máquina', proveedor: 'Sin proveedor', area: 'Sin área' },
+};
 /** Las barras con su nombre, y lo que no lo dice, dicho así. */
 export const conNombre = <T extends { clave: string }>(barras: readonly T[], de: Dimension): T[] =>
   barras.map((b) => ({
@@ -36,7 +40,7 @@ export const conNombre = <T extends { clave: string }>(barras: readonly T[], de:
         ? ORIGENES[b.clave as keyof typeof ORIGENES]
         : de === 'gravedad' && b.clave
           ? GRAVEDADES[b.clave as keyof typeof GRAVEDADES].nombre
-          : b.clave) || { origen: '', gravedad: 'Sin valorar', maquina: 'Sin máquina', proveedor: 'Sin proveedor' }[de],
+          : b.clave) || VACIAS[de],
   }));
 
 export interface Filtro {

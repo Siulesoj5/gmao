@@ -61,6 +61,8 @@
                 type: [integer, 'null']
               tipo_id:
                 type: [integer, 'null']
+              area_id:
+                type: [integer, 'null']
             required: [titulo, origen, detectada, descripcion, requisito]
     responses:
       '201':
@@ -441,6 +443,8 @@
               evidencia:
                 type: string
               tipo_id:
+                type: [integer, 'null']
+              area_id:
                 type: [integer, 'null']
               fecha_clase:
                 type: string
@@ -1042,6 +1046,142 @@
               cifras:
                 type: integer
             required: [clase]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/areas-calidad:
+  get:
+    tags:
+      - calidad
+    operationId: getAreasCalidad
+    summary: Las áreas de calidad de la organización
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  ubicacion_id:
+                    type: [integer, 'null']
+                  ubicacion:
+                    type: [string, 'null']
+                  proceso_id:
+                    type: [integer, 'null']
+                  proceso:
+                    type: [string, 'null']
+                  responsable_id:
+                    type: [integer, 'null']
+                  responsable:
+                    type: [string, 'null']
+                  desde:
+                    type: string
+                  hasta:
+                    type: [string, 'null']
+                  vigente:
+                    type: boolean
+                  abiertas:
+                    type: integer
+                required:
+                  [
+                    id,
+                    nombre,
+                    ubicacion_id,
+                    ubicacion,
+                    proceso_id,
+                    proceso,
+                    responsable_id,
+                    responsable,
+                    desde,
+                    hasta,
+                    vigente,
+                    abiertas,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - calidad
+    operationId: postAreasCalidad
+    summary: Un área nueva
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              desde:
+                type: [string, 'null']
+              hasta:
+                type: [string, 'null']
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/areas-calidad/{id}:
+  put:
+    tags:
+      - calidad
+    operationId: putAreasCalidadById
+    summary: Cambiar un área
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              proceso_id:
+                type: [integer, 'null']
+              responsable_id:
+                type: [integer, 'null']
+              desde:
+                type: [string, 'null']
+              hasta:
+                type: [string, 'null']
+            required: [nombre]
     responses:
       '200':
         description: Correcto

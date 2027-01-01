@@ -156,4 +156,5 @@ export const MIGRACIONES = [
   '0314_pantallas_del_taller.sql',
   '0315_tipos_de_no_conformidad.sql',
   '0316_numeracion_de_calidad.sql',
+  '0317_areas_de_calidad.sql',
 ] as const;

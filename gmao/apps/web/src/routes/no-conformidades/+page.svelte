@@ -20,6 +20,7 @@
   const nueva = new PaginaAlta('no-conformidad', orden > 0 || maquina > 0 || instrumento > 0);
   const lista = api('GET', '/api/no-conformidades');
   const hoy = fechaLocal();
+  let area = $state(Number(page.url.searchParams.get('area')) || 0);
   let ver = $state<'abierta' | 'cerrada' | 'todas'>('abierta');
 </script>
 
@@ -52,7 +53,8 @@
   <Cargando promesa={lista}>
     {#snippet children(l)}
       {@const abiertas = l.filter((x) => x.estado === 'abierta')}
-      {@const visibles = l.filter((x) => ver === 'todas' || x.estado === ver)}
+      {@const visibles = l.filter((x) => (ver === 'todas' || x.estado === ver) && (!area || x.area_id === area))}
+      {@const areas = [...new Map(l.flatMap((x) => (x.area_id ? [[x.area_id, x.area] as const] : [])))]}
       <p class="resumen">
         <span><b>{abiertas.length}</b> {abiertas.length === 1 ? 'abierta' : 'abiertas'}</span>
         <span class:alerta={abiertas.some((x) => tarde(x, hoy))}>
@@ -60,6 +62,14 @@
         </span>
         <span><b>{abiertas.filter((x) => !x.gravedad).length}</b> sin valorar</span>
       </p>
+      {#if areas.length || area}
+        <p>
+          <select aria-label="Área" bind:value={area}>
+            <option value={0}>Todas las áreas</option>
+            {#each areas as [id, nombre] (id)}<option value={id}>{nombre}</option>{/each}
+          </select>
+        </p>
+      {/if}
       {#if visibles.length}
         <div class="tabla-ancha">
           <table>
@@ -84,7 +94,9 @@
                   <td>{x.responsable ?? '—'}</td>
                   <td class:alerta={tarde(x, hoy)}>{x.fecha_objetivo ? fecha(x.fecha_objetivo) : '—'}</td>
                   <td>
-                    {ORIGENES[x.origen]}{#if x.tipo}<span class="sub">{x.tipo}</span>{/if}
+                    {ORIGENES[x.origen]}{#if x.tipo || x.area}<span class="sub">
+                        {[x.tipo, x.area].filter(Boolean).join(' · ')}
+                      </span>{/if}
                   </td>
                 </tr>
               {/each}

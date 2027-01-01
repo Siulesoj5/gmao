@@ -36,6 +36,11 @@
   let tipo_id = $state(x.tipo_id ?? 0);
   let fecha_clase = $state(x.fecha_clase);
   const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
+  let area_id = $state(x.area_id ?? 0);
+  const areas = api('GET', '/api/areas-calidad').then(
+    (l) => l.filter((a) => a.vigente || a.id === x.area_id),
+    () => [],
+  );
   const form = new EstadoForm();
 
   function guardar(e: SubmitEvent) {
@@ -46,7 +51,7 @@
         body: {
           ...{ titulo, descripcion, requisito, evidencia, contencion, alcance, disposicion_detalle, necesita_motivo },
           gravedad: gravedad || null,
-          ...{ tipo_id: tipo_id || null, fecha_clase },
+          ...{ tipo_id: tipo_id || null, area_id: area_id || null, fecha_clase },
           impacto_seguridad: impacto.seguridad || null,
           impacto_ambiente: impacto.ambiente || null,
           impacto_produccion: impacto.produccion || null,
@@ -87,6 +92,17 @@
             {plazosDe(suyo) ? `Para cerrarla: ${plazosDe(suyo)}.` : ''}
           </small>
         {/if}
+      </label>
+    {/if}
+  {/await}
+  {#await areas then l}
+    {#if l.length}
+      <label>
+        Área
+        <select bind:value={area_id}>
+          <option value={0}>Ninguna</option>
+          {#each l as a (a.id)}<option value={a.id}>{a.nombre}</option>{/each}
+        </select>
       </label>
     {/if}
   {/await}

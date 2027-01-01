@@ -75,6 +75,7 @@
 
 <CabeceraCalidad actual="panel">
   {#snippet herramientas()}
+    <a class="btn" href={resolve('/calidad/areas')}>Áreas</a>
     {#if sesion.puede('maestros.gestionar')}
       <a class="btn" href={resolve('/calidad/numeracion')}>Cómo se numera</a>
     {/if}
