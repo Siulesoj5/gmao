@@ -2390,3 +2390,195 @@
               required: [total, nuevas, puestas, errores]
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/vinculos:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdVinculos
+    summary: Las otras órdenes de la misma avería
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [aviso, pendiente, asignada, en_curso, en_espera, terminada, cerrada, cancelada]
+                      activo_codigo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [diagnostico, contencion, reparacion, verificacion, relacionada]
+                      frena:
+                        type: boolean
+                      motivo:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, orden_id, titulo, estado, activo_codigo, tipo, frena, motivo, usuario, creado]
+                averias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [aviso, pendiente, asignada, en_curso, en_espera, terminada, cerrada, cancelada]
+                      activo_codigo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [diagnostico, contencion, reparacion, verificacion, relacionada]
+                      frena:
+                        type: boolean
+                      motivo:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, orden_id, titulo, estado, activo_codigo, tipo, frena, motivo, usuario, creado]
+                relacionadas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [aviso, pendiente, asignada, en_curso, en_espera, terminada, cerrada, cancelada]
+                      activo_codigo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [diagnostico, contencion, reparacion, verificacion, relacionada]
+                      frena:
+                        type: boolean
+                      motivo:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, orden_id, titulo, estado, activo_codigo, tipo, frena, motivo, usuario, creado]
+                puede_anadir:
+                  type: boolean
+              required: [ordenes, averias, relacionadas, puede_anadir]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdVinculos
+    summary: Unir otra orden a una avería, o crearla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              orden_id:
+                type: [integer, 'null']
+              tipo:
+                type: string
+                enum: [diagnostico, contencion, reparacion, verificacion, relacionada]
+              titulo:
+                type: string
+              frena:
+                type: boolean
+              motivo:
+                type: string
+            required: [tipo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/vinculos/{vinculo}/quitar:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdVinculosByVinculoQuitar
+    summary: Separar dos órdenes unidas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: vinculo
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

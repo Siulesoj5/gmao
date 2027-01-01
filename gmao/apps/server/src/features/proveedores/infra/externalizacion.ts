@@ -80,7 +80,7 @@ async function calcular(
              ELSE 'otros' END AS quien,
            ${SQL_COSTE_TOTAL} AS coste, o.horas_parada, o.tipo = 'correctiva' AS correctiva,
            o.tipo = 'correctiva' AND EXISTS (SELECT 1 FROM ordenes r WHERE r.activo_id = o.activo_id
-             AND r.elemento_id = o.elemento_id AND r.tipo = 'correctiva' AND r.sigue_a IS NULL AND r.id <> o.id
+             AND r.elemento_id = o.elemento_id AND r.tipo = 'correctiva' AND r.sigue_a IS NULL AND r.parte_de IS NULL AND r.id <> o.id
              AND r.estado <> 'cancelada' AND r.creada > o.fin AND julianday(r.creada) - julianday(o.fin) <= 30) AS repite
          FROM ${ACABADAS} AND o.tipo IN (SELECT tipo FROM suyas)
            AND (o.activo_id IN (SELECT activo_id FROM suyas) OR a.clase_id IN (SELECT clase_id FROM suyas))

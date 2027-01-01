@@ -11,6 +11,7 @@ import type { Permiso } from '../../usuarios/domain/roles.ts';
 import { ABIERTAS, type Estado } from '../domain/estados.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { sentenciaVolverAServicio } from './crear.ts';
+import { sentenciasPasarVinculos } from './vinculos.ts';
 import { apunteHistorial, buscarOrden, type FilaOrden } from './d1-repo.ts';
 
 /**
@@ -146,6 +147,7 @@ conversacion.post('/:id/unir', async (c) => {
     db
       .prepare("UPDATE ordenes SET estado = 'cancelada', duplicada_de = ?, espera_respuesta = NULL WHERE id = ?")
       .bind(otra.id, o.id),
+    ...sentenciasPasarVinculos(db, o.id, otra.id),
     // Lo más grave que se sabe se queda en la que sigue.
     ...(o.prioridad < otra.prioridad
       ? [

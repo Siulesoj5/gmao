@@ -168,3 +168,12 @@ export const MOTIVOS_RECHAZO = {
   otra_area: 'Lo lleva otra área',
 } as const;
 export type MotivoRechazo = keyof typeof MOTIVOS_RECHAZO;
+
+/** Para qué es otra orden de la misma avería. */
+export const VINCULOS = {
+  diagnostico: 'Averiguar qué pasa',
+  contencion: 'Arreglo provisional',
+  reparacion: 'Reparar',
+  verificacion: 'Comprobar',
+  relacionada: 'Tiene que ver, pero es otra cosa',
+};

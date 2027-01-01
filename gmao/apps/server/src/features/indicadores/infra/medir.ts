@@ -2,7 +2,7 @@ import { SQL_COSTE_TOTAL } from '../../costes/domain/coste.ts';
 import { type Definicion, type Medida, percentil, resultado, type Resultado } from '../domain/catalogo.ts';
 
 /** Averías del periodo (?1 a ?2): correctivas terminadas o cerradas. Seguir una avería en otra orden no es otra avería. */
-export const FALLOS = `o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado IN ('terminada', 'cerrada')
+export const FALLOS = `o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.parte_de IS NULL AND o.estado IN ('terminada', 'cerrada')
   AND substr(o.fin, 1, 10) BETWEEN ?1 AND ?2`;
 /** Órdenes que el día ?2 seguían sin terminar. */
 export const SIN_TERMINAR = `o.estado <> 'cancelada' AND substr(o.creada, 1, 10) <= ?2
