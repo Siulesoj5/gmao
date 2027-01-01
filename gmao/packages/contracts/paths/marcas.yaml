@@ -1,0 +1,262 @@
+/api/marcas:
+  get:
+    tags:
+      - marcas
+    operationId: getMarcas
+    summary: Las marcas con sus nombres, quién las lleva y cuántas máquinas y repuestos hay de cada una
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puede_cambiar:
+                  type: boolean
+                marcas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      nombres:
+                        type: array
+                        items:
+                          type: string
+                      empresa:
+                        type: string
+                      pais:
+                        type: string
+                      web:
+                        type: string
+                      notas:
+                        type: string
+                      activo:
+                        type: integer
+                        enum: [0, 1]
+                      sustituida_por_id:
+                        type: [integer, 'null']
+                      sustituida_por:
+                        type: [string, 'null']
+                      proveedores:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            proveedor_id:
+                              type: integer
+                            proveedor:
+                              type: string
+                            relacion:
+                              type: string
+                              enum: [fabricante, distribuidor, representante, servicio_tecnico]
+                            desde:
+                              type: [string, 'null']
+                            hasta:
+                              type: [string, 'null']
+                          required: [proveedor_id, proveedor, relacion, desde, hasta]
+                      maquinas:
+                        type: integer
+                      repuestos:
+                        type: integer
+                      modelos:
+                        type: integer
+                      documentos:
+                        type: integer
+                    required:
+                      [
+                        id,
+                        nombre,
+                        nombres,
+                        empresa,
+                        pais,
+                        web,
+                        notas,
+                        activo,
+                        sustituida_por_id,
+                        sustituida_por,
+                        proveedores,
+                        maquinas,
+                        repuestos,
+                        modelos,
+                        documentos,
+                      ]
+                sin_ficha:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nombre:
+                        type: string
+                      parecida:
+                        type: [object, 'null']
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                        required: [id, nombre]
+                      maquinas:
+                        type: integer
+                      repuestos:
+                        type: integer
+                      modelos:
+                        type: integer
+                      documentos:
+                        type: integer
+                    required: [nombre, parecida, maquinas, repuestos, modelos, documentos]
+              required: [puede_cambiar, marcas, sin_ficha]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - marcas
+    operationId: postMarcas
+    summary: Apunta una marca
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              nombres:
+                type: array
+                items:
+                  type: string
+              empresa:
+                type: string
+              pais:
+                type: string
+              web:
+                type: string
+              notas:
+                type: string
+              proveedores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proveedor_id:
+                      type: integer
+                    relacion:
+                      type: string
+                      enum: [fabricante, distribuidor, representante, servicio_tecnico]
+                    desde:
+                      type: [string, 'null']
+                    hasta:
+                      type: [string, 'null']
+                  required: [proveedor_id, relacion]
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/marcas/{id}:
+  put:
+    tags:
+      - marcas
+    operationId: putMarcasById
+    summary: Cambia una marca, con sus nombres y sus proveedores
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              nombres:
+                type: array
+                items:
+                  type: string
+              empresa:
+                type: string
+              pais:
+                type: string
+              web:
+                type: string
+              notas:
+                type: string
+              proveedores:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    proveedor_id:
+                      type: integer
+                    relacion:
+                      type: string
+                      enum: [fabricante, distribuidor, representante, servicio_tecnico]
+                    desde:
+                      type: [string, 'null']
+                    hasta:
+                      type: [string, 'null']
+                  required: [proveedor_id, relacion]
+              activo:
+                type: boolean
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/marcas/{id}/juntar:
+  post:
+    tags:
+      - marcas
+    operationId: postMarcasByIdJuntar
+    summary: Junta con esta otra marca que era la misma o que ahora se llama así
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              quita_id:
+                type: integer
+              motivo:
+                type: string
+            required: [quita_id, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

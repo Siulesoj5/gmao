@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MarcasQueLleva from '#lib/features/proveedores/MarcasQueLleva.svelte';
   import CoberturasDe from '#lib/features/coberturas/CoberturasDe.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -200,6 +201,7 @@
               {/if}
             {/await}
           {/if}
+          <MarcasQueLleva proveedor={p.id} />
           <Alcance proveedor={p.id} />
           <Papeles proveedor={p.id} />
           <Incumplimientos proveedor={p.id} />

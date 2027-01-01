@@ -7372,6 +7372,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/marcas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las marcas con sus nombres, quién las lleva y cuántas máquinas y repuestos hay de cada una */
+        get: operations["getMarcas"];
+        put?: never;
+        /** Apunta una marca */
+        post: operations["postMarcas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambia una marca, con sus nombres y sus proveedores */
+        put: operations["putMarcasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas/{id}/juntar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Junta con esta otra marca que era la misma o que ahora se llama así */
+        post: operations["postMarcasByIdJuntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/masivas": {
         parameters: {
             query?: never;
@@ -35174,6 +35226,178 @@ export interface operations {
         responses: {
             /** @description Creado */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMarcas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        marcas: {
+                            /** @enum {integer} */
+                            activo: 0 | 1;
+                            documentos: number;
+                            empresa: string;
+                            id: number;
+                            maquinas: number;
+                            modelos: number;
+                            nombre: string;
+                            nombres: string[];
+                            notas: string;
+                            pais: string;
+                            proveedores: {
+                                desde: string | null;
+                                hasta: string | null;
+                                proveedor: string;
+                                proveedor_id: number;
+                                /** @enum {string} */
+                                relacion: "fabricante" | "distribuidor" | "representante" | "servicio_tecnico";
+                            }[];
+                            repuestos: number;
+                            sustituida_por: string | null;
+                            sustituida_por_id: number | null;
+                            web: string;
+                        }[];
+                        puede_cambiar: boolean;
+                        sin_ficha: {
+                            documentos: number;
+                            maquinas: number;
+                            modelos: number;
+                            nombre: string;
+                            parecida: {
+                                id: number;
+                                nombre: string;
+                            } | null;
+                            repuestos: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMarcas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    empresa?: string;
+                    nombre: string;
+                    nombres?: string[];
+                    notas?: string;
+                    pais?: string;
+                    proveedores?: {
+                        desde?: string | null;
+                        hasta?: string | null;
+                        proveedor_id: number;
+                        /** @enum {string} */
+                        relacion: "fabricante" | "distribuidor" | "representante" | "servicio_tecnico";
+                    }[];
+                    web?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMarcasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    empresa?: string;
+                    nombre: string;
+                    nombres?: string[];
+                    notas?: string;
+                    pais?: string;
+                    proveedores?: {
+                        desde?: string | null;
+                        hasta?: string | null;
+                        proveedor_id: number;
+                        /** @enum {string} */
+                        relacion: "fabricante" | "distribuidor" | "representante" | "servicio_tecnico";
+                    }[];
+                    web?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postMarcasByIdJuntar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    quita_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

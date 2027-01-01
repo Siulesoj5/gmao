@@ -36,7 +36,7 @@ const CABECERA = `SELECT x.id, x.nombre, x.desde, x.hasta, x.corte, x.tolerancia
       WHERE j.inventario_id = x.id) AS contadas
   FROM almacen_inventarios x LEFT JOIN usuarios p ON p.id = x.creado_por LEFT JOIN usuarios q ON q.id = x.cerrado_por`;
 
-const zonaDe = async (db: D1Database, org: number) => (await calendarioDe(db, org))?.zona ?? 'Europe/Madrid';
+export const zonaDe = async (db: D1Database, org: number) => (await calendarioDe(db, org))?.zona ?? 'Europe/Madrid';
 const diaEs = (dia: string) => dia.split('-').reverse().join('/');
 
 async function buscar(c: Context<AppEnv>, abierto = false): Promise<Cabecera & { copia_de: number | null }> {

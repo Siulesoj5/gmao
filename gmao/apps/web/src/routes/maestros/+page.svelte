@@ -13,6 +13,7 @@
     type Tabla,
     type TablaSimple,
   } from '#lib/features/maestros/indice.ts';
+  import Marcas from '#lib/features/maestros/Marcas.svelte';
   import TablaDatos from '#lib/features/maestros/TablaDatos.svelte';
   import TablaMaestra from '#lib/features/maestros/TablaMaestra.svelte';
   import Ubicaciones from '#lib/features/maestros/Ubicaciones.svelte';
@@ -34,8 +35,13 @@
   const centrales = $derived(sesion.puede('catalogos.gestionar'));
   const propias = $derived(sesion.puede('maestros.gestionar'));
   const esPropia = (t: string) => t === 'ubicaciones' || t === 'almacenes';
+  const seVenMarcas = $derived(sesion.puede('activos.ver') || sesion.puede('almacen.ver'));
   const seVe = (t: Tabla, grupo: string) =>
-    esPropia(t) ? propias : grupo !== GRUPO_CODIFICACION || sesion.puede('taxonomia.ver');
+    t === 'marcas'
+      ? seVenMarcas
+      : esPropia(t)
+        ? propias
+        : grupo !== GRUPO_CODIFICACION || sesion.puede('taxonomia.ver');
   const listas = $derived(
     INDICE.map((g) => ({ ...g, tablas: g.tablas.filter((t) => seVe(t.clave, g.grupo)) })).filter(
       (g) => g.tablas.length > 0,
@@ -52,13 +58,16 @@
   let version = $state(0);
   const cuentas = $derived.by(() => {
     void version;
-    const simples = visibles.filter((t): t is TablaSimple => !esPropia(t));
+    const simples = visibles.filter((t): t is TablaSimple => !esPropia(t) && t !== 'marcas');
     return Promise.all([
       ...(propias
         ? [
             api('GET', '/api/ubicaciones').then((l) => ['ubicaciones', l.filter((u) => u.activo).length] as const),
             api('GET', '/api/almacen/almacenes').then((l) => ['almacenes', l.filter((a) => a.activo).length] as const),
           ]
+        : []),
+      ...(seVenMarcas
+        ? [api('GET', '/api/marcas').then((d) => ['marcas', d.marcas.filter((m) => m.activo).length] as const)]
         : []),
       ...simples.map((t) =>
         api('GET', '/api/maestros/{lista}', { params: { lista: t } }).then(
@@ -135,6 +144,10 @@
       <h2 class="titulo">{e.nombre}</h2>
       <p class="muted uso">{e.uso}</p>
       <Almacenes />
+    {:else if lista === 'marcas' && e}
+      <h2 class="titulo">{e.nombre}</h2>
+      <p class="muted uso">{e.uso}</p>
+      <Marcas alCambiar={() => version++} />
     {:else if lista && e}
       {#key lista}
         {#if !centrales}

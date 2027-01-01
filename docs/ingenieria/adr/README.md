@@ -209,3 +209,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
 | [0203](0203-historial-de-precios-de-compra.md) | Guardar los precios y plazos que ha tenido cada proveedor, con su fecha y su origen |
 | [0204](0204-otros-nombres.md) | Apuntar de qué otras formas se llama a un código, para encontrarlo |
+| [0205](0205-marcas.md) | Una ficha por marca, con sus otros nombres, quién la fabrica y quién la vende o la repara |

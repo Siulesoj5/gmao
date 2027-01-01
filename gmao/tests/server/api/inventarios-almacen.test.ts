@@ -4,7 +4,9 @@ import { finDelDia } from '../../../apps/server/src/features/calendario/domain/c
 import { revisarAvisos } from '../../../apps/server/src/features/notificaciones/infra/revisar.ts';
 import { createTestServer } from '../support/server.ts';
 
-const d = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+/** El día en la planta, que de madrugada ya no es el de la hora universal. */
+const d = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
 async function taller() {
   const s = createTestServer();

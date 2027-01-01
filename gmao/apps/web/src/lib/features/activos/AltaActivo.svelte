@@ -10,6 +10,7 @@
   import SelectorProveedor from '#lib/features/proveedores/SelectorProveedor.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
+  import CampoMarca from '#lib/features/maestros/CampoMarca.svelte';
   import CampoSugerido from '#lib/ui/CampoSugerido.svelte';
   import { conAlta } from '#lib/ui/desplegable.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
@@ -265,7 +266,7 @@
   </label>
   {#if !modelo_id}
     <label class="campo">
-      <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoSugerido
+      <span><Icono nombre="factory" tamano={16} />Fabricante</span><CampoMarca
         placeholder="Añadir"
         maxlength={120}
         opciones={fabricantes}
