@@ -1,0 +1,168 @@
+/api/urgencias:
+  post:
+    tags:
+      - urgencias
+    operationId: postUrgencias
+    summary: Apuntar una urgencia que ya se ha atendido
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              titulo:
+                type: string
+              descripcion:
+                type: string
+              especialidad:
+                type: string
+              motivo:
+                type: string
+              medidas:
+                type: string
+              segura:
+                type: boolean
+              sin_seguridad:
+                type: string
+              riesgo:
+                type: boolean
+              sigue_parada:
+                type: boolean
+              empezo:
+                type: string
+              acabo:
+                type: [string, 'null']
+            required: [activo_id, titulo, motivo, medidas, empezo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/urgencias/{id}:
+  get:
+    tags:
+      - urgencias
+    operationId: getUrgenciasById
+    summary: Lo que se apuntó de una urgencia ya atendida y su revisión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                urgencia:
+                  type: [object, 'null']
+                  properties:
+                    motivo:
+                      type: string
+                    medidas:
+                      type: string
+                    segura:
+                      type: integer
+                      enum: [0, 1]
+                    sin_seguridad:
+                      type: string
+                    le_faltaba:
+                      type: string
+                    empezo:
+                      type: string
+                    acabo:
+                      type: [string, 'null']
+                    registrada:
+                      type: string
+                    registrada_por:
+                      type: [integer, 'null']
+                    registra:
+                      type: [string, 'null']
+                    resultado:
+                      type: string
+                      enum: ['', bien, mejorar, podia_esperar]
+                    comentario:
+                      type: string
+                    revisada:
+                      type: [string, 'null']
+                    revisada_por:
+                      type: [integer, 'null']
+                    revisa:
+                      type: [string, 'null']
+                    puede_revisar:
+                      type: boolean
+                  required:
+                    [
+                      motivo,
+                      medidas,
+                      segura,
+                      sin_seguridad,
+                      le_faltaba,
+                      empezo,
+                      acabo,
+                      registrada,
+                      registrada_por,
+                      registra,
+                      resultado,
+                      comentario,
+                      revisada,
+                      revisada_por,
+                      revisa,
+                      puede_revisar,
+                    ]
+              required: [urgencia]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/urgencias/{id}/revision:
+  post:
+    tags:
+      - urgencias
+    operationId: postUrgenciasByIdRevision
+    summary: Revisar una urgencia que atendió otra persona
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: string
+                enum: [bien, mejorar, podia_esperar]
+              comentario:
+                type: string
+            required: [resultado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -513,6 +513,10 @@
               motivo_rechazo:
                 type: string
                 enum: [no_es_averia, falsa_alarma, aclarado, no_se_hace, error, otra_area]
+              hasta:
+                type: string
+                format: date
+                description: Al rechazar una propuesta del preventivo, cuándo se vuelve a proponer
               area:
                 type: string
               persona_id:

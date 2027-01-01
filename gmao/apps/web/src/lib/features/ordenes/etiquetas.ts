@@ -27,6 +27,17 @@ export const ESTADOS: Record<Estado, string> = {
   cancelada: 'Cancelada',
 };
 
+/** Una orden preventiva sin aprobar no es el aviso de nadie: la propone su plan. */
+export const esPropuesta = (o: Pick<Orden, 'tipo' | 'estado'>) => o.tipo === 'preventiva' && o.estado === 'aviso';
+export const nombreEstado = (o: Pick<Orden, 'tipo' | 'estado'>) => (esPropuesta(o) ? 'Propuesta' : ESTADOS[o.estado]);
+
+/** Lo que dice quien revisa una urgencia ya atendida. */
+export const REVISIONES_URGENCIA = {
+  bien: 'No podía esperar y se hizo bien',
+  mejorar: 'No podía esperar, pero hay algo que mejorar',
+  podia_esperar: 'Podía haber esperado a la orden',
+} as const;
+
 /** El texto del botón de cada acción. */
 export const ACCIONES: Record<Accion, string> = {
   aprobar: 'Aprobar',

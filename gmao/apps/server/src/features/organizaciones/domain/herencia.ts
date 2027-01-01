@@ -105,6 +105,26 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  preventivo_solo: {
+    nombre: 'Las órdenes del preventivo se mandan solas cuando tocan',
+    ayuda:
+      'Si no, se proponen y alguien las acepta. Cada plan puede decir lo contrario. Las inspecciones obligatorias se mandan siempre.',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'normal',
+    defecto: '0',
+  },
+  preventivo_tope: {
+    nombre: 'Cuántas órdenes del preventivo se mandan solas al día, como mucho',
+    ayuda: 'Las demás se proponen, para que no salgan muchas de golpe por un error. 0: sin límite.',
+    tipo: 'entero',
+    categoria: 'funcional',
+    riesgo: 'normal',
+    defecto: '50',
+    min: 0,
+    max: 1000,
+    unidad: 'órdenes',
+  },
   aprobar_planes: {
     nombre: 'Los planes nuevos y sus cambios los aprueba otra persona',
     ayuda:

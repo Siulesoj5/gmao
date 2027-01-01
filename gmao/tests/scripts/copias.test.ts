@@ -169,7 +169,7 @@ describe('copias de seguridad', () => {
     expect(col('SELECT titulo FROM ordenes')).toEqual(['Ruido']);
     expect(col('SELECT horas FROM orden_partes')).toEqual([2]);
     // Lo heredado de la central sí; lo de Sur, no.
-    expect(col('SELECT valor FROM organizacion_ajustes')).toEqual(['EUR']);
+    expect(col("SELECT valor FROM organizacion_ajustes WHERE clave = 'moneda'")).toEqual(['EUR']);
     // Lo de Norte, sí; lo de Sur y lo que no es de ninguna organización, no.
     expect(col("SELECT accion FROM auditoria WHERE accion IN ('norte.algo', 'sur.algo', 'acceso')")).toEqual([
       'norte.algo',

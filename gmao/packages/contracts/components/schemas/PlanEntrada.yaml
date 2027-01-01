@@ -49,6 +49,10 @@ properties:
       - 'null'
   fija:
     type: boolean
+  emision:
+    type: [string, 'null']
+    enum: [automatica, propuesta, null]
+    description: Si sus órdenes se mandan solas o se proponen antes. Vacío, como diga la organización
   antelacion_dias:
     type: integer
     minimum: 0

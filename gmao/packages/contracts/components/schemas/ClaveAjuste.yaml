@@ -12,6 +12,8 @@ enum:
   - riesgo_calidad_medio
   - riesgo_calidad_alto
   - umbral_doble_aprobacion
+  - preventivo_solo
+  - preventivo_tope
   - aprobar_planes
   - aprobar_cambios_de_riesgo
   - segundo_factor_para_todos

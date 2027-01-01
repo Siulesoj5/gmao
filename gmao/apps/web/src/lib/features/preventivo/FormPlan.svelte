@@ -9,7 +9,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { cuerpoDe, ORIGENES } from './planes.ts';
+  import { cuerpoDe, EMISIONES, ORIGENES } from './planes.ts';
 
   /** Un plan nuevo o los cambios de uno: qué hay que hacer, por qué y cuándo toca. */
   type Plan = Respuesta<'/api/planes'>[number];
@@ -38,6 +38,7 @@
   let antelacion_dias = $state<number | null>(p?.antelacion_dias ?? 0);
   let margen_dias = $state<number | null>(p?.margen_dias ?? 0);
   let ultima_fecha = $state(p?.ultima_fecha ?? '');
+  let emision = $state<keyof typeof EMISIONES>(p?.emision ?? '');
   let motivo = $state('');
   let desde = $state('');
   const porHoras = $derived(frecuencia_tipo === 'horas');
@@ -56,6 +57,7 @@
         ...(conProveedores ? { proveedor_id: proveedor_id || null } : {}),
         ...(veCostes ? { coste_servicio: proveedor_id ? coste_servicio : null } : {}),
         ...{ frecuencia_tipo, frecuencia_valor: frecuencia_valor ?? 0, margen_dias: margen_dias ?? 0 },
+        emision: emision || null,
         ...(porHoras ? {} : { cada_horas, fija, antelacion_dias: antelacion_dias ?? 0 }),
         ...(ultima_fecha && !porHoras ? { ultima_fecha } : {}),
       };
@@ -206,6 +208,12 @@
         <span><Icono nombre="clock" tamano={16} />Días de margen</span>
         <input type="number" min="0" max="180" step="1" bind:value={margen_dias} />
         <small class="muted">Hasta cuántos días después cuenta como hecho a tiempo.</small>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="ordenes" tamano={16} />Su orden</span>
+        <select bind:value={emision}>
+          {#each Object.entries(EMISIONES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+        </select>
       </label>
     </div>
   {/snippet}

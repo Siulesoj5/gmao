@@ -6,7 +6,14 @@
   import { diaCorto, hoyTexto } from '#lib/features/ordenes/lista.ts';
   import FormPlan from '#lib/features/preventivo/FormPlan.svelte';
   import Versiones from '#lib/features/preventivo/Versiones.svelte';
-  import { aTiempo, cuerpoDe, frecuenciaTexto, ORIGENES, relativo } from '#lib/features/preventivo/planes.ts';
+  import {
+    aTiempo,
+    cuerpoDe,
+    frecuenciaTexto,
+    EMISIONES,
+    ORIGENES,
+    relativo,
+  } from '#lib/features/preventivo/planes.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
@@ -164,6 +171,12 @@
           <div>
             <dt>Sale de la plantilla de</dt>
             <dd><a href={resolve('/modelos/[id]', { id: String(p.modelo_id) })}>{p.modelo}</a></dd>
+          </div>
+        {/if}
+        {#if p.emision}
+          <div>
+            <dt>Su orden</dt>
+            <dd>{EMISIONES[p.emision]}</dd>
           </div>
         {/if}
         {#if p.origen}

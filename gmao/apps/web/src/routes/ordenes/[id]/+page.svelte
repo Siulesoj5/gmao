@@ -23,6 +23,7 @@
   import PresupuestoDeOrden from '#lib/features/costes/PresupuestoDeOrden.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
+  import Urgencia from '#lib/features/ordenes/Urgencia.svelte';
   import Seguimiento from '#lib/features/ordenes/Seguimiento.svelte';
   import Seguridad from '#lib/features/ordenes/Seguridad.svelte';
   import {
@@ -33,7 +34,9 @@
     type MotivoEspera,
     accionPrincipal,
     ESTADOS,
+    esPropuesta,
     fechaCorta,
+    nombreEstado,
     pasado,
     PRIORIDADES,
     RESULTADOS_INSPECCION,
@@ -44,6 +47,7 @@
   import { avisarCambioDeEstado } from '#lib/features/ordenes/deshacer.ts';
   import { MODALIDADES } from '#lib/features/preventivo/etiquetas.ts';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
+  import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
@@ -70,6 +74,8 @@
   let motivo_rechazo = $state<MotivoRechazo | ''>('');
   let area = $state('');
   let encargado = $state(0);
+  /** Al no aceptar una propuesta del preventivo, cuándo se vuelve a proponer. */
+  let hasta = $state('');
   // Un aviso se puede pasar a cualquiera de la organización, no solo a quien hace órdenes.
   const personasTodas = $derived(
     motivo_rechazo === 'otra_area' ? api('GET', '/api/turnos').then((t) => t.personas) : Promise.resolve([]),
@@ -112,7 +118,7 @@
     });
   }
 
-  function pulsar(accion: Accion, pideSeguridad: boolean) {
+  function pulsar(accion: Accion, pideSeguridad: boolean, propuesta: boolean) {
     if (accion === 'terminar') {
       cerrando = true;
       return;
@@ -120,6 +126,14 @@
     if (accion === 'iniciar' && pideSeguridad) {
       consignada = false;
       confirmando = true;
+      return;
+    }
+    if (accion === 'rechazar' && propuesta) {
+      if (!hasta || !comentario.trim()) {
+        form.error = 'Pon cuándo se vuelve a proponer y, en el comentario, por qué no se hace ahora';
+        return;
+      }
+      void form.run(() => hacer('rechazar', { hasta }));
       return;
     }
     if (accion === 'rechazar' && !motivo_rechazo) {
@@ -164,7 +178,7 @@
   {#snippet children({ orden: o, activo })}
     <h1>OT {o.id} · {o.titulo}</h1>
     <div class="fila cabecera">
-      <span class="chapa {tonoEstado(o.estado)}">{ESTADOS[o.estado]}</span>
+      <span class="chapa {tonoEstado(o.estado)}">{nombreEstado(o)}</span>
       {#if o.maquina_parada && !['terminada', 'cerrada', 'cancelada'].includes(o.estado)}
         <span class="chapa alerta">Máquina parada</span>
       {/if}
@@ -221,6 +235,7 @@
 
     {#if o.descripcion}<p class="panel descripcion">{o.descripcion}</p>{/if}
 
+    {#key o}<Urgencia orden={o} alCambiar={() => version++} />{/key}
     {#key o}<Respuesta orden={o} alCambiar={() => version++} />{/key}
 
     {#key o}<Cobertura orden={o} alCambiar={() => version++} />{/key}
@@ -375,7 +390,12 @@
             </select>
           </label>
         {/if}
-        {#if o.acciones.includes('rechazar')}
+        {#if o.acciones.includes('rechazar') && esPropuesta(o)}
+          <label class="campo">
+            <span><Icono nombre="calendar" tamano={16} />Si no se hace ahora, volver a proponerla el</span>
+            <CampoFecha bind:value={hasta} />
+          </label>
+        {:else if o.acciones.includes('rechazar')}
           <label class="campo">
             <span><Icono nombre="x" tamano={16} />Si no sigue, por qué</span>
             <select bind:value={motivo_rechazo}>
@@ -412,9 +432,9 @@
               class:primario={a === accionPrincipal(o.acciones)}
               type="button"
               disabled={form.ocupado}
-              onclick={() => pulsar(a, o.pide_seguridad)}
+              onclick={() => pulsar(a, o.pide_seguridad, esPropuesta(o))}
             >
-              {ACCIONES[a]}
+              {a === 'rechazar' && esPropuesta(o) ? 'No hacerla ahora' : ACCIONES[a]}
             </button>
           {/each}
         </div>

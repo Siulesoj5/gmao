@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import Icono from '#lib/features/marco/Icono.svelte';
   import type { NombreIcono } from '#lib/features/marco/iconos.ts';
-  import { ESTADOS, type Orden } from '../ordenes/etiquetas.ts';
+  import { esPropuesta, ESTADOS, type Orden } from '../ordenes/etiquetas.ts';
   import { menuContextual } from '#lib/ui/clic-derecho.ts';
   import type { EntradaMenu } from '#lib/ui/menu.svelte.ts';
   import { haceCuanto, TONO_PRIORIDAD, type TipoTarea } from './resumen.ts';
@@ -18,7 +18,7 @@
   const prioridad = $derived(TONO_PRIORIDAD[o.prioridad] ?? '');
   const etiqueta = $derived(
     tipo === 'aviso'
-      ? { texto: 'Aviso', tono: 'aviso' }
+      ? { texto: esPropuesta(o) ? 'Propuesta' : 'Aviso', tono: 'aviso' }
       : tipo === 'sin_asignar'
         ? o.prioridad === 1
           ? { texto: 'Urgente', tono: 'urgente' }
@@ -64,7 +64,7 @@
 </script>
 
 <li use:menuContextual={() => menu?.(o) ?? []}>
-  <span class="icono"><Icono nombre={ICONO[tipo]} tamano={17} /></span>
+  <span class="icono"><Icono nombre={esPropuesta(o) ? 'planes' : ICONO[tipo]} tamano={17} /></span>
   <a class="que" href={resolve('/ordenes/[id]', { id: String(o.id) })}>
     <span class="titulo"><span class="codigo">{o.activo_codigo}</span> {o.titulo}</span>
     <span class="detalle">

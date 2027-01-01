@@ -134,10 +134,18 @@ export const ORIGENES = {
 } as const;
 
 /** El plan tal como está, como lo pide el servidor para guardarlo. */
+/** Cómo salen las órdenes de un plan. */
+export const EMISIONES = {
+  '': 'Como diga la organización',
+  automatica: 'Se manda sola cuando toca',
+  propuesta: 'Se propone y alguien la acepta',
+} as const;
+
 export const cuerpoDe = (p: Respuesta<'/api/planes'>[number]) => ({
   titulo: p.titulo,
   instrucciones: p.instrucciones,
   especialidad: p.especialidad,
+  emision: p.emision,
   frecuencia_tipo: p.frecuencia_tipo,
   frecuencia_valor: p.frecuencia_valor,
   activo: Boolean(p.activo),
