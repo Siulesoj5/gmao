@@ -42,10 +42,32 @@ export interface FilaMaestra {
 
 /** Todas las filas de la tabla, de todos los ámbitos y estados (para comprobar códigos repetidos). */
 export async function leerTabla(db: D1Database, l: ListaElegida): Promise<FilaMaestra[]> {
+  return (await leerTablas(db, [l]))[0]!;
+}
+
+/** Lo mismo de varias tablas, en una sola petición a la base de datos. */
+export async function leerTablas(db: D1Database, listas: readonly ListaElegida[]): Promise<FilaMaestra[][]> {
+  const r = await db.batch<Record<string, unknown>>(listas.flatMap((l) => sentenciasTabla(db, l)));
+  return listas.map((l, i) => filasDe(l, r[2 * i]?.results ?? [], r[2 * i + 1]?.results ?? []));
+}
+
+function sentenciasTabla(db: D1Database, l: ListaElegida): D1PreparedStatement[] {
   const detalle = l.detalle ? `t.${l.detalle.columna}` : 'NULL';
-  const usos = l.usos.map((u) => `(${u.replace('= ?', '= t.codigo')})`).join(' + ');
+  // Contar de una vez todos los códigos de cada tabla la lee una sola vez; código a código, una vez por cada uno.
+  const juntos: string[] = [];
+  const usos = l.usos
+    .map((u) => {
+      const [, tabla, columna] = /^SELECT COUNT\(\*\) FROM (\w+) WHERE (\w+) = \?$/.exec(u) ?? [];
+      if (!tabla) return `(${u.replace('= ?', '= t.codigo')})`;
+      const k = `u${juntos.length}`;
+      juntos.push(
+        `LEFT JOIN (SELECT ${columna} AS k, COUNT(*) AS n FROM ${tabla} GROUP BY ${columna}) ${k} ON ${k}.k = t.codigo`,
+      );
+      return `COALESCE(${k}.n, 0)`;
+    })
+    .join(' + ');
   const unidades = l.tabla === 'unidades';
-  const [r1, r2] = await db.batch<Record<string, unknown>>([
+  return [
     db
       .prepare(
         `SELECT t.codigo, t.nombre, ${detalle} AS detalle, ${l.numero ? `t.${l.numero.columna}` : 'NULL'} AS numero,
@@ -56,17 +78,23 @@ export async function leerTabla(db: D1Database, l: ListaElegida): Promise<FilaMa
          FROM ${l.tabla} t
            LEFT JOIN maestro_fichas f ON f.lista = ?1 AND f.codigo = t.codigo
            LEFT JOIN organizaciones o ON o.id = f.organizacion_id
-           LEFT JOIN usuarios p ON p.id = f.propuesto_por`,
+           LEFT JOIN usuarios p ON p.id = f.propuesto_por ${juntos.join(' ')}`,
       )
       .bind(l.clave),
     db.prepare('SELECT codigo, idioma, nombre FROM maestro_traducciones WHERE lista = ?').bind(l.clave),
-  ]);
-  const results = r1?.results ?? [];
-  const traducciones = r2?.results ?? [];
+  ];
+}
+
+function filasDe(
+  l: ListaElegida,
+  results: readonly Record<string, unknown>[],
+  traducciones: readonly Record<string, unknown>[],
+): FilaMaestra[] {
+  const unidades = l.tabla === 'unidades';
   const porCodigo = new Map<string, Record<string, string>>();
   for (const t of traducciones as { codigo: string; idioma: string; nombre: string }[])
     porCodigo.set(t.codigo, { ...porCodigo.get(t.codigo), [t.idioma]: t.nombre });
-  return (results as Record<string, unknown>[]).map((r) => ({
+  return results.map((r) => ({
     codigo: String(r.codigo),
     nombre: String(r.nombre),
     detalle: (r.detalle as string | null) ?? null,

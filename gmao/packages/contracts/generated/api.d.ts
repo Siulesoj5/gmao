@@ -7143,6 +7143,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maestros/repaso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué hay repetido, a medias o sin usar en los datos maestros */
+        get: operations["getMaestrosRepaso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maestros/unidades/{codigo}/conversion": {
         parameters: {
             query?: never;
@@ -34369,6 +34386,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getMaestrosRepaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clave: string;
+                        cuantos: number;
+                        nombre: string;
+                        pegas: {
+                            /** @enum {string} */
+                            clase: "por_validar" | "repetido" | "incompleto" | "retirado" | "rechazado" | "sin_usar";
+                            ejemplos: {
+                                codigo: string;
+                                id: number | null;
+                                nombre: string;
+                                nota: string;
+                            }[];
+                            total: number;
+                        }[];
+                        /** @enum {string} */
+                        tipo: "lista" | "repuestos" | "proveedores";
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

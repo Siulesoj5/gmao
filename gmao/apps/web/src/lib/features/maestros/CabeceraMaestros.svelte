@@ -5,11 +5,15 @@
   import CabeceraPestanas from '#lib/ui/CabeceraPestanas.svelte';
 
   /** Cabecera de Maestros: las tablas maestras y la carga desde Excel, cada una con su permiso. */
-  let { actual, herramientas }: { actual: 'tablas' | 'codigos' | 'importar'; herramientas?: Snippet } = $props();
+  let { actual, herramientas }: { actual: 'tablas' | 'codigos' | 'repaso' | 'importar'; herramientas?: Snippet } =
+    $props();
   const sesion = leerSesion();
   const pestanas = [
     ...(sesion.puede('maestros.gestionar') || sesion.puede('catalogos.gestionar')
-      ? [{ valor: 'tablas', nombre: 'Tablas maestras', icono: 'layout-grid', href: resolve('/maestros') } as const]
+      ? ([
+          { valor: 'tablas', nombre: 'Tablas maestras', icono: 'layout-grid', href: resolve('/maestros') },
+          { valor: 'repaso', nombre: 'Por repasar', icono: 'list-checks', href: resolve('/maestros/repaso') },
+        ] as const)
       : []),
     ...(sesion.puede('maestros.gestionar')
       ? [{ valor: 'codigos', nombre: 'Códigos', icono: 'hash', href: resolve('/maestros/codigos') } as const]
