@@ -245,7 +245,7 @@ describe('traer lo contado de una hoja', () => {
     const r = (
       await t.s.api('POST', '/api/almacen/recuentos', { as: t.jefe, body: { almacen_id: t.gen, nombre: 'Enero' } })
     ).data.id;
-    const mandar = async (filas: object[], contado_el: string | null = null, validar = false) =>
+    const mandar = async (filas: Record<string, unknown>[], contado_el: string | null = null, validar = false) =>
       t.s.api('POST', '/api/almacen/recuentos/{id}/importar', {
         ...{ as: t.ana, params: { id: r }, body: { filas, validar, contado_el } },
       });
