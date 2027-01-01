@@ -35,6 +35,10 @@ properties:
     type: [integer, 'null']
   tipo:
     type: [string, 'null']
+  area_id:
+    type: [integer, 'null']
+  area:
+    type: [string, 'null']
   cerrada:
     type: [string, 'null']
   acciones_abiertas:
@@ -56,6 +60,8 @@ required:
     fecha_clase,
     tipo_id,
     tipo,
+    area_id,
+    area,
     cerrada,
     acciones_abiertas,
   ]

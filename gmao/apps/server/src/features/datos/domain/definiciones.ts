@@ -4561,7 +4561,7 @@ const CALIDAD: Record<string, TablaDatos> = {
     modulo: 'mejora',
     desde: `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN proveedores pr ON pr.id = x.proveedor_id
       LEFT JOIN analisis an ON an.id = x.analisis_id LEFT JOIN instrumentos it ON it.id = x.instrumento_id
-      LEFT JOIN calidad_tipo_versiones tv ON tv.id = x.tipo_version_id`,
+      LEFT JOIN calidad_tipo_versiones tv ON tv.id = x.tipo_version_id LEFT JOIN calidad_areas ar ON ar.id = x.area_id`,
     filtro: (u) => `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${deActivo(u)}))` : ''}`,
     columnas: [
       texto('N.º', 'x.referencia'),
@@ -4571,6 +4571,7 @@ const CALIDAD: Record<string, TablaDatos> = {
         ...{ medicion: 'Una medida', auditoria: 'Una auditoría', cliente: 'Un cliente', otro: 'Otro' },
       }),
       texto('Tipo', 'tv.nombre'),
+      texto('Área', 'ar.nombre'),
       fecha('Detectada', 'x.detectada'),
       opcion('Gravedad', 'x.gravedad', { menor: 'Menor', mayor: 'Mayor', critica: 'Crítica' }),
       opcion('Estado', 'x.estado', { abierta: 'Abierta', cerrada: 'Cerrada', duplicada: 'Repetida' }),
@@ -4614,6 +4615,29 @@ const CALIDAD: Record<string, TablaDatos> = {
     orden: 'x.id DESC',
     pantalla: '/no-conformidades',
     enlace: "'/no-conformidades/' || x.id",
+  },
+  calidad_areas: {
+    nombre: 'Áreas de calidad',
+    uso: 'Qué sitio o proceso abarca cada área, quién responde y desde cuándo.',
+    cubre: ['calidad_areas'],
+    permiso: 'ordenes.ver_todas',
+    modulo: 'mejora',
+    desde: `calidad_areas x LEFT JOIN ubicaciones ub ON ub.id = x.ubicacion_id
+      LEFT JOIN sgc_procesos sp ON sp.id = x.proceso_id`,
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Área', 'x.nombre'),
+      texto('Sitio', 'ub.nombre'),
+      texto('Proceso', 'sp.nombre'),
+      persona('Responsable', 'x.responsable_id'),
+      fecha('Desde', 'x.desde'),
+      fecha('Hasta', 'x.hasta'),
+      persona('Quién la creó', 'x.creado_por'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'x.nombre',
+    pantalla: '/calidad/areas',
+    enlace: "'/calidad/areas'",
   },
   numeraciones: {
     nombre: 'Numeración de calidad',

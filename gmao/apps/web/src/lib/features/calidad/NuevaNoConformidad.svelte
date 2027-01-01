@@ -38,6 +38,11 @@
   const maquinas = untrack(() => orden) ? null : api('GET', '/api/activos');
   let tipo_id = $state(0);
   const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
+  let area_id = $state(0);
+  const areas = api('GET', '/api/areas-calidad').then(
+    (l) => l.filter((x) => x.vigente),
+    () => [],
+  );
   const form = new EstadoForm();
 
   function enviar(e: SubmitEvent) {
@@ -50,6 +55,7 @@
           proveedor_id: proveedor_id || null,
           instrumento_id: instrumento || null,
           tipo_id: tipo_id || null,
+          area_id: area_id || null,
         },
       });
       avisos.ok('Apuntada');
@@ -140,6 +146,17 @@
       {:else}
         <p class="muted">Queda unida a la orden {orden} y a su máquina.</p>
       {/if}
+      {#await areas then l}
+        {#if l.length}
+          <label class="campo">
+            <span><Icono nombre="map-pin" tamano={16} />Área</span>
+            <select bind:value={area_id}>
+              <option value={0}>{orden || activo_id ? 'La de la máquina' : 'Sin decir'}</option>
+              {#each l as x (x.id)}<option value={x.id}>{x.nombre}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      {/await}
       {#if instrumento}<p class="muted">Queda unida al aparato de medida.</p>{/if}
       {#if sesion.puede('proveedores.ver')}
         <label class="campo">
