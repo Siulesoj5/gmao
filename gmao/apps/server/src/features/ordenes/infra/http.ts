@@ -64,6 +64,7 @@ import { etiquetas } from './etiquetas.ts';
 import { importarAvisos } from './importar.ts';
 import { leerAviso, queSeNota } from './que-se-nota.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
+import { exigirAceptado } from '../../servicios/infra/visitas.ts';
 import { respuesta, sentenciasRechazar, SIGUE_MAL } from './respuesta.ts';
 import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
@@ -350,6 +351,7 @@ ordenes.post('/:id/acciones', async (c) => {
     if (trabajo || o.asignado_id === u.id || (await esAyudante(db, o.id, u.id)))
       fail(403, 'Has trabajado en esta orden: la valida otra persona');
   }
+  if (accion === 'cerrar') await exigirAceptado(db, o.id);
   if (accion === 'cerrar' && !optionalText(b.comentario, 1000)) {
     const mal = await db
       .prepare(`SELECT ${SIGUE_MAL('?')} AS mal`)

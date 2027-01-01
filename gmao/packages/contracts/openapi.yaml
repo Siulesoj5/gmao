@@ -845,6 +845,16 @@ paths:
     $ref: ./paths/coberturas.yaml#/~1api~1coberturas~1{id}~1estado
   /api/ordenes/{id}/servicios:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1servicios
+  /api/ordenes/{id}/visitas:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas
+  /api/ordenes/{id}/visitas/{visita}:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}
+  /api/ordenes/{id}/visitas/{visita}/paso:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1visitas~1{visita}~1paso
+  /api/ordenes/{id}/criterios:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1criterios
+  /api/ordenes/{id}/recepcion:
+    $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1recepcion
   /api/ordenes/{id}/ofertas:
     $ref: ./paths/servicios.yaml#/~1api~1ordenes~1{id}~1ofertas
   /api/ordenes/{id}/ofertas/{oferta}:

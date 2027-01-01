@@ -4,6 +4,7 @@ import { numero } from '#lib/ui/formato.ts';
 export type Servicios = Respuesta<'/api/ordenes/{id}/servicios'>;
 export type Oferta = NonNullable<Servicios['ofertas']>[number];
 export type Reclamacion = Servicios['reclamaciones'][number];
+export type Visita = Servicios['visitas'][number];
 type Medida = NonNullable<Servicios['tiempos']>['llegada'];
 
 export const ESTADOS_OFERTA: Record<Oferta['estado'], { nombre: string; tono: string }> = {
@@ -49,3 +50,22 @@ export function deMomento(s: string | null): { dia: string; hora: string } {
     hora: `${p(d.getHours())}:${p(d.getMinutes())}`,
   };
 }
+
+export const ESTADOS_VISITA: Record<Visita['estado'], { nombre: string; tono: string }> = {
+  propuesta: { nombre: 'Sin confirmar', tono: 'aviso' },
+  confirmada: { nombre: 'Confirmada', tono: 'bien' },
+  hecha: { nombre: 'Vino', tono: 'gris' },
+  no_vino: { nombre: 'No vino', tono: 'alerta' },
+  anulada: { nombre: 'Anulada', tono: 'gris' },
+};
+
+export const AVISOS_VISITA: Record<Visita['avisos'][number], string> = {
+  homologacion: 'Ese día el proveedor ya no estará homologado',
+  ausente: 'Quien le recibe no está ese día',
+};
+
+export const RESULTADOS: Record<Servicios['recepciones'][number]['resultado'], { nombre: string; tono: string }> = {
+  todo: { nombre: 'Aceptado', tono: 'bien' },
+  parte: { nombre: 'Aceptado en parte', tono: 'aviso' },
+  rechazado: { nombre: 'Rechazado', tono: 'alerta' },
+};

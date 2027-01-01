@@ -5,6 +5,7 @@ import { jornadas } from '../../turnos/infra/consultas.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
 import { semanasAcordadas } from '../../ordenes/infra/fechas.ts';
+import { visitasEntre } from '../../servicios/infra/visitas.ts';
 import { queFalta } from '../domain/semana.ts';
 import { capacidadDiaria, semanasDeCartera } from '../domain/carga.ts';
 
@@ -118,6 +119,7 @@ export async function leerPlan(
     reserva: Number(ajustes.hueco_urgencias) || 0,
     acordadas: await semanasAcordadas(db, org),
     ventanas,
+    visitas: await visitasEntre(db, u, desde, hasta),
     cartera: {
       ordenes: pendientes?.n ?? 0,
       horas: Math.round((pendientes?.horas ?? 0) * 100) / 100,

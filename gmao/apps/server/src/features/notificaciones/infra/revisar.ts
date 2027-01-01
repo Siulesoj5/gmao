@@ -227,6 +227,58 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
           clave: `proveedor_${hito}:${t.orden_id}`,
         });
   }
+  const manana = sumarDias(hoy, 1);
+  const { results: citas } = await db
+    .prepare(
+      `SELECT x.id, x.orden_id, x.dia, x.hora, x.estado, x.responsable_id, p.nombre AS proveedor, a.organizacion_id
+       FROM visitas_proveedor x JOIN proveedores p ON p.id = x.proveedor_id JOIN ordenes o ON o.id = x.orden_id
+       JOIN activos a ON a.id = o.activo_id
+       WHERE x.dia = ? AND x.estado IN ('propuesta', 'confirmada') AND o.estado NOT IN ('terminada', 'cerrada', 'cancelada')`,
+    )
+    .bind(manana)
+    .all<{
+      id: number;
+      orden_id: number;
+      dia: string;
+      hora: string;
+      estado: 'propuesta' | 'confirmada';
+      responsable_id: number | null;
+      proveedor: string;
+      organizacion_id: number;
+    }>();
+  for (const x of citas) {
+    const comun = { tipo: 'accion', enlace: `/ordenes/${x.orden_id}` } as const;
+    if (x.estado === 'propuesta')
+      ns.push({
+        ...{
+          ...comun,
+          para: 'ordenes.planificar',
+          organizacion: x.organizacion_id,
+          clave: `visita_sin:${x.id}:${x.dia}`,
+        },
+        texto: `${x.proveedor} viene mañana a las ${x.hora} y no lo ha confirmado (orden ${x.orden_id})`,
+      });
+    if (x.responsable_id)
+      ns.push({
+        ...{ ...comun, para: [x.responsable_id], clave: `visita:${x.id}:${x.dia}` },
+        texto: `Mañana a las ${x.hora} recibes a ${x.proveedor} por la orden ${x.orden_id}`,
+      });
+  }
+  const { results: porArreglar } = await db
+    .prepare(
+      `SELECT x.id, x.orden_id, p.nombre AS proveedor, a.organizacion_id FROM orden_recepciones x
+       JOIN proveedores p ON p.id = x.proveedor_id JOIN ordenes o ON o.id = x.orden_id JOIN activos a ON a.id = o.activo_id
+       WHERE x.antes_de < ? AND o.estado NOT IN ('cerrada', 'cancelada')
+         AND NOT EXISTS (SELECT 1 FROM orden_recepciones y WHERE y.orden_id = x.orden_id AND y.id > x.id)`,
+    )
+    .bind(hoy)
+    .all<{ id: number; orden_id: number; proveedor: string; organizacion_id: number }>();
+  for (const x of porArreglar)
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'contrato' },
+      texto: `${x.proveedor} no ha arreglado a tiempo lo que quedaba en la orden ${x.orden_id}`,
+      ...{ enlace: `/ordenes/${x.orden_id}`, clave: `por_arreglar:${x.id}` },
+    });
   const { results: caducan } = await db
     .prepare(
       `SELECT * FROM (SELECT x.id, x.codigo, x.caduca, x.organizacion_id, x.repuesto_id, r.codigo AS repuesto,

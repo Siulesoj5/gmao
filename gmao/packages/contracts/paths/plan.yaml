@@ -171,6 +171,39 @@
                   description: El lunes de cada semana acordada que no ha acabado.
                   items:
                     type: string
+                visitas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      orden_id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      proveedor:
+                        type: string
+                      dia:
+                        type: string
+                      hora:
+                        type: string
+                      horas:
+                        type: number
+                      responsable:
+                        type: [string, 'null']
+                      estado:
+                        type: string
+                        enum: [propuesta, confirmada, hecha, no_vino, anulada]
+                      avisos:
+                        type: array
+                        items:
+                          type: string
+                          enum: [homologacion, ausente]
+                    required:
+                      [id, orden_id, titulo, activo_codigo, proveedor, dia, hora, horas, responsable, estado, avisos]
                 ventanas:
                   type: array
                   items:
@@ -232,6 +265,7 @@
                 - acordadas
                 - reserva
                 - ventanas
+                - visitas
                 - cartera
       default:
         $ref: ../components/responses/Error.yaml
