@@ -165,6 +165,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/enlaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué la une a otras máquinas y a cuáles puede afectar si se para */
+        get: operations["getActivosByIdEnlaces"];
+        put?: never;
+        /** Apuntar qué la une a otra máquina */
+        post: operations["postActivosByIdEnlaces"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/enlaces/{enlace}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar lo que la une a otra máquina */
+        delete: operations["deleteActivosByIdEnlacesByEnlace"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/eventos": {
         parameters: {
             query?: never;
@@ -12912,6 +12947,109 @@ export interface operations {
                         nivel: "baja" | "media" | "alta" | "critica";
                         por_veto: string;
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosByIdEnlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        afecta: {
+                            codigo: string;
+                            /** @enum {string} */
+                            estado: "servicio" | "parada" | "baja";
+                            id: number;
+                            nombre: string;
+                            pasos: number;
+                        }[];
+                        enlaces: {
+                            activo_id: number;
+                            al_reves: number;
+                            codigo: string;
+                            /** @enum {string} */
+                            estado: "servicio" | "parada" | "baja";
+                            id: number;
+                            nombre: string;
+                            nota: string;
+                            /** @enum {string} */
+                            tipo: "alimenta" | "depende" | "controla" | "sustituye";
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdEnlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    al_reves?: boolean;
+                    nota?: string;
+                    otro_id: number;
+                    /** @enum {string} */
+                    tipo: "alimenta" | "depende" | "controla" | "sustituye";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteActivosByIdEnlacesByEnlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enlace: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

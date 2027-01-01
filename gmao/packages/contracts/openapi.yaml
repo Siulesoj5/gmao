@@ -367,6 +367,10 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contador
   /api/activos/{id}/tecnica:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1tecnica
+  /api/activos/{id}/enlaces:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1enlaces
+  /api/activos/{id}/enlaces/{enlace}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1enlaces~1{enlace}
   /api/activos/{id}/piezas:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1piezas
   /api/plantillas-tecnicas/{clase}:

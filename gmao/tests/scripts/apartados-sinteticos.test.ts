@@ -230,6 +230,7 @@ describe('apartados generados', () => {
         'calidad_auditoria_cambios',
         'no_conformidad_cambios',
         'no_conformidad_alcance',
+        'activo_enlaces',
         'ofertas',
         'orden_tiempos_proveedor',
         'reclamaciones',

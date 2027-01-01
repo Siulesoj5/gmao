@@ -1231,3 +1231,134 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/enlaces:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdEnlaces
+    summary: Qué la une a otras máquinas y a cuáles puede afectar si se para
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enlaces:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      tipo:
+                        type: string
+                        enum: [alimenta, depende, controla, sustituye]
+                      al_reves:
+                        type: integer
+                      nota:
+                        type: string
+                      activo_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [servicio, parada, baja]
+                    required: [id, tipo, al_reves, nota, activo_id, codigo, nombre, estado]
+                afecta:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [servicio, parada, baja]
+                      pasos:
+                        type: integer
+                    required: [id, codigo, nombre, estado, pasos]
+              required: [enlaces, afecta]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdEnlaces
+    summary: Apuntar qué la une a otra máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [alimenta, depende, controla, sustituye]
+              otro_id:
+                type: integer
+              al_reves:
+                type: boolean
+              nota:
+                type: string
+            required: [tipo, otro_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/enlaces/{enlace}:
+  delete:
+    tags:
+      - activos
+    operationId: deleteActivosByIdEnlacesByEnlace
+    summary: Quitar lo que la une a otra máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: enlace
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
