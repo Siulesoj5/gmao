@@ -70,7 +70,7 @@ mejora.get('/analisis/candidatos', async (c) => {
        group_concat(o.id) AS ordenes
      FROM ordenes o JOIN activos a ON a.id = o.activo_id JOIN tax_elementos e ON e.id = o.elemento_id
      JOIN tax_subunidades su ON su.id = e.subunidad_id
-     WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-180 days')
+     WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.parte_de IS NULL AND o.estado != 'cancelada' AND o.creada >= datetime('now', '-180 days')
        AND ${filtroActivos(c.get('user'))}
        AND NOT EXISTS (SELECT 1 FROM analisis n WHERE n.activo_id = o.activo_id AND n.elemento_id = o.elemento_id
                        AND n.estado = 'abierto')

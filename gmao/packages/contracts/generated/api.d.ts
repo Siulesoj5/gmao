@@ -6930,6 +6930,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/vinculos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las otras órdenes de la misma avería */
+        get: operations["getOrdenesByIdVinculos"];
+        put?: never;
+        /** Unir otra orden a una avería, o crearla */
+        post: operations["postOrdenesByIdVinculos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ordenes/{id}/vinculos/{vinculo}/quitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Separar dos órdenes unidas */
+        post: operations["postOrdenesByIdVinculosByVinculoQuitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/visitas": {
         parameters: {
             query?: never;
@@ -30782,6 +30817,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getOrdenesByIdVinculos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        averias: {
+                            activo_codigo: string;
+                            creado: string;
+                            /** @enum {string} */
+                            estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                            frena: boolean;
+                            id: number;
+                            motivo: string;
+                            orden_id: number;
+                            /** @enum {string} */
+                            tipo: "diagnostico" | "contencion" | "reparacion" | "verificacion" | "relacionada";
+                            titulo: string;
+                            usuario: string | null;
+                        }[];
+                        ordenes: {
+                            activo_codigo: string;
+                            creado: string;
+                            /** @enum {string} */
+                            estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                            frena: boolean;
+                            id: number;
+                            motivo: string;
+                            orden_id: number;
+                            /** @enum {string} */
+                            tipo: "diagnostico" | "contencion" | "reparacion" | "verificacion" | "relacionada";
+                            titulo: string;
+                            usuario: string | null;
+                        }[];
+                        puede_anadir: boolean;
+                        relacionadas: {
+                            activo_codigo: string;
+                            creado: string;
+                            /** @enum {string} */
+                            estado: "aviso" | "pendiente" | "asignada" | "en_curso" | "en_espera" | "terminada" | "cerrada" | "cancelada";
+                            frena: boolean;
+                            id: number;
+                            motivo: string;
+                            orden_id: number;
+                            /** @enum {string} */
+                            tipo: "diagnostico" | "contencion" | "reparacion" | "verificacion" | "relacionada";
+                            titulo: string;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdVinculos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    frena?: boolean;
+                    motivo?: string;
+                    orden_id?: number | null;
+                    /** @enum {string} */
+                    tipo: "diagnostico" | "contencion" | "reparacion" | "verificacion" | "relacionada";
+                    titulo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdVinculosByVinculoQuitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                vinculo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

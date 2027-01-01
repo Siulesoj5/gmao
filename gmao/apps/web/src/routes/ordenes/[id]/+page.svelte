@@ -24,6 +24,7 @@
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
   import Urgencia from '#lib/features/ordenes/Urgencia.svelte';
+  import Vinculos from '#lib/features/ordenes/Vinculos.svelte';
   import Seguimiento from '#lib/features/ordenes/Seguimiento.svelte';
   import Seguridad from '#lib/features/ordenes/Seguridad.svelte';
   import {
@@ -480,6 +481,7 @@
     />
 
     <Seguimiento orden={o} {planifica} />
+    <Vinculos orden={o} {planifica} alCambiar={() => version++} />
 
     <h2>Historial</h2>
     <ol class="historial">

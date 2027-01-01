@@ -74,6 +74,7 @@ import { seguimiento, sentenciaFijarDocumentos } from './seguimiento.ts';
 import { sentenciasExternalizar } from './externalizar.ts';
 import { comprobarGama, crearOrden, sentenciaVolverAServicio } from './crear.ts';
 import { exigirRevisada, finDeUrgencia } from './urgencias.ts';
+import { sentenciasVinculos, vinculos } from './vinculos.ts';
 import { puedeVer, trabajaEn } from './acceso.ts';
 import { conversacion, quienesAvisaron } from './conversacion.ts';
 import {
@@ -94,6 +95,7 @@ import {
 export const ordenes = new Hono<AppEnv>();
 ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
+ordenes.route('/', vinculos);
 ordenes.route('/', fechas);
 ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
@@ -499,6 +501,9 @@ ordenes.post('/:id/acciones', async (c) => {
       }),
     );
   }
+  stmts.push(
+    ...(await sentenciasVinculos(db, o, accion, optionalText(b.comentario, 1000), { id: u.id, org: orgDe(u) })),
+  );
   if (a === 'terminada' || a === 'cancelada') stmts.push(sentenciaVolverAServicio(db, o.id, o.activo_id));
   // Al cerrar una preventiva, el plan cuenta desde que se hizo (o desde que tocaba, si es de fecha fija) y con las horas de
   // uso de la máquina.

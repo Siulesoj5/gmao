@@ -881,6 +881,10 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1seguimiento
   /api/ordenes/{id}/prioridad:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1prioridad
+  /api/ordenes/{id}/vinculos:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1vinculos
+  /api/ordenes/{id}/vinculos/{vinculo}/quitar:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1vinculos~1{vinculo}~1quitar
   /api/ordenes/{id}/continuacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1continuacion
   /api/ordenes/{id}/fechas:

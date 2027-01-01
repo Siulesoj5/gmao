@@ -174,7 +174,7 @@ amfes.get('/:id', async (c) => {
       ? db
           .prepare(
             `SELECT o.elemento_id, COUNT(*) AS n FROM ordenes o JOIN activos a ON a.id = o.activo_id
-             WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.estado <> 'cancelada' AND o.elemento_id IS NOT NULL
+             WHERE o.tipo = 'correctiva' AND o.sigue_a IS NULL AND o.parte_de IS NULL AND o.estado <> 'cancelada' AND o.elemento_id IS NOT NULL
                AND o.creada >= datetime('now', '-365 days') AND ${filtroActivos(u)}
                AND (a.id = ?1 OR a.clase_id = ?2) GROUP BY o.elemento_id`,
           )
