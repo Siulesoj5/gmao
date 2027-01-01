@@ -285,6 +285,9 @@
                 type: integer
               almacen_id:
                 type: [integer, 'null']
+              motivo_lote:
+                type: string
+                description: Por qué no se coge el que antes caduca
               lote_id:
                 type: [integer, 'null']
               cantidad:

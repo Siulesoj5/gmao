@@ -467,7 +467,7 @@
                       {:else if m.tipo === 'entrada'}Entrada sin pedido
                       {:else}{t.nombre}{/if}
                       {#if m.lote}<span class="muted"> · {m.lote}</span>{/if}
-                      {#if m.comentario && !m.pedido_id && !m.orden_id}<span class="muted"> · {m.comentario}</span>{/if}
+                      {#if m.comentario && !m.pedido_id}<span class="muted"> · {m.comentario}</span>{/if}
                     </td>
                     <td class="muted">
                       {m.almacen}

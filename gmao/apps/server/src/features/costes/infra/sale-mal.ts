@@ -6,6 +6,7 @@ import { fail } from '../../../shared/errors.ts';
 import { nowStamp, optionalDate } from '../../../shared/http.ts';
 import { noConformidadesVisibles } from '../../calidad/infra/http.ts';
 import { COSTE_ORDEN, NC_DE_ORDEN } from '../../calidad/infra/coste.ts';
+import { DIAS_REPETITIVA } from '../../correctivo/domain/historial.ts';
 import { cargosVisibles } from './cargos.ts';
 import { juntar, type Partida } from '../domain/sale-mal.ts';
 
@@ -17,10 +18,10 @@ export const saleMal = new Hono<AppEnv>();
 type Datos = OpResponse<'getCostesSaleMal'>;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** La misma avería otra vez: la misma pieza de la misma máquina, a los 30 días o menos de haberla arreglado. */
+/** La misma avería otra vez: la misma pieza de la misma máquina, antes de los días que ya usa el historial de averías. */
 const REPETIDA = `(SELECT MAX(e.id) FROM ordenes e WHERE e.activo_id = o.activo_id AND e.elemento_id = o.elemento_id
   AND e.id <> o.id AND e.tipo = 'correctiva' AND e.estado IN ('terminada', 'cerrada') AND e.fin < o.creada
-  AND julianday(o.creada) - julianday(e.fin) <= 30)`;
+  AND julianday(o.creada) - julianday(e.fin) <= ${DIAS_REPETITIVA})`;
 
 saleMal.get('/sale-mal', async (c) => {
   const db = c.env.DB;

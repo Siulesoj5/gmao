@@ -35,3 +35,20 @@ export const partirSeries = (texto: string): LoteQueEntra[] =>
     .map((x) => x.trim())
     .filter(Boolean)
     .map((codigo) => ({ ...loteVacio(), codigo }));
+
+type Lote = Lotes['lotes'][number];
+/** Los lotes que quedan en un almacén, con cuánto hay de cada uno ahí. Vienen ya con el que antes caduca, el primero. */
+export const enAlmacen = (d: Lotes, almacen: number): (Lote & { n: number })[] =>
+  d.lotes.flatMap((l) => {
+    const n = l.por_almacen.find((a) => a.almacen_id === almacen)?.cantidad ?? 0;
+    return n > 0 ? [{ ...l, n }] : [];
+  });
+
+/** El que se puede usar y caduca antes que el elegido, si lo hay. */
+export function queCaducaAntes(hay: readonly Lote[], elegido: number | null): Lote | null {
+  const este = hay.find((l) => l.id === elegido);
+  if (!este) return null;
+  return (
+    hay.find((l) => l.id !== elegido && !l.no_usar && l.caduca && (!este.caduca || l.caduca < este.caduca)) ?? null
+  );
+}

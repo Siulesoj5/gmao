@@ -12,7 +12,7 @@ Las no conformidades decían qué pasó y qué se hizo, pero no lo que costó. E
 - La ficha de cada no conformidad dice lo que ha costado: las órdenes hechas para arreglarla y los gastos que trajo. Las órdenes que se piden desde ella se apuntan solas; otras se añaden por su número. Cada orden cuenta en una sola.
 - Un gasto sin orden puede decir por qué no conformidad es. El dinero que vuelve de él también.
 - Una página de Costes suma cuatro cosas: arreglar no conformidades, los gastos que trajeron, las averías repetidas y el material que llegó mal y se tiró. Son los costes de fallos de Juran. Nada se cuenta dos veces: una orden de una no conformidad no cuenta como avería repetida.
-- Una avería se repite si falla la misma pieza de la misma máquina en los 30 días siguientes a terminar el arreglo. Es la regla que ya usaban las cifras de los proveedores.
+- Una avería se repite si falla la misma pieza de la misma máquina en los 90 días siguientes a terminar el arreglo. Es el plazo que ya usaba el historial de averías.
 - Se ve mes a mes y comparado con el gasto de mantenimiento. La revisión por la dirección enlaza con sus mismas fechas.
 
 ## Consecuencias

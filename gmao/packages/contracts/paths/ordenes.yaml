@@ -812,6 +812,9 @@
               cantidad:
                 type: number
                 exclusiveMinimum: 0
+              motivo_lote:
+                type: string
+                description: Por qué no se coge el que antes caduca
               lote_id:
                 type:
                   - integer

@@ -42,6 +42,7 @@
   let almacen_id = $state(0);
   let cantidad = $state<number | null>(1);
   let lote_id = $state<number | null>(null);
+  let motivo_lote = $state('');
   const form = new EstadoForm();
   const datos = $derived(
     abierto === 'sacar'
@@ -58,7 +59,7 @@
     repuesto_id = 0;
     almacen_id = 0;
     cantidad = 1;
-    lote_id = null;
+    [lote_id, motivo_lote] = [null, ''];
   }
 
   function enviar(e: SubmitEvent) {
@@ -67,7 +68,13 @@
     void form.run(async () => {
       await api('POST', '/api/ordenes/{id}/materiales', {
         params: { id: ordenId },
-        body: { repuesto_id, almacen_id, cantidad: cantidad ?? 0, lote_id, ...(devolver ? { devolver: true } : {}) },
+        body: {
+          repuesto_id,
+          almacen_id,
+          cantidad: cantidad ?? 0,
+          lote_id,
+          ...(devolver ? { devolver: true } : { motivo_lote }),
+        },
       });
       avisos.ok(devolver ? 'Devuelto al almacén' : 'Sacado del almacén');
       abierto = null;
@@ -142,7 +149,7 @@
               </select>
             </label>
             {#if elegido && elegido.control !== 'no' && almacen_id}
-              <ElegirLote repuestoId={repuesto_id} almacenId={almacen_id} usar bind:lote_id />
+              <ElegirLote repuestoId={repuesto_id} almacenId={almacen_id} usar bind:lote_id bind:motivo={motivo_lote} />
             {/if}
             <label class="campo">
               <span><Icono nombre="boxes" tamano={16} />Cantidad{elegido ? ` (${elegido.unidad})` : ''}</span>
