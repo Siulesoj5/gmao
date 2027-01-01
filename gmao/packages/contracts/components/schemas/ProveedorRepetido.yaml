@@ -1,0 +1,17 @@
+type: object
+properties:
+  id:
+    type: integer
+  codigo:
+    type: string
+  nombre:
+    type: string
+  nif:
+    type: string
+  telefono:
+    type: string
+  email:
+    type: string
+  web:
+    type: string
+required: [id, codigo, nombre, nif, telefono, email, web]

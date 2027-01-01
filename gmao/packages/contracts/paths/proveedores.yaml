@@ -87,6 +87,149 @@
             schema:
               $ref: ../components/schemas/Id.yaml
       default: *a1
+/api/proveedores/repetidos:
+  get:
+    tags:
+      - proveedores
+    operationId: getProveedoresRepetidos
+    summary: Proveedores que parecen la misma empresa
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                total:
+                  type: integer
+                parejas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      a:
+                        $ref: ../components/schemas/ProveedorRepetido.yaml
+                      b:
+                        $ref: ../components/schemas/ProveedorRepetido.yaml
+                      porque:
+                        type: string
+                        enum: [nif, nombre, contacto]
+                    required: [a, b, porque]
+              required: [total, parejas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proveedores/repetidos/juntar:
+  get:
+    tags:
+      - proveedores
+    operationId: getProveedoresRepetidosJuntar
+    summary: Qué pasaría al juntar dos proveedores
+    parameters:
+      - name: queda
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: quita
+        in: query
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                queda:
+                  $ref: ../components/schemas/ProveedorRepetido.yaml
+                quita:
+                  $ref: ../components/schemas/ProveedorRepetido.yaml
+                impide:
+                  type: array
+                  items:
+                    type: string
+                pasa:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      que:
+                        type: string
+                      cuantos:
+                        type: integer
+                    required: [que, cuantos]
+                completa:
+                  type: array
+                  items:
+                    type: string
+                ojo:
+                  type: array
+                  items:
+                    type: string
+              required: [queda, quita, impide, pasa, completa, ojo]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - proveedores
+    operationId: postProveedoresRepetidosJuntar
+    summary: Juntar dos proveedores en uno
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              queda_id:
+                type: integer
+              quita_id:
+                type: integer
+              motivo:
+                type: string
+            required: [queda_id, quita_id, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/proveedores/repetidos/distintos:
+  post:
+    tags:
+      - proveedores
+    operationId: postProveedoresRepetidosDistintos
+    summary: Decir que dos proveedores parecidos son dos empresas
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              a_id:
+                type: integer
+              b_id:
+                type: integer
+              motivo:
+                type: string
+            required: [a_id, b_id, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/proveedores/{id}:
   get:
     tags:
@@ -109,6 +252,34 @@
                 - $ref: ../components/schemas/Proveedor.yaml
                 - type: object
                   properties:
+                    juntado_en:
+                      type: [object, 'null']
+                      description: Con cuál se juntó este, si se quitó por repetido
+                      properties:
+                        id:
+                          type: integer
+                        nombre:
+                          type: string
+                        motivo:
+                          type: string
+                      required: [id, nombre, motivo]
+                    juntados:
+                      description: Los repetidos que se han juntado en este
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          nombre:
+                            type: string
+                          motivo:
+                            type: string
+                          creado:
+                            type: string
+                          quien:
+                            type: [string, 'null']
+                        required: [id, nombre, motivo, creado, quien]
                     estadisticas:
                       type: object
                       properties:
@@ -160,6 +331,8 @@
                         - compromisos_cumplidos_pct
                   required:
                     - estadisticas
+                    - juntado_en
+                    - juntados
       default: *a1
   put:
     tags:

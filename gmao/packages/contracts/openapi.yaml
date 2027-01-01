@@ -1269,6 +1269,12 @@ paths:
     $ref: ./paths/papeles.yaml#/~1api~1papeles~1{id}~1revision
   /api/proveedores:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores
+  /api/proveedores/repetidos:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1repetidos
+  /api/proveedores/repetidos/juntar:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1repetidos~1juntar
+  /api/proveedores/repetidos/distintos:
+    $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1repetidos~1distintos
   /api/proveedores/{id}/incumplimientos:
     $ref: ./paths/proveedores.yaml#/~1api~1proveedores~1{id}~1incumplimientos
   /api/proveedores/{id}:
