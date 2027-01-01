@@ -6348,6 +6348,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/no-conformidades/{id}/alcance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar a qué más le puede pasar lo mismo */
+        post: operations["postNoConformidadesByIdAlcance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/alcance/{linea}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir si a eso también le pasa */
+        put: operations["putNoConformidadesByIdAlcanceByLinea"];
+        post?: never;
+        /** Quitar de la lista algo que no se ha mirado */
+        delete: operations["deleteNoConformidadesByIdAlcanceByLinea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/no-conformidades/{id}/autorizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autorizar que se acepte así */
+        post: operations["postNoConformidadesByIdAutorizacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/no-conformidades/{id}/estado": {
         parameters: {
             query?: never;
@@ -30279,6 +30331,8 @@ export interface operations {
                         alcance: string;
                         analisis: string | null;
                         analisis_id: number | null;
+                        autorizada: string | null;
+                        autorizada_por: string | null;
                         cambios: {
                             creado: string;
                             detalle: string;
@@ -30295,12 +30349,47 @@ export interface operations {
                         evidencia: string;
                         /** @description Lo que falta para cerrarla */
                         falta: string[];
+                        /** @enum {string|null} */
+                        impacto_ambiente: "no" | "poco" | "mucho" | null;
+                        /** @enum {string|null} */
+                        impacto_calidad: "no" | "poco" | "mucho" | null;
+                        /** @enum {string|null} */
+                        impacto_coste: "no" | "poco" | "mucho" | null;
+                        /** @enum {string|null} */
+                        impacto_produccion: "no" | "poco" | "mucho" | null;
+                        /** @enum {string|null} */
+                        impacto_seguridad: "no" | "poco" | "mucho" | null;
                         instrumento: string | null;
                         instrumento_id: number | null;
+                        /** @description A qué más le puede pasar lo mismo */
+                        lista: {
+                            de_id: number | null;
+                            id: number;
+                            nombre: string;
+                            nota: string;
+                            /** @enum {string|null} */
+                            resultado: "afectado" | "bien" | null;
+                            revisado: string | null;
+                            revisado_por: string | null;
+                            /** @enum {string} */
+                            tipo: "maquina" | "orden" | "aparato" | "lote";
+                        }[];
                         /** @enum {integer|null} */
                         necesita_accion: 0 | 1 | null;
                         necesita_motivo: string;
                         orden_id: number | null;
+                        /** @description Las repetidas de esta, las enlazadas y las parecidas del último año */
+                        otras: {
+                            detectada: string;
+                            /** @enum {string} */
+                            estado: "abierta" | "cerrada" | "duplicada";
+                            id: number;
+                            linea: number | null;
+                            /** @enum {string} */
+                            relacion: "repetida" | "relacionada" | "parecida";
+                            titulo: string;
+                        }[];
+                        propuesta_por: number | null;
                         proveedor: string | null;
                         proveedor_id: number | null;
                         puede_cambiar: boolean;
@@ -30334,6 +30423,16 @@ export interface operations {
                     fecha_objetivo?: string | null;
                     /** @enum {string|null} */
                     gravedad?: "menor" | "mayor" | "critica" | null;
+                    /** @enum {string|null} */
+                    impacto_ambiente?: "no" | "poco" | "mucho" | null;
+                    /** @enum {string|null} */
+                    impacto_calidad?: "no" | "poco" | "mucho" | null;
+                    /** @enum {string|null} */
+                    impacto_coste?: "no" | "poco" | "mucho" | null;
+                    /** @enum {string|null} */
+                    impacto_produccion?: "no" | "poco" | "mucho" | null;
+                    /** @enum {string|null} */
+                    impacto_seguridad?: "no" | "poco" | "mucho" | null;
                     necesita_accion?: boolean | null;
                     necesita_motivo?: string;
                     requisito: string;
@@ -30342,6 +30441,120 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdAlcance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    de_id?: number | null;
+                    iguales?: boolean;
+                    texto?: string;
+                    /** @enum {string} */
+                    tipo?: "maquina" | "orden" | "aparato" | "lote" | "relacionada";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anadidas: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putNoConformidadesByIdAlcanceByLinea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                linea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                    /** @enum {string|null} */
+                    resultado: "afectado" | "bien" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteNoConformidadesByIdAlcanceByLinea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                linea: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postNoConformidadesByIdAutorizacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Correcto */
             200: {

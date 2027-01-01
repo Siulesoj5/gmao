@@ -229,6 +229,7 @@ describe('apartados generados', () => {
         'calidad_auditoria_puntos',
         'calidad_auditoria_cambios',
         'no_conformidad_cambios',
+        'no_conformidad_alcance',
         'ofertas',
         'orden_tiempos_proveedor',
         'reclamaciones',

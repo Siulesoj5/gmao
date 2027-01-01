@@ -30,6 +30,30 @@ export const DISPOSICIONES = {
   desecho: 'Se tira',
   concesion: 'Se acepta así',
 } as const;
+export const IMPACTOS = {
+  seguridad: 'Seguridad',
+  ambiente: 'Ambiente',
+  produccion: 'Producción',
+  coste: 'Coste',
+  calidad: 'Calidad',
+} as const;
+export const CUANTO = { no: 'No', poco: 'Poco', mucho: 'Mucho' } as const;
+/** «Seguridad: mucho · Coste: poco», y lo que nadie ha valorado, aparte. */
+export function perjuicio(x: Pick<Ficha, `impacto_${keyof typeof IMPACTOS}`>): string | null {
+  const todos = Object.entries(IMPACTOS).map(([k, n]) => [n, x[`impacto_${k as keyof typeof IMPACTOS}`]] as const);
+  const dichos = todos.flatMap(([n, v]) => (v ? `${n}: ${CUANTO[v].toLowerCase()}` : []));
+  const faltan = todos.flatMap(([n, v]) => (v ? [] : n.toLowerCase()));
+  if (!dichos.length) return null;
+  return [...dichos, ...(faltan.length ? [`sin valorar: ${faltan.join(', ')}`] : [])].join(' · ');
+}
+export const TIPOS_ALCANCE = {
+  maquina: 'Una máquina',
+  orden: 'Una orden',
+  aparato: 'Un aparato de medida',
+  lote: 'Un lote u otra cosa',
+  relacionada: 'Otra no conformidad',
+} as const;
+export const RELACIONES = { repetida: 'Repetida de esta', relacionada: 'Enlazada', parecida: 'Parecida' } as const;
 export const QUE: Record<Ficha['cambios'][number]['que'], string> = {
   creada: 'Apuntada',
   cambiada: 'Cambiada',

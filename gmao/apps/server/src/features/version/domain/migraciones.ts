@@ -137,4 +137,5 @@ export const MIGRACIONES = [
   '0195_compromisos_de_la_semana.sql',
   '0196_codigos_y_datos_de_documentos.sql',
   '0197_objetivos_entre_dos_valores.sql',
+  '0198_alcance_de_no_conformidades.sql',
 ] as const;

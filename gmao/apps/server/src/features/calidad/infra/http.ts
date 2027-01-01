@@ -10,7 +10,8 @@ import type { SessionUser } from '../../../shared/user.ts';
 import { comprobarPersona } from '../../mejora/infra/http.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { comprobarProveedor } from '../../proveedores/infra/http.ts';
-import { DISPOSICIONES, faltaParaCerrar, GRAVEDADES, ORIGENES } from '../domain/cierre.ts';
+import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES } from '../domain/cierre.ts';
+import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
 
 /** No conformidades: lo que no sale como debe, qué se hace con ello y cómo se evita. En /api/no-conformidades. */
 export const noConformidades = new Hono<AppEnv>();
@@ -33,7 +34,8 @@ noConformidades.get('/', async (c) => {
   const orden = optionalId(c.req.query('orden_id') || null, 'Orden');
   const { results } = await c.env.DB.prepare(
     `SELECT ${COLUMNAS} FROM ${DESDE}
-     WHERE ${noConformidadesVisibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1) AND (?2 IS NULL OR x.orden_id = ?2)
+     WHERE ${noConformidadesVisibles(c.get('user'))} AND (?1 IS NULL OR x.activo_id = ?1
+       OR x.id IN (SELECT no_conformidad_id FROM no_conformidad_alcance WHERE activo_id = ?1)) AND (?2 IS NULL OR x.orden_id = ?2)
      ORDER BY x.estado <> 'abierta', x.fecha_objetivo IS NULL, x.fecha_objetivo, x.id DESC LIMIT 500`,
   )
     .bind(activo, orden)
@@ -41,22 +43,29 @@ noConformidades.get('/', async (c) => {
   return reply<'getNoConformidades'>(c, results);
 });
 
-type Guardada = Omit<Ficha, 'falta' | 'acciones' | 'cambios' | 'puede_cambiar'> & { analisis_estado: string | null };
+type Guardada = Omit<Ficha, 'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'puede_cambiar'> & {
+  analisis_estado: string | null;
+};
 
-async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
+export async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
   return (
     (await c.env.DB.prepare(
       `SELECT ${COLUMNAS}, x.descripcion, x.requisito, x.evidencia, x.orden_id, x.proveedor_id, p.nombre AS proveedor, x.instrumento_id, it.codigo AS instrumento,
          x.contencion, x.alcance, x.disposicion, x.disposicion_detalle, x.necesita_accion, x.necesita_motivo,
-         x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de
+         x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de,
+         ${IMPACTOS.map((i) => `x.impacto_${i}`).join(', ')}, x.propuesta_por, au.nombre AS autorizada_por, x.autorizada
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
-       LEFT JOIN instrumentos it ON it.id = x.instrumento_id
+       LEFT JOIN instrumentos it ON it.id = x.instrumento_id LEFT JOIN usuarios au ON au.id = x.autorizada_por
        WHERE x.id = ? AND ${noConformidadesVisibles(c.get('user'))}`,
     )
       .bind(id)
       .first<Guardada>()) ?? fail(404, 'Esa no conformidad no existe')
   );
 }
+
+/** Aceptarlo así sin que nadie lo haya autorizado. */
+const sinAutorizar = (x: Pick<Guardada, 'disposicion' | 'autorizada'>) =>
+  x.disposicion === 'concesion' && !x.autorizada;
 
 const accionesDe = async (db: D1Database, id: number) =>
   (
@@ -73,8 +82,12 @@ const accionesDe = async (db: D1Database, id: number) =>
 noConformidades.get('/:id', async (c) => {
   const db = c.env.DB;
   const { analisis_estado, ...x } = await buscar(c);
-  const [acciones, cambios] = await Promise.all([
+  const u = c.get('user');
+  const [acciones, lista, otras, sin_mirar, cambios] = await Promise.all([
     accionesDe(db, x.id),
+    leerAlcance(db, u, x.id),
+    leerOtras(db, noConformidadesVisibles(u), x.id),
+    sinMirar(db, x.id),
     db
       .prepare(
         `SELECT z.que, z.detalle, u.nombre AS usuario, z.creado FROM no_conformidad_cambios z
@@ -85,17 +98,26 @@ noConformidades.get('/:id', async (c) => {
   ]);
   return reply<'getNoConformidadesById'>(c, {
     ...x,
-    acciones,
+    ...{ acciones, lista, otras },
     cambios: cambios.results,
     falta:
       x.estado === 'abierta'
-        ? faltaParaCerrar({ ...x, acciones, analisis_abierto: analisis_estado === 'abierto' })
+        ? faltaParaCerrar({
+            ...{ ...x, acciones, sin_mirar, sin_autorizar: sinAutorizar(x) },
+            analisis_abierto: analisis_estado === 'abierto',
+          })
         : [],
-    puede_cambiar: tiene(c.get('user'), 'ordenes.planificar'),
+    puede_cambiar: tiene(u, 'ordenes.planificar'),
   });
 });
 
-const apuntar = (db: D1Database, id: number | null, que: Ficha['cambios'][number]['que'], detalle: string, u: number) =>
+export const apuntar = (
+  db: D1Database,
+  id: number | null,
+  que: Ficha['cambios'][number]['que'],
+  detalle: string,
+  u: number,
+) =>
   db
     .prepare(
       `INSERT INTO no_conformidad_cambios (no_conformidad_id, que, detalle, usuario_id)
@@ -193,6 +215,8 @@ const NOMBRES: Record<string, string> = {
   disposicion_detalle: 'Detalle de lo que se hace',
   necesita_accion: 'Si hay que quitar la causa',
   necesita_motivo: 'Por qué',
+  ...{ impacto_seguridad: 'Daño a la seguridad', impacto_ambiente: 'Daño al ambiente' },
+  ...{ impacto_produccion: 'Daño a la producción', impacto_coste: 'Coste', impacto_calidad: 'Daño a la calidad' },
   analisis_id: 'Análisis de la causa',
   responsable_id: 'Responsable',
   fecha_objetivo: 'Fecha objetivo',
@@ -226,6 +250,12 @@ noConformidades.put('/:id', async (c) => {
     analisis_id: optionalId(b.analisis_id, 'Análisis'),
     responsable_id: optionalId(b.responsable_id, 'Responsable'),
     fecha_objetivo: optionalDate(b.fecha_objetivo, 'Fecha objetivo'),
+    ...Object.fromEntries(
+      IMPACTOS.map((i) => {
+        const v = b[`impacto_${i}`];
+        return [`impacto_${i}`, v ? oneOf(v, CUANTO, 'A qué perjudica') : null];
+      }),
+    ),
   };
   await comprobarPersona(db, f.responsable_id, orgDe(u));
   if (
@@ -238,8 +268,26 @@ noConformidades.put('/:id', async (c) => {
     fail(400, 'Ese análisis no existe');
   const cambia = Object.entries(f).filter(([k, v]) => x[k as keyof Guardada] !== v);
   if (!cambia.length) return reply<'putNoConformidadesById'>(c, { ok: true });
+  // Si cambia lo que se acepta, lo autorizado antes ya no vale.
+  const concesion = cambia.some(([k]) => k === 'disposicion' || k === 'disposicion_detalle');
+  const propone = concesion && f.disposicion === 'concesion';
   await db.batch([
     exigir(db, '(SELECT estado FROM no_conformidades WHERE id = ?) = ?', x.id, x.estado),
+    ...(concesion
+      ? [
+          db
+            .prepare(
+              'UPDATE no_conformidades SET propuesta_por = ?, autorizada_por = NULL, autorizada = NULL WHERE id = ?',
+            )
+            .bind(propone ? u.id : null, x.id),
+        ]
+      : []),
+    ...(propone
+      ? sentenciasNotificar(db, {
+          ...{ para: 'ordenes.planificar', organizacion: orgDe(u), salvo: u.id, tipo: 'accion' },
+          ...{ enlace: `/no-conformidades/${x.id}`, texto: `Hay que autorizar que se acepte así: «${f.titulo}»` },
+        })
+      : []),
     db
       .prepare(`UPDATE no_conformidades SET ${cambia.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
       .bind(...cambia.map(([, v]) => v), x.id),
@@ -277,6 +325,8 @@ noConformidades.post('/:id/estado', async (c) => {
       ...x,
       acciones: await accionesDe(db, x.id),
       analisis_abierto: x.analisis_estado === 'abierto',
+      sin_autorizar: sinAutorizar(x),
+      sin_mirar: await sinMirar(db, x.id),
     });
     if (falta.length) fail(409, `Para cerrarla falta ${falta.join(', ')}`);
     detalle = optionalText(b.texto, 1000);
@@ -293,6 +343,7 @@ noConformidades.post('/:id/estado', async (c) => {
       .prepare('UPDATE no_conformidades SET estado = ?, cerrada = ?, duplicada_de = ? WHERE id = ?')
       .bind(a, a === 'abierta' ? null : nowStamp(), duplicada, x.id),
     // Lo que se había encargado sigue en la que se queda.
+    ...(duplicada ? juntarAlcance(db, x.id, duplicada, u.id) : []),
     ...(duplicada
       ? ['acciones', 'calidad_auditoria_puntos', 'controles'].map((t) =>
           db.prepare(`UPDATE ${t} SET no_conformidad_id = ? WHERE no_conformidad_id = ?`).bind(duplicada, x.id),
@@ -305,3 +356,5 @@ noConformidades.post('/:id/estado', async (c) => {
   }).run();
   return reply<'postNoConformidadesByIdEstado'>(c, { ok: true });
 });
+
+rutasAlcance(noConformidades, { buscar, apuntar });

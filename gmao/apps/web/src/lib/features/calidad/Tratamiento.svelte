@@ -4,7 +4,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { DISPOSICIONES, type Ficha, GRAVEDADES } from './vista.ts';
+  import { CUANTO, DISPOSICIONES, type Ficha, GRAVEDADES, IMPACTOS } from './vista.ts';
 
   /** Lo que se decide sobre una no conformidad. Se puede guardar a medias. */
   let { ficha, alGuardar, alCancelar }: { ficha: Ficha; alGuardar: () => void; alCancelar: () => void } = $props();
@@ -23,6 +23,14 @@
   let analisis_id = $state(x.analisis_id ?? 0);
   let responsable_id = $state(x.responsable_id ?? 0);
   let fecha_objetivo = $state(x.fecha_objetivo ?? '');
+  type Impacto = keyof typeof IMPACTOS;
+  const impactos = Object.entries(IMPACTOS) as [Impacto, string][];
+  const impacto = $state(
+    Object.fromEntries(impactos.map(([k]) => [k, x[`impacto_${k}`] ?? ''])) as Record<
+      Impacto,
+      keyof typeof CUANTO | ''
+    >,
+  );
   const personas = api('GET', '/api/asignables');
   const analisis = api('GET', '/api/analisis');
   const form = new EstadoForm();
@@ -35,6 +43,11 @@
         body: {
           ...{ titulo, descripcion, requisito, evidencia, contencion, alcance, disposicion_detalle, necesita_motivo },
           gravedad: gravedad || null,
+          impacto_seguridad: impacto.seguridad || null,
+          impacto_ambiente: impacto.ambiente || null,
+          impacto_produccion: impacto.produccion || null,
+          impacto_coste: impacto.coste || null,
+          impacto_calidad: impacto.calidad || null,
           disposicion: disposicion || null,
           necesita_accion: necesita === '' ? null : necesita === 'si',
           analisis_id: analisis_id || null,
@@ -70,6 +83,20 @@
     </label>
     <label>Cerrada antes del <CampoFecha bind:value={fecha_objetivo} /></label>
   </div>
+  <fieldset>
+    <legend>A qué perjudica</legend>
+    <div class="cinco">
+      {#each impactos as [k, n] (k)}
+        <label>
+          {n}
+          <select bind:value={impacto[k]}>
+            <option value="">Sin valorar</option>
+            {#each Object.entries(CUANTO) as [v, c] (v)}<option value={v}>{c}</option>{/each}
+          </select>
+        </label>
+      {/each}
+    </div>
+  </fieldset>
   <label>Qué se hizo nada más verlo <textarea maxlength="2000" bind:value={contencion}></textarea></label>
   <label>
     A qué más puede afectar
@@ -88,6 +115,9 @@
       <label>
         {disposicion === 'concesion' ? 'En qué condiciones se acepta' : 'Detalle'}
         <input required={disposicion === 'concesion'} maxlength="1000" bind:value={disposicion_detalle} />
+        {#if disposicion === 'concesion'}<small class="muted">
+            Cuántas piezas, hasta cuándo. Hay que autorizarlo.
+          </small>{/if}
       </label>
     {/if}
   </div>
@@ -127,6 +157,19 @@
     display: grid;
     gap: 4px;
     align-content: start;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    padding: 0 0 6px;
+  }
+  .cinco {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
   }
   .dos {
     display: grid;

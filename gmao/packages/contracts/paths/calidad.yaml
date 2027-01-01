@@ -127,6 +127,73 @@
                       type: [string, 'null']
                     duplicada_de:
                       type: [integer, 'null']
+                    impacto_seguridad:
+                      type: [string, 'null']
+                      enum: ['no', poco, mucho, null]
+                    impacto_ambiente:
+                      type: [string, 'null']
+                      enum: ['no', poco, mucho, null]
+                    impacto_produccion:
+                      type: [string, 'null']
+                      enum: ['no', poco, mucho, null]
+                    impacto_coste:
+                      type: [string, 'null']
+                      enum: ['no', poco, mucho, null]
+                    impacto_calidad:
+                      type: [string, 'null']
+                      enum: ['no', poco, mucho, null]
+                    propuesta_por:
+                      type: [integer, 'null']
+                    autorizada_por:
+                      type: [string, 'null']
+                    autorizada:
+                      type: [string, 'null']
+                    lista:
+                      description: A qué más le puede pasar lo mismo
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          tipo:
+                            type: string
+                            enum: [maquina, orden, aparato, lote]
+                          de_id:
+                            type: [integer, 'null']
+                          nombre:
+                            type: string
+                          resultado:
+                            type: [string, 'null']
+                            enum: [afectado, bien, null]
+                          nota:
+                            type: string
+                          revisado_por:
+                            type: [string, 'null']
+                          revisado:
+                            type: [string, 'null']
+                        required: [id, tipo, de_id, nombre, resultado, nota, revisado_por, revisado]
+                    otras:
+                      description: Las repetidas de esta, las enlazadas y las parecidas del último año
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          titulo:
+                            type: string
+                          estado:
+                            type: string
+                            enum: [abierta, cerrada, duplicada]
+                          detectada:
+                            type: string
+                          relacion:
+                            type: string
+                            enum: [repetida, relacionada, parecida]
+                          linea:
+                            type: [integer, 'null']
+                        required: [id, titulo, estado, detectada, relacion, linea]
                     puede_cambiar:
                       type: boolean
                     acciones:
@@ -211,6 +278,16 @@
                       analisis_id,
                       analisis,
                       duplicada_de,
+                      impacto_seguridad,
+                      impacto_ambiente,
+                      impacto_produccion,
+                      impacto_coste,
+                      impacto_calidad,
+                      propuesta_por,
+                      autorizada_por,
+                      autorizada,
+                      lista,
+                      otras,
                       puede_cambiar,
                       acciones,
                       cambios,
@@ -266,6 +343,21 @@
                 type: [integer, 'null']
               fecha_objetivo:
                 type: [string, 'null']
+              impacto_seguridad:
+                type: [string, 'null']
+                enum: ['no', poco, mucho, null]
+              impacto_ambiente:
+                type: [string, 'null']
+                enum: ['no', poco, mucho, null]
+              impacto_produccion:
+                type: [string, 'null']
+                enum: ['no', poco, mucho, null]
+              impacto_coste:
+                type: [string, 'null']
+                enum: ['no', poco, mucho, null]
+              impacto_calidad:
+                type: [string, 'null']
+                enum: ['no', poco, mucho, null]
             required: [titulo, descripcion, requisito]
     responses:
       '200':
@@ -303,6 +395,132 @@
               duplicada_de:
                 type: [integer, 'null']
             required: [estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/alcance:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdAlcance
+    summary: Apuntar a qué más le puede pasar lo mismo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tipo:
+                type: string
+                enum: [maquina, orden, aparato, lote, relacionada]
+              de_id:
+                type: [integer, 'null']
+              texto:
+                type: string
+              iguales:
+                type: boolean
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                anadidas:
+                  type: integer
+              required: [anadidas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/alcance/{linea}:
+  put:
+    tags:
+      - calidad
+    operationId: putNoConformidadesByIdAlcanceByLinea
+    summary: Decir si a eso también le pasa
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: linea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              resultado:
+                type: [string, 'null']
+                enum: [afectado, bien, null]
+              nota:
+                type: string
+            required: [resultado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - calidad
+    operationId: deleteNoConformidadesByIdAlcanceByLinea
+    summary: Quitar de la lista algo que no se ha mirado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: linea
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/no-conformidades/{id}/autorizacion:
+  post:
+    tags:
+      - calidad
+    operationId: postNoConformidadesByIdAutorizacion
+    summary: Autorizar que se acepte así
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto
