@@ -51,6 +51,7 @@ export const RUTAS_MENU = [
   '/costes',
   '/costes/trabajos',
   '/costes/unidades',
+  '/costes/paradas',
   '/informe',
   '/taxonomia',
   '/maestros',

@@ -2947,6 +2947,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/paradas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se pierde mientras las máquinas están paradas */
+        get: operations["getCostesParadas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/paradas/ordenes/{id}/recuperadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Apuntar las horas de una parada que se recuperaron después */
+        put: operations["putCostesParadasOrdenesRecuperadas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/paradas/tarifas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir lo que se pierde en una hora de parada de una máquina */
+        post: operations["postCostesParadasTarifas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/paradas/tarifas/{id}/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aprobar o descartar una tarifa de parada */
+        post: operations["postCostesParadasTarifasDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/presupuestos": {
         parameters: {
             query?: never;
@@ -20561,6 +20629,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesParadas: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anio: number;
+                        coste: number;
+                        horas: number;
+                        maquinas: {
+                            activo: string;
+                            activo_id: number;
+                            coste: number;
+                            horas: number;
+                            paradas: number;
+                            sin_valorar: number;
+                        }[];
+                        paradas: {
+                            activo: string;
+                            activo_id: number;
+                            coste: number | null;
+                            dia: string;
+                            euros_hora: number | null;
+                            horas: number;
+                            id: number;
+                            motivo: string;
+                            perdidas: number;
+                            recuperadas: number;
+                            repetidas: number;
+                            tarifa_de: string | null;
+                            tipo: string;
+                            titulo: string;
+                        }[];
+                        puede_gestionar: boolean;
+                        sin_valorar: number;
+                        tarifas: {
+                            activo: string;
+                            activo_id: number;
+                            aprobada: string | null;
+                            aprobada_por: string | null;
+                            creado: string;
+                            desde: string;
+                            euros_hora: number;
+                            id: number;
+                            margen_unidad: number | null;
+                            motivo: string;
+                            unidades_hora: number | null;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesParadasOrdenesRecuperadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    horas: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesParadasTarifas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id: number;
+                    desde: string;
+                    euros_hora?: number | null;
+                    margen_unidad?: number | null;
+                    motivo: string;
+                    unidades_hora?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        aprobada: boolean;
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesParadasTarifasDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aprobar: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

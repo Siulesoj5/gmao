@@ -799,6 +799,14 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1datos-tecnicos
   /api/activos/{id}/modelo:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1modelo
+  /api/costes/paradas:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1paradas
+  /api/costes/paradas/tarifas:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1paradas~1tarifas
+  /api/costes/paradas/tarifas/{id}/decidir:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1paradas~1tarifas~1{id}~1decidir
+  /api/costes/paradas/ordenes/{id}/recuperadas:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1paradas~1ordenes~1{id}~1recuperadas
   /api/costes/trabajos:
     $ref: ./paths/presupuestos-trabajos.yaml#/~1api~1costes~1trabajos
   /api/costes/trabajos/sugerencias:
