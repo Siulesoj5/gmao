@@ -29,6 +29,21 @@ export const TABLAS_PEQUENAS = new Set([
 /** Como mucho, las consultas que D1 deja hacer en una petición con el plan gratuito. */
 export const MAX_CONSULTAS = 50;
 
+/** Como mucho, los SELECT que D1 deja unir con UNION, INTERSECT o EXCEPT. El SQLite de las pruebas deja 500. */
+export const MAX_UNIDOS = 5;
+
+/** Cuántos SELECT une como mucho una misma consulta, contando cada paréntesis por separado. */
+export function selectUnidos(sql: string): number {
+  const niveles = [1];
+  let mas = 1;
+  for (const [t] of sql.matchAll(/'(?:[^']|'')*'|--[^\n]*|[()]|\b(?:UNION|INTERSECT|EXCEPT)\b/gi)) {
+    if (t === '(') niveles.push(1);
+    else if (t === ')') niveles.pop();
+    else if (/^[uie]/i.test(t)) mas = Math.max(mas, ++niveles[niveles.length - 1]!);
+  }
+  return mas;
+}
+
 interface Paso {
   id: number;
   parent: number;
