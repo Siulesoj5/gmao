@@ -991,6 +991,8 @@ paths:
     $ref: ./paths/plan.yaml#/~1api~1plan~1borradores~1{id}~1publicar
   /api/plan/semana:
     $ref: ./paths/plan.yaml#/~1api~1plan~1semana
+  /api/plan/semana/antes:
+    $ref: ./paths/plan.yaml#/~1api~1plan~1semana~1antes
   /api/plan/ventanas:
     $ref: ./paths/plan.yaml#/~1api~1plan~1ventanas
   /api/plan/ventanas/{id}:

@@ -397,6 +397,11 @@ ordenes.post('/:id/acciones', async (c) => {
   }
   if (accion === 'iniciar') {
     if (o.permiso && !o.permiso_autorizado) fail(409, 'Falta que el responsable autorice el permiso de trabajo');
+    const inseguro = await db
+      .prepare("SELECT detalle FROM orden_frenos WHERE orden_id = ? AND resuelto IS NULL AND que = 'seguridad' LIMIT 1")
+      .bind(o.id)
+      .first<string>('detalle');
+    if (inseguro) fail(409, `No es seguro hacerla todavía: ${inseguro}`);
     if (o.ejecucion !== 'interna') {
       const umbral = Number((await ajustesDe(db, orgDe(u))).umbral_aprobacion_gasto) || 0;
       if (faltaAprobarGasto(o as DatosExternos, umbral))

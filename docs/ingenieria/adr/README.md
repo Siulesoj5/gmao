@@ -137,6 +137,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0130](0130-documentos-por-modelo-y-serie.md) | Un documento vale para modelos y números de serie, con máquinas quitadas a mano; si falta la serie, no se da por bueno |
 | [0131](0131-indicadores-propios.md) | Indicadores propios con una cuenta limitada sobre las cifras del programa; se prueban, se publican por versiones y no ejecutan código |
 | [0132](0132-documentos-por-atender.md) | Lo pendiente de los documentos, junto; los enlaces los mira una persona, el programa no los abre |
+| [0133](0133-firme-o-con-condicion.md) | Una orden se acuerda firme o con condición, y lo que no es seguro no se acuerda ni con prisa |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

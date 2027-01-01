@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { avisosDeCompromisos } from '../../../apps/server/src/features/plan/infra/avisos.ts';
 import { lunesDe } from '../../../apps/server/src/features/plan/domain/semana.ts';
 import { sumarDias } from '../../../apps/server/src/features/preventivo/domain/vencimiento.ts';
 import { createTestServer } from '../support/server.ts';
@@ -51,7 +52,7 @@ describe('la semana acordada', () => {
     expect(r.status).toBe(409);
     expect(await r.text()).toContain(`la orden ${coja}`);
     expect((await poner(coja, { fecha_programada: null })).status).toBe(200);
-    expect(await (await acordar()).json()).toEqual({ ordenes: 1 });
+    expect(await (await acordar()).json()).toEqual({ ordenes: 1, firmes: 1 });
     expect(await semana()).toMatchObject({
       ...{ lunes, hechas: 0, cumplimiento: 0, horas: { total: 0, urgentes: 0, parte: null } },
       ordenes: [{ id: a, fecha: dia(1), persona: tec.nombre, resultado: 'pendiente' }],
@@ -116,6 +117,89 @@ describe('la semana acordada', () => {
     expect((await poner(id, { fecha_programada: dia(2), vista })).status).toBe(200);
     expect((await poner(id, { fecha_programada: dia(3), vista })).status).toBe(409);
     expect((await enPlan(id)).fecha_programada).toBe(dia(2));
+  });
+});
+
+describe('firme o con condición', () => {
+  it('lo que le falta algo se acuerda diciendo quién lo sigue, y se avisa el día de mirarlo', async () => {
+    const { s, jefe, tec, otro, puesta, acordar, semana } = await taller();
+    const [firme, coja] = [await puesta(1), await puesta(2)];
+    await s.request('POST', `/api/ordenes/${coja}/frenos`, {
+      as: tec,
+      body: { que: 'material', detalle: 'No hay correa' },
+    });
+    const antes = (as = jefe) => s.api('GET', '/api/plan/semana/antes', { as, query: { dia: dia(3) } });
+    expect((await s.request('GET', `/api/plan/semana/antes?dia=${lunes}`, { as: tec })).status).toBe(403);
+    expect((await antes()).data.ordenes).toMatchObject([
+      { id: firme, compromiso: 'firme', falta: [] },
+      { id: coja, compromiso: 'condicionada', falta: ['freno'], control: dia(1) },
+    ]);
+    const con = (mas: object = {}) =>
+      acordar({
+        ...{ dia: lunes, nota: 'Va justo' },
+        condiciones: [
+          { orden_id: coja, responsable_id: otro.id, control: dia(1), riesgo: 'Pasa a la otra semana', ...mas },
+        ],
+      });
+    expect((await acordar({ dia: lunes, nota: 'Va justo' })).status).toBe(400);
+    expect((await con({ control: dia(3) })).status).toBe(400);
+    expect((await con({ responsable_id: 999 })).status).toBe(400);
+    expect((await con({ riesgo: ' ' })).status).toBe(400);
+    expect(await (await con()).json()).toEqual({ ordenes: 2, firmes: 1 });
+    expect((await semana()).ordenes).toMatchObject([
+      { id: firme, falta: [], control: null, responsable: null },
+      { id: coja, falta: ['freno'], control: dia(1), responsable: otro.nombre, riesgo: 'Pasa a la otra semana' },
+    ]);
+    const aviso = await s.db.prepare('SELECT enlace FROM notificaciones WHERE usuario_id = ?').bind(otro.id).first();
+    expect(aviso).toEqual({ enlace: `/ordenes/${coja}` });
+
+    expect(await avisosDeCompromisos(s.db, dia(0))).toEqual([]);
+    expect(await avisosDeCompromisos(s.db, dia(1))).toMatchObject([{ para: [otro.id], enlace: `/ordenes/${coja}` }]);
+    expect(await avisosDeCompromisos(s.db, dia(3))).toEqual([]);
+    // Si se acuerda otra vez, vale lo último.
+    await con({ responsable_id: tec.id });
+    expect(await avisosDeCompromisos(s.db, dia(1))).toMatchObject([{ para: [tec.id] }]);
+    await s.db.prepare("UPDATE ordenes SET estado = 'en_curso' WHERE id = ?").bind(coja).run();
+    expect(await avisosDeCompromisos(s.db, dia(1))).toEqual([]);
+  });
+
+  it('lo que no es seguro o no puede hacer esa persona no se acuerda ni se empieza, aunque corra prisa', async () => {
+    const { s, tec, torno, puesta, acordar, enPlan } = await taller();
+    const id = await puesta(1);
+    await s.db.prepare("UPDATE ordenes SET prioridad = 1, tipo = 'correctiva' WHERE id = ?").bind(id).run();
+    const { results } = await s.db
+      .prepare(
+        "INSERT INTO orden_frenos (orden_id, que, detalle) VALUES (?, 'seguridad', 'Falta la barandilla') RETURNING id",
+      )
+      .bind(id)
+      .run<{ id: number }>();
+    const nota = { dia: lunes, nota: 'Corre prisa' };
+    const r = await acordar(nota);
+    expect(r.status).toBe(409);
+    expect(await r.text()).toContain(`la orden ${id}`);
+    const empezar = await s.request('POST', `/api/ordenes/${id}/acciones`, { as: tec, body: { accion: 'iniciar' } });
+    expect(empezar.status).toBe(409);
+    expect(await empezar.text()).toContain('Falta la barandilla');
+    await s.request('POST', `/api/ordenes/${id}/frenos/${results[0]!.id}/resolver`, { as: tec });
+
+    // Lo que tiene hoy le caduca antes del día en que toca.
+    await s.db.prepare("INSERT INTO tipos_habilitacion (codigo, nombre) VALUES ('ALT-X', 'Altura')").run();
+    await s.db.prepare("INSERT INTO activo_habilitaciones (activo_id, tipo) VALUES (?, 'ALT-X')").bind(torno).run();
+    await s.db
+      .prepare("INSERT INTO usuario_habilitaciones (usuario_id, tipo, estado, caduca) VALUES (?, 'ALT-X', 'valida', ?)")
+      .bind(tec.id, dia(0))
+      .run();
+    expect(await enPlan(id)).toMatchObject({ falta: ['habilitacion'], le_falta: ['Altura'] });
+    expect((await acordar(nota)).status).toBe(409);
+    await s.db.prepare('UPDATE usuario_habilitaciones SET caduca = ? WHERE usuario_id = ?').bind(dia(1), tec.id).run();
+    expect((await acordar(nota)).status).toBe(201);
+  });
+
+  it('si una jornada no da, se acuerda diciendo por qué', async () => {
+    const { puesta, acordar } = await taller();
+    for (let n = 0; n < 4; n++) await puesta(3);
+    expect((await acordar({ dia: lunes })).status).toBe(400);
+    expect((await acordar({ dia: lunes, nota: 'Viene gente de la otra nave' })).status).toBe(201);
   });
 });
 

@@ -140,11 +140,16 @@
                       material_llega:
                         type: [string, 'null']
                         description: El día en que llega lo que le falta. Null si no le falta nada o si no se sabe.
+                      le_falta:
+                        type: array
+                        description: Lo obligatorio que no tiene quien la hace, para esa máquina y ese día.
+                        items:
+                          type: string
                       falta:
                         type: array
                         items:
                           type: string
-                          enum: [persona, horas, permiso, gasto, material, freno]
+                          enum: [persona, horas, habilitacion, seguridad, permiso, gasto, material, visita, freno]
                     required:
                       - id
                       - titulo
@@ -166,6 +171,7 @@
                       - limite
                       - parada
                       - material_llega
+                      - le_falta
                       - falta
                 reserva:
                   type: integer
@@ -362,7 +368,35 @@
                       resultado:
                         type: string
                         enum: [hecha, tarde, cancelada, pendiente]
-                    required: [id, titulo, activo_codigo, estado, fecha, horas, persona, ahora, fin, resultado]
+                      falta:
+                        type: [array, 'null']
+                        description: Lo que le faltaba al acordarla. Vacío si era firme. Null si se acordó antes de guardarse.
+                        items:
+                          type: string
+                          enum: [persona, horas, habilitacion, seguridad, permiso, gasto, material, visita, freno]
+                      control:
+                        type: [string, 'null']
+                      responsable:
+                        type: [string, 'null']
+                      riesgo:
+                        type: string
+                    required:
+                      [
+                        id,
+                        titulo,
+                        activo_codigo,
+                        estado,
+                        fecha,
+                        horas,
+                        persona,
+                        ahora,
+                        fin,
+                        resultado,
+                        falta,
+                        control,
+                        responsable,
+                        riesgo,
+                      ]
                 hechas:
                   type: integer
                 en_su_dia:
@@ -408,6 +442,22 @@
                 type: string
               nota:
                 type: string
+              condiciones:
+                type: array
+                description: De cada orden a la que le falta algo, quién lo sigue, qué día se mira y qué pasa si no llega.
+                items:
+                  type: object
+                  properties:
+                    orden_id:
+                      type: integer
+                    responsable_id:
+                      type: integer
+                    control:
+                      type: string
+                      format: date
+                    riesgo:
+                      type: string
+                  required: [orden_id, responsable_id, control, riesgo]
             required: [dia]
     responses:
       '201':
@@ -419,7 +469,116 @@
               properties:
                 ordenes:
                   type: integer
-              required: [ordenes]
+                firmes:
+                  type: integer
+              required: [ordenes, firmes]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/plan/semana/antes:
+  get:
+    tags:
+      - plan
+    operationId: getPlanSemanaAntes
+    summary: Lo que se puede prometer de cada orden antes de acordar la semana
+    parameters:
+      - name: dia
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lunes:
+                  type: string
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                      fecha:
+                        type: string
+                      persona_id:
+                        type: [integer, 'null']
+                      persona:
+                        type: [string, 'null']
+                      horas:
+                        type: [number, 'null']
+                      falta:
+                        type: array
+                        items:
+                          type: string
+                          enum: [persona, horas, habilitacion, seguridad, permiso, gasto, material, visita, freno]
+                      le_falta:
+                        type: array
+                        items:
+                          type: string
+                      material_llega:
+                        type: [string, 'null']
+                      compromiso:
+                        type: string
+                        enum: [firme, condicionada, no, sin_datos]
+                      control:
+                        type: string
+                    required:
+                      [
+                        id,
+                        titulo,
+                        activo_codigo,
+                        fecha,
+                        persona_id,
+                        persona,
+                        horas,
+                        falta,
+                        le_falta,
+                        material_llega,
+                        compromiso,
+                        control,
+                      ]
+                avisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      que:
+                        type: string
+                        enum: [plazo, no_trabaja, sobrecarga, misma_maquina, recuento]
+                      de:
+                        type: string
+                      dia:
+                        type: string
+                      limite:
+                        type: [string, 'null']
+                      horas:
+                        type: [number, 'null']
+                      libres:
+                        type: [number, 'null']
+                    required: [que, de, dia, limite, horas, libres]
+                pide_razon:
+                  type: boolean
+                personas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+              required: [lunes, ordenes, avisos, pide_razon, personas]
       default:
         $ref: ../components/responses/Error.yaml
 /api/plan/ventanas:

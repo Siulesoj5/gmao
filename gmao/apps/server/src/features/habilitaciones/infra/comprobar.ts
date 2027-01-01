@@ -12,7 +12,7 @@ export async function lectorDeFaltas(
   activos: readonly number[],
   personas: readonly number[],
   hoy: string,
-): Promise<(activo: number, persona: number) => string[]> {
+): Promise<(activo: number, persona: number, dia?: string) => string[]> {
   if (!personas.length || !activos.length) return () => [];
   const maquinas = JSON.stringify(activos);
   const [requeridas, tiene, enMaquina] = await db.batch([
@@ -43,13 +43,13 @@ export async function lectorDeFaltas(
       ? 'habilitación para esta máquina'
       : (req.find((r) => r.codigo === codigo)?.nombre ?? codigo);
   const saber = await faltaSaber(db, activos, personas);
-  return (activo, persona) => [
+  return (activo, persona, dia = hoy) => [
     ...faltanHabilitaciones({
       requeridas: req.filter((r) => r.activo_id === activo).map((r) => r.codigo),
       tiene: tienen.filter((t) => t.usuario_id === persona),
       enMaquina: lista.filter((x) => x.activo_id === activo),
       usuarioId: persona,
-      hoy,
+      hoy: dia,
     }).map(nombre),
     ...saber(activo, persona),
   ];

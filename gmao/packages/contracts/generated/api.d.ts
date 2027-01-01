@@ -8885,6 +8885,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/semana/antes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se puede prometer de cada orden antes de acordar la semana */
+        get: operations["getPlanSemanaAntes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plan/ventanas": {
         parameters: {
             query?: never;
@@ -36205,10 +36222,12 @@ export interface operations {
                             especialidad: string;
                             /** @enum {string} */
                             estado: "pendiente" | "asignada" | "en_curso" | "en_espera";
-                            falta: ("persona" | "horas" | "permiso" | "gasto" | "material" | "freno")[];
+                            falta: ("persona" | "horas" | "habilitacion" | "seguridad" | "permiso" | "gasto" | "material" | "visita" | "freno")[];
                             fecha_programada: string | null;
                             horas_estimadas: number | null;
                             id: number;
+                            /** @description Lo obligatorio que no tiene quien la hace, para esa máquina y ese día. */
+                            le_falta: string[];
                             /** @description Último día para tenerla hecha, por el plazo de la avería o el del plan. */
                             limite: string | null;
                             /** @enum {integer} */
@@ -36529,14 +36548,19 @@ export interface operations {
                         ordenes: {
                             activo_codigo: string;
                             ahora: string | null;
+                            control: string | null;
                             estado: string;
+                            /** @description Lo que le faltaba al acordarla. Vacío si era firme. Null si se acordó antes de guardarse. */
+                            falta: ("persona" | "horas" | "habilitacion" | "seguridad" | "permiso" | "gasto" | "material" | "visita" | "freno")[] | null;
                             fecha: string;
                             fin: string | null;
                             horas: number;
                             id: number;
                             persona: string | null;
+                            responsable: string | null;
                             /** @enum {string} */
                             resultado: "hecha" | "tarde" | "cancelada" | "pendiente";
+                            riesgo: string;
                             titulo: string;
                         }[];
                     };
@@ -36555,6 +36579,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description De cada orden a la que le falta algo, quién lo sigue, qué día se mira y qué pasa si no llega. */
+                    condiciones?: {
+                        /** Format: date */
+                        control: string;
+                        orden_id: number;
+                        responsable_id: number;
+                        riesgo: string;
+                    }[];
                     dia: string;
                     nota?: string;
                 };
@@ -36568,7 +36600,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        firmes: number;
                         ordenes: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanSemanaAntes: {
+        parameters: {
+            query: {
+                dia: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        avisos: {
+                            de: string;
+                            dia: string;
+                            horas: number | null;
+                            libres: number | null;
+                            limite: string | null;
+                            /** @enum {string} */
+                            que: "plazo" | "no_trabaja" | "sobrecarga" | "misma_maquina" | "recuento";
+                        }[];
+                        lunes: string;
+                        ordenes: {
+                            activo_codigo: string;
+                            /** @enum {string} */
+                            compromiso: "firme" | "condicionada" | "no" | "sin_datos";
+                            control: string;
+                            falta: ("persona" | "horas" | "habilitacion" | "seguridad" | "permiso" | "gasto" | "material" | "visita" | "freno")[];
+                            fecha: string;
+                            horas: number | null;
+                            id: number;
+                            le_falta: string[];
+                            material_llega: string | null;
+                            persona: string | null;
+                            persona_id: number | null;
+                            titulo: string;
+                        }[];
+                        personas: {
+                            id: number;
+                            nombre: string;
+                        }[];
+                        pide_razon: boolean;
                     };
                 };
             };

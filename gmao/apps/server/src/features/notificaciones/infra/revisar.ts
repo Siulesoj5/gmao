@@ -2,6 +2,7 @@ import { COLUMNAS_VENCIMIENTO, type PlanVencimiento, proxima, sumarDias } from '
 import { avisarDesde, periodo, type Vigencia } from '../../coberturas/domain/vigencia.ts';
 import { avisosDeCalidad } from '../../calidad/infra/avisos.ts';
 import { avisosDeHabilitaciones } from '../../habilitaciones/infra/avisos.ts';
+import { avisosDeCompromisos } from '../../plan/infra/avisos.ts';
 import { avisosDeNormas } from '../../normas/infra/avisos.ts';
 import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
@@ -396,6 +397,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeCompetencias(db, hoy)),
     ...(await avisosDeHabilitaciones(db, hoy)),
     ...(await avisosDeNormas(db, hoy)),
+    ...(await avisosDeCompromisos(db, hoy)),
     ...(await avisosDeMaletines(db, hoy)),
   );
   // Lo que ha empezado a valer hoy: quien tuvo que leer la revisión de antes tiene que leer la nueva.

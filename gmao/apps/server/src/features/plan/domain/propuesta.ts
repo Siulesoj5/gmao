@@ -122,7 +122,9 @@ export function proponer(
   for (const o of ordenes) {
     if (quieta(o)) continue;
     const horas = o.horas_estimadas;
-    const falta = (['material', 'freno', 'gasto'] as const).find((f) => o.falta.includes(f));
+    const falta =
+      (['material', 'freno', 'gasto'] as const).find((f) => o.falta.includes(f)) ??
+      (o.falta.includes('seguridad') ? 'freno' : undefined);
     const no = (motivo: SinSitio) => {
       r.sin_sitio.push({ id: o.id, motivo });
       // La que tenía día y ya no cabe se queda sin él: si no, seguiría contando en una jornada llena.

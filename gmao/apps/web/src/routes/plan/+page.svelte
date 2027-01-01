@@ -146,7 +146,7 @@
       ordenes: p.ordenes.map((o) => {
         const x = de.get(o.id);
         if (!x) return o;
-        const falta = o.falta.filter((f) => f !== 'persona');
+        const falta = o.falta.filter((f) => f !== 'persona' && f !== 'habilitacion');
         return {
           ...o,
           fecha_programada: x.fecha_programada,
@@ -330,7 +330,7 @@
         alCambiar={() => version++}
       />
     {/if}
-    {#key recibido}<Semana lunes={desde} alCambiar={() => version++} />{/key}
+    {#key recibido}<Semana lunes={desde} plan={recibido.ordenes} alCambiar={() => version++} />{/key}
 
     <div class="plano">
       <aside class="pendientes" aria-label="Por programar">

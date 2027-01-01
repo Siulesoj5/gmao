@@ -3,6 +3,7 @@ import type { OpResponse } from '../../../shared/contract.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { jornadas } from '../../turnos/infra/consultas.ts';
 import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
+import { lectorDeFaltas } from '../../habilitaciones/infra/comprobar.ts';
 import { faltaAprobarGasto } from '../../ordenes/domain/externos.ts';
 import { semanasAcordadas } from '../../ordenes/infra/fechas.ts';
 import { visitasEntre } from '../../servicios/infra/visitas.ts';
@@ -66,6 +67,10 @@ export async function leerPlan(
          (SELECT q.nombre FROM parada_trabajos t JOIN paradas q ON q.id = t.parada_id
            WHERE t.orden_id = o.id AND q.estado = 'acordada') AS parada,
          (SELECT COUNT(*) FROM orden_frenos f WHERE f.orden_id = o.id AND f.resuelto IS NULL) AS frenos,
+         (SELECT COUNT(*) FROM orden_frenos f WHERE f.orden_id = o.id AND f.resuelto IS NULL AND f.que = 'seguridad')
+           AS frenos_seguridad,
+         (SELECT SUM(v.estado = 'propuesta') > 0 AND SUM(v.estado = 'confirmada') = 0 FROM visitas_proveedor v
+           WHERE v.orden_id = o.id AND v.dia >= date('now')) AS sin_visita,
          (SELECT COUNT(*) FROM orden_reservas x WHERE x.orden_id = o.id
            AND x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
              WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)
@@ -101,20 +106,42 @@ export async function leerPlan(
       limite: string | null;
       parada: string | null;
       frenos: number;
+      frenos_seguridad: number;
+      sin_visita: number | null;
       sin_material: number;
     }>();
   const ajustes = await ajustesDe(db, org);
   const umbral = Number(ajustes.umbral_aprobacion_gasto) || 0;
   const sinMaterial = filas.filter((o) => o.sin_material).map((o) => o.id);
   const llega = sinMaterial.length ? await llegadas(db, org, sinMaterial) : new Map<number, string | null>();
-  const ordenes = filas.map(({ ejecucion, presupuesto_externo, gasto_aprobado, frenos, sin_material, ...o }) => ({
-    ...o,
-    material_llega: llega.get(o.id) ?? null,
-    falta: queFalta({
-      ...{ ...o, frenos, sin_material },
-      sin_gasto: faltaAprobarGasto({ ejecucion, presupuesto_externo, gasto_aprobado }, umbral),
-    }),
-  }));
+  const hoy = new Date().toISOString().slice(0, 10);
+  const conPersona = filas.filter((o) => o.asignado_id !== null && o.fecha_programada !== null);
+  const leFalta = await lectorDeFaltas(
+    db,
+    [...new Set(conPersona.map((o) => o.activo_id))],
+    [...new Set(conPersona.map((o) => o.asignado_id!))],
+    hoy,
+  );
+  /** Lo obligatorio que le faltará a quien la tiene el día en que toca (o hoy, si ya ha pasado). */
+  const papeles = (o: Pick<(typeof filas)[number], 'activo_id' | 'asignado_id' | 'fecha_programada'>): string[] =>
+    o.asignado_id === null || o.fecha_programada === null
+      ? []
+      : leFalta(o.activo_id, o.asignado_id, o.fecha_programada < hoy ? hoy : o.fecha_programada);
+  const ordenes = filas.map(({ ejecucion, presupuesto_externo, gasto_aprobado, ...fila }) => {
+    const { frenos, frenos_seguridad, sin_material, sin_visita, ...o } = fila;
+    const le_falta = papeles(fila);
+    return {
+      ...o,
+      material_llega: llega.get(o.id) ?? null,
+      le_falta,
+      falta: queFalta({
+        ...{ ...o, frenos, frenos_seguridad, sin_material },
+        sin_visita: sin_visita ?? 0,
+        sin_habilitar: le_falta.length > 0,
+        sin_gasto: faltaAprobarGasto({ ejecucion, presupuesto_externo, gasto_aprobado }, umbral),
+      }),
+    };
+  });
   const { results: ventanas } = await db
     .prepare(
       `SELECT v.id, v.activo_id, a.codigo AS activo_codigo, v.desde, v.hasta, v.motivo, v.parada_id FROM ventanas_parada v
