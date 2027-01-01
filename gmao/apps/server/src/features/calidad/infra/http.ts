@@ -13,6 +13,8 @@ import { comprobarProveedor } from '../../proveedores/infra/http.ts';
 import { CUANTO, DISPOSICIONES, faltaParaCerrar, GRAVEDADES, IMPACTOS, ORIGENES } from '../domain/cierre.ts';
 import { juntarAlcance, leerAlcance, leerOtras, rutasAlcance, sinMirar } from './alcance.ts';
 import { leerPeticiones, rutasPeticiones, sinContestar } from './peticiones.ts';
+import { fechaDelTipo, fechaQueQueda, pocoGrave, CLASES_FECHA } from '../domain/tipos.ts';
+import { tipoDeVersion, tipoVigente } from './tipos.ts';
 import { leerReclamaciones, rutasReclamaciones, sinResolver } from './reclamaciones.ts';
 
 /** No conformidades: lo que no sale como debe, qué se hace con ello y cómo se evita. En /api/no-conformidades. */
@@ -23,10 +25,12 @@ type Fila = OpResponse<'getNoConformidades'>[number];
 type Ficha = OpResponse<'getNoConformidadesById'>;
 
 const COLUMNAS = `x.id, x.titulo, x.origen, x.detectada, x.gravedad, x.estado, x.activo_id, a.codigo AS activo_codigo,
-  x.responsable_id, r.nombre AS responsable, x.fecha_objetivo, x.cerrada,
+  x.responsable_id, r.nombre AS responsable, x.fecha_objetivo, x.fecha_clase, x.cerrada,
+  tv.tipo_id, tv.nombre AS tipo,
   (SELECT COUNT(*) FROM acciones z WHERE z.no_conformidad_id = x.id AND z.estado IN ('pendiente', 'en_curso'))
     AS acciones_abiertas`;
-const DESDE = `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios r ON r.id = x.responsable_id`;
+const DESDE = `no_conformidades x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios r ON r.id = x.responsable_id
+  LEFT JOIN calidad_tipo_versiones tv ON tv.id = x.tipo_version_id`;
 /** Las de su organización; quien solo ve algunas máquinas, las de esas y las que no son de ninguna. */
 export const noConformidadesVisibles = (u: SessionUser) =>
   `${filtroOrg(u, 'x')}${u.activos ? ` AND (x.activo_id IS NULL OR (${filtroActivos(u)}))` : ''}`;
@@ -50,6 +54,7 @@ type Guardada = Omit<
   'falta' | 'acciones' | 'cambios' | 'lista' | 'otras' | 'peticiones' | 'reclamaciones' | 'puede_cambiar'
 > & {
   analisis_estado: string | null;
+  tipo_version_id: number | null;
 };
 
 export async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardada> {
@@ -58,9 +63,11 @@ export async function buscar(c: Context<AppEnv>, id = param(c)): Promise<Guardad
       `SELECT ${COLUMNAS}, x.descripcion, x.requisito, x.evidencia, x.orden_id, x.proveedor_id, p.nombre AS proveedor, x.instrumento_id, it.codigo AS instrumento,
          x.contencion, x.alcance, x.disposicion, x.disposicion_detalle, x.necesita_accion, x.necesita_motivo,
          x.analisis_id, an.titulo AS analisis, an.estado AS analisis_estado, x.duplicada_de,
-         ${IMPACTOS.map((i) => `x.impacto_${i}`).join(', ')}, x.propuesta_por, au.nombre AS autorizada_por, x.autorizada
+         ${IMPACTOS.map((i) => `x.impacto_${i}`).join(', ')}, x.propuesta_por, au.nombre AS autorizada_por, x.autorizada, x.tipo_version_id,
+         tv.autoriza_id, za.nombre AS autoriza, tv.gravedad_minima
        FROM ${DESDE} LEFT JOIN proveedores p ON p.id = x.proveedor_id LEFT JOIN analisis an ON an.id = x.analisis_id
        LEFT JOIN instrumentos it ON it.id = x.instrumento_id LEFT JOIN usuarios au ON au.id = x.autorizada_por
+       LEFT JOIN usuarios za ON za.id = tv.autoriza_id
        WHERE x.id = ? AND ${noConformidadesVisibles(c.get('user'))}`,
     )
       .bind(id)
@@ -86,7 +93,8 @@ const accionesDe = async (db: D1Database, id: number) =>
 
 noConformidades.get('/:id', async (c) => {
   const db = c.env.DB;
-  const { analisis_estado, ...x } = await buscar(c);
+  const { analisis_estado, tipo_version_id, ...x } = await buscar(c);
+  void tipo_version_id;
   const u = c.get('user');
   const [acciones, lista, otras, sin_mirar, peticiones, reclamaciones, cambios] = await Promise.all([
     accionesDe(db, x.id),
@@ -175,7 +183,10 @@ noConformidades.post('/', async (c) => {
   )
     fail(400, 'Ese aparato no existe');
   const titulo = text(b.titulo, 'el título', 160);
+  const tipo = await tipoVigente(db, orgDe(u), optionalId(b.tipo_id, 'Tipo'));
+  const responsable_id = tipo?.responsable_id ?? null;
   const f = {
+    ...{ tipo_version_id: tipo?.id ?? null, responsable_id },
     titulo,
     origen: oneOf(b.origen, ORIGENES, 'De dónde sale'),
     detectada,
@@ -203,6 +214,13 @@ noConformidades.post('/', async (c) => {
       ...{ texto: `Nueva no conformidad: ${titulo}`, enlace: `/no-conformidades/${id}` },
     }),
   );
+  if (responsable_id && responsable_id !== u.id)
+    await db.batch(
+      sentenciasNotificar(db, {
+        ...{ para: [responsable_id], tipo: 'accion', enlace: `/no-conformidades/${id}` },
+        texto: `Te toca llevar la no conformidad «${titulo}»`,
+      }),
+    );
   await auditar(c, {
     accion: 'calidad.crear',
     modulo: 'mejora',
@@ -229,6 +247,8 @@ const NOMBRES: Record<string, string> = {
   analisis_id: 'Análisis de la causa',
   responsable_id: 'Responsable',
   fecha_objetivo: 'Fecha objetivo',
+  fecha_clase: 'De dónde sale la fecha',
+  tipo_version_id: 'Tipo',
 };
 
 noConformidades.put('/:id', async (c) => {
@@ -240,12 +260,21 @@ noConformidades.put('/:id', async (c) => {
   const b = await readOpBody<'putNoConformidadesById'>(c);
   const disposicion = b.disposicion ? oneOf(b.disposicion, DISPOSICIONES, 'Qué se hace') : null;
   const necesita = b.necesita_accion ?? null;
+  const gravedad = b.gravedad ? oneOf(b.gravedad, GRAVEDADES, 'Gravedad') : null;
+  // Con el mismo tipo siguen valiendo las reglas de cuando se le puso.
+  const pedido = b.tipo_id === undefined ? x.tipo_id : optionalId(b.tipo_id, 'Tipo');
+  const antes = await tipoDeVersion(db, x.tipo_version_id);
+  const tipo = pedido === x.tipo_id ? antes : await tipoVigente(db, orgDe(u), pedido);
+  if (pocoGrave(gravedad, tipo?.gravedad_minima ?? null))
+    fail(400, `Las de «${tipo!.nombre}» como poco son ${tipo!.gravedad_minima === 'critica' ? 'críticas' : 'mayores'}`);
   const f = {
     titulo: text(b.titulo, 'el título', 160),
     descripcion: text(b.descripcion, 'qué ha pasado', 2000),
     requisito: text(b.requisito, 'qué se incumple', 1000),
     evidencia: optionalText(b.evidencia, 2000),
-    gravedad: b.gravedad ? oneOf(b.gravedad, GRAVEDADES, 'Gravedad') : null,
+    gravedad,
+    tipo_version_id: tipo?.id ?? null,
+    fecha_clase: oneOf(b.fecha_clase ?? x.fecha_clase, CLASES_FECHA, 'De dónde sale la fecha'),
     contencion: optionalText(b.contencion, 2000),
     alcance: optionalText(b.alcance, 2000),
     disposicion,
@@ -258,7 +287,12 @@ noConformidades.put('/:id', async (c) => {
     necesita_motivo: necesita === false ? text(b.necesita_motivo, 'por qué no hace falta quitar la causa', 500) : '',
     analisis_id: optionalId(b.analisis_id, 'Análisis'),
     responsable_id: optionalId(b.responsable_id, 'Responsable'),
-    fecha_objetivo: optionalDate(b.fecha_objetivo, 'Fecha objetivo'),
+    fecha_objetivo: fechaQueQueda(
+      optionalDate(b.fecha_objetivo, 'Fecha objetivo'),
+      x.fecha_objetivo,
+      fechaDelTipo(x.detectada, x.gravedad, antes),
+      fechaDelTipo(x.detectada, gravedad, tipo),
+    ),
     ...Object.fromEntries(
       IMPACTOS.map((i) => {
         const v = b[`impacto_${i}`];
@@ -266,6 +300,7 @@ noConformidades.put('/:id', async (c) => {
       }),
     ),
   };
+  if (f.fecha_clase !== 'casa' && !f.fecha_objetivo) fail(400, 'Di qué día marca el contrato o la ley');
   await comprobarPersona(db, f.responsable_id, orgDe(u));
   if (
     f.analisis_id !== null &&

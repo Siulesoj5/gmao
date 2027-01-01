@@ -19,6 +19,13 @@ const COLUMNA = {
   relacionada: 'relacionada_id',
 } as const;
 
+/** ¿Está hoy en lugar de esa persona, que no está? */
+const suple = async (db: D1Database, yo: number, persona: number): Promise<boolean> =>
+  (await db
+    .prepare('SELECT 1 FROM ausencias WHERE usuario_id = ? AND suplente_id = ? AND ? BETWEEN desde AND hasta')
+    .bind(persona, yo, nowStamp().slice(0, 10))
+    .first()) !== null;
+
 /** Lo apuntado, sin lo que es de máquinas que esa persona no ve. */
 export const leerAlcance = async (db: D1Database, u: SessionUser, id: number) =>
   (
@@ -202,6 +209,8 @@ export function rutasAlcance(
     const u = c.get('user');
     const x = await buscar(c);
     if (x.estado !== 'abierta' || x.disposicion !== 'concesion' || x.autorizada) fail(409, 'No hay nada que autorizar');
+    if (x.autoriza_id !== null && x.autoriza_id !== u.id && !(await suple(db, u.id, x.autoriza_id)))
+      fail(403, `Las de este tipo las autoriza ${x.autoriza}`);
     if (x.propuesta_por === u.id && (await ajustesDe(db, orgDe(u))).validar_otra_persona === '1')
       fail(403, 'Lo has propuesto tú: lo tiene que autorizar otra persona');
     const r = await db

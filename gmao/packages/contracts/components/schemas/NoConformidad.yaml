@@ -25,6 +25,13 @@ properties:
     type: [string, 'null']
   fecha_objetivo:
     type: [string, 'null']
+  fecha_clase:
+    type: string
+    enum: [casa, contrato, ley]
+  tipo_id:
+    type: [integer, 'null']
+  tipo:
+    type: [string, 'null']
   cerrada:
     type: [string, 'null']
   acciones_abiertas:
@@ -42,6 +49,9 @@ required:
     responsable_id,
     responsable,
     fecha_objetivo,
+    fecha_clase,
+    tipo_id,
+    tipo,
     cerrada,
     acciones_abiertas,
   ]

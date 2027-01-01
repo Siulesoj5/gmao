@@ -4,7 +4,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { CUANTO, DISPOSICIONES, type Ficha, GRAVEDADES, IMPACTOS } from './vista.ts';
+  import { CUANTO, DISPOSICIONES, FECHAS, type Ficha, GRAVEDADES, IMPACTOS, plazosDe, tiposDeHoy } from './vista.ts';
 
   /** Lo que se decide sobre una no conformidad. Se puede guardar a medias. */
   let { ficha, alGuardar, alCancelar }: { ficha: Ficha; alGuardar: () => void; alCancelar: () => void } = $props();
@@ -33,6 +33,9 @@
   );
   const personas = api('GET', '/api/asignables');
   const analisis = api('GET', '/api/analisis');
+  let tipo_id = $state(x.tipo_id ?? 0);
+  let fecha_clase = $state(x.fecha_clase);
+  const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
   const form = new EstadoForm();
 
   function guardar(e: SubmitEvent) {
@@ -43,6 +46,7 @@
         body: {
           ...{ titulo, descripcion, requisito, evidencia, contencion, alcance, disposicion_detalle, necesita_motivo },
           gravedad: gravedad || null,
+          ...{ tipo_id: tipo_id || null, fecha_clase },
           impacto_seguridad: impacto.seguridad || null,
           impacto_ambiente: impacto.ambiente || null,
           impacto_produccion: impacto.produccion || null,
@@ -66,6 +70,26 @@
   <label>Qué ha pasado <textarea required maxlength="2000" bind:value={descripcion}></textarea></label>
   <label>Qué se incumple <textarea required maxlength="1000" bind:value={requisito}></textarea></label>
   <label>Cómo se sabe <textarea maxlength="2000" bind:value={evidencia}></textarea></label>
+  {#await tipos then l}
+    {#if l.length || x.tipo_id}
+      {@const suyo = l.find((t) => t.id === tipo_id)}
+      <label>
+        Tipo
+        <select bind:value={tipo_id}>
+          <option value={0}>Sin decir</option>
+          {#if x.tipo_id && !l.some((t) => t.id === x.tipo_id)}<option value={x.tipo_id}>{x.tipo}</option>{/if}
+          {#each l as t (t.id)}<option value={t.id}>{t.nombre}</option>{/each}
+        </select>
+        {#if suyo}
+          <small class="muted">
+            {suyo.cuando}
+            {suyo.gravedad_minima ? `Como poco es ${GRAVEDADES[suyo.gravedad_minima].nombre.toLowerCase()}.` : ''}
+            {plazosDe(suyo) ? `Para cerrarla: ${plazosDe(suyo)}.` : ''}
+          </small>
+        {/if}
+      </label>
+    {/if}
+  {/await}
   <div class="dos">
     <label>
       Cómo de grave es
@@ -81,7 +105,17 @@
         {#await personas then l}{#each l as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}{/await}
       </select>
     </label>
-    <label>Cerrada antes del <CampoFecha bind:value={fecha_objetivo} /></label>
+    <label>
+      Cerrada antes del
+      <CampoFecha bind:value={fecha_objetivo} />
+      {#if tipo_id && !fecha_objetivo}<small class="muted">Vacía, la pone el tipo.</small>{/if}
+    </label>
+    <label>
+      De dónde sale la fecha
+      <select bind:value={fecha_clase}>
+        {#each Object.entries(FECHAS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+      </select>
+    </label>
   </div>
   <fieldset>
     <legend>A qué perjudica</legend>

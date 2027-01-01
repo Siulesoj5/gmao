@@ -219,6 +219,10 @@ tags:
   - name: busqueda
     description: Búsqueda general (Ctrl+K)
 paths:
+  /api/tipos-no-conformidad:
+    $ref: ./paths/calidad.yaml#/~1api~1tipos-no-conformidad
+  /api/tipos-no-conformidad/{id}:
+    $ref: ./paths/calidad.yaml#/~1api~1tipos-no-conformidad~1{id}
   /api/no-conformidades:
     $ref: ./paths/calidad.yaml#/~1api~1no-conformidades
   /api/no-conformidades/{id}:

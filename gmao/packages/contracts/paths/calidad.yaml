@@ -59,6 +59,8 @@
                 type: [integer, 'null']
               instrumento_id:
                 type: [integer, 'null']
+              tipo_id:
+                type: [integer, 'null']
             required: [titulo, origen, detectada, descripcion, requisito]
     responses:
       '201':
@@ -142,6 +144,13 @@
                     impacto_calidad:
                       type: [string, 'null']
                       enum: ['no', poco, mucho, null]
+                    autoriza_id:
+                      type: [integer, 'null']
+                    autoriza:
+                      type: [string, 'null']
+                    gravedad_minima:
+                      type: [string, 'null']
+                      enum: [menor, mayor, critica, null]
                     propuesta_por:
                       type: [integer, 'null']
                     autorizada_por:
@@ -385,6 +394,9 @@
                       impacto_calidad,
                       propuesta_por,
                       autorizada_por,
+                      autoriza_id,
+                      autoriza,
+                      gravedad_minima,
                       autorizada,
                       reclamaciones,
                       peticiones,
@@ -423,6 +435,11 @@
                 type: string
               evidencia:
                 type: string
+              tipo_id:
+                type: [integer, 'null']
+              fecha_clase:
+                type: string
+                enum: [casa, contrato, ley]
               gravedad:
                 type: [string, 'null']
                 enum: [menor, mayor, critica, null]
@@ -790,5 +807,181 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/tipos-no-conformidad:
+  get:
+    tags:
+      - calidad
+    operationId: getTiposNoConformidad
+    summary: Los tipos de no conformidad de la organización, con sus versiones
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  activo:
+                    type: boolean
+                  vigente:
+                    type: [integer, 'null']
+                  versiones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        numero:
+                          type: integer
+                        desde:
+                          type: string
+                        nombre:
+                          type: string
+                        cuando:
+                          type: string
+                        gravedad_minima:
+                          type: [string, 'null']
+                          enum: [menor, mayor, critica, null]
+                        responsable_id:
+                          type: [integer, 'null']
+                        responsable:
+                          type: [string, 'null']
+                        autoriza_id:
+                          type: [integer, 'null']
+                        autoriza:
+                          type: [string, 'null']
+                        dias_menor:
+                          type: [integer, 'null']
+                        dias_mayor:
+                          type: [integer, 'null']
+                        dias_critica:
+                          type: [integer, 'null']
+                        persona:
+                          type: [string, 'null']
+                        creado:
+                          type: string
+                      required:
+                        [
+                          id,
+                          numero,
+                          desde,
+                          nombre,
+                          cuando,
+                          gravedad_minima,
+                          responsable_id,
+                          responsable,
+                          autoriza_id,
+                          autoriza,
+                          dias_menor,
+                          dias_mayor,
+                          dias_critica,
+                          persona,
+                          creado,
+                        ]
+                required: [id, activo, vigente, versiones]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - calidad
+    operationId: postTiposNoConformidad
+    summary: Un tipo nuevo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              cuando:
+                type: string
+              desde:
+                type: [string, 'null']
+              gravedad_minima:
+                type: [string, 'null']
+                enum: [menor, mayor, critica, null]
+              responsable_id:
+                type: [integer, 'null']
+              autoriza_id:
+                type: [integer, 'null']
+              dias_menor:
+                type: [integer, 'null']
+              dias_mayor:
+                type: [integer, 'null']
+              dias_critica:
+                type: [integer, 'null']
+            required: [nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/tipos-no-conformidad/{id}:
+  put:
+    tags:
+      - calidad
+    operationId: putTiposNoConformidadById
+    summary: Cambiar un tipo. Cada cambio es una versión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              cuando:
+                type: string
+              desde:
+                type: [string, 'null']
+              gravedad_minima:
+                type: [string, 'null']
+                enum: [menor, mayor, critica, null]
+              responsable_id:
+                type: [integer, 'null']
+              autoriza_id:
+                type: [integer, 'null']
+              dias_menor:
+                type: [integer, 'null']
+              dias_mayor:
+                type: [integer, 'null']
+              dias_critica:
+                type: [integer, 'null']
+              version:
+                type: integer
+              activo:
+                type: boolean
+            required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
       default:
         $ref: ../components/responses/Error.yaml

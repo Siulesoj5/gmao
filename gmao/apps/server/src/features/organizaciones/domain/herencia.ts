@@ -254,6 +254,7 @@ export const MODULOS = {
       '/api/acciones',
       '/api/no-conformidades',
       '/api/auditorias-calidad',
+      '/api/tipos-no-conformidad',
       '/api/controles',
       '/api/estudios',
       '/api/proyectos',

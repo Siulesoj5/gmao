@@ -245,6 +245,7 @@ describe('apartados generados', () => {
         'no_conformidad_alcance',
         'no_conformidad_peticiones',
         'no_conformidad_reclamaciones',
+        ...['calidad_tipos', 'calidad_tipo_versiones'],
         'activo_enlaces',
         'activo_externos',
         'ubicacion_tipos',

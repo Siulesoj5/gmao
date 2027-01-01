@@ -11140,6 +11140,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tipos-no-conformidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los tipos de no conformidad de la organización, con sus versiones */
+        get: operations["getTiposNoConformidad"];
+        put?: never;
+        /** Un tipo nuevo */
+        post: operations["postTiposNoConformidad"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tipos-no-conformidad/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar un tipo. Cada cambio es una versión */
+        put: operations["putTiposNoConformidadById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/turnos": {
         parameters: {
             query?: never;
@@ -12538,6 +12573,8 @@ export interface components {
             detectada: string;
             /** @enum {string} */
             estado: "abierta" | "cerrada" | "duplicada";
+            /** @enum {string} */
+            fecha_clase: "casa" | "contrato" | "ley";
             fecha_objetivo: string | null;
             /** @enum {string|null} */
             gravedad: "menor" | "mayor" | "critica" | null;
@@ -12546,6 +12583,8 @@ export interface components {
             origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
             responsable: string | null;
             responsable_id: number | null;
+            tipo: string | null;
+            tipo_id: number | null;
             titulo: string;
         };
         ObjetivoIndicador: {
@@ -31689,6 +31728,7 @@ export interface operations {
                     origen: "trabajo" | "recepcion" | "proveedor" | "medicion" | "auditoria" | "cliente" | "otro";
                     proveedor_id?: number | null;
                     requisito: string;
+                    tipo_id?: number | null;
                     titulo: string;
                 };
             };
@@ -31742,6 +31782,8 @@ export interface operations {
                         alcance: string;
                         analisis: string | null;
                         analisis_id: number | null;
+                        autoriza: string | null;
+                        autoriza_id: number | null;
                         autorizada: string | null;
                         autorizada_por: string | null;
                         cambios: {
@@ -31760,6 +31802,8 @@ export interface operations {
                         evidencia: string;
                         /** @description Lo que falta para cerrarla */
                         falta: string[];
+                        /** @enum {string|null} */
+                        gravedad_minima: "menor" | "mayor" | "critica" | null;
                         /** @enum {string|null} */
                         impacto_ambiente: "no" | "poco" | "mucho" | null;
                         /** @enum {string|null} */
@@ -31867,6 +31911,8 @@ export interface operations {
                     disposicion?: "correccion" | "retrabajo" | "devolucion" | "desecho" | "concesion" | null;
                     disposicion_detalle?: string;
                     evidencia?: string;
+                    /** @enum {string} */
+                    fecha_clase?: "casa" | "contrato" | "ley";
                     fecha_objetivo?: string | null;
                     /** @enum {string|null} */
                     gravedad?: "menor" | "mayor" | "critica" | null;
@@ -31884,6 +31930,7 @@ export interface operations {
                     necesita_motivo?: string;
                     requisito: string;
                     responsable_id?: number | null;
+                    tipo_id?: number | null;
                     titulo: string;
                 };
             };
@@ -43606,6 +43653,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTiposNoConformidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo: boolean;
+                        id: number;
+                        versiones: {
+                            autoriza: string | null;
+                            autoriza_id: number | null;
+                            creado: string;
+                            cuando: string;
+                            desde: string;
+                            dias_critica: number | null;
+                            dias_mayor: number | null;
+                            dias_menor: number | null;
+                            /** @enum {string|null} */
+                            gravedad_minima: "menor" | "mayor" | "critica" | null;
+                            id: number;
+                            nombre: string;
+                            numero: number;
+                            persona: string | null;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                        }[];
+                        vigente: number | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postTiposNoConformidad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    autoriza_id?: number | null;
+                    cuando?: string;
+                    desde?: string | null;
+                    dias_critica?: number | null;
+                    dias_mayor?: number | null;
+                    dias_menor?: number | null;
+                    /** @enum {string|null} */
+                    gravedad_minima?: "menor" | "mayor" | "critica" | null;
+                    nombre: string;
+                    responsable_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putTiposNoConformidadById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo?: boolean;
+                    autoriza_id?: number | null;
+                    cuando?: string;
+                    desde?: string | null;
+                    dias_critica?: number | null;
+                    dias_mayor?: number | null;
+                    dias_menor?: number | null;
+                    /** @enum {string|null} */
+                    gravedad_minima?: "menor" | "mayor" | "critica" | null;
+                    nombre: string;
+                    responsable_id?: number | null;
+                    version?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

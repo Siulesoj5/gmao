@@ -61,7 +61,7 @@
     <p>
       <span class="chapa {ESTADOS[x.estado].tono}">{ESTADOS[x.estado].nombre}</span>
       {#if x.gravedad}<span class="chapa {GRAVEDADES[x.gravedad].tono}">{GRAVEDADES[x.gravedad].nombre}</span>{/if}
-      N.º {x.id} · {ORIGENES[x.origen]} · {fecha(x.detectada)}
+      N.º {x.id}{x.tipo ? ` · ${x.tipo}` : ''} · {ORIGENES[x.origen]} · {fecha(x.detectada)}
     </p>
     {#if x.duplicada_de}
       <p>
@@ -171,13 +171,20 @@
             {#if x.autorizada}
               {x.autorizada_por ?? 'Alguien que ya no está'}, {fechaHora(x.autorizada)}
             {:else if x.puede_cambiar && x.estado === 'abierta'}
+              {#if x.autoriza_id && x.autoriza_id !== sesion.yo?.id}<span class="muted">
+                  Le toca a {x.autoriza}
+                </span>{/if}
               <button class="btn" type="button" disabled={form.ocupado} onclick={autorizar}>Autorizar</button>
             {:else}<span class="muted">Nadie todavía</span>{/if}
           </dd>
         {/if}
         {@render dato('A qué perjudica', perjuicio(x))}
         {@render dato('Quién la lleva', x.responsable)}
-        {@render dato('Cerrada antes del', x.fecha_objetivo && fecha(x.fecha_objetivo))}
+        {@render dato(
+          'Cerrada antes del',
+          x.fecha_objetivo &&
+            `${fecha(x.fecha_objetivo)}${x.fecha_clase === 'casa' ? '' : x.fecha_clase === 'ley' ? ', lo marca la ley' : ', lo marca el contrato'}`,
+        )}
         {@render dato(
           'Quitar la causa',
           x.necesita_accion === null

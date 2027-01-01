@@ -40,7 +40,7 @@ const QUE = {
  */
 export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Notificacion[]> {
   // En dos mitades: D1 no deja unir más de cinco SELECT en una consulta.
-  const [primera, segunda, condiciones, certificados] = await Promise.all([
+  const [primera, segunda, condiciones, certificados, obligadas] = await Promise.all([
     db
       .prepare(
         `SELECT 'no_conformidad' AS tipo, id, titulo, organizacion_id, responsable_id, fecha_objetivo AS fecha,
@@ -98,6 +98,14 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
       )
       .bind(sumarDias(hoy, -30), sumarDias(hoy, 365))
       .all<{ id: number; organizacion_id: number; titulo: string; valido_hasta: string }>(),
+    // Las fechas de un contrato o de una ley: se avisa a quien planifica tres días antes y al pasarse, sin esperar más.
+    db
+      .prepare(
+        `SELECT id, titulo, organizacion_id, responsable_id, fecha_objetivo AS fecha, fecha_clase AS clase
+         FROM no_conformidades WHERE estado = 'abierta' AND fecha_clase <> 'casa' AND fecha_objetivo <= ?`,
+      )
+      .bind(sumarDias(hoy, 3))
+      .all<Omit<Tarde, 'tipo' | 'enlace'> & { clase: 'contrato' | 'ley' }>(),
   ]);
   const tarde = [...primera.results, ...segunda.results];
   const ns: Notificacion[] = condiciones.results.map((v) => ({
@@ -105,6 +113,14 @@ export async function avisosDeCalidad(db: D1Database, hoy: string): Promise<Noti
     texto: `${v.nombre} tenía hasta el ${v.plazo} para cumplir lo que se le pidió`,
     ...{ enlace: `/proveedores/${v.proveedor_id}`, clave: `valoracion:${v.id}:${v.plazo}` },
   }));
+  for (const x of obligadas.results) {
+    const pasada = x.fecha < hoy;
+    ns.push({
+      ...{ para: 'ordenes.planificar', organizacion: x.organizacion_id, tipo: 'alarma' },
+      texto: `${pasada ? 'Se ha pasado' : 'Se acerca'} la fecha que marca ${x.clase === 'ley' ? 'la ley' : 'el contrato'} (${x.fecha}): «${x.titulo}»`,
+      ...{ enlace: `/no-conformidades/${x.id}`, clave: `obligada:${x.id}:${x.fecha}:${pasada ? 'tarde' : 'cerca'}` },
+    });
+  }
   if (!tarde.length && !certificados.results.length) return ns;
   const ajustes = await lectorDeAjustes(db);
   for (const x of certificados.results)

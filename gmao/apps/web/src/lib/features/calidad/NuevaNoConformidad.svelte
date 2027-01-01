@@ -9,7 +9,7 @@
   import { fechaLocal } from '#lib/ui/formato.ts';
   import PaginaFormulario from '#lib/ui/PaginaFormulario.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { type NoConformidad, ORIGENES } from './vista.ts';
+  import { type NoConformidad, ORIGENES, tiposDeHoy } from './vista.ts';
 
   /** Apuntar algo que no ha salido como debía. Lo demás se decide después, en su ficha. */
   let {
@@ -36,6 +36,8 @@
   let activo_id = $state(untrack(() => maquina));
   let proveedor_id = $state(0);
   const maquinas = untrack(() => orden) ? null : api('GET', '/api/activos');
+  let tipo_id = $state(0);
+  const tipos = api('GET', '/api/tipos-no-conformidad').then(tiposDeHoy, () => []);
   const form = new EstadoForm();
 
   function enviar(e: SubmitEvent) {
@@ -47,6 +49,7 @@
           ...{ evidencia, contencion, orden_id: orden || null, activo_id: orden ? null : activo_id || null },
           proveedor_id: proveedor_id || null,
           instrumento_id: instrumento || null,
+          tipo_id: tipo_id || null,
         },
       });
       avisos.ok('Apuntada');
@@ -100,6 +103,21 @@
   </label>
   {#snippet lado()}
     <div class="hoja-campos">
+      {#await tipos then l}
+        {#if l.length}
+          {@const suyo = l.find((t) => t.id === tipo_id)}
+          <label class="campo">
+            <span><Icono nombre="tag" tamano={16} />Tipo</span>
+            <select bind:value={tipo_id}>
+              <option value={0}>Sin decir</option>
+              {#each l as t (t.id)}<option value={t.id}>{t.nombre}</option>{/each}
+            </select>
+          </label>
+          {#if suyo && (suyo.cuando || suyo.responsable)}
+            <p class="muted">{suyo.cuando}{suyo.responsable ? ` La llevará ${suyo.responsable}.` : ''}</p>
+          {/if}
+        {/if}
+      {/await}
       <label class="campo">
         <span><Icono nombre="blocks" tamano={16} />De dónde sale</span>
         <select bind:value={origen}>
