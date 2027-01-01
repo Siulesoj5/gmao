@@ -80,4 +80,7 @@
     padding-left: 18px;
     font-size: 14px;
   }
+  li {
+    padding: 4px 0;
+  }
 </style>

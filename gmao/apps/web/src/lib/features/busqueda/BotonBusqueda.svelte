@@ -18,7 +18,6 @@
   <button
     class="campo-busqueda"
     type="button"
-    aria-label={t('Buscar')}
     aria-haspopup="dialog"
     aria-keyshortcuts="Control+K Meta+K"
     onclick={abrir}

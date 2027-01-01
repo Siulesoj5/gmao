@@ -101,6 +101,14 @@ describe('leer hojas de cálculo', () => {
     );
   });
 
+  it('quita el apóstrofo que se pone al bajar una hoja, y solo ese', () => {
+    expect(leerCsv("codigo;nombre\n'=A1;'Torno'\n'-X;O'Hara")).toEqual([
+      ['codigo', 'nombre'],
+      ['=A1', "'Torno'"],
+      ['-X', "O'Hara"],
+    ]);
+  });
+
   it('lee un .xlsx comprimido y otro sin comprimir', async () => {
     for (const comprimir of [true, false]) {
       const filas = await leerXlsx(

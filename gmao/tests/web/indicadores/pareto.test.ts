@@ -60,7 +60,7 @@ describe('geometría del Pareto', () => {
 describe('<Pareto>', () => {
   it('se puede leer como tabla, con el valor, el porcentaje y el acumulado', async () => {
     render(Pareto, { barras: DOS, unidad: 'averías', titulo: 'Averías por máquina' });
-    expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+    expect(screen.getByRole('group').getAttribute('aria-label')).toBe(
       'Averías por máquina: 2 de 2 categorías suman el 80 %',
     );
     await fireEvent.click(screen.getByRole('button', { name: 'Ver como tabla' }));

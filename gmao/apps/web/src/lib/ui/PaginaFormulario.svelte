@@ -109,7 +109,7 @@
     height: 52px;
     border-radius: 9px;
     background: var(--panel-2);
-    color: var(--accent);
+    color: var(--link);
   }
   .cabeza {
     flex: 1;

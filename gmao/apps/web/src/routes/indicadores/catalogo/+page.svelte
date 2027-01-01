@@ -187,7 +187,7 @@
     background: var(--hover);
   }
   .puesta {
-    color: var(--accent);
+    color: var(--link);
   }
   .cabeza {
     display: grid;

@@ -80,7 +80,7 @@
     text-decoration: underline;
   }
   .dibujo {
-    color: var(--accent);
+    color: var(--link);
     margin-bottom: 4px;
   }
   .maquina.parada .dibujo {

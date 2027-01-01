@@ -895,7 +895,7 @@
     text-overflow: ellipsis;
   }
   .elegir:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   .negrita {
     font-weight: 600;

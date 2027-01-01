@@ -617,7 +617,7 @@
     margin-top: 2px;
   }
   .apagada td:not(:first-child) {
-    opacity: 0.55;
+    opacity: 0.85;
   }
   .opciones > td {
     background: var(--panel-2);

@@ -857,7 +857,7 @@
     vertical-align: top;
   }
   .tablero thead th.hoy {
-    color: var(--accent);
+    color: var(--link);
     font-weight: 650;
   }
   .quien {
@@ -960,7 +960,7 @@
     box-shadow: 0 0 0 1px var(--accent);
   }
   .dia b.hoy {
-    color: var(--accent);
+    color: var(--link);
   }
   .linea {
     position: relative;

@@ -31,11 +31,18 @@ export function descargarTexto(nombre: string, texto: string, tipo: string): voi
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Un texto que empieza por uno de estos signos lo toma Excel por una fórmula, y quien lo escribió decidiría qué se
+ * ejecuta en el ordenador de quien abre la hoja (OWASP, «CSV Injection»). Con un apóstrofo delante se queda en texto. Los
+ * números y los teléfonos no lo necesitan.
+ */
+export const sinFormula = (t: string): string => (/^[=+\-@\t\r]/.test(t) && !/^[+-]?[\d\s.,]+$/.test(t) ? `'${t}` : t);
+
 /** Convierte filas en un CSV con punto y coma (lo que abre bien Excel en español) y lo descarga. */
 export function descargarCsv(nombre: string, cabecera: string[], filas: (string | number | null | boolean)[][]): void {
   const celda = (v: string | number | null | boolean) => {
     if (v === null) return '';
-    const t = typeof v === 'number' ? v.toLocaleString('es-ES', { useGrouping: false }) : String(v);
+    const t = typeof v === 'number' ? v.toLocaleString('es-ES', { useGrouping: false }) : sinFormula(String(v));
     return /[;"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
   };
   const texto = [cabecera, ...filas].map((f) => f.map(celda).join(';')).join('\r\n');

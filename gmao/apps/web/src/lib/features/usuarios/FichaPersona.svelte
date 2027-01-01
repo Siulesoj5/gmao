@@ -399,7 +399,7 @@
     padding-left: 18px;
   }
   .relaciones .baja {
-    opacity: 0.6;
+    opacity: 0.85;
   }
   .aviso {
     margin: 0;

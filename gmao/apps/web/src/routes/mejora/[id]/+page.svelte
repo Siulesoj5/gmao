@@ -782,7 +782,7 @@
     text-decoration: none;
   }
   .lista a:hover {
-    color: var(--accent);
+    color: var(--link);
   }
   .sub {
     color: var(--muted);

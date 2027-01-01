@@ -308,6 +308,7 @@
   }
   .maquina {
     font-weight: 450;
+    text-decoration: underline;
   }
   .parada {
     margin-left: 6px;

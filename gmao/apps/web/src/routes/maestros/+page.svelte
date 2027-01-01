@@ -198,7 +198,7 @@
   }
   li a[aria-current='page'] {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
-    color: var(--accent);
+    color: var(--link);
     font-weight: 600;
   }
   summary {

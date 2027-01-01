@@ -48,7 +48,9 @@ export function leerCsv(texto: string): string[][] {
     fila.push(celda);
     filas.push(fila);
   }
-  return filas.filter((f) => f.some((x) => x.trim()));
+  // El apóstrofo que se pone al bajar una hoja para que no se tome por una fórmula no es parte del dato.
+  const limpias = filas.map((f) => f.map((x) => (/^'[=+\-@\t\r]/.test(x) ? x.slice(1) : x)));
+  return limpias.filter((f) => f.some((x) => x.trim()));
 }
 
 /** «B3» → columna 1 (empezando en 0). */
