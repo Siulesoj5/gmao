@@ -130,6 +130,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0123](0123-informes.md) | Un informe guarda sus cifras al prepararse, lo aprueba una persona y, si cambia algo, se hace otra revisión |
 | [0124](0124-coste-de-las-paradas.md) | Lo que se pierde con las paradas es una estimación aparte, cuenta cada hora una vez y solo con una tarifa aprobada |
 | [0125](0125-objetivos-por-maquina.md) | El objetivo más cercano manda: la máquina, su sitio o la organización. Una alerta sigue abierta hasta volver al objetivo |
+| [0126](0126-expediente-de-la-orden.md) | Al cerrar una orden se guarda la huella de lo que se hizo; después solo se añaden aclaraciones |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

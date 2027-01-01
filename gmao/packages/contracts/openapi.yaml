@@ -907,6 +907,10 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1unir
   /api/ordenes/{id}/seguimiento:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1seguimiento
+  /api/ordenes/{id}/expediente:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1expediente
+  /api/ordenes/{id}/adendas:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1adendas
   /api/ordenes/{id}/prioridad:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1prioridad
   /api/ordenes/{id}/vinculos:

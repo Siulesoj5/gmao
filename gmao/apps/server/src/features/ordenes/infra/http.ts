@@ -61,6 +61,7 @@ import { prioridad as rutasPrioridad, quien, sentenciasPrioridad, topeDe } from 
 import { pausan, politicaDe } from '../../atencion/infra/http.ts';
 import { conTope } from '../../atencion/domain/politica.ts';
 import { aplicarPausas } from '../../atencion/infra/plazos.ts';
+import { expediente, sellar } from './expediente.ts';
 import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
@@ -97,6 +98,7 @@ ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
 ordenes.route('/', vinculos);
 ordenes.route('/', fechas);
+ordenes.route('/', expediente);
 ordenes.route('/', queSeNota);
 ordenes.route('/', seguimiento);
 ordenes.route('/', rutasPrioridad);
@@ -526,6 +528,7 @@ ordenes.post('/:id/acciones', async (c) => {
   stmts.push(apunteHistorial(db, o.id, u.id, de, a, optionalText(b.comentario, 1000)));
   await db.batch(stmts);
   if (de === 'en_espera') await aplicarPausas(db, o.id);
+  if (accion === 'cerrar') await sellar(db, o.id, u.id);
   return reply<'postOrdenesByIdAcciones'>(c, { ok: true, estado: a });
 });
 

@@ -194,6 +194,10 @@
       {/if}
     </div>
 
+    {#if o.estado === 'cerrada'}
+      <p><a href={resolve('/ordenes/[id]/expediente', { id: String(o.id) })}>Todo lo que se hizo, en una hoja</a></p>
+    {/if}
+
     <Etiquetas orden={o} {planifica} alCambiar={() => version++} />
 
     <div class="rejilla datos">

@@ -171,6 +171,8 @@ describe('apartados generados', () => {
         'visita_cambios',
         'orden_criterios',
         'orden_recepciones',
+        'orden_sellos',
+        'orden_adendas',
         'plan_borradores',
         'plan_borrador_ordenes',
         'orden_etiquetas',

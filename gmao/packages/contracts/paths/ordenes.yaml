@@ -2582,3 +2582,126 @@
               required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/expediente:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdExpediente
+    summary: Todo lo que se hizo en una orden y si ha cambiado desde que se cerró
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                titulo:
+                  type: string
+                tipo:
+                  type: string
+                estado:
+                  type: string
+                sello:
+                  type: [object, 'null']
+                  properties:
+                    creado:
+                      type: string
+                    usuario:
+                      type: [string, 'null']
+                  required: [creado, usuario]
+                apartados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      cambiado:
+                        type: boolean
+                      oculto:
+                        type: boolean
+                      huella:
+                        type: string
+                      columnas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            nombre:
+                              type: string
+                            tipo:
+                              type: string
+                              enum: [texto, numero, momento]
+                          required: [nombre, tipo]
+                      filas:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            type: [string, number, 'null']
+                    required: [clave, nombre, cambiado, oculto, huella, columnas, filas]
+                adendas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      texto:
+                        type: string
+                      creado:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                    required: [id, texto, creado, usuario]
+                puede_anadir:
+                  type: boolean
+              required: [id, titulo, tipo, estado, sello, apartados, adendas, puede_anadir]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/adendas:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdAdendas
+    summary: Aclarar o corregir algo de una orden cerrada
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              texto:
+                type: string
+            required: [texto]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
