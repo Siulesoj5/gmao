@@ -7,6 +7,7 @@ import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
 import { revisarInventarios } from '../../almacen/infra/inventarios.ts';
 import { avisosDeEntregas } from '../../entregas/infra/avisos.ts';
+import { sentenciasLecturas } from '../../documentos/infra/distribucion.ts';
 import { nowStamp } from '../../../shared/http.ts';
 import { DIAS_SIN_RESPUESTA } from '../../servicios/domain/reglas.ts';
 import { medidas, type Tiempos } from '../../servicios/domain/tiempos.ts';
@@ -363,6 +364,31 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
       enlace: `/almacen/${x.repuesto_id}`,
       clave: `lote:${x.id}:${x.caduca}:${x.caduca < hoy ? 'pasado' : 'cerca'}`,
     });
+  // Copias en papel de algo que ya no vale: una hoja antigua en el taller es un peligro.
+  const { results: enPapel } = await db
+    .prepare(
+      `SELECT d.id, d.codigo, d.titulo, d.organizacion_id, d.responsable_id, COUNT(*) AS n, MAX(k.id) AS ultima
+       FROM documento_copias k JOIN documento_revisiones r ON r.id = k.revision_id JOIN documentos d ON d.id = r.documento_id
+       WHERE k.recogida IS NULL AND r.vigor_hasta <= ? GROUP BY d.id`,
+    )
+    .bind(hoy)
+    .all<{
+      id: number;
+      codigo: string;
+      titulo: string;
+      organizacion_id: number;
+      responsable_id: number | null;
+      n: number;
+      ultima: number;
+    }>();
+  for (const d of enPapel)
+    ns.push({
+      para: d.responsable_id ? [d.responsable_id] : 'documentos.editar',
+      ...{ organizacion: d.organizacion_id, tipo: 'documento' },
+      texto: `${d.codigo} «${d.titulo}»: hay que recoger ${d.n === 1 ? 'una copia' : `${d.n} copias`} en papel que ya no vale${d.n === 1 ? '' : 'n'}`,
+      enlace: `/documentos/${d.id}`,
+      clave: `copias:${d.id}:${d.ultima}`,
+    });
   ns.push(
     ...(await avisosDeCalidad(db, hoy)),
     ...(await avisosDeEntregas(db, hoy)),
@@ -372,6 +398,8 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeNormas(db, hoy)),
     ...(await avisosDeMaletines(db, hoy)),
   );
+  // Lo que ha empezado a valer hoy: quien tuvo que leer la revisión de antes tiene que leer la nueva.
+  await db.batch(sentenciasLecturas(db));
   await notificar(db, ...ns);
   return ns.length;
 }

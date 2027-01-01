@@ -3538,6 +3538,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/{id}/copias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar una copia en papel de lo que vale ahora */
+        post: operations["postDocumentosByIdCopias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/copias/{copia}/recoger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que se ha recogido una copia en papel */
+        post: operations["postDocumentosByIdCopiasByCopiaRecoger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{id}/devolver": {
         parameters: {
             query?: never;
@@ -3555,6 +3589,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/{id}/distribucion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quién tiene que leer un documento y qué copias en papel hay */
+        get: operations["getDocumentosByIdDistribucion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{id}/enviar": {
         parameters: {
             query?: never;
@@ -3566,6 +3617,57 @@ export interface paths {
         put?: never;
         /** Enviar a aprobar */
         post: operations["postDocumentosByIdEnviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/lecturas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir a unas personas que lean lo que vale ahora */
+        post: operations["postDocumentosByIdLecturas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/lecturas/{lectura}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dejar de pedir a una persona que lo lea */
+        delete: operations["deleteDocumentosByIdLecturasByLectura"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/leido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decir que se ha leído una revisión */
+        post: operations["postDocumentosByIdLeido"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21256,6 +21358,8 @@ export interface operations {
                         palabras: string;
                         /** @description Las máquinas y clases para las que vale */
                         para: string;
+                        /** @description Le han pedido a esta persona que lo lea y no lo ha hecho */
+                        por_leer: boolean;
                         referencia: string;
                         responsable: string | null;
                         revisar: string | null;
@@ -21556,6 +21660,63 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postDocumentosByIdCopias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    donde: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdCopiasByCopiaRecoger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                copia: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postDocumentosByIdDevolver: {
         parameters: {
             query?: never;
@@ -21587,6 +21748,52 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getDocumentosByIdDistribucion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        copias: {
+                            creado: string;
+                            creado_por: string | null;
+                            donde: string;
+                            id: number;
+                            numero: number;
+                            recogida: string | null;
+                            revision: number;
+                            vale: boolean;
+                        }[];
+                        lecturas: {
+                            antes_de: string | null;
+                            id: number;
+                            leido: string | null;
+                            persona: string;
+                        }[];
+                        mia: {
+                            antes_de: string | null;
+                            leido: string | null;
+                        } | null;
+                        puede: boolean;
+                        revision: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postDocumentosByIdEnviar: {
         parameters: {
             query?: never;
@@ -21612,6 +21819,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdLecturas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    antes_de?: string | null;
+                    personas: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDocumentosByIdLecturasByLectura: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                lectura: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdLeido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

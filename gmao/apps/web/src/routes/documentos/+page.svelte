@@ -66,12 +66,14 @@
   </div>
   <Cargando promesa={lista}>
     {#snippet children(docs)}
-      {@const visibles = docs.filter(
-        (d) =>
-          (!tipo || d.tipo === tipo) &&
-          (!ver || FILTROS[ver]!.vale(d)) &&
-          contiene(`${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras}`, buscar),
-      )}
+      {@const visibles = docs
+        .filter(
+          (d) =>
+            (!tipo || d.tipo === tipo) &&
+            (!ver || FILTROS[ver]!.vale(d)) &&
+            contiene(`${d.codigo} ${d.titulo} ${d.para} ${d.fabricante} ${d.referencia} ${d.palabras}`, buscar),
+        )
+        .sort((a, b) => Number(b.por_leer) - Number(a.por_leer))}
       {#if veTodo}
         {@const porAprobar = docs.filter(FILTROS['aprobar']!.vale).length}
         {@const porRevisar = docs.filter(FILTROS['revisar']!.vale).length}
@@ -93,6 +95,7 @@
                   <td>
                     <a href={resolve('/documentos/[id]', { id: String(d.id) })}>{d.titulo}</a>
                     <span class="codigo">{d.codigo}</span>
+                    {#if d.por_leer}<span class="chapa aviso">Tienes que leerlo</span>{/if}
                   </td>
                   <td>{TIPOS[d.tipo]}</td>
                   <td class="para">{d.general ? 'Todo' : d.para}</td>

@@ -120,6 +120,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0113](0113-material-y-recuentos-en-la-planificacion.md) | La planificación dice qué día llega el material, y calla si no se sabe |
 | [0114](0114-ofertas-de-material.md) | De lo aprobado se pide precio a varios, se compara y elige una persona, que dice por qué |
 | [0115](0115-reparar-piezas-del-almacen.md) | Una pieza arreglada no cuenta en el almacén hasta que se comprueba, y entra a lo que ha costado |
+| [0116](0116-lecturas-y-copias-de-documentos.md) | Se pide leer cada revisión y se vuelve a pedir con la nueva; las copias en papel se numeran y se recogen |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

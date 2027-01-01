@@ -30,12 +30,15 @@ import {
   type TipoEvento,
   TIPOS,
   vale,
+  valeHoy,
 } from '../domain/documento.ts';
 import { filtroDocumentos, veTodo } from './acceso.ts';
+import { distribucion, sentenciasLecturas } from './distribucion.ts';
 
 /** Documentos con revisiones, aprobación y vigencia. Se monta en /api/documentos. */
 export const documentos = new Hono<AppEnv>();
 documentos.use('*', conPermiso('documentos.ver'));
+documentos.route('/', distribucion);
 
 const hoy = () => nowStamp().slice(0, 10);
 
@@ -227,11 +230,14 @@ documentos.get('/', async (c) => {
     .prepare(
       `SELECT ${COLUMNAS}, (SELECT GROUP_CONCAT(COALESCE(a.codigo, k.nombre), ', ') FROM documento_ambitos x
          LEFT JOIN activos a ON a.id = x.activo_id AND ${filtroActivos(u)} LEFT JOIN tax_clases k ON k.id = x.clase_id
-         WHERE x.documento_id = d.id) AS para
+         WHERE x.documento_id = d.id) AS para,
+         EXISTS (SELECT 1 FROM documento_revisiones r JOIN documento_lecturas l ON l.revision_id = r.id
+           WHERE r.documento_id = d.id AND l.usuario_id = ${Number(u.id)} AND l.leido IS NULL AND l.quitada IS NULL
+             AND ${valeHoy('r')}) AS por_leer
        FROM ${DESDE} WHERE ${filtroDocumentos(u)} ${deMaquina} ORDER BY d.general, d.titulo`,
     )
     .bind(...(activo ? [activo] : []))
-    .all<Documento & { para: string | null }>();
+    .all<Documento & { para: string | null; por_leer: number }>();
   const { results: revs } = await db
     .prepare(
       `SELECT r.id, r.documento_id, r.numero, r.estado, r.vigor_desde, r.vigor_hasta, r.revisar, r.caduca
@@ -262,6 +268,7 @@ documentos.get('/', async (c) => {
         responsable: d.responsable,
         para: d.para ?? '',
         situacion: situacion(d, suyas, dia),
+        por_leer: d.por_leer === 1,
         vigente: actual ? actual.numero : null,
         revisar: actual?.revisar ?? null,
         caduca: actual?.caduca ?? null,
@@ -591,6 +598,7 @@ documentos.post('/:id/aprobar', async (c) => {
     evento(c, d.id, r.numero, 'publicada'),
     apunte(c, d, 'aprobado', `revisión ${r.numero}, vale desde el ${fechas.vigor_desde}`),
     ...avisar(c, d, r.enviada_por ? [r.enviada_por] : [], `Aprobado ${d.codigo} «${d.titulo}», revisión ${r.numero}`),
+    ...sentenciasLecturas(db, d.id),
   ]);
   return reply<'postDocumentosByIdAprobar'>(c, { ok: true });
 });
