@@ -10,6 +10,7 @@ import type { SessionUser } from '../../../shared/user.ts';
 import type { Modulo } from '../../organizaciones/domain/herencia.ts';
 import { CATALOGO, cumple, type Definicion, limitesDe } from '../domain/catalogo.ts';
 import { datos } from './datos.ts';
+import { iguales } from './iguales.ts';
 import { definicionesPropias, propios, vePropio } from './propios.ts';
 import { cerrarMes } from './cierres.ts';
 import { indicadores as calcular } from '../domain/kpi.ts';
@@ -22,6 +23,7 @@ export const indicadores = new Hono<AppEnv>();
 indicadores.use('*', conPermiso('indicadores.ver'));
 indicadores.route('/datos', datos);
 indicadores.route('/propios', propios);
+indicadores.route('/iguales', iguales);
 
 const DIMENSIONES = {
   activo: "a.codigo || ' · ' || a.nombre",

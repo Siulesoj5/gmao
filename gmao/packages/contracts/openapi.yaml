@@ -859,6 +859,8 @@ paths:
     $ref: ./paths/importar.yaml#/~1api~1importar~1correspondencias~1{id}
   /api/importar/correspondencias/{id}/retirar:
     $ref: ./paths/importar.yaml#/~1api~1importar~1correspondencias~1{id}~1retirar
+  /api/indicadores/iguales:
+    $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1iguales
   /api/indicadores/catalogo:
     $ref: ./paths/indicadores.yaml#/~1api~1indicadores~1catalogo
   /api/indicadores/objetivos:

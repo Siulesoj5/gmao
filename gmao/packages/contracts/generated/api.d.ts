@@ -6123,6 +6123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/iguales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparar máquinas del mismo modelo o de la misma clase */
+        get: operations["getIndicadoresIguales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/objetivos": {
         parameters: {
             query?: never;
@@ -31569,6 +31586,66 @@ export interface operations {
                             horas_funcionamiento: number;
                             horas_parada: number;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getIndicadoresIguales: {
+        parameters: {
+            query?: {
+                desde?: string;
+                grupo?: string;
+                hasta?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        conjunto: {
+                            averias: number;
+                            con_parada: number;
+                            disponibilidad: number | null;
+                            horas: number;
+                            horas_parada: number;
+                            mtbf: number | null;
+                            mttr: number | null;
+                        };
+                        desde: string;
+                        grupo: string | null;
+                        grupos: {
+                            clave: string;
+                            cuantas: number;
+                            nombre: string;
+                            /** @enum {string} */
+                            tipo: "modelo" | "clase";
+                        }[];
+                        hasta: string;
+                        maquinas: {
+                            averias: number;
+                            codigo: string;
+                            con_parada: number;
+                            disponibilidad: number | null;
+                            falla_mas: boolean;
+                            horas: number;
+                            horas_parada: number;
+                            id: number;
+                            mtbf: number | null;
+                            mttr: number | null;
+                            nombre: string;
+                            veces: number | null;
+                        }[];
+                        sin_horas: number;
                     };
                 };
             };

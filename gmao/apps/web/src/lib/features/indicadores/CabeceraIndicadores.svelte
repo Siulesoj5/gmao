@@ -8,7 +8,8 @@
     actual,
     herramientas,
   }: {
-    actual: 'indicadores' | 'catalogo' | 'propios' | 'analisis' | 'cierres' | 'datos' | 'informe' | 'informes';
+    actual:
+      'indicadores' | 'iguales' | 'catalogo' | 'propios' | 'analisis' | 'cierres' | 'datos' | 'informe' | 'informes';
     herramientas?: Snippet;
   } = $props();
   const pestanas = [
@@ -18,6 +19,12 @@
       nombre: 'Análisis de averías',
       icono: 'chart-bar-big',
       href: `${resolve('/indicadores')}?pestana=analisis`,
+    },
+    {
+      valor: 'iguales',
+      nombre: 'Máquinas iguales',
+      icono: 'arrow-left-right',
+      href: resolve('/indicadores/iguales'),
     },
     { valor: 'catalogo', nombre: 'Todos', icono: 'list-checks', href: resolve('/indicadores/catalogo') },
     { valor: 'propios', nombre: 'Propios', icono: 'pencil', href: resolve('/indicadores/propios') },

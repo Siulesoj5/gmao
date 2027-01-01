@@ -1,5 +1,120 @@
 # indicadores: Gráficas e indicadores de mantenimiento
 # Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
+/api/indicadores/iguales:
+  get:
+    tags:
+      - indicadores
+    operationId: getIndicadoresIguales
+    summary: Comparar máquinas del mismo modelo o de la misma clase
+    parameters:
+      - name: grupo
+        in: query
+        schema:
+          type: string
+      - name: desde
+        in: query
+        schema:
+          type: string
+      - name: hasta
+        in: query
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                grupo:
+                  type: [string, 'null']
+                grupos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [modelo, clase]
+                      cuantas:
+                        type: integer
+                    required: [clave, nombre, tipo, cuantas]
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      horas:
+                        type: number
+                      averias:
+                        type: integer
+                      con_parada:
+                        type: integer
+                      horas_parada:
+                        type: number
+                      mtbf:
+                        type: [number, 'null']
+                      mttr:
+                        type: [number, 'null']
+                      disponibilidad:
+                        type: [number, 'null']
+                      veces:
+                        type: [number, 'null']
+                      falla_mas:
+                        type: boolean
+                    required:
+                      [
+                        id,
+                        codigo,
+                        nombre,
+                        horas,
+                        averias,
+                        con_parada,
+                        horas_parada,
+                        mtbf,
+                        mttr,
+                        disponibilidad,
+                        veces,
+                        falla_mas,
+                      ]
+                conjunto:
+                  type: object
+                  properties:
+                    horas:
+                      type: number
+                    averias:
+                      type: integer
+                    con_parada:
+                      type: integer
+                    horas_parada:
+                      type: number
+                    mtbf:
+                      type: [number, 'null']
+                    mttr:
+                      type: [number, 'null']
+                    disponibilidad:
+                      type: [number, 'null']
+                  required: [horas, averias, con_parada, horas_parada, mtbf, mttr, disponibilidad]
+                sin_horas:
+                  type: integer
+              required: [desde, hasta, grupo, grupos, maquinas, conjunto, sin_horas]
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/indicadores/pareto:
   get:
     tags:
