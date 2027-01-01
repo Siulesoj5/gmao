@@ -12,6 +12,7 @@
   import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
   import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
+  import Prevision from '#lib/features/almacen/Prevision.svelte';
   import GraficoExistencias from '#lib/features/almacen/GraficoExistencias.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
   import {
@@ -426,6 +427,7 @@
           </p>
 
           {#key version}
+            <Prevision id={r.id} />
             <Lotes id={r.id} unidad={r.unidad} {gestiona} alCambiar={() => version++} />
           {/key}
 
