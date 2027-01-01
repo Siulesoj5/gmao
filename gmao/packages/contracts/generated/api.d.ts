@@ -8375,6 +8375,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/tareas/{tarea}/queda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decidir qué se hace con un paso que ha salido mal */
+        post: operations["postOrdenesByIdTareasByTareaQueda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/tiempos-proveedor": {
         parameters: {
             query?: never;
@@ -34964,6 +34981,14 @@ export interface operations {
                                 texto: string;
                             }[];
                             posicion: number;
+                            /**
+                             * @description Qué se hace con ello, si ha salido mal
+                             * @enum {string}
+                             */
+                            queda: "" | "arreglado" | "orden" | "asi";
+                            queda_nota: string;
+                            queda_orden_id: number | null;
+                            queda_usuario: string | null;
                             /** @description Lo elegido, lo escrito o la fecha */
                             respuesta: string;
                             /** @enum {string} */
@@ -36707,6 +36732,11 @@ export interface operations {
                             motivo: "material" | "produccion" | "personal" | "proveedor" | "autorizacion" | "seguridad" | "otro";
                             usuario: string | null;
                         }[];
+                        /** @description El paso de otra orden que salió mal y por el que se abrió esta */
+                        sale_de: {
+                            orden_id: number;
+                            texto: string;
+                        } | null;
                         /** @description La orden de la que viene */
                         sigue_a: number | null;
                         siguen: {
@@ -36890,6 +36920,41 @@ export interface operations {
                         ok: true;
                         /** @enum {string} */
                         resultado: "" | "ok" | "mal" | "na";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdTareasByTareaQueda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                tarea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota?: string;
+                    /** @enum {string} */
+                    queda: "arreglado" | "orden" | "asi";
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        orden_id: number | null;
                     };
                 };
             };

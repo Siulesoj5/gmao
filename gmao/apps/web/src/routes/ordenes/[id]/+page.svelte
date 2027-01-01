@@ -324,6 +324,7 @@
         ordenId={o.id}
         tareas={o.tareas}
         editable={o.estado === 'en_curso' && trabaja(o)}
+        decide={['en_curso', 'en_espera', 'terminada'].includes(o.estado) && trabaja(o)}
         alCambiar={() => version++}
       />
     {/if}

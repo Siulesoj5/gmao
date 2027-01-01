@@ -15,6 +15,9 @@ const DESPUES: ReadonlySet<string> = new Set([
   'aprobado',
   'clase_hora_id',
   'respuesta',
+  'queda',
+  'queda_nota',
+  'queda_orden_id',
   'tarea_id',
 ]);
 export type Fila = Record<string, string | number | null>;
@@ -69,7 +72,9 @@ export const APARTADOS: readonly Apartado[] = [
   {
     ...{ clave: 'tareas', nombre: 'Pasos y resultados' },
     sql: `SELECT x.posicion, x.texto, x.tipo, x.unidad, x.minimo, x.maximo, x.resultado, x.valor, x.comentario,
-        NULLIF(x.respuesta, '') AS respuesta,
+        NULLIF(x.respuesta, '') AS respuesta, NULLIF(x.queda, '') AS queda, NULLIF(x.queda_nota, '') AS queda_nota,
+        x.queda_orden_id, CASE x.queda WHEN 'arreglado' THEN 'Se arregló en el momento'
+          WHEN 'orden' THEN 'Sale la orden ' || x.queda_orden_id WHEN 'asi' THEN 'Se deja así: ' || x.queda_nota ELSE '' END AS v_queda,
         x.usuario_id, x.hecho, x.instrumento_id, it.codigo AS v_aparato, p.nombre AS v_usuario,
         ${opcion('x.resultado', { ok: 'Bien', mal: 'Mal', na: 'No aplica' })} AS v_resultado
       FROM orden_tareas x ${PERSONA('x.usuario_id')}
@@ -83,6 +88,7 @@ export const APARTADOS: readonly Apartado[] = [
       ['Unidad', 'unidad'],
       ['Medido con', 'v_aparato'],
       ['Respuesta', 'respuesta'],
+      ['Qué se hace con lo que salió mal', 'v_queda'],
       ['Comentario', 'comentario'],
       ['Quién', 'v_usuario'],
       ['Cuándo', 'hecho', 'momento'],

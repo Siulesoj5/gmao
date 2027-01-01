@@ -235,8 +235,10 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.apartado, t.ayuda, t.opcional,
            t.exige_foto, t.opciones, t.si_paso, t.si_es, t.respuesta, ${FOTOS_PASO} AS fotos, t.resultado, t.valor, t.comentario,
            u.nombre AS usuario, t.usuario_id, t.hecho, t.exige_aparato, t.instrumento_id, i.codigo AS instrumento,
+           t.queda, t.queda_nota, t.queda_orden_id, q.nombre AS queda_usuario,
            ${enDudaSql('tarea_id', 't.id')} AS en_duda
-         FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id LEFT JOIN instrumentos i ON i.id = t.instrumento_id
+         FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id LEFT JOIN usuarios q ON q.id = t.queda_usuario_id
+         LEFT JOIN instrumentos i ON i.id = t.instrumento_id
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
