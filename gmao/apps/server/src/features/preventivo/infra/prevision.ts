@@ -1,10 +1,11 @@
 import type { Context } from 'hono';
 import type { AppEnv } from '../../../env.ts';
+import type { SessionUser } from '../../../shared/user.ts';
 import { filtroActivos, orgDe, tiene } from '../../../shared/acceso.ts';
 import { type OpResponse, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { capacidadPorMes, mesesDesde, type PlanPrevision, primeraFalta, vecesPrevistas } from '../domain/prevision.ts';
-import { sumarDias } from '../domain/vencimiento.ts';
+import { COLUMNA_HORAS_DIA, COLUMNAS_VENCIMIENTO, sumarDias } from '../domain/vencimiento.ts';
 
 type Prevision = OpResponse<'getPlanesPrevision'>;
 interface Fila extends PlanPrevision {
@@ -21,6 +22,39 @@ interface Fila extends PlanPrevision {
 }
 
 const redondo = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Los días en que tocará cada plan hasta `hasta`, sin los que hace un proveedor ni la vez que ya tiene orden. Los que van
+ * por uso y no se sabe cuánto trabaja su máquina no salen.
+ */
+export async function revisionesPrevistas(db: D1Database, u: SessionUser, hoy: string, hasta: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.titulo, a.codigo AS activo, a.horas_uso, ${COLUMNAS_VENCIMIENTO}, ${COLUMNA_HORAS_DIA},
+         COALESCE(NULLIF(p.especialidad, ''), g.especialidad, '') AS especialidad, g.horas_estimadas AS horas,
+         EXISTS (SELECT 1 FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS abierta
+       FROM planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
+       WHERE p.activo = 1 AND p.proveedor_id IS NULL AND a.estado != 'baja' AND ${filtroActivos(u)}`,
+    )
+    .all<
+      PlanPrevision & {
+        id: number;
+        titulo: string;
+        activo: string;
+        especialidad: string;
+        horas: number | null;
+        abierta: number;
+      }
+    >();
+  return results.map((f) => ({
+    plan_id: f.id,
+    titulo: f.titulo,
+    activo: f.activo,
+    especialidad: f.especialidad,
+    horas: f.horas,
+    dias: (vecesPrevistas({ ...f, horas_dia: f.horas_dia ?? 0 }, hoy, hasta) ?? []).slice(f.abierta ? 1 : 0),
+  }));
+}
 
 /** El trabajo y los repuestos que pedirán los planes en uso en los próximos meses. */
 export async function prevision(c: Context<AppEnv>, columnas: string, desde: string) {
