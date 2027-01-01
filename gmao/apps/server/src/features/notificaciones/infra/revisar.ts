@@ -7,6 +7,7 @@ import { avisosDeHabilitaciones } from '../../habilitaciones/infra/avisos.ts';
 import { avisosDeCompromisos } from '../../plan/infra/avisos.ts';
 import { avisosDeNormas } from '../../normas/infra/avisos.ts';
 import { avisosDeCondiciones } from '../../ordenes/infra/condiciones.ts';
+import { avisosDeTitularidad } from '../../activos/infra/ficha.ts';
 import { avisosDeSalidas } from '../../activos/infra/salidas.ts';
 import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
@@ -407,6 +408,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeMaletines(db, hoy)),
     ...(await avisosDeCondiciones(db, hoy)),
     ...(await avisosDeSalidas(db, hoy)),
+    ...(await avisosDeTitularidad(db, hoy)),
   );
   // Lo que ha empezado a valer hoy: quien tuvo que leer la revisión de antes tiene que leer la nueva.
   await db.batch(sentenciasLecturas(db));

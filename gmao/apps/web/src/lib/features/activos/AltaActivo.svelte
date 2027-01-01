@@ -62,6 +62,9 @@
   let responsable_id = $state(escrito?.responsable_id ?? 0);
   let operativo_id = $state(escrito?.operativo_id ?? 0);
   let titularidad = $state<keyof typeof TITULARIDADES>(escrito?.titularidad ?? '');
+  let titularidad_hasta = $state(escrito?.titularidad_hasta ?? '');
+  let titularidad_notas = $state(escrito?.titularidad_notas ?? '');
+  const ajena = $derived(titularidad !== '' && titularidad !== 'propia');
   let fecha_compra = $state(escrito?.fecha_compra ?? '');
   let vendedor_id = $state(escrito?.vendedor_id ?? 0);
   let coste_compra = $state<number | null>(escrito?.coste_compra ?? null);
@@ -151,6 +154,7 @@
     centro_coste: centro_coste || null,
     ...{ responsable_id: responsable_id || null, operativo_id: operativo_id || null, titularidad },
     ...{ fecha_compra: fecha_compra || null, vendedor_id: vendedor_id || null, coste_compra: coste_compra ?? null },
+    ...{ titularidad_hasta: titularidad_hasta || null, titularidad_notas: titularidad_notas.trim() },
     serie_motivo: serie_motivo.trim(),
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
@@ -312,6 +316,15 @@
       {#each Object.entries(TITULARIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
     </select>
   </label>
+  {#if ajena}
+    <label class="campo">
+      <span><Icono nombre="calendar" tamano={16} />Hasta cuándo</span><CampoFecha bind:value={titularidad_hasta} />
+    </label>
+    <label class="campo">
+      <span><Icono nombre="wrench" tamano={16} />Qué se ha acordado</span>
+      <input maxlength="500" placeholder="Quién la tiene que mantener" bind:value={titularidad_notas} />
+    </label>
+  {/if}
   <label class="campo">
     <span><Icono nombre="calendar" tamano={16} />Comprada el</span><CampoFecha bind:value={fecha_compra} />
   </label>

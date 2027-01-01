@@ -33,6 +33,9 @@ export function camposActivo(b: Record<string, unknown>) {
     fail(400, 'La puesta en servicio no puede ser anterior al año de fabricación');
   if (f.garantia_hasta && f.fecha_puesta_servicio && f.garantia_hasta < f.fecha_puesta_servicio)
     fail(400, 'La garantía no puede acabar antes de la puesta en servicio');
+  // De lo que es de la empresa no hay nada que devolver.
+  if (f.titularidad === '' || f.titularidad === 'propia')
+    Object.assign(f, { titularidad_hasta: null, titularidad_notas: '' });
   return f;
 }
 
@@ -63,6 +66,8 @@ const leerActivo = (b: Record<string, unknown>) => ({
   vendedor_id: optionalId(b.vendedor_id, 'A quién se compró'),
   coste_compra: optionalNumber(b.coste_compra, 'Lo que costó', 0, 100_000_000),
   serie_motivo: optionalText(b.serie_motivo, 300),
+  titularidad_hasta: optionalDate(b.titularidad_hasta, 'Hasta cuándo'),
+  titularidad_notas: optionalText(b.titularidad_notas, 500),
 });
 
 /** Las columnas que se guardan, en el orden de INSERT y UPDATE. */
@@ -93,6 +98,8 @@ export const COLUMNAS_ACTIVO = [
   'vendedor_id',
   'coste_compra',
   'serie_motivo',
+  'titularidad_hasta',
+  'titularidad_notas',
 ] as const;
 
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */

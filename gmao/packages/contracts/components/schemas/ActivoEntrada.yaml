@@ -99,6 +99,13 @@ properties:
   borrador_id:
     type: [integer, 'null']
     description: La ficha a medias de la que sale; al darla de alta se quita. Hay que decir dónde está o quién la mantiene
+  titularidad_hasta:
+    type: [string, 'null']
+    format: date
+    description: Hasta cuándo se tiene, si no es de la empresa
+  titularidad_notas:
+    type: string
+    description: Quién la tiene que mantener y lo que se haya acordado, si no es de la empresa
   version:
     type: integer
     description: 'Al cambiar: la versión que se estaba viendo. Si ya no es esa, no se guarda'

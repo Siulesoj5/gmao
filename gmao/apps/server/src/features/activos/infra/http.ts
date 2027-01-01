@@ -18,6 +18,7 @@ import { enlaces } from './enlaces.ts';
 import { contadores } from './contadores.ts';
 import { codigoDeAlta } from '../../maestros/infra/codigos.ts';
 import { borradores, datosDeBorrador } from './borradores.ts';
+import { ficha } from './ficha.ts';
 import { salidas } from './salidas.ts';
 import { externos } from './externos.ts';
 import { piezas } from './piezas.ts';
@@ -54,6 +55,7 @@ activos.route('/', piezas);
 activos.route('/', enlaces);
 activos.route('/', externos);
 activos.route('/', salidas);
+activos.route('/', ficha);
 activos.route('/', contadores);
 
 // Los campos restringidos (ADR 0031) salen vacíos a quien no los puede ver.
@@ -189,6 +191,8 @@ const CAMPOS_CONSERVADOS = [
   'vendedor_id',
   'coste_compra',
   'serie_motivo',
+  'titularidad_hasta',
+  'titularidad_notas',
 ] as const;
 
 async function comprobar(
@@ -358,6 +362,8 @@ const CAMPOS_HISTORIAL_ACTIVO: Record<string, string> = {
   responsable: 'Quién la mantiene',
   operativo: 'Quién responde de su uso',
   titularidad: 'De quién es',
+  titularidad_hasta: 'Hasta cuándo',
+  titularidad_notas: 'Quién la tiene que mantener',
   fecha_compra: 'Fecha de compra',
   coste_compra: 'Lo que costó',
   serie_motivo: 'Por qué tiene el mismo número de serie que otra',

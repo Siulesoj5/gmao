@@ -142,6 +142,16 @@ properties:
     type: [string, 'null']
   vendedor:
     type: [string, 'null']
+  titularidad_hasta:
+    type: [string, 'null']
+    format: date
+    description: Hasta cuándo se tiene, si no es de la empresa
+  titularidad_notas:
+    type: string
+    description: Quién la tiene que mantener y lo que se haya acordado, si no es de la empresa
+  foto_id:
+    type: [integer, 'null']
+    description: El adjunto que es su foto principal
   version:
     type: integer
     description: Sube con cada cambio de la ficha
@@ -187,3 +197,6 @@ required:
   - vendedor
   - coste_compra
   - serie_motivo
+  - titularidad_hasta
+  - titularidad_notas
+  - foto_id

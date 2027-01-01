@@ -16,6 +16,8 @@
     puedeSubir,
     puedeBorrarTodo = false,
     puedeFirmar = false,
+    principal = null,
+    alElegirPrincipal,
   }: {
     entidad: Entidad;
     id: number;
@@ -24,6 +26,9 @@
     puedeBorrarTodo?: boolean;
     /** Revisar y firmar lo de calidad. Se puede aunque la ficha ya esté cerrada. */
     puedeFirmar?: boolean;
+    /** La foto que representa a la máquina, y qué hacer al elegir otra (null: ninguna). */
+    principal?: number | null;
+    alElegirPrincipal?: (id: number | null) => Promise<void>;
   } = $props();
 
   let lista = $state<Awaited<ReturnType<typeof cargar>>>([]);
@@ -223,6 +228,16 @@
                     {a.firma ? 'Revisarlo otra vez' : 'Revisarlo y firmar'}
                   </button>
                 {/if}
+              {/if}
+              {#if alElegirPrincipal && puedeSubir && !a.retenido && a.tipo.startsWith('image/')}
+                <button
+                  class="btn sutil"
+                  type="button"
+                  disabled={form.ocupado}
+                  onclick={() => void form.run(() => alElegirPrincipal(a.id === principal ? null : a.id))}
+                >
+                  {a.id === principal ? 'Dejar de usarla de principal' : 'Usarla de foto principal'}
+                </button>
               {/if}
               {#if a.firma !== 'vale' && (puedeBorrarTodo || a.subido_por_id === yo)}
                 <button class="btn sutil" type="button" onclick={() => borrar(a)}>Borrar</button>

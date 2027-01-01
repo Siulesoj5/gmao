@@ -26,6 +26,7 @@
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
   import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
   import EnlacesMaquina from '#lib/features/activos/EnlacesMaquina.svelte';
+  import FichaCompleta from '#lib/features/activos/FichaCompleta.svelte';
   import SalidasMaquina from '#lib/features/activos/SalidasMaquina.svelte';
   import NumerosMaquina from '#lib/features/activos/NumerosMaquina.svelte';
   import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
@@ -100,7 +101,9 @@
       />
     {:else}
       <div class="titulo {a.estado}">
-        <span class="dibujo"><IconoMaquina icono={iconoClase(a.clase)} /></span>
+        {#if a.foto_id}
+          <img class="foto" src="/api/adjuntos/{a.foto_id}" alt="{a.codigo} {a.nombre}" />
+        {:else}<span class="dibujo"><IconoMaquina icono={iconoClase(a.clase)} /></span>{/if}
         <div>
           <h1>{a.codigo} · {a.nombre}</h1>
           <span class="chapa" class:alerta={a.estado === 'parada'} class:bien={a.estado === 'servicio'}>
@@ -175,7 +178,10 @@
         {#if a.titularidad}
           <div>
             <dt>De quién es</dt>
-            <dd>{TITULARIDADES[a.titularidad]}</dd>
+            <dd>
+              {TITULARIDADES[a.titularidad]}{a.titularidad_hasta ? `, hasta el ${fecha(a.titularidad_hasta)}` : ''}
+              {#if a.titularidad_notas}<small class="muted">{a.titularidad_notas}</small>{/if}
+            </dd>
           </div>
         {/if}
         {#if a.fecha_compra || a.vendedor || a.coste_compra !== null}
@@ -227,6 +233,7 @@
           <a class="btn" href="{resolve('/averias')}?activo_id={a.id}">Historial de averías</a>
         {/if}
       </p>
+      <FichaCompleta activo={a} puedeEditar={sesion.puede('activos.editar')} />
       <p class="muted qr">
         Etiqueta QR: <a href={resolve('/m/[codigo]', { codigo: a.codigo })}>{enlaceQr(a.codigo)}</a>
         · <a href={resolve('/activos/[id]/etiqueta', { id: String(a.id) })}>imprimir la etiqueta</a>
@@ -346,13 +353,22 @@
     </Cargando>
   {/if}
 
-  <Adjuntos
-    entidad="activo"
-    {id}
-    yo={sesion.yo!.id}
-    puedeSubir={sesion.puede('activos.editar')}
-    puedeBorrarTodo={sesion.puede('activos.editar')}
-  />
+  <Cargando promesa={activo}>
+    {#snippet children(a)}
+      <Adjuntos
+        entidad="activo"
+        {id}
+        yo={sesion.yo!.id}
+        puedeSubir={sesion.puede('activos.editar')}
+        puedeBorrarTodo={sesion.puede('activos.editar')}
+        principal={a.foto_id}
+        alElegirPrincipal={async (foto) => {
+          await api('PUT', '/api/activos/{id}/foto', { params: { id }, body: { adjunto_id: foto } });
+          version++;
+        }}
+      />
+    {/snippet}
+  </Cargando>
 
   <Cargando promesa={activo}>
     {#snippet children(a)}
@@ -397,6 +413,12 @@
   }
   .titulo h1 {
     margin: 0 0 4px;
+  }
+  .foto {
+    width: 120px;
+    height: 90px;
+    border-radius: 8px;
+    object-fit: cover;
   }
   .dibujo {
     color: var(--accent);

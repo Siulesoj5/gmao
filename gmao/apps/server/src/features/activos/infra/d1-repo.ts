@@ -18,14 +18,16 @@ const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fab
   a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
   a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id, a.version,
   a.responsable_id, um.nombre AS responsable, a.operativo_id, uo.nombre AS operativo, a.titularidad, a.fecha_compra,
-  a.vendedor_id, pv.nombre AS vendedor, a.coste_compra, a.serie_motivo, a.contador_desfase,
+  a.vendedor_id, pv.nombre AS vendedor, a.coste_compra, a.serie_motivo,
+  a.titularidad_hasta, a.titularidad_notas, fi.foto_id, a.contador_desfase,
   (SELECT e.nivel FROM criticidad_evaluaciones e WHERE e.activo_id = a.id ORDER BY e.id DESC LIMIT 1) AS criticidad_nivel,
   (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
 
 const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id
   LEFT JOIN proveedores pr ON pr.id = a.proveedor_id LEFT JOIN activos pa ON pa.id = a.padre_id
   LEFT JOIN usuarios um ON um.id = a.responsable_id LEFT JOIN usuarios uo ON uo.id = a.operativo_id
-  LEFT JOIN proveedores pv ON pv.id = a.vendedor_id`;
+  LEFT JOIN proveedores pv ON pv.id = a.vendedor_id
+  LEFT JOIN activo_fichas fi ON fi.activo_id = a.id`;
 
 export async function listarActivos(db: D1Database, u: Ambito): Promise<Activo[]> {
   const { results } = await db

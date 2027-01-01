@@ -2003,3 +2003,156 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/completa:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdCompleta
+    summary: Qué le falta a la ficha de una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                campos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum:
+                          [
+                            clase_id,
+                            ubicacion_id,
+                            fabricante,
+                            modelo,
+                            anio,
+                            numero_serie,
+                            fecha_puesta_servicio,
+                            titularidad,
+                            responsable_id,
+                            operativo_id,
+                            foto_id,
+                          ]
+                      nombre:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [relleno, pendiente, desconocido, no_aplica]
+                    required: [clave, nombre, estado]
+                revisada:
+                  type: [string, 'null']
+                revisada_por:
+                  type: [string, 'null']
+              required: [campos, revisada, revisada_por]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdCompleta
+    summary: Decir que un dato de la ficha no se sabe o no hace falta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              campo:
+                type: string
+                enum:
+                  [
+                    clase_id,
+                    ubicacion_id,
+                    fabricante,
+                    modelo,
+                    anio,
+                    numero_serie,
+                    fecha_puesta_servicio,
+                    titularidad,
+                    responsable_id,
+                    operativo_id,
+                    foto_id,
+                  ]
+              estado:
+                type: string
+                enum: [pendiente, desconocido, no_aplica]
+            required: [campo, estado]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/completa/revisada:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdCompletaRevisada
+    summary: Dar por revisada la ficha de una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/foto:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdFoto
+    summary: Elegir la foto principal de una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              adjunto_id:
+                type: [integer, 'null']
+            required: [adjunto_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
