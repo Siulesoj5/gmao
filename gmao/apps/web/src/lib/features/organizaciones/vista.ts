@@ -488,6 +488,7 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'costes.importar_unidades': 'Trajo unidades de obra de una hoja',
   'costes.cerrar_mes': 'Cerró un mes de gasto',
   'costes.reabrir_mes': 'Volvió a abrir un mes de gasto',
+  'costes.presupuesto_meses': 'Cambió cómo se reparte el presupuesto por meses',
   'costes.aprobar_presupuesto': 'Aprobó el presupuesto',
   'almacen.inventario': 'Cambió un inventario del almacén',
   'almacen.clasificar': 'Guardó una clasificación ABC',

@@ -3344,6 +3344,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/presupuestos/meses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir qué parte del presupuesto del año toca cada mes */
+        put: operations["putCostesPresupuestosMeses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/presupuestos/traspaso": {
         parameters: {
             query?: never;
@@ -22007,6 +22024,8 @@ export interface operations {
                             sin_tarifa: boolean;
                             titulo: string;
                         }[];
+                        /** @description Qué % del año toca cada mes. Null si es a partes iguales */
+                        meses_pct: number[] | null;
                         /** @description Lo gastado por centro de coste. Sin código, lo que no es de ninguno */
                         por_centro: {
                             codigo: string | null;
@@ -22680,6 +22699,36 @@ export interface operations {
             content: {
                 "application/json": {
                     anio: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesPresupuestosMeses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    anio: number;
+                    /** @description Doce porcentajes que suman 100. Null, a partes iguales */
+                    meses: number[] | null;
+                    motivo?: string;
                 };
             };
         };

@@ -5,10 +5,12 @@
   import CostesMes from '#lib/features/costes/CostesMes.svelte';
   import MesesCerrados from '#lib/features/costes/MesesCerrados.svelte';
   import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
+  import RepartoMeses from '#lib/features/costes/RepartoMeses.svelte';
   import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
   import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
+    fraccionPrevista,
     GRUPOS_PRESUPUESTO,
     grupoPresupuesto,
     previsionCierre,
@@ -33,7 +35,15 @@
   const gestiona = sesion.puede('costes.gestionar');
   const hoy = fechaLocal();
   let anio = $state(Number(hoy.slice(0, 4)));
-  const fraccion = $derived(fraccionAnio(anio, hoy));
+  /** Qué parte del presupuesto debería llevarse gastada hoy: la del año que ha pasado o la que diga su reparto. */
+  const toca = (c: { meses_pct: number[] | null; por_mes: { presupuesto: number }[] }) =>
+    c.meses_pct
+      ? fraccionPrevista(
+          c.por_mes.map((m) => m.presupuesto),
+          anio,
+          hoy,
+        )
+      : fraccionAnio(anio, hoy);
   const mesActual = $derived(anio < Number(hoy.slice(0, 4)) ? 13 : Number(hoy.slice(5, 7)));
 
   const PESTANAS = [
@@ -200,7 +210,7 @@
   {/each}
 </div>
 
-{#snippet consumo(total: number, presupuesto: number | null)}
+{#snippet consumo(total: number, presupuesto: number | null, fraccion: number)}
   {#if presupuesto}
     {@const g = grupoPresupuesto(total, presupuesto, fraccion)}
     <span class="consumo">
@@ -215,7 +225,7 @@
     {#snippet children(c)}
       {@const prevision =
         anio === Number(hoy.slice(0, 4))
-          ? previsionCierre(c.real, fraccion, { pagadas: c.cuotas, faltan: c.comprometido.cuotas })
+          ? previsionCierre(c.real, toca(c), { pagadas: c.cuotas, faltan: c.comprometido.cuotas })
           : null}
       {@const tipos = [
         ['Correctivo', c.por_tipo.correctiva],
@@ -241,6 +251,12 @@
             {:else}
               para {anio}
             {/if}
+          </div>
+        {/if}
+        {#if c.meses_pct && c.presupuesto && anio === Number(hoy.slice(0, 4))}
+          <div>
+            <span class="grande" class:alerta={c.real > c.presupuesto * toca(c)}>{euros(c.presupuesto * toca(c))}</span>
+            es lo que tocaba llevar gastado hoy
           </div>
         {/if}
         {#if prevision !== null}
@@ -342,6 +358,7 @@
             {anio}
             meses={c.por_mes.map((m) => m.total)}
             presupuesto={c.presupuesto}
+            porMes={c.meses_pct ? c.por_mes.map((m) => m.presupuesto) : null}
             {prevision}
             {mesActual}
           />
@@ -351,6 +368,7 @@
             meses={c.por_mes.map((m) => m.total)}
             anteriores={a.real > 0 ? a.por_mes.map((m) => m.total) : null}
             presupuesto={c.presupuesto}
+            porMes={c.meses_pct ? c.por_mes.map((m) => m.presupuesto) : null}
             {prevision}
             {mesActual}
           />
@@ -414,8 +432,8 @@
       <MesesCerrados costes={c} nombres={NOMBRES} {mesActual} {gestiona} alCambiar={() => version++} />
       <p class="muted nota">
         Cuentan las órdenes terminadas, en el mes en que se terminaron, y los gastos sin orden, en el de su fecha. El
-        presupuesto mensual es el anual entre 12. La previsión al cierre sigue el ritmo de gasto de lo que va de año,
-        más las cuotas que faltan.
+        presupuesto de cada mes es {c.meses_pct ? 'el que dice su reparto' : 'el anual entre 12'}. La previsión al
+        cierre sigue el ritmo de gasto de lo que va de año, más las cuotas que faltan.
       </p>
     {/snippet}
   </Cargando>
@@ -424,6 +442,7 @@
 {:else if pestana.valor === 'maquinas'}
   <Cargando promesa={costes}>
     {#snippet children(c)}
+      {@const fraccion = toca(c)}
       {@const grupos = GRUPOS_PRESUPUESTO.map((g) => ({
         ...g,
         maquinas: c.por_maquina
@@ -435,7 +454,9 @@
         <span><b>{c.por_maquina.length}</b> máquinas con gasto</span>
         <span class:alerta={pasan > 0}><b>{pasan}</b> se pasan del presupuesto</span>
         <span>
-          <b>{pct(fraccion)}</b> del año transcurrido · la marca de cada barra indica hasta dónde debería ir
+          <b>{pct(fraccion)}</b>
+          {c.meses_pct ? 'del presupuesto tocaría llevar' : 'del año transcurrido'} · la marca de cada barra indica hasta
+          dónde debería ir
         </span>
       </p>
       {#each grupos as g (g.clave)}
@@ -472,7 +493,7 @@
                       <td class="num">{euros(m.repuestos + m.otros_materiales)}</td>
                       <td class="num">{euros(m.externo)}</td>
                       <td class="num"><b>{euros(m.total)}</b></td>
-                      <td>{@render consumo(m.total, m.presupuesto)}</td>
+                      <td>{@render consumo(m.total, m.presupuesto, fraccion)}</td>
                       <td class="num" class:alerta={m.presupuesto !== null && m.total > m.presupuesto}>
                         {m.presupuesto === null ? '—' : conSigno(m.total - m.presupuesto)}
                       </td>
@@ -534,6 +555,18 @@
         }))}
         alCambiar={() => version++}
       />
+      {#if total || sumaMaquinas}
+        {#key r}
+          <RepartoMeses
+            {anio}
+            presupuesto={r.este?.presupuesto ?? 0}
+            pct={r.este?.meses_pct ?? null}
+            anterior={(r.gastos[0]?.por_mes ?? []).map((m) => m.total)}
+            aprobado={!!r.aprobacion.aprobado}
+            alCambiar={() => version++}
+          />
+        {/key}
+      {/if}
       <section class="hoja total">
         <div class="total-cabeza">
           {#if cambiandoTotal}

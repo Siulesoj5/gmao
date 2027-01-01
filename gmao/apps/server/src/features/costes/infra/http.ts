@@ -3,7 +3,7 @@ import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe } from '../../../shared/acceso.ts';
 import { reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { desviacion, type Partidas, presupuestoMensual } from '../domain/coste.ts';
+import { desviacion, type Partidas, presupuestoPorMeses } from '../domain/coste.ts';
 import { cargos, comprometido, faltanDatos } from './cargos.ts';
 import { cierres } from './cierres.ts';
 import { excesos } from './disponible.ts';
@@ -12,7 +12,7 @@ import { costeParadas } from './paradas.ts';
 import { reparto } from './reparto.ts';
 import { trabajos } from './trabajos.ts';
 import { unidades } from './unidades.ts';
-import { presupuestos, presupuestosDe, totalPresupuesto } from './presupuestos.ts';
+import { presupuestos, presupuestosDe, repartoDe, totalPresupuesto } from './presupuestos.ts';
 
 /**
  * Costes de mantenimiento frente al presupuesto: por mes y por máquina, con las partidas de mano de obra, repuestos,
@@ -41,6 +41,8 @@ costes.get('/', async (c) => {
   const porMaquina = new Map(pres.filter((p) => p.activo_id !== null).map((p) => [p.activo_id!, p.importe]));
   const total = totalPresupuesto(pres, (p) => p.importe);
 
+  const meses_pct = await repartoDe(db, orgDe(c.get('user')), anio);
+  const porMes = presupuestoPorMeses(total, meses_pct);
   const gasto = await gastoDelAnio(db, c.get('user'), anio);
   const { meses, activos, tipos, general, recuperado, sinMaquina, cuotas, centros } = gasto;
   const nombres = new Map(
@@ -80,7 +82,8 @@ costes.get('/', async (c) => {
       ...{ id, mes, total: t, ajuste, motivo, creado: x.creado, creado_por: x.creado_por, reabierto: x.reabierto },
       ...{ reabierto_por: x.reabierto_por, reabierto_motivo: x.reabierto_motivo },
     })),
-    por_mes: meses.map((m) => ({ ...redondear(m), presupuesto: presupuestoMensual(total) })),
+    meses_pct,
+    por_mes: meses.map((m, i) => ({ ...redondear(m), presupuesto: porMes[i]! })),
     por_maquina: [...activos.values()]
       .map((a) => ({ ...redondear(a), presupuesto: porMaquina.get(a.activo_id) ?? null }))
       .sort((x, y) => y.total - x.total),

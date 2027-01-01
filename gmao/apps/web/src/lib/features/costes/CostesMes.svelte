@@ -28,7 +28,9 @@
   const ABAJO = 26;
   const ARRIBA = 14;
   const IZQUIERDA = 48;
-  const presupuesto = $derived(meses[0]?.presupuesto ?? 0);
+  const presupuesto = $derived(Math.max(0, ...meses.map((m) => m.presupuesto)));
+  /** ¿Toca lo mismo todos los meses? Con céntimos de diferencia, también. */
+  const iguales = $derived(meses.every((m) => presupuesto - m.presupuesto < 1));
   // La escala sube a un número redondo por encima del mes más alto y del presupuesto.
   const paso = $derived(pasoRedondo(Math.max(presupuesto, ...meses.map((m) => m.total)), 3));
   const tope = $derived(paso * 3);
@@ -82,10 +84,23 @@
         </g>
       {/each}
       {#if presupuesto}
-        <line class="referencia" x1={IZQUIERDA} x2={ANCHO} y1={y(presupuesto)} y2={y(presupuesto)} />
-        <text class="ref-texto" x={IZQUIERDA + 4} y={y(presupuesto) - 6}>
-          presupuesto mensual {milesCorto(presupuesto)}
-        </text>
+        {#if iguales}
+          <line class="referencia" x1={IZQUIERDA} x2={ANCHO} y1={y(presupuesto)} y2={y(presupuesto)} />
+          <text class="ref-texto" x={IZQUIERDA + 4} y={y(presupuesto) - 6}>
+            presupuesto mensual {milesCorto(presupuesto)}
+          </text>
+        {:else}
+          {#each meses as m, i (m.mes)}
+            {@const alturaMes = y(m.presupuesto)}
+            <line
+              class="referencia"
+              x1={IZQUIERDA + franja * i}
+              x2={IZQUIERDA + franja * (i + 1)}
+              y1={alturaMes}
+              y2={alturaMes}
+            />
+          {/each}
+        {/if}
       {/if}
     </svg>
   {/if}

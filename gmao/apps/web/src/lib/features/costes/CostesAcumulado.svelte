@@ -4,7 +4,7 @@
 
   /**
    * Gasto acumulado del año, mes a mes, frente al del año anterior (en gris) y, si lo hay, frente al presupuesto
-   * repartido a partes iguales (discontinuo rojo). En el año en curso, una línea discontinua lleva lo gastado hasta
+   * repartido por meses (discontinuo rojo). En el año en curso, una línea discontinua lleva lo gastado hasta
    * la previsión al cierre. La gráfica se dibuja al ancho real de su sitio, así la letra no crece con la pantalla.
    */
   let {
@@ -12,6 +12,7 @@
     meses,
     anteriores = null,
     presupuesto = null,
+    porMes = null,
     prevision = null,
     mesActual = 12,
   }: {
@@ -21,6 +22,8 @@
     /** El de cada mes del año anterior, o null si aún no se sabe. */
     anteriores?: readonly number[] | null;
     presupuesto?: number | null;
+    /** Lo que toca cada mes, si no es a partes iguales. */
+    porMes?: readonly number[] | null;
     prevision?: number | null;
     /** Hasta qué mes (1 a 12) hay datos; 13 si el año ya acabó. */
     mesActual?: number;
@@ -38,6 +41,9 @@
   const hasta = $derived(Math.min(12, mesActual));
   const este = $derived(acumular(meses).slice(0, hasta));
   const antes = $derived(anteriores ? acumular(anteriores) : null);
+  const toca = $derived(
+    presupuesto ? (porMes ? acumular(porMes) : meses.map((_, i) => (presupuesto * (i + 1)) / 12)) : null,
+  );
   const maximo = $derived(
     Math.max(este.at(-1) ?? 0, antes?.at(-1) ?? 0, presupuesto ?? 0, mesActual <= 12 ? (prevision ?? 0) : 0),
   );
@@ -93,9 +99,7 @@
           <text class="eje" x={x(i)} y={ALTO - 6} text-anchor="middle">{m}</text>
         {/if}
       {/each}
-      {#if presupuesto}
-        <line class="ref" x1={IZQUIERDA} y1={y(0)} x2={x(11)} y2={y(presupuesto)} />
-      {/if}
+      {#if toca}<polyline class="ref" points={trazo(toca)} />{/if}
       {#if antes}<polyline class="antes" points={trazo(antes)} />{/if}
       {#if prevision !== null && mesActual <= 12 && hasta < 12 && este.length}
         <line class="prevision" x1={x(este.length - 1)} y1={y(este.at(-1)!)} x2={x(11)} y2={y(prevision)} />
@@ -115,7 +119,7 @@
           <title>
             {m}: {este[i] !== undefined ? `${anio} · ${euros(este[i])}` : `${anio} · aún no`}{antes
               ? ` · ${anio - 1} · ${euros(antes[i] ?? 0)}`
-              : ''}{presupuesto ? ` · presupuesto hasta aquí ${euros((presupuesto * (i + 1)) / 12)}` : ''}
+              : ''}{toca ? ` · presupuesto hasta aquí ${euros(toca[i]!)}` : ''}
           </title>
         </rect>
       {/each}
@@ -193,7 +197,8 @@
   polyline.antes {
     stroke: var(--linea);
   }
-  line.ref {
+  polyline.ref {
+    fill: none;
     stroke: var(--danger);
     stroke-width: 1.5;
     stroke-dasharray: 5 4;
