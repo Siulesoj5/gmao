@@ -729,6 +729,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/inventarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los inventarios del almacén */
+        get: operations["getAlmacenInventarios"];
+        put?: never;
+        /** Preparar un inventario */
+        post: operations["postAlmacenInventarios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un inventario con sus jornadas */
+        get: operations["getAlmacenInventariosById"];
+        /** Cambiar las fechas de un inventario */
+        put: operations["putAlmacenInventariosById"];
+        post?: never;
+        /** Borrar un inventario que no se ha empezado */
+        delete: operations["deleteAlmacenInventariosById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el inventario y guardar lo que había al corte */
+        post: operations["postAlmacenInventariosByIdCerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}/informe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que había al corte */
+        get: operations["getAlmacenInventariosByIdInforme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}/jornadas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Añadir una jornada */
+        post: operations["postAlmacenInventariosByIdJornadas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}/jornadas/{jornada}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar el día o la persona de una jornada */
+        put: operations["putAlmacenInventariosByIdJornadasByJornada"];
+        post?: never;
+        /** Quitar una jornada sin empezar */
+        delete: operations["deleteAlmacenInventariosByIdJornadasByJornada"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/inventarios/{id}/jornadas/{jornada}/empezar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Empezar a contar una jornada */
+        post: operations["postAlmacenInventariosByIdJornadasByJornadaEmpezar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/lotes/{id}": {
         parameters: {
             query?: never;
@@ -934,6 +1057,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/recuentos/{id}/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar lo contado desde una hoja */
+        post: operations["postAlmacenRecuentosByIdImportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/recuentos/{id}/repuestos/{repuesto}": {
         parameters: {
             query?: never;
@@ -944,6 +1084,23 @@ export interface paths {
         get?: never;
         /** Apuntar lo contado de un repuesto */
         put: operations["putAlmacenRecuentosByIdRepuestosByRepuesto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/recuentos/{id}/repuestos/{repuesto}/motivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Explicar una diferencia */
+        put: operations["putAlmacenRecuentosByIdRepuestosByRepuestoMotivo"];
         post?: never;
         delete?: never;
         options?: never;
@@ -12523,6 +12680,386 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenInventarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        contadas: number;
+                        corte: string;
+                        creado: string;
+                        creado_por: string | null;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        hasta: string;
+                        id: number;
+                        jornadas_hechas: number;
+                        jornadas_total: number;
+                        motivo: string;
+                        nombre: string;
+                        tolerancia: number | null;
+                        total: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenInventarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    copia_de?: number | null;
+                    corte: string;
+                    desde: string;
+                    hasta: string;
+                    nombre: string;
+                    tolerancia: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenInventariosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cerrado: string | null;
+                        cerrado_por: string | null;
+                        contadas: number;
+                        copia_de: number | null;
+                        corte: string;
+                        creado: string;
+                        creado_por: string | null;
+                        desde: string;
+                        /** @enum {string} */
+                        estado: "abierto" | "cerrado";
+                        hasta: string;
+                        id: number;
+                        jornadas: {
+                            almacen: string;
+                            almacen_id: number;
+                            contadas: number;
+                            dia: string;
+                            diferencias: number;
+                            /** @enum {string} */
+                            estado: "sin_empezar" | "contando" | "hecha";
+                            id: number;
+                            importe: number;
+                            recuento_id: number | null;
+                            responsable: string | null;
+                            responsable_id: number | null;
+                            tarde: boolean;
+                            total: number;
+                            zona: string;
+                        }[];
+                        jornadas_hechas: number;
+                        jornadas_total: number;
+                        motivo: string;
+                        nombre: string;
+                        se_puede_cerrar: boolean;
+                        sin_contar: number;
+                        tolerancia: number | null;
+                        total: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenInventariosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    corte: string;
+                    desde: string;
+                    hasta: string;
+                    nombre: string;
+                    tolerancia: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAlmacenInventariosById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenInventariosByIdCerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenInventariosByIdInforme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        duenos: {
+                            dueno: string | null;
+                            falta: number;
+                            libro: number;
+                            lineas: number;
+                            sobra: number;
+                            valor: number;
+                        }[];
+                        lineas: {
+                            almacen: string;
+                            almacen_id: number;
+                            codigo: string;
+                            descripcion: string;
+                            diferencia: number | null;
+                            dueno: string | null;
+                            hay: number;
+                            libro: number;
+                            precio: number;
+                            repuesto_id: number;
+                            unidad: string;
+                            valor: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenInventariosByIdJornadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id: number;
+                    dia: string;
+                    responsable_id: number | null;
+                    zona: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenInventariosByIdJornadasByJornada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                jornada: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dia: string;
+                    responsable_id: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteAlmacenInventariosByIdJornadasByJornada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                jornada: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenInventariosByIdJornadasByJornadaEmpezar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                jornada: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        recuento_id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenLotesById: {
         parameters: {
             query?: never;
@@ -12962,6 +13499,7 @@ export interface operations {
                         justificacion: string;
                         nombre: string;
                         total: number;
+                        zona: string;
                     }[];
                 };
             };
@@ -13027,6 +13565,8 @@ export interface operations {
                         /** @enum {string} */
                         estado: "abierto" | "cerrado";
                         id: number;
+                        inventario: string | null;
+                        inventario_id: number | null;
                         justificacion: string;
                         lineas: {
                             anterior: number | null;
@@ -13038,11 +13578,20 @@ export interface operations {
                             diferencia: number | null;
                             habia: number | null;
                             hueco: string;
+                            importe: number | null;
+                            motivo: string;
+                            /**
+                             * @description Por qué hay que explicar la diferencia antes de cerrar
+                             * @enum {string}
+                             */
+                            por_explicar: "" | "importe" | "reservas";
                             repuesto_id: number;
                             unidad: string;
                         }[];
                         nombre: string;
+                        tolerancia: number | null;
                         total: number;
+                        zona: string;
                     };
                 };
             };
@@ -13080,6 +13629,47 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    postAlmacenRecuentosByIdImportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    contado_el?: string | null;
+                    filas: {
+                        [key: string]: unknown;
+                    }[];
+                    validar: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        contadas: number;
+                        errores: {
+                            error: string;
+                            fila: number;
+                        }[];
+                        iguales: number;
+                        vacias: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putAlmacenRecuentosByIdRepuestosByRepuesto: {
         parameters: {
             query?: never;
@@ -13094,6 +13684,36 @@ export interface operations {
             content: {
                 "application/json": {
                     contada: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRecuentosByIdRepuestosByRepuestoMotivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                repuesto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
                 };
             };
         };

@@ -167,6 +167,19 @@ export function sentenciasEntrada(
   return [...movimiento, db.prepare('UPDATE repuestos SET precio = ? WHERE id = ?').bind(nuevo, r.id)];
 }
 
+/** Lo que hay y lo que tienen reservado (y aún no han sacado) las órdenes abiertas de una organización. SQL fijo. */
+const enOrganizacion = (rep: string, org: string) => `COALESCE((SELECT SUM(e.cantidad) FROM existencias e
+  JOIN almacenes al ON al.id = e.almacen_id WHERE e.repuesto_id = ${rep} AND al.organizacion_id = ${org}), 0)`;
+const reservado = (rep: string, org: string, salvo = '0') => `COALESCE((
+  SELECT SUM(MAX(0, x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
+    WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)))
+  FROM orden_reservas x JOIN ordenes o ON o.id = x.orden_id JOIN activos ao ON ao.id = o.activo_id
+  WHERE x.repuesto_id = ${rep} AND ao.organizacion_id = ${org} AND x.orden_id <> ${salvo}
+    AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')), 0)`;
+/** ¿Quitar `falta` unidades deja alguna orden sin lo que tiene reservado? */
+export const dejaSinReservas = (rep: string, org: string, falta: string) =>
+  `(${reservado(rep, org)} > 0 AND ${enOrganizacion(rep, org)} - ${falta} < ${reservado(rep, org)} - 0.0001)`;
+
 /**
  * Lo disponible de un repuesto en la organización: sus existencias en los almacenes de la organización menos lo
  * reservado (y aún no sacado) para sus órdenes abiertas. `salvoOrden` no cuenta lo que ya tiene reservado esa orden.
@@ -179,14 +192,7 @@ export async function disponibleEnOrganizacion(
 ): Promise<number> {
   const r = await db
     .prepare(
-      `SELECT
-         COALESCE((SELECT SUM(e.cantidad) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
-           WHERE e.repuesto_id = r.id AND al.organizacion_id = ?1), 0)
-         - COALESCE((SELECT SUM(MAX(0, x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
-             WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)))
-           FROM orden_reservas x JOIN ordenes o ON o.id = x.orden_id JOIN activos ao ON ao.id = o.activo_id
-           WHERE x.repuesto_id = r.id AND ao.organizacion_id = ?1 AND x.orden_id <> ?2
-             AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')), 0) AS disponible
+      `SELECT ${enOrganizacion('r.id', '?1')} - ${reservado('r.id', '?1', '?2')} AS disponible
        FROM repuestos r WHERE r.id = ?3 AND r.activo = 1`,
     )
     .bind(org, salvoOrden, repuestoId)

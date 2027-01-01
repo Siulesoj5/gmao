@@ -24,6 +24,8 @@
                     type: integer
                   almacen:
                     type: string
+                  zona:
+                    type: string
                   estado:
                     type: string
                     enum: [abierto, cerrado]
@@ -55,6 +57,7 @@
                     nombre,
                     almacen_id,
                     almacen,
+                    zona,
                     estado,
                     justificacion,
                     creado,
@@ -126,6 +129,14 @@
                   type: integer
                 almacen:
                   type: string
+                zona:
+                  type: string
+                inventario_id:
+                  type: [integer, 'null']
+                inventario:
+                  type: [string, 'null']
+                tolerancia:
+                  type: [number, 'null']
                 estado:
                   type: string
                   enum: [abierto, cerrado]
@@ -182,6 +193,14 @@
                         type:
                           - number
                           - 'null'
+                      importe:
+                        type: [number, 'null']
+                      motivo:
+                        type: string
+                      por_explicar:
+                        description: Por qué hay que explicar la diferencia antes de cerrar
+                        type: string
+                        enum: ['', importe, reservas]
                       contada_por:
                         type:
                           - string
@@ -201,6 +220,9 @@
                         contada,
                         anterior,
                         diferencia,
+                        importe,
+                        motivo,
+                        por_explicar,
                         contada_por,
                         contada_en,
                       ]
@@ -210,6 +232,10 @@
                   nombre,
                   almacen_id,
                   almacen,
+                  zona,
+                  inventario_id,
+                  inventario,
+                  tolerancia,
                   estado,
                   justificacion,
                   creado,
@@ -257,6 +283,98 @@
           application/json:
             schema:
               $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/{id}/repuestos/{repuesto}/motivo:
+  put:
+    tags:
+      - recuentos
+    operationId: putAlmacenRecuentosByIdRepuestosByRepuestoMotivo
+    summary: Explicar una diferencia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: repuesto
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/recuentos/{id}/importar:
+  post:
+    tags:
+      - recuentos
+    operationId: postAlmacenRecuentosByIdImportar
+    summary: Apuntar lo contado desde una hoja
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+              validar:
+                type: boolean
+              contado_el:
+                type: [string, 'null']
+            required: [filas, validar]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contadas:
+                  type: integer
+                iguales:
+                  type: integer
+                vacias:
+                  type: integer
+                errores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fila:
+                        type: integer
+                      error:
+                        type: string
+                    required: [fila, error]
+              required: [contadas, iguales, vacias, errores]
       default:
         $ref: ../components/responses/Error.yaml
 /api/almacen/recuentos/{id}/cerrar:
