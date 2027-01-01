@@ -1,5 +1,6 @@
 import { orgDe, tiene } from '../../../shared/acceso.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { valePara } from '../domain/aplica.ts';
 import { valeHoy } from '../domain/documento.ts';
 
 /** Quien prepara o aprueba documentos ve también los borradores, lo retirado y las revisiones de antes. */
@@ -22,8 +23,9 @@ export function filtroDocumentos(u: Pick<SessionUser, 'id' | 'org' | 'activos' |
     partes.push(`EXISTS (SELECT 1 FROM documento_revisiones fr WHERE fr.documento_id = ${d}.id AND ${valeHoy('fr')})`);
   if (u.activos) {
     const suyas = u.activos.map((id) => Math.trunc(Number(id)) || 0).join(', ') || '0';
-    partes.push(`(${d}.general = 1 OR EXISTS (SELECT 1 FROM documento_ambitos fa WHERE fa.documento_id = ${d}.id
-      AND (fa.activo_id IN (${suyas}) OR fa.clase_id IN (SELECT clase_id FROM activos WHERE id IN (${suyas})))))`);
+    partes.push(
+      `(${d}.general = 1 OR EXISTS (SELECT 1 FROM activos fa WHERE fa.id IN (${suyas}) AND ${valePara(d, 'fa')}))`,
+    );
   }
   if (!partes.length) return `(${org})`;
   return `(${org} AND ((${partes.join(' AND ')}) OR EXISTS (SELECT 1 FROM documento_revisiones fv

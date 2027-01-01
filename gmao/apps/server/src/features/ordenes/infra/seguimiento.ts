@@ -5,6 +5,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { fail } from '../../../shared/errors.ts';
 import { optionalText, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
+import { valePara } from '../../documentos/domain/aplica.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import type { Estado } from '../domain/estados.ts';
 import { puedeVer } from './acceso.ts';
@@ -120,7 +121,6 @@ export const sentenciaFijarDocumentos = (db: D1Database, ordenId: number, activo
       `INSERT OR IGNORE INTO orden_documentos (orden_id, revision_id)
        SELECT ?1, r.id FROM documento_revisiones r JOIN documentos d ON d.id = r.documento_id JOIN activos a ON a.id = ?2
        WHERE d.organizacion_id = ?3 AND d.retirado IS NULL AND ${valeHoy('r')}
-         AND (d.general = 1 OR EXISTS (SELECT 1 FROM documento_ambitos x WHERE x.documento_id = d.id
-           AND (x.activo_id = a.id OR x.clase_id = a.clase_id)))`,
+         AND ${valePara()}`,
     )
     .bind(ordenId, activoId, org);

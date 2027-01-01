@@ -203,6 +203,22 @@
                 type: array
                 items:
                   type: integer
+              modelos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    modelo_id:
+                      type: integer
+                    serie_desde:
+                      type: string
+                    serie_hasta:
+                      type: string
+                  required: [modelo_id]
+              excluidas:
+                type: array
+                items:
+                  type: integer
               clases:
                 type: array
                 items:
@@ -334,6 +350,44 @@
                       - id
                       - codigo
                       - nombre
+                modelos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      modelo_id:
+                        type: integer
+                      nombre:
+                        type: string
+                      serie_desde:
+                        type: string
+                      serie_hasta:
+                        type: string
+                    required: [modelo_id, nombre, serie_desde, serie_hasta]
+                excluidas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
+                sin_saber:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
                 clases:
                   type: array
                   items:
@@ -521,6 +575,9 @@
                 - situacion
                 - activos
                 - clases
+                - modelos
+                - excluidas
+                - sin_saber
                 - revisiones
                 - eventos
                 - puede_editar
@@ -603,6 +660,22 @@
                   - integer
                   - 'null'
               activos:
+                type: array
+                items:
+                  type: integer
+              modelos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    modelo_id:
+                      type: integer
+                    serie_desde:
+                      type: string
+                    serie_hasta:
+                      type: string
+                  required: [modelo_id]
+              excluidas:
                 type: array
                 items:
                   type: integer

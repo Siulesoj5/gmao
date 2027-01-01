@@ -134,6 +134,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0127](0127-avisos-para-mas-tarde.md) | Los avisos se pueden dejar para más tarde y elegir cuáles salen en la campana, menos los urgentes |
 | [0128](0128-informes-de-especialistas.md) | Un informe separa lo visto, lo que se cree y lo que se espera; propone, y quien planifica decide |
 | [0129](0129-prevision-del-consumo.md) | La previsión de cada repuesto usa el método que menos se ha equivocado y dice cuánto; probar otra forma de pedir no cambia nada |
+| [0130](0130-documentos-por-modelo-y-serie.md) | Un documento vale para modelos y números de serie, con máquinas quitadas a mano; si falta la serie, no se da por bueno |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

@@ -22654,11 +22654,17 @@ export interface operations {
                     codigo: string;
                     /** @description De seguridad: no lo aprueba quien lo prepara */
                     critico?: boolean;
+                    excluidas?: number[];
                     fabricante?: string;
                     /** @description Vale para toda la organización */
                     general?: boolean;
                     /** @enum {string} */
                     idioma?: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                    modelos?: {
+                        modelo_id: number;
+                        serie_desde?: string;
+                        serie_hasta?: string;
+                    }[];
                     palabras?: string;
                     /** @enum {string} */
                     procedencia: "interno" | "fabricante" | "proveedor" | "autoridad" | "externo" | "desconocido";
@@ -22723,6 +22729,11 @@ export interface operations {
                             /** @enum {string} */
                             tipo: "enviada" | "devuelta" | "publicada" | "retirado" | "descartada" | "visto" | "sin_visto";
                         }[];
+                        excluidas: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
                         fabricante: string;
                         general: boolean;
                         id: number;
@@ -22730,6 +22741,12 @@ export interface operations {
                         idioma: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
                         /** @description El visto bueno que le toca dar ahora a esta persona */
                         mi_visto: number | null;
+                        modelos: {
+                            modelo_id: number;
+                            nombre: string;
+                            serie_desde: string;
+                            serie_hasta: string;
+                        }[];
                         /** @description Por qué esta persona no puede aprobar la revisión enviada; vacío si puede */
                         no_puede_aprobar: string;
                         palabras: string;
@@ -22774,6 +22791,11 @@ export interface operations {
                                 usuario_id: number;
                             }[];
                         }[];
+                        sin_saber: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
                         /** @enum {string} */
                         situacion: "vigente" | "caducado" | "programado" | "retirado" | "en_revision" | "borrador";
                         /** @enum {string} */
@@ -22803,11 +22825,17 @@ export interface operations {
                     codigo: string;
                     /** @description De seguridad: no lo aprueba quien lo prepara */
                     critico?: boolean;
+                    excluidas?: number[];
                     fabricante?: string;
                     /** @description Vale para toda la organización */
                     general?: boolean;
                     /** @enum {string} */
                     idioma?: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                    modelos?: {
+                        modelo_id: number;
+                        serie_desde?: string;
+                        serie_hasta?: string;
+                    }[];
                     palabras?: string;
                     /** @enum {string} */
                     procedencia: "interno" | "fabricante" | "proveedor" | "autoridad" | "externo" | "desconocido";
