@@ -51,6 +51,13 @@ properties:
     description: El puesto en el que se queda si se cambia la máquina. Vacío, el plan va con la máquina
   posicion:
     type: [string, 'null']
+  falta_contador:
+    description: Lo que queda para que toque por su contador. Negativo si ya ha pasado
+    type: [number, 'null']
+  cada_contador:
+    type: [number, 'null']
+  unidad_contador:
+    type: [string, 'null']
   por_revisar:
     type: integer
     enum: [0, 1]
@@ -194,6 +201,9 @@ required:
   - fija
   - posicion_id
   - posicion
+  - falta_contador
+  - cada_contador
+  - unidad_contador
   - por_revisar
   - emision
   - antelacion_dias

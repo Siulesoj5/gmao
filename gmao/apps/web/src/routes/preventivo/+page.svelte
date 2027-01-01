@@ -348,6 +348,7 @@
       <td class="frecuencia">
         <Icono nombre="repeat" tamano={14} />{frecuenciaTexto({ ...p, cada_horas: null })}
         {#if p.cada_horas}<span class="sub">o {numero(p.cada_horas)} h</span>{/if}
+        {#if p.cada_contador}<span class="sub">o {numero(p.cada_contador)} {p.unidad_contador}</span>{/if}
       </td>
       <td>{p.frecuencia_tipo === 'horas' ? `${numero(p.ultimas_horas)} h` : diaCorto(p.ultima_fecha)}</td>
       <td class:tarde={p.activo && p.vencido}>

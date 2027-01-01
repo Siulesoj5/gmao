@@ -1412,3 +1412,126 @@
               required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
+/api/planes/{id}/contador:
+  get:
+    tags:
+      - preventivo
+    operationId: getPlanesByIdContador
+    summary: El contador de un plan y los que tiene su máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puesto:
+                  type: [object, 'null']
+                  properties:
+                    contador_id:
+                      type: integer
+                    nombre:
+                      type: string
+                    unidad:
+                      type: string
+                    cada:
+                      type: number
+                    ultimo:
+                      type: number
+                    valor:
+                      type: number
+                    pedido_por:
+                      type: [integer, 'null']
+                    pedido:
+                      type: [string, 'null']
+                    aprobado:
+                      type: [string, 'null']
+                    vale:
+                      type: integer
+                      enum: [0, 1]
+                  required: [contador_id, nombre, unidad, cada, ultimo, valor, pedido_por, pedido, aprobado, vale]
+                contadores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      unidad:
+                        type: string
+                      valor:
+                        type: number
+                      al_dia:
+                        type: [number, 'null']
+                    required: [id, nombre, unidad, valor, al_dia]
+              required: [puesto, contadores]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - preventivo
+    operationId: putPlanesByIdContador
+    summary: Ponerle o quitarle un contador a un plan
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              contador_id:
+                type: [integer, 'null']
+              cada:
+                type: number
+              ultimo:
+                type: [number, 'null']
+            required: [contador_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                por_aprobar:
+                  type: boolean
+              required: [por_aprobar]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/planes/{id}/contador/aprobar:
+  post:
+    tags:
+      - preventivo
+    operationId: postPlanesByIdContadorAprobar
+    summary: Aprobar el contador de un plan
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

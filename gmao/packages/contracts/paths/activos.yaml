@@ -1680,3 +1680,218 @@
               required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/{id}/contadores:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdContadores
+    summary: Lo que cuenta la máquina además de sus horas
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  unidad:
+                    type: string
+                  valor:
+                    type: number
+                  marca:
+                    type: number
+                  al_dia:
+                    type: [number, 'null']
+                  lecturas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        fecha:
+                          type: string
+                        marca:
+                          type: number
+                        valor:
+                          type: number
+                        cambio:
+                          type: integer
+                          enum: [0, 1]
+                        motivo:
+                          type: string
+                        usuario:
+                          type: [string, 'null']
+                      required: [id, fecha, marca, valor, cambio, motivo, usuario]
+                required: [id, nombre, unidad, valor, marca, al_dia, lecturas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdContadores
+    summary: Empezar a llevar otro contador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              unidad:
+                type: string
+              marca:
+                type: number
+            required: [nombre, unidad, marca]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/contadores/{contador}/lecturas:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdContadoresByContadorLecturas
+    summary: Apuntar lo que marca un contador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: contador
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              marca:
+                type: number
+              fecha:
+                type: string
+              cambio:
+                type: boolean
+              motivo:
+                type: string
+            required: [marca]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valor:
+                  type: number
+              required: [valor]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/contadores/{contador}/lecturas/{lectura}:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdContadoresByContadorLecturasByLectura
+    summary: Corregir la última lectura de un contador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: contador
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: lectura
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              marca:
+                type: number
+              motivo:
+                type: string
+            required: [marca, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valor:
+                  type: number
+              required: [valor]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/contadores/{contador}/retirar:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdContadoresByContadorRetirar
+    summary: Dejar de llevar un contador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: contador
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

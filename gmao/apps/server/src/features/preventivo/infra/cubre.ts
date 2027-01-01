@@ -16,6 +16,7 @@ import {
   proxima,
   sumarDias,
 } from '../domain/vencimiento.ts';
+import { contarDesdeAhora } from './contador.ts';
 import { avisarPropuesta, conAprobacion } from './versiones.ts';
 
 /** Revisiones que ya incluyen otras más pequeñas de la misma máquina (ADR 0141). Se monta en /api/planes. */
@@ -244,6 +245,10 @@ export async function sentenciasCubiertos(
            ultimas_horas = (SELECT horas_uso FROM activos WHERE id = ?) FROM json_each(?) j WHERE planes.id = j.value ->> 'id'`,
       )
       .bind(orden.activo_id, filas),
+    contarDesdeAhora(
+      db,
+      results.map((p) => p.id),
+    ),
     db
       .prepare(
         `INSERT OR IGNORE INTO plan_cumplidos (plan_id, orden_id, fecha) SELECT value ->> 'id', ?, ? FROM json_each(?)`,

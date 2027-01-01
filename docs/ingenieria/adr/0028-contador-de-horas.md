@@ -21,7 +21,7 @@ arreglar, y al poner un cuentahoras nuevo ya no se podía apuntar por lectura, p
 ## Alternativas descartadas
 
 - **Editar o borrar el apunte.** No quedaría rastro de lo que había.
-- **Una lista de cuentahoras por máquina.** De momento cada máquina tiene uno. Varios (ciclos, kilómetros) son otro cambio.
+- **Una lista de cuentahoras por máquina.** De momento cada máquina tiene uno. Los de ciclos o kilómetros llegaron con la [0145](0145-contadores.md).
 
 ## Consecuencias
 

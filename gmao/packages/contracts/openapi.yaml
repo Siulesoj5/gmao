@@ -347,6 +347,14 @@ paths:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
   /api/activos/fuera:
     $ref: ./paths/activos.yaml#/~1api~1activos~1fuera
+  /api/activos/{id}/contadores:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores
+  /api/activos/{id}/contadores/{contador}/lecturas:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores~1{contador}~1lecturas
+  /api/activos/{id}/contadores/{contador}/lecturas/{lectura}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores~1{contador}~1lecturas~1{lectura}
+  /api/activos/{id}/contadores/{contador}/retirar:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1contadores~1{contador}~1retirar
   /api/activos/{id}/salidas:
     $ref: ./paths/activos.yaml#/~1api~1activos~1{id}~1salidas
   /api/activos/{id}/salidas/{salida}:
@@ -1067,6 +1075,10 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1propuestas
   /api/planes/{id}:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}
+  /api/planes/{id}/contador:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1contador
+  /api/planes/{id}/contador/aprobar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1contador~1aprobar
   /api/planes/{id}/cubre:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1{id}~1cubre
   /api/planes/{id}/cubre/{cual}:

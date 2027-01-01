@@ -1,3 +1,4 @@
+import { contadorDePlan, contarDesdeAhora } from './contador.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import {
@@ -87,10 +88,13 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 export const planes = new Hono<AppEnv>();
 planes.use('*', conPermiso('preventivo.ver'));
 planes.route('/', cubre);
+planes.route('/', contadorDePlan);
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
   p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.emision, p.posicion_id, po.codigo || ' · ' || po.nombre AS posicion,
   EXISTS (SELECT 1 FROM plan_sustituciones ps WHERE ps.plan_id = p.id AND ps.decision = '') AS por_revisar, p.activo, a.horas_uso,
+  (SELECT k.cada FROM plan_contadores k WHERE k.plan_id = p.id) AS cada_contador,
+  (SELECT ct.unidad FROM plan_contadores k JOIN contadores ct ON ct.id = k.contador_id WHERE k.plan_id = p.id) AS unidad_contador,
   p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id AND v.estado = 'pendiente') AS por_aprobar,
   p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
@@ -416,6 +420,7 @@ planes.post('/:id/saltar', async (c) => {
       n.ultimas_horas,
       p.id,
     ),
+    contarDesdeAhora(c.env.DB, [p.id]),
     auditar(c, {
       accion: 'planes.saltar',
       modulo: 'preventivo',
