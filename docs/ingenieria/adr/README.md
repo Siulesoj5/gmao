@@ -201,6 +201,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0194](0194-donde-se-puede-guardar.md) | Decir dónde se puede guardar cada repuesto y avisar si no es su sitio |
 | [0195](0195-repaso-de-los-maestros.md) | Ver juntos lo repetido, lo que está a medias y lo que no se usa en los datos maestros |
 | [0196](0196-lo-que-costara.md) | Calcular lo que costará el mantenimiento tres años y probar qué pasa si cambian los precios o las averías |
+| [0197](0197-cuentas-del-almacen.md) | Comprobar que lo que hay en el almacén cuadra con lo que ha entrado y salido, y arreglarlo contando |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |

@@ -42,6 +42,7 @@ const PAGINAS = [
     '/autoevaluacion',
     '/sistema-calidad',
     '/almacen/recuentos',
+    '/almacen/cuentas',
     '/almacen/revisiones',
     '/competencias',
     '/configuracion',

@@ -43,6 +43,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { cuentas } from './cuentas.ts';
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
 import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
@@ -94,6 +95,7 @@ almacen.route('/', repetidos);
 almacen.route('/', caracteristicas);
 almacen.route('/', equivalentes);
 almacen.route('/', sitio);
+almacen.route('/', cuentas);
 
 // ─── Almacenes (tabla maestra) ───
 
