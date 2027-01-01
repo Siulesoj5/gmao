@@ -301,6 +301,7 @@ repetidos.post('/repetidos/juntar', async (c) => {
     guardarComoEstaba(db, suyas),
     ...unir(db, 'repuestos_activos', queda, quita),
     guardarVersion(db, suyas, { desde: nowStamp().slice(0, 10), motivo: nota, usuario: u.id }),
+    a('UPDATE repuesto_importancias SET repuesto_id = ?1 WHERE repuesto_id = ?2'),
     ...unir(db, 'gama_repuestos', queda, quita),
     ...unir(db, 'modelo_repuestos', queda, quita),
     ...unir(db, 'datos_rodamiento', queda, quita),

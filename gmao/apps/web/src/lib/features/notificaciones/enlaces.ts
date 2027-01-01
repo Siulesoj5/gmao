@@ -43,6 +43,7 @@ const PAGINAS = [
     '/sistema-calidad',
     '/almacen/recuentos',
     '/almacen/cuentas',
+    '/almacen/importancia',
     '/almacen/revisiones',
     '/competencias',
     '/configuracion',

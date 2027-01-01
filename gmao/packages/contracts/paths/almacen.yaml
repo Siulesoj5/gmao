@@ -2771,3 +2771,262 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/importancia:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenImportancia
+    summary: Cuánto importa cada repuesto en las máquinas en las que va
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  descripcion:
+                    type: string
+                  unidad:
+                    type: string
+                  critico:
+                    type: boolean
+                  stock_critico:
+                    type: number
+                  nivel:
+                    type: [string, 'null']
+                    enum: [alta, media, baja, null]
+                  recomendado:
+                    type: number
+                  maquinas:
+                    type: integer
+                  sin_mirar:
+                    type: integer
+                  propuestas:
+                    type: integer
+                  revisar:
+                    type: [string, 'null']
+                required:
+                  [
+                    id,
+                    codigo,
+                    descripcion,
+                    unidad,
+                    critico,
+                    stock_critico,
+                    nivel,
+                    recomendado,
+                    maquinas,
+                    sin_mirar,
+                    propuestas,
+                    revisar,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/importancia/{id}/decision:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenImportanciaByIdDecision
+    summary: Da por buena o no la importancia que alguien ha propuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vale:
+                type: boolean
+              motivo:
+                type: string
+            required: [vale]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/importancia/aplicar:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepuestosByIdImportanciaAplicar
+    summary: Pone en la ficha si es crítico y cuánto tiene que haber siempre
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              critico:
+                type: boolean
+              stock_critico:
+                type: number
+            required: [critico, stock_critico]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/importancia:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdImportancia
+    summary: Cuánto importa el repuesto en cada máquina, por qué y qué se recomienda
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nivel:
+                  type: [string, 'null']
+                  enum: [alta, media, baja, null]
+                critico:
+                  type: boolean
+                stock_critico:
+                  type: number
+                recomendado:
+                  type: [object, 'null']
+                  properties:
+                    critico:
+                      type: boolean
+                    stock_critico:
+                      type: number
+                    meses:
+                      type: integer
+                  required: [critico, stock_critico, meses]
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                      criticidad:
+                        type: string
+                        enum: [A, B, C]
+                      cantidad:
+                        type: number
+                      vale:
+                        oneOf:
+                          - $ref: ../components/schemas/ImportanciaRepuesto.yaml
+                          - type: 'null'
+                      propuesta:
+                        oneOf:
+                          - $ref: ../components/schemas/ImportanciaRepuesto.yaml
+                          - type: 'null'
+                      antes:
+                        type: array
+                        items:
+                          $ref: ../components/schemas/ImportanciaRepuesto.yaml
+                    required: [activo_id, codigo, nombre, criticidad, cantidad, vale, propuesta, antes]
+                otras:
+                  type: integer
+                puede_proponer:
+                  type: boolean
+                puede_decidir:
+                  type: boolean
+                puede_aplicar:
+                  type: boolean
+              required:
+                [
+                  nivel,
+                  critico,
+                  stock_critico,
+                  recomendado,
+                  maquinas,
+                  otras,
+                  puede_proponer,
+                  puede_decidir,
+                  puede_aplicar,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenRepuestosByIdImportancia
+    summary: Apunta o propone cuánto importa el repuesto en una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: integer
+              si_falla:
+                type: string
+                enum: [para, peor, sigue]
+              peligro:
+                type: boolean
+              apano:
+                type: boolean
+              plazo:
+                type: string
+                enum: [dias, semanas, meses]
+              porque:
+                type: string
+            required: [activo_id, si_falla, plazo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nivel:
+                  type: string
+                  enum: [alta, media, baja]
+              required: [nivel]
+      default:
+        $ref: ../components/responses/Error.yaml

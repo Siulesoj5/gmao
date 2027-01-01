@@ -455,6 +455,14 @@ paths:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}
   /api/plantillas-tecnicas/{clase}/impacto:
     $ref: ./paths/plantillas-tecnicas.yaml#/~1api~1plantillas-tecnicas~1{clase}~1impacto
+  /api/almacen/importancia:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1importancia
+  /api/almacen/importancia/{id}/decision:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1importancia~1{id}~1decision
+  /api/almacen/repuestos/{id}/importancia/aplicar:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1importancia~1aplicar
+  /api/almacen/repuestos/{id}/importancia:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1importancia
   /api/almacen/reparaciones:
     $ref: ./paths/reparaciones-material.yaml#/~1api~1almacen~1reparaciones
   /api/almacen/reparaciones/{id}/paso:

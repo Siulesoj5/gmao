@@ -41,6 +41,7 @@ export type Ruta =
   | '/almacen/recuentos'
   | '/almacen/cuentas'
   | '/almacen/analisis'
+  | '/almacen/importancia'
   | '/almacen/cuadro'
   | '/proveedores'
   | '/produccion'
@@ -210,6 +211,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
         { ruta: '/almacen/cuentas', nombre: 'Cuentas del almacén', permiso: 'almacen.ver', modulo: 'almacen' },
         { ruta: '/almacen/cuadro', nombre: 'Cómo va el almacén', permiso: 'almacen.ver', modulo: 'almacen' },
         { ruta: '/almacen/analisis', nombre: 'Gasto y sobrantes', permiso: 'almacen.ver', modulo: 'almacen' },
+        { ruta: '/almacen/importancia', nombre: 'Los más importantes', permiso: 'almacen.ver', modulo: 'almacen' },
       ],
     },
     {

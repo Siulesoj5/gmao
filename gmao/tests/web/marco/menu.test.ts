@@ -91,6 +91,7 @@ describe('menú según los permisos', () => {
       'Cuentas del almacén',
       'Cómo va el almacén',
       'Gasto y sobrantes',
+      'Los más importantes',
       'Proveedores',
       'Contratos y garantías',
       'Costes y presupuesto',

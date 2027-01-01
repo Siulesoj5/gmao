@@ -10,6 +10,7 @@
   import { goto } from '$app/navigation';
   import Caracteristicas from '#lib/features/almacen/Caracteristicas.svelte';
   import ComoSeGuarda from '#lib/features/almacen/ComoSeGuarda.svelte';
+  import Importancia from '#lib/features/almacen/Importancia.svelte';
   import NoEsSuSitio from '#lib/features/almacen/NoEsSuSitio.svelte';
   import DatosTecnicos from '#lib/features/almacen/DatosTecnicos.svelte';
   import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
@@ -458,6 +459,7 @@
 
           <DondeSeCompra repuestoId={r.id} unidad={r.unidad} puedeCambiar={gestiona} />
           <Equivalentes repuestoId={r.id} />
+          <Importancia repuestoId={r.id} unidad={r.unidad} alCambiar={() => version++} />
 
           <h2 class="doc-seccion">
             <Icono nombre="arrow-left-right" tamano={17} />Últimos movimientos
