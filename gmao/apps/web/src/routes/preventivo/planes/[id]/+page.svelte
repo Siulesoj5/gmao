@@ -11,7 +11,7 @@
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fecha, fechaHora, numero } from '#lib/ui/formato.ts';
+  import { euros, fecha, fechaHora, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /** Un plan: cuándo toca y por qué, si se está cumpliendo y todo lo que se le ha cambiado. */
@@ -152,6 +152,12 @@
           <div>
             <dt>Gama</dt>
             <dd><a href={resolve('/procedimientos/[id]', { id: String(p.gama_id) })}>{p.gama}</a></dd>
+          </div>
+        {/if}
+        {#if p.proveedor}
+          <div>
+            <dt>Lo hace</dt>
+            <dd>{p.proveedor}{p.coste_servicio === null ? '' : `, por ${euros(p.coste_servicio)}`}</dd>
           </div>
         {/if}
         {#if p.modelo_id && p.plantilla_id}

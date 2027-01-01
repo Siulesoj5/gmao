@@ -3,11 +3,13 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { nombreMes } from '#lib/features/preventivo/planes.ts';
+  import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import Cargando from '#lib/ui/Cargando.svelte';
   import { descargarCsv, fecha, numero } from '#lib/ui/formato.ts';
 
   /** Lo que va a tocar en los próximos meses: horas de trabajo, repuestos que harán falta y cada plan mes a mes. */
   type Prevision = Respuesta<'/api/planes/prevision'>;
+  const sesion = leerSesion();
   let meses = $state(6);
   const carga = $derived(api('GET', '/api/planes/prevision', { query: { meses } }));
   let oficios = $state.raw<Record<string, string>>({});
@@ -57,7 +59,12 @@
     </select>
   </label>
 </header>
-<p class="muted">Lo que van a pedir los planes en uso si cada vez se hace el día que toca. No crea órdenes.</p>
+<p class="muted">
+  Lo que van a pedir los planes en uso si cada vez se hace el día que toca. No crea órdenes.
+  {#if sesion.puede('costes.ver') && sesion.tieneModulo('costes')}
+    <a href={resolve('/preventivo/prevision/costes')}>Lo que costarán los planes</a>
+  {/if}
+</p>
 
 <Cargando promesa={carga}>
   {#snippet children(p: Prevision)}

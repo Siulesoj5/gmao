@@ -845,6 +845,12 @@ paths:
     $ref: ./paths/preventivo.yaml#/~1api~1planes
   /api/planes/generar:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1generar
+  /api/planes/costes:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1costes
+  /api/planes/probar:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1probar
+  /api/planes/desviaciones:
+    $ref: ./paths/preventivo.yaml#/~1api~1planes~1desviaciones
   /api/planes/prevision:
     $ref: ./paths/preventivo.yaml#/~1api~1planes~1prevision
   /api/planes/{id}:

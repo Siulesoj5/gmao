@@ -7835,6 +7835,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planes/costes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que costarán los planes en uso en los próximos meses
+         * @description Supone que cada vez se hace el día que toca. Lo que no se sabe no vale cero, se dice que falta.
+         */
+        get: operations["getPlanesCostes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/desviaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que se tarda y se gasta de verdad en cada plan, frente a lo que dice su gama */
+        get: operations["getPlanesDesviaciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planes/generar": {
         parameters: {
             query?: never;
@@ -7869,6 +7906,26 @@ export interface paths {
         get: operations["getPlanesPrevision"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planes/probar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Qué pasaría con otras frecuencias u otras horas del equipo
+         * @description No guarda nada ni cambia los planes.
+         */
+        post: operations["postPlanesProbar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10519,6 +10576,8 @@ export interface components {
             aplazado_a: string | null;
             /** @description En uno por calendario, también cada estas horas de uso. Toca con lo que llegue antes */
             cada_horas: number | null;
+            /** @description Lo que cobra el proveedor cada vez. Null si no se sabe o no se pueden ver los costes */
+            coste_servicio: number | null;
             especialidad: string;
             /** @description Qué día llegará a las horas que toca, al ritmo de uso de los últimos tres meses */
             estimada: string | null;
@@ -10572,6 +10631,8 @@ export interface components {
             activo?: boolean;
             antelacion_dias?: number;
             cada_horas?: number | null;
+            /** @description Lo que cobra el proveedor cada vez. Sin decirlo, se queda como estaba */
+            coste_servicio?: number | null;
             /** @description El día desde el que vale el cambio. Sin él, en cuanto se aprueba */
             desde?: string | null;
             especialidad?: string;
@@ -31732,6 +31793,124 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getPlanesCostes: {
+        parameters: {
+            query?: {
+                /** @description Solo los de esta máquina */
+                activo_id?: number;
+                /** @description Solo los de esta especialidad */
+                especialidad?: string;
+                /** @description Cuántos meses, de 1 a 12 */
+                meses?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anio: {
+                            anio: number;
+                            en_marcha: number;
+                            previsto: number;
+                            real: number;
+                            sin_datos: number;
+                        };
+                        hasta: string;
+                        hoy: string;
+                        meses: {
+                            mano_obra: number;
+                            materiales: number;
+                            mes: string;
+                            servicio: number;
+                            sin_datos: number;
+                            total: number;
+                        }[];
+                        planes: {
+                            activo_codigo: string;
+                            activo_id: number;
+                            cada_vez: {
+                                falta: ("horas" | "tarifa" | "precio" | "servicio")[];
+                                mano_obra: number;
+                                materiales: number;
+                                servicio: number;
+                                total: number;
+                            };
+                            especialidad: string;
+                            /** @enum {string} */
+                            frecuencia_tipo: "dias" | "meses" | "horas";
+                            frecuencia_valor: number;
+                            horas: number;
+                            id: number;
+                            proveedor: string | null;
+                            titulo: string;
+                            total: number;
+                            veces: number;
+                        }[];
+                        sin_uso: {
+                            activo_codigo: string;
+                            id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getPlanesDesviaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_codigo: string;
+                        coste: {
+                            previsto: number | null;
+                            real: number | null;
+                            separacion: number | null;
+                        };
+                        gama_id: number | null;
+                        horas: {
+                            previsto: number | null;
+                            real: number | null;
+                            separacion: number | null;
+                        };
+                        id: number;
+                        materiales: {
+                            codigo: string;
+                            descripcion: string;
+                            id: number;
+                            previsto: number;
+                            real: number;
+                            unidad: string;
+                        }[];
+                        mirar: boolean;
+                        titulo: string;
+                        veces: number;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     postPlanesGenerar: {
         parameters: {
             query?: never;
@@ -31826,6 +32005,70 @@ export interface operations {
                             activo_id: number;
                             activo_nombre: string;
                             id: number;
+                            titulo: string;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postPlanesProbar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cambios: {
+                        /** @enum {string} */
+                        frecuencia_tipo: "dias" | "meses" | "horas";
+                        frecuencia_valor: number;
+                        plan_id: number;
+                    }[];
+                    horas_semana?: number | null;
+                    meses?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        horas_semana: number;
+                        meses: {
+                            antes: {
+                                capacidad: number;
+                                coste: number;
+                                horas: number;
+                            };
+                            despues: {
+                                capacidad: number;
+                                coste: number;
+                                horas: number;
+                            };
+                            mes: string;
+                        }[];
+                        planes: {
+                            activo_codigo: string;
+                            antes: {
+                                coste: number;
+                                veces: number;
+                            };
+                            despues: {
+                                coste: number;
+                                veces: number;
+                            };
+                            falta: ("horas" | "tarifa" | "precio" | "servicio")[];
+                            id: number;
+                            obligado: boolean;
                             titulo: string;
                         }[];
                     };

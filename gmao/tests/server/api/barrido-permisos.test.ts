@@ -15,6 +15,7 @@ const PROPIAS: Record<string, string> = {
   'POST /api/notificaciones/leidas': 'Marcar como leídas las propias notificaciones',
   'PUT /api/yo/preferencias': 'Las propias preferencias de pantalla',
   'DELETE /api/ver-como': 'Dejar de ver como otra persona (si no se estaba, no cambia nada)',
+  'POST /api/planes/probar': 'Solo hace cuentas: no guarda nada, y pide ver los costes',
 };
 const VALIDA_ANTES: Record<string, string> = {
   'POST /api/adjuntos': 'El permiso es el de la ficha a la que se adjunta: hay que saber cuál es',
