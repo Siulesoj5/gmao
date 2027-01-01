@@ -243,6 +243,15 @@ repetidos.post('/repetidos/juntar', async (c) => {
     .bind(queda, quita)
     .all<{ id: number }>();
   const suyas = maquinas.map((m) => m.id);
+  const { results: equivalencias } = await db
+    .prepare(
+      `SELECT otro FROM (SELECT CASE WHEN repuesto_a = ?2 THEN repuesto_b ELSE repuesto_a END AS otro
+         FROM repuesto_equivalentes WHERE ?2 IN (repuesto_a, repuesto_b)) z
+       WHERE otro <> ?1 AND NOT EXISTS (SELECT 1 FROM repuesto_equivalentes y
+         WHERE y.repuesto_a = min(?1, z.otro) AND y.repuesto_b = max(?1, z.otro))`,
+    )
+    .bind(queda, quita)
+    .all<{ otro: number }>();
   const nota = `Juntado: ${p.quita.codigo} pasa a ser ${p.queda.codigo}`;
   const res = await db.batch([
     // Mientras se miraba nadie ha movido ni cambiado ninguno de los dos.
@@ -300,10 +309,30 @@ repetidos.post('/repetidos/juntar', async (c) => {
     a(`UPDATE repuesto_proveedores SET habitual = 0 WHERE repuesto_id = ?2
          AND EXISTS (SELECT 1 FROM repuesto_proveedores WHERE repuesto_id = ?1 AND habitual = 1)`),
     ...unir(db, 'repuesto_proveedores', queda, quita),
-    a(`INSERT OR IGNORE INTO repuesto_equivalentes (repuesto_a, repuesto_b)
-       SELECT min(?1, otro), max(?1, otro) FROM (
-         SELECT CASE WHEN repuesto_a = ?2 THEN repuesto_b ELSE repuesto_a END AS otro
-           FROM repuesto_equivalentes WHERE ?2 IN (repuesto_a, repuesto_b)) WHERE otro <> ?1`),
+    // Con quién era equivalente, tal como estaba. Si el que se queda ya lo era, vale lo suyo.
+    ...equivalencias.flatMap((x) => {
+      const par = (id: number) => [Math.min(id, x.otro), Math.max(id, x.otro)];
+      const [nueva, vieja] = [par(queda), par(quita)];
+      // `a` es siempre el de número más bajo: si cambia cuál es, se da la vuelta al sentido.
+      const vuelta = queda < x.otro !== quita < x.otro;
+      return [
+        db
+          .prepare(
+            `INSERT INTO repuesto_equivalentes (repuesto_a, repuesto_b, sentido, estado, condiciones, hasta, propuesta,
+               propuesta_por, decidida, decidida_por, motivo)
+             SELECT ?1, ?2, CASE WHEN ?5 = 0 OR sentido = 'ambos' THEN sentido WHEN sentido = 'a_por_b' THEN 'b_por_a'
+                 ELSE 'a_por_b' END, estado, condiciones, hasta, propuesta, propuesta_por, decidida, decidida_por, motivo
+             FROM repuesto_equivalentes WHERE repuesto_a = ?3 AND repuesto_b = ?4`,
+          )
+          .bind(...nueva, ...vieja, vuelta ? 1 : 0),
+        db
+          .prepare(
+            `INSERT INTO repuesto_equivalente_maquinas (repuesto_a, repuesto_b, activo_id)
+             SELECT ?1, ?2, activo_id FROM repuesto_equivalente_maquinas WHERE repuesto_a = ?3 AND repuesto_b = ?4`,
+          )
+          .bind(...nueva, ...vieja),
+      ];
+    }),
     db.prepare('DELETE FROM repuesto_equivalentes WHERE ?1 IN (repuesto_a, repuesto_b)').bind(quita),
     db.prepare('UPDATE repuestos SET precio = ? WHERE id = ?').bind(p.precio, queda),
     db.prepare('UPDATE repuestos SET activo = 0 WHERE id = ?').bind(quita),

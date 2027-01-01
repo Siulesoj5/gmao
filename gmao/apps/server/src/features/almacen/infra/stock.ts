@@ -181,9 +181,9 @@ export function sentenciasEntrada(
 }
 
 /** Lo que hay y lo que tienen reservado (y aún no han sacado) las órdenes abiertas de una organización. SQL fijo. */
-const enOrganizacion = (rep: string, org: string) => `COALESCE((SELECT SUM(e.cantidad) FROM existencias e
+export const enOrganizacion = (rep: string, org: string) => `COALESCE((SELECT SUM(e.cantidad) FROM existencias e
   JOIN almacenes al ON al.id = e.almacen_id WHERE e.repuesto_id = ${rep} AND al.organizacion_id = ${org}), 0)`;
-const reservado = (rep: string, org: string, salvo = '0') => `COALESCE((
+export const reservado = (rep: string, org: string, salvo = '0') => `COALESCE((
   SELECT SUM(MAX(0, x.cantidad - COALESCE((SELECT SUM(-m.cantidad) FROM movimientos m
     WHERE m.orden_id = x.orden_id AND m.repuesto_id = x.repuesto_id), 0)))
   FROM orden_reservas x JOIN ordenes o ON o.id = x.orden_id JOIN activos ao ON ao.id = o.activo_id

@@ -313,7 +313,8 @@
                             <Icono nombre="arrow-left-right" tamano={13} />Hay {numero(e.disponible)}
                             {e.unidad} de
                             <a href={resolve('/almacen/[id]', { id: String(e.id) })}>{e.descripcion}</a>, que sirve
-                            igual{e.hueco ? ` (${e.hueco})` : ''}.
+                            igual{e.solo_en ? ` en ${e.solo_en}` : ''}{e.hueco ? ` (${e.hueco})` : ''}.
+                            {#if e.condiciones}Condiciones: {e.condiciones}{/if}
                           </span>
                         {/each}
                       </td>

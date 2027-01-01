@@ -17,7 +17,15 @@ properties:
     type: number
   hueco:
     type: string
+  condiciones:
+    type: string
+    description: Con qué condiciones sirve; vacío si ninguna
+  solo_en:
+    type: string
+    description: Los códigos de las máquinas en las que vale; vacío si vale en todas
 required:
+  - condiciones
+  - solo_en
   - id
   - codigo
   - descripcion

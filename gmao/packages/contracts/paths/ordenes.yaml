@@ -498,6 +498,9 @@
                             type: string
                           cantidad:
                             type: number
+                          en_lugar_de:
+                            type: [string, 'null']
+                            description: El repuesto al que sustituye
                           sacada:
                             type: number
                         required:
@@ -507,6 +510,7 @@
                           - unidad
                           - cantidad
                           - sacada
+                          - en_lugar_de
                     seguridad:
                       type: object
                       properties:
@@ -1546,6 +1550,79 @@
                   type: boolean
               required:
                 - ok
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/equivalentes:
+  get:
+    tags:
+      - ordenes
+    operationId: getOrdenesByIdEquivalentes
+    summary: Lo que falta para la orden y qué se puede poner en su lugar
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  repuesto_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  unidad:
+                    type: string
+                  pide:
+                    type: number
+                  hay:
+                    type: number
+                  equivalentes:
+                    type: array
+                    items:
+                      $ref: ../components/schemas/Equivalente.yaml
+                required: [repuesto_id, codigo, unidad, pide, hay, equivalentes]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdEquivalentes
+    summary: Reservar un equivalente en lugar de lo que falta
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              equivalente_id:
+                type: integer
+              condiciones:
+                type: string
+            required: [repuesto_id, equivalente_id, condiciones]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/reservas:

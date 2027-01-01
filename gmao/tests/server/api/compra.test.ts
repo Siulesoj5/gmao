@@ -97,34 +97,38 @@ describe('proveedores del repuesto', () => {
   });
 
   it('los equivalentes valen en los dos sentidos y dicen lo que hay disponible', async () => {
-    const { s, jefe, rep, nsk, alm } = await preparar();
+    const { s, admin, jefe, rep, nsk, alm } = await preparar();
     await s.api('POST', '/api/almacen/movimientos', {
       as: jefe,
       body: { tipo: 'entrada', repuesto_id: nsk, almacen_id: alm, cantidad: 8, precio: 7, hueco: 'B-12' },
     });
     expect(
-      (await s.request('PUT', `/api/almacen/repuestos/${rep}/equivalentes`, { as: jefe, body: { repuestos: [rep] } }))
-        .status,
+      (
+        await s.request('PUT', `/api/almacen/repuestos/${rep}/equivalentes/${rep}`, {
+          as: jefe,
+          body: { sentido: 'ambos' },
+        })
+      ).status,
     ).toBe(400);
-    await s.api('PUT', '/api/almacen/repuestos/{id}/equivalentes', {
-      as: jefe,
-      params: { id: rep },
-      body: { repuestos: [nsk] },
+    await s.api('PUT', '/api/almacen/repuestos/{id}/equivalentes/{otro}', {
+      as: admin,
+      params: { id: rep, otro: nsk },
+      body: { sentido: 'ambos' },
     });
     const desdeNsk = await s.api('GET', '/api/almacen/repuestos/{id}/equivalentes', { as: jefe, params: { id: nsk } });
-    expect(desdeNsk.data).toEqual([expect.objectContaining({ id: rep, disponible: 0 })]);
+    expect(desdeNsk.data.equivalentes).toEqual([expect.objectContaining({ id: rep, disponible: 0 })]);
     const desdeSkf = await s.api('GET', '/api/almacen/repuestos/{id}/equivalentes', { as: jefe, params: { id: rep } });
-    expect(desdeSkf.data).toEqual([expect.objectContaining({ id: nsk, disponible: 8, hueco: 'B-12' })]);
+    expect(desdeSkf.data.equivalentes).toEqual([expect.objectContaining({ id: nsk, disponible: 8, hueco: 'B-12' })]);
   });
 });
 
 describe('lista de compra', () => {
   it('lo que hay que pedir sale con sus opciones y los equivalentes con existencias', async () => {
-    const { s, jefe, rep, nsk, alm, rodavent } = await preparar();
-    await s.api('PUT', '/api/almacen/repuestos/{id}/equivalentes', {
-      as: jefe,
-      params: { id: rep },
-      body: { repuestos: [nsk] },
+    const { s, admin, jefe, rep, nsk, alm, rodavent } = await preparar();
+    await s.api('PUT', '/api/almacen/repuestos/{id}/equivalentes/{otro}', {
+      as: admin,
+      params: { id: rep, otro: nsk },
+      body: { sentido: 'ambos' },
     });
     await s.api('POST', '/api/almacen/movimientos', {
       as: jefe,

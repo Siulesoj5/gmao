@@ -440,7 +440,7 @@
           {/key}
 
           <DondeSeCompra repuestoId={r.id} unidad={r.unidad} puedeCambiar={gestiona} />
-          <Equivalentes repuestoId={r.id} puedeCambiar={gestiona} />
+          <Equivalentes repuestoId={r.id} />
 
           <h2 class="doc-seccion">
             <Icono nombre="arrow-left-right" tamano={17} />Últimos movimientos

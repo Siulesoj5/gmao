@@ -29,6 +29,7 @@
   import RepartoOrden from '#lib/features/costes/RepartoOrden.svelte';
   import PresupuestoDeOrden from '#lib/features/costes/PresupuestoDeOrden.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
+  import PonerOtro from '#lib/features/ordenes/PonerOtro.svelte';
   import Reservar from '#lib/features/ordenes/Reservar.svelte';
   import Urgencia from '#lib/features/ordenes/Urgencia.svelte';
   import Vinculos from '#lib/features/ordenes/Vinculos.svelte';
@@ -342,6 +343,7 @@
             <li>
               {r.codigo} · {r.descripcion}: {numero(r.cantidad)}
               {r.unidad}
+              {#if r.en_lugar_de}<span class="muted">en lugar de {r.en_lugar_de}</span>{/if}
               {#if r.sacada >= r.cantidad}<span class="chapa bien">Sacado</span>{:else if r.sacada > 0}<span
                   class="muted"
                 >
@@ -353,6 +355,9 @@
             </li>
           {/each}
         </ul>
+        {#if o.reservas.length && sesion.tieneModulo('almacen')}
+          {#key o}<PonerOtro ordenId={o.id} puedeCambiar={puedeReservar} alCambiar={() => version++} />{/key}
+        {/if}
         {#if puedeReservar}<Reservar ordenId={o.id} reservas={o.reservas} alCambiar={() => version++} />{/if}
       </section>
     {/if}

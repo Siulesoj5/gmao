@@ -182,4 +182,5 @@ export const MIGRACIONES = [
   '0340_proveedores_repetidos.sql',
   '0341_coste_de_lo_que_sale_mal.sql',
   '0342_caracteristicas_de_los_repuestos.sql',
+  '0343_equivalentes_validados.sql',
 ] as const;
