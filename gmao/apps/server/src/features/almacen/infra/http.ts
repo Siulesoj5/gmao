@@ -46,6 +46,7 @@ import {
 import { cuadro } from './cuadro.ts';
 import { analisis } from './analisis.ts';
 import { guardarComoEstaba, guardarVersion } from '../../activos/infra/versiones-piezas.ts';
+import { caracteristicas } from './caracteristicas.ts';
 import { ciclo } from './ciclo.ts';
 import { inventarios } from './inventarios.ts';
 import { comprobarParecidos, parecidos } from './parecidos.ts';
@@ -87,6 +88,7 @@ almacen.route('/', lotes);
 almacen.route('/', prevision);
 almacen.route('/', parecidos);
 almacen.route('/', repetidos);
+almacen.route('/', caracteristicas);
 
 // ─── Almacenes (tabla maestra) ───
 

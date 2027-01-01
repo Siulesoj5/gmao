@@ -181,6 +181,8 @@ describe('apartados generados', () => {
         'proveedor_alcance',
         'proveedor_fusiones',
         'no_conformidad_ordenes',
+        'familia_caracteristicas',
+        'repuesto_caracteristicas',
         'proveedor_distintos',
         'proveedor_personas',
         'proveedor_papeles',

@@ -295,6 +295,7 @@ repetidos.post('/repetidos/juntar', async (c) => {
     ...unir(db, 'modelo_repuestos', queda, quita),
     ...unir(db, 'datos_rodamiento', queda, quita),
     ...unir(db, 'datos_husillo', queda, quita),
+    ...unir(db, 'repuesto_caracteristicas', queda, quita),
     // Un solo proveedor habitual: si ya había uno, los que vienen dejan de serlo.
     a(`UPDATE repuesto_proveedores SET habitual = 0 WHERE repuesto_id = ?2
          AND EXISTS (SELECT 1 FROM repuesto_proveedores WHERE repuesto_id = ?1 AND habitual = 1)`),

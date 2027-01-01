@@ -1,0 +1,27 @@
+type: object
+properties:
+  clave:
+    type: string
+  nombre:
+    type: string
+  tipo:
+    type: string
+    enum: [texto, numero, fecha, si_no, opcion]
+  unidad:
+    type: string
+  minimo:
+    type: [number, 'null']
+  maximo:
+    type: [number, 'null']
+  decimales:
+    type: integer
+  opciones:
+    type: array
+    items:
+      type: string
+  ayuda:
+    type: string
+  obligatorio:
+    type: boolean
+required: [clave, nombre, tipo, unidad, minimo, maximo, decimales, opciones, ayuda, obligatorio]
+description: Una característica que se pide a una familia de repuestos. La clave va vacía si es nueva.

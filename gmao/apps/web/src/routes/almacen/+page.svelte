@@ -251,6 +251,7 @@
         aria-label="Buscar"
         bind:value={buscar}
       />
+      {#if pestana.valor === 'repuestos'}<a class="btn" href={resolve('/almacen/familias')}>Comparar</a>{/if}
       {#if gestiona && pestana.valor === 'repuestos'}
         <a class="btn" href={resolve('/almacen/repetidos')}>Repetidos</a>
         <button class="btn primario" type="button" onclick={() => alta.abrir()}>

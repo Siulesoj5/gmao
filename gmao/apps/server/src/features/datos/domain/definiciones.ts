@@ -1247,6 +1247,45 @@ const CODIFICACION: Record<string, TablaDatos> = {
 };
 
 const ALMACEN: Record<string, TablaDatos> = {
+  familia_caracteristicas: {
+    nombre: 'Características que se piden a cada familia',
+    uso: 'Cada versión de las características que se piden a una familia de repuestos.',
+    cubre: ['familia_caracteristicas'],
+    permiso: 'almacen.ver',
+    modulo: 'almacen',
+    desde: 'familia_caracteristicas x JOIN familias_repuesto f ON f.codigo = x.familia',
+    filtro: todo,
+    columnas: [
+      texto('Familia', 'f.nombre'),
+      num('Versión', 'x.version'),
+      texto('Por qué cambió', 'x.motivo'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Cuándo', 'x.creado'),
+    ],
+    orden: 'f.nombre, x.version DESC',
+    pantalla: '/almacen/familias',
+    enlace: "'/almacen/familias?familia=' || f.codigo",
+  },
+  repuesto_caracteristicas: {
+    nombre: 'Características de los repuestos',
+    uso: 'Diámetro, tensión, rosca y lo demás que se pide a cada familia de repuestos.',
+    cubre: ['repuesto_caracteristicas'],
+    permiso: 'almacen.ver',
+    modulo: 'almacen',
+    desde: 'repuesto_caracteristicas x JOIN repuestos rp ON rp.id = x.repuesto_id',
+    filtro: todo,
+    columnas: [
+      texto('Repuesto', "rp.codigo || ' · ' || rp.descripcion"),
+      texto('Característica', 'x.nombre'),
+      texto('Valor', 'x.valor'),
+      texto('Unidad', 'x.unidad'),
+      persona('Quién', 'x.usuario_id'),
+      sello('Cuándo', 'x.actualizado'),
+    ],
+    orden: 'rp.codigo, x.nombre',
+    pantalla: '/almacen',
+    enlace: FICHA_REPUESTO,
+  },
   repuestos: {
     nombre: 'Repuestos y herramientas',
     uso: 'La ficha de cada artículo del almacén.',
@@ -8492,6 +8531,8 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
     puntos: 'Los puntos de cada criterio: se ven en la ficha',
   },
   activo_atributos: { clave: 'El nombre interno del dato', tipo: 'Si es un número, un texto o una fecha' },
+  repuesto_caracteristicas: { clave: 'El nombre interno del dato', tipo: 'Si es un número, un texto o una fecha' },
+  familia_caracteristicas: { campos: 'Las características: se ven en su pantalla' },
   plantillas_tecnicas: {
     campos: 'Los datos: se ven en su pantalla',
     organizacion_id: 'Solo salen las de la organización en la que se trabaja',

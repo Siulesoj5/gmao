@@ -1173,6 +1173,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/familias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las familias de repuestos y cuántos hay de cada una */
+        get: operations["getAlmacenFamilias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/familias/{familia}/articulos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los repuestos de una familia, para compararlos */
+        get: operations["getAlmacenFamiliasByFamiliaArticulos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/familias/{familia}/caracteristicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué características se piden a una familia */
+        get: operations["getAlmacenFamiliasByFamiliaCaracteristicas"];
+        /** Cambiar las características que se piden */
+        put: operations["putAlmacenFamiliasByFamiliaCaracteristicas"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/familias/{familia}/caracteristicas/impacto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ver qué pasaría al cambiarlas */
+        post: operations["postAlmacenFamiliasByFamiliaCaracteristicasImpacto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/inventarios": {
         parameters: {
             query?: never;
@@ -1705,6 +1774,24 @@ export interface paths {
          * @description Responsables y administradores. El precio medio lo calculan las entradas.
          */
         put: operations["putAlmacenRepuestosById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/repuestos/{id}/caracteristicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las características de un repuesto */
+        get: operations["getAlmacenRepuestosByIdCaracteristicas"];
+        /** Cambiar las características de un repuesto */
+        put: operations["putAlmacenRepuestosByIdCaracteristicas"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13110,6 +13197,20 @@ export interface components {
             /** @enum {string} */
             tipo: "entero" | "numero" | "texto" | "fecha" | "si_no";
         };
+        /** @description Una característica que se pide a una familia de repuestos. La clave va vacía si es nueva. */
+        CaracteristicaPedida: {
+            ayuda: string;
+            clave: string;
+            decimales: number;
+            maximo: number | null;
+            minimo: number | null;
+            nombre: string;
+            obligatorio: boolean;
+            opciones: string[];
+            /** @enum {string} */
+            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+            unidad: string;
+        };
         /**
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
@@ -17244,6 +17345,165 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAlmacenFamilias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        articulos: number;
+                        codigo: string;
+                        nombre: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenFamiliasByFamiliaArticulos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                familia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        articulos: {
+                            clase: string;
+                            codigo: string;
+                            control: string;
+                            descripcion: string;
+                            existencias: number;
+                            fabricante: string;
+                            faltan: number;
+                            id: number;
+                            precio: number;
+                            referencia_fabricante: string;
+                            unidad: string;
+                            valores: {
+                                clave: string;
+                                valor: string;
+                            }[];
+                        }[];
+                        campos: components["schemas"]["CaracteristicaPedida"][];
+                        nombre: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenFamiliasByFamiliaCaracteristicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                familia: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campos: components["schemas"]["CaracteristicaPedida"][];
+                        puede_cambiar: boolean;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenFamiliasByFamiliaCaracteristicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                familia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    campos: components["schemas"]["CaracteristicaPedida"][];
+                    motivo: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenFamiliasByFamiliaCaracteristicasImpacto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                familia: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    campos: components["schemas"]["CaracteristicaPedida"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        articulos: number;
+                        cambia: boolean;
+                        nombre: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAlmacenInventarios: {
         parameters: {
             query?: never;
@@ -18864,6 +19124,88 @@ export interface operations {
                     talla?: string;
                     unidad?: string;
                     vida_meses?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenRepuestosByIdCaracteristicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anteriores: {
+                            nombre: string;
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                            unidad: string;
+                            valor: string;
+                        }[];
+                        campos: {
+                            ayuda: string;
+                            clave: string;
+                            decimales: number;
+                            maximo: number | null;
+                            minimo: number | null;
+                            nombre: string;
+                            obligatorio: boolean;
+                            opciones: string[];
+                            /** @enum {string} */
+                            tipo: "texto" | "numero" | "fecha" | "si_no" | "opcion";
+                            unidad: string;
+                            valor: string | null;
+                        }[];
+                        familia: string | null;
+                        familia_nombre: string | null;
+                        version: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putAlmacenRepuestosByIdCaracteristicas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    familia: string | null;
+                    valores: {
+                        clave: string;
+                        valor: string | null;
+                    }[];
+                    version: number;
                 };
             };
         };
