@@ -75,6 +75,7 @@ export const EN: Readonly<Record<string, string>> = {
   'Material por revisar': 'Goods to inspect',
   'Piezas por arreglar': 'Parts to repair',
   Recuentos: 'Stock counts',
+  'Cómo va el almacén': 'Warehouse at a glance',
   'Gasto y sobrantes': 'Spending and surplus',
   'Contratos y garantías': 'Contracts and warranties',
   // Marco

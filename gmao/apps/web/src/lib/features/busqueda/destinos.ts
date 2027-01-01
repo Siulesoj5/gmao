@@ -48,6 +48,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/almacen/solicitudes': 'pedir comprar compras necesidad aprobar solicitud',
   '/almacen/revisiones': 'recepción inspección cuarentena calidad material llegado',
   '/almacen/reparaciones': 'reparar arreglar reparable reacondicionar recuperar rebobinar pieza componente',
+  '/almacen/cuadro': 'indicadores kpi roturas agotados rotación proveedores a tiempo exactitud',
   '/almacen/analisis': 'abc rotación obsoleto parado sobra gasto análisis cobertura',
   '/almacen/recuentos': 'contar inventario físico almacén recuento anual fin de año campaña',
   '/almacen': 'stock existencias piezas recambios repuestos inventario',

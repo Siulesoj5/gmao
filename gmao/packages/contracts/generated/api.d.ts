@@ -937,6 +937,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/cuadro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo va el almacén, de todo o de una parte, comparado con el periodo anterior */
+        get: operations["getAlmacenCuadro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/inventarios": {
         parameters: {
             query?: never;
@@ -15327,6 +15344,59 @@ export interface operations {
                             nuevo: boolean;
                             proveedor: string;
                             proveedor_id: number;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenCuadro: {
+        parameters: {
+            query?: {
+                almacen_id?: number;
+                clase?: "A" | "B" | "C";
+                critico?: "0" | "1";
+                familia?: string;
+                meses?: number;
+                proveedor_id?: number;
+                titular?: "propio" | "consigna" | "terceros";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacenes: {
+                            id: string;
+                            nombre: string;
+                        }[];
+                        antes_desde: string;
+                        cifras: {
+                            antes: number | null;
+                            base: number | null;
+                            /** @enum {string} */
+                            clave: "articulos" | "valor" | "bajo" | "agotados" | "reservas" | "tarde" | "gastado" | "rotacion" | "roturas" | "sin_roturas" | "exactitud" | "a_tiempo" | "espera";
+                            valor: number | null;
+                        }[];
+                        clasificacion: string | null;
+                        desde: string;
+                        familias: {
+                            id: string;
+                            nombre: string;
+                        }[];
+                        hasta: string;
+                        proveedores: {
+                            id: string;
+                            nombre: string;
                         }[];
                     };
                 };

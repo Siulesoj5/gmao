@@ -355,3 +355,120 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/cuadro:
+  get:
+    tags:
+      - analisis-almacen
+    operationId: getAlmacenCuadro
+    summary: Cómo va el almacén, de todo o de una parte, comparado con el periodo anterior
+    parameters:
+      - name: meses
+        in: query
+        schema:
+          type: integer
+      - name: almacen_id
+        in: query
+        schema:
+          type: integer
+      - name: proveedor_id
+        in: query
+        schema:
+          type: integer
+      - name: titular
+        in: query
+        schema:
+          type: string
+          enum: [propio, consigna, terceros]
+      - name: familia
+        in: query
+        schema:
+          type: string
+      - name: critico
+        in: query
+        schema:
+          type: string
+          enum: ['0', '1']
+      - name: clase
+        in: query
+        schema:
+          type: string
+          enum: [A, B, C]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                desde:
+                  type: string
+                hasta:
+                  type: string
+                antes_desde:
+                  type: string
+                cifras:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                        enum:
+                          [
+                            articulos,
+                            valor,
+                            bajo,
+                            agotados,
+                            reservas,
+                            tarde,
+                            gastado,
+                            rotacion,
+                            roturas,
+                            sin_roturas,
+                            exactitud,
+                            a_tiempo,
+                            espera,
+                          ]
+                      valor:
+                        type: [number, 'null']
+                      antes:
+                        type: [number, 'null']
+                      base:
+                        type: [integer, 'null']
+                    required: [clave, valor, antes, base]
+                almacenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+                familias:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+                proveedores:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, nombre]
+                clasificacion:
+                  type: [string, 'null']
+              required: [desde, hasta, antes_desde, cifras, almacenes, familias, proveedores, clasificacion]
+      default:
+        $ref: ../components/responses/Error.yaml
