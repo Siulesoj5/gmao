@@ -151,4 +151,5 @@ export const MIGRACIONES = [
   '0309_reparto_de_costes.sql',
   '0310_indicadores_favoritos.sql',
   '0311_reclamaciones_de_calidad.sql',
+  '0312_garantia_de_reparacion.sql',
 ] as const;
