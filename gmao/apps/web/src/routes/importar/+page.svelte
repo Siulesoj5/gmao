@@ -298,7 +298,7 @@
     ].filter((t) => puede(t.valor as Tipo)) as {
       valor: Tipo;
       nombre: string;
-      icono: 'activos' | 'repuestos' | 'preventivo';
+      icono: 'activos' | 'repuestos' | 'planes';
     }[],
   );
   const NOMBRES: Record<Tipo, string> = { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' };
@@ -638,7 +638,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    white-space: nowrap;
+    min-width: 220px;
   }
   .pie {
     margin-top: 14px;

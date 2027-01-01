@@ -177,6 +177,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0170](0170-estimado-y-factura.md) | Lo que cobra un proveedor puede ser un cálculo hasta que llegue su factura, y los abonos son de un gasto concreto |
 | [0171](0171-tarifas-y-recargos.md) | Cada hora cuesta lo que valía el día en que se trabajó, más el recargo si es extra, de noche o en festivo |
 | [0172](0172-gasto-o-inversion.md) | Un trabajo cuenta como inversión solo si lo acepta quien lleva los costes |
+| [0173](0173-planes-desde-una-hoja.md) | Los planes se traen de una hoja, con simulación y sin adivinar cada cuánto tocan |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
