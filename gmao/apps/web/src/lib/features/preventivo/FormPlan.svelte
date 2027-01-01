@@ -39,11 +39,23 @@
   let margen_dias = $state<number | null>(p?.margen_dias ?? 0);
   let ultima_fecha = $state(p?.ultima_fecha ?? '');
   let emision = $state<keyof typeof EMISIONES>(p?.emision ?? '');
+  /** Se queda en el puesto de la máquina aunque esta se cambie. */
+  let en_puesto = $state(p ? p.posicion_id !== null : false);
   let motivo = $state('');
   let desde = $state('');
   const porHoras = $derived(frecuencia_tipo === 'horas');
   const form = new EstadoForm();
   const activos = p ? Promise.resolve([]) : api('GET', '/api/activos');
+  let puesto = $state.raw<{ codigo: string; nombre: string } | null>(null);
+  $effect(() => {
+    const id = activo_id;
+    puesto = null;
+    if (id)
+      void api('GET', '/api/posiciones/maquina/{id}', { params: { id } }).then(
+        (l) => id === activo_id && (puesto = l.find((x) => x.hasta === null) ?? null),
+        () => undefined,
+      );
+  });
   const gamas = api('GET', '/api/gamas')
     .then((l) => l.filter((g) => g.activo || g.id === p?.gama_id))
     .catch(() => []);
@@ -58,6 +70,7 @@
         ...(veCostes ? { coste_servicio: proveedor_id ? coste_servicio : null } : {}),
         ...{ frecuencia_tipo, frecuencia_valor: frecuencia_valor ?? 0, margen_dias: margen_dias ?? 0 },
         emision: emision || null,
+        en_puesto: en_puesto && Boolean(puesto),
         ...(porHoras ? {} : { cada_horas, fija, antelacion_dias: antelacion_dias ?? 0 }),
         ...(ultima_fecha && !porHoras ? { ultima_fecha } : {}),
       };
@@ -103,6 +116,15 @@
         {#await activos then lista}
           {#each lista as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
         {/await}
+      </select>
+    </label>
+  {/if}
+  {#if puesto}
+    <label class="campo">
+      <span><Icono nombre="arrow-left-right" tamano={16} />Si se cambia la máquina</span>
+      <select bind:value={en_puesto}>
+        <option value={false}>el plan va con ella</option>
+        <option value={true}>el plan se queda en el puesto {puesto.codigo}</option>
       </select>
     </label>
   {/if}

@@ -74,6 +74,13 @@ vida.post('/:id/baja', async (c) => {
   const a = await buscarActivo(db, param(c), c.get('user'));
   if (a.estado === 'baja') fail(409, 'Esta máquina ya está de baja');
   const b = await readOpBody<'postActivosByIdBaja'>(c);
+  const puesto = await db
+    .prepare(
+      'SELECT p.codigo FROM posicion_ocupaciones x JOIN posiciones p ON p.id = x.posicion_id WHERE x.activo_id = ? AND x.hasta IS NULL',
+    )
+    .bind(a.id)
+    .first<string>('codigo');
+  if (puesto) fail(409, `Está en el puesto ${puesto}: sácala o cámbiala antes por otra`);
   const motivo = text(b.motivo, 'el motivo', 300);
   const destino = text(b.destino, 'qué se hace con ella', 200);
   const fecha = fechaEfectiva(b.fecha, hoy());

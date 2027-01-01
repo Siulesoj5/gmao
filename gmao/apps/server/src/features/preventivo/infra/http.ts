@@ -71,6 +71,13 @@ function costeServicio(
   return coste;
 }
 
+/** El puesto en el que está la máquina, para un plan que se queda en él. */
+const puestoDe = async (db: D1Database, activo: number): Promise<number> =>
+  (await db
+    .prepare('SELECT posicion_id FROM posicion_ocupaciones WHERE activo_id = ? AND hasta IS NULL')
+    .bind(activo)
+    .first<number>('posicion_id')) ?? fail(409, 'La máquina no está en ningún puesto');
+
 type Plan = OpResponse<'getPlanes'>[number];
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -80,7 +87,8 @@ export const planes = new Hono<AppEnv>();
 planes.use('*', conPermiso('preventivo.ver'));
 
 const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS activo_nombre, p.titulo, p.instrucciones,
-  p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.emision, p.activo, a.horas_uso,
+  p.especialidad, ${COLUMNAS_VENCIMIENTO}, p.origen, p.evita, p.emision, p.posicion_id, po.codigo || ' · ' || po.nombre AS posicion,
+  EXISTS (SELECT 1 FROM plan_sustituciones ps WHERE ps.plan_id = p.id AND ps.decision = '') AS por_revisar, p.activo, a.horas_uso,
   p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id AND v.estado = 'pendiente') AS por_aprobar,
   p.plantilla_id, a.modelo_id, (SELECT m.fabricante || ' ' || m.nombre FROM modelos_maquina m WHERE m.id = a.modelo_id) AS modelo,
   p.gama_id, g.nombre AS gama, g.horas_estimadas, p.tipo_inspeccion, ti.nombre AS tipo_inspeccion_nombre,
@@ -95,7 +103,8 @@ const COLUMNAS = `p.id, p.activo_id, a.codigo AS activo_codigo, a.nombre AS acti
     (SELECT SUM(u.horas) / MAX(7, MIN(90, julianday('now') - julianday(MIN(u.fecha)))) FROM usos u
       WHERE u.activo_id = p.activo_id AND u.fecha >= date('now', '-90 days')) END AS horas_dia`;
 const DESDE = `planes p JOIN activos a ON a.id = p.activo_id LEFT JOIN gamas g ON g.id = p.gama_id
-  LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id`;
+  LEFT JOIN tipos_inspeccion ti ON ti.codigo = p.tipo_inspeccion LEFT JOIN proveedores pr ON pr.id = p.proveedor_id
+  LEFT JOIN posiciones po ON po.id = p.posicion_id`;
 
 type Fila = PlanVencimiento &
   Omit<Plan, 'proxima_fecha' | 'proximas_horas' | 'vencido' | 'hechas' | 'estimada'> & {
@@ -208,8 +217,8 @@ planes.post('/', async (c) => {
   const fila = await c.env.DB.prepare(
     `INSERT INTO planes (activo_id, titulo, instrucciones, especialidad, frecuencia_tipo, frecuencia_valor,
        ultima_fecha, ultimas_horas, activo, gama_id, tipo_inspeccion, proveedor_id, cada_horas, fija, dia_mes,
-       antelacion_dias, margen_dias, origen, evita, version, coste_servicio, emision)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       antelacion_dias, margen_dias, origen, evita, version, coste_servicio, emision, posicion_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
   )
     .bind(
       activo.id,
@@ -234,6 +243,7 @@ planes.post('/', async (c) => {
       aprobar ? 0 : 1,
       coste,
       f.emision ?? null,
+      b.en_puesto ? await puestoDe(c.env.DB, activo.id) : null,
     )
     .first<{ id: number }>();
   const db = c.env.DB;
@@ -275,7 +285,15 @@ planes.put('/:id', async (c) => {
     origen: f.origen ?? p.origen,
     evita: f.evita ?? p.evita,
     emision: f.emision === undefined ? p.emision : f.emision,
+    posicion_id:
+      b.en_puesto === undefined || b.en_puesto === (p.posicion_id !== null)
+        ? p.posicion_id
+        : b.en_puesto
+          ? await puestoDe(c.env.DB, p.activo_id)
+          : null,
   };
+  if (n.posicion_id === null && p.por_revisar)
+    fail(409, 'Antes hay que decir si vale para la máquina nueva del puesto');
   const motivo = optionalText(b.motivo, 300);
   // Lo que dice el plan es una versión, que quizá tenga que aprobar otra persona. Lo demás cambia ya.
   const dice = (x: Record<string, unknown>) => Object.fromEntries(CAMPOS_VERSION.map((k) => [k, x[k]]));
@@ -296,10 +314,10 @@ planes.put('/:id', async (c) => {
   await db.batch([
     db
       .prepare(
-        `UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, proveedor_id = ?, coste_servicio = ?, activo = ?, dia_mes = ? WHERE id = ?`,
+        `UPDATE planes SET ultima_fecha = ?, ultimas_horas = ?, proveedor_id = ?, coste_servicio = ?, posicion_id = ?, activo = ?, dia_mes = ? WHERE id = ?`,
       )
       .bind(
-        ...[n.ultima_fecha, n.ultimas_horas, n.proveedor_id, n.coste_servicio, activoYa],
+        ...[n.ultima_fecha, n.ultimas_horas, n.proveedor_id, n.coste_servicio, n.posicion_id, activoYa],
         ...[seMueve || p.dia_mes === null ? Number(n.ultima_fecha.slice(8)) : p.dia_mes, p.id],
       ),
     ...(cambios ? [apuntar(c, p.id, 'cambiado', cambios, motivo)] : []),
@@ -322,7 +340,8 @@ planes.put('/:id', async (c) => {
 /** Un plan de los que ve la persona, con lo que hace falta para generar o saltar, o 404. */
 async function planVisible(c: Context<AppEnv>) {
   const p = await c.env.DB.prepare(
-    `SELECT p.id, p.version, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
+    `SELECT p.id, p.activo_id, p.posicion_id, p.version, EXISTS (SELECT 1 FROM plan_sustituciones ps
+         WHERE ps.plan_id = p.id AND ps.decision = '') AS por_revisar, EXISTS (SELECT 1 FROM plan_versiones v WHERE v.plan_id = p.id
          AND v.estado IN ('pendiente', 'aprobada')) AS cambio_abierto, p.titulo, p.instrucciones, p.activo, p.especialidad, p.gama_id, p.tipo_inspeccion, p.proveedor_id,
        p.coste_servicio, p.origen, p.evita, p.emision, ${COLUMNAS_VENCIMIENTO}, (SELECT horas_uso FROM activos WHERE id = p.activo_id) AS horas_uso,
        (SELECT o.id FROM ordenes o WHERE o.plan_id = p.id AND o.estado NOT IN ('cerrada', 'cancelada') LIMIT 1) AS orden_abierta
@@ -332,6 +351,9 @@ async function planVisible(c: Context<AppEnv>) {
     .first<
       Required<PlanVencimiento> & {
         id: number;
+        activo_id: number;
+        posicion_id: number | null;
+        por_revisar: 0 | 1;
         version: number;
         cambio_abierto: 0 | 1;
         titulo: string;
@@ -358,6 +380,7 @@ planes.post('/:id/orden', async (c) => {
   const p = await planVisible(c);
   if (!p.activo) fail(409, 'El plan está parado: ponlo en uso primero');
   if (p.orden_abierta) fail(409, `Ya tiene abierta la orden ${p.orden_abierta}`);
+  if (p.por_revisar) fail(409, 'La máquina del puesto es otra: di antes si el plan vale para ella');
   const creadas = await generarPreventivas(c.env.DB, hoy(), orgDe(c.get('user')), { plan: p.id, aunqueNoToque: true });
   if (!creadas) fail(409, 'No se ha podido crear: la máquina está de baja o la organización no está en uso');
   const o = await c.env.DB.prepare(

@@ -41,6 +41,7 @@ import { alcance } from './features/proveedores/infra/alcance.ts';
 import { papeles } from './features/proveedores/infra/papeles.ts';
 import { externalizacion } from './features/proveedores/infra/externalizacion.ts';
 import { valoraciones } from './features/proveedores/infra/valoraciones.ts';
+import { posiciones } from './features/posiciones/infra/http.ts';
 import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
 import { indicadores } from './features/indicadores/infra/http.ts';
@@ -152,6 +153,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/maestros', maestros);
   app.route('/api/datos', datos);
   app.route('/api/ubicaciones', ubicaciones);
+  app.route('/api/posiciones', posiciones);
   app.route('/api/proveedores', proveedores);
   app.route('/api/externos', externos);
   app.route('/api/alcance', alcance);

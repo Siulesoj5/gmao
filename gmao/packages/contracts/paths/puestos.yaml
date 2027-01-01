@@ -1,0 +1,441 @@
+/api/posiciones:
+  get:
+    tags:
+      - puestos
+    operationId: getPosiciones
+    summary: Los puestos de máquina y qué máquina hay en cada uno
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  ubicacion_id:
+                    type: [integer, 'null']
+                  funcion:
+                    type: string
+                  requisitos:
+                    type: string
+                  ubicacion:
+                    type: [string, 'null']
+                  activo:
+                    type: integer
+                    enum: [0, 1]
+                  ocupado:
+                    type: integer
+                    enum: [0, 1]
+                  desde:
+                    type: [string, 'null']
+                  activo_id:
+                    type: [integer, 'null']
+                  activo_codigo:
+                    type: [string, 'null']
+                  activo_nombre:
+                    type: [string, 'null']
+                  planes:
+                    type: integer
+                  por_revisar:
+                    type: integer
+                required:
+                  [
+                    id,
+                    codigo,
+                    nombre,
+                    ubicacion_id,
+                    funcion,
+                    requisitos,
+                    ubicacion,
+                    activo,
+                    ocupado,
+                    desde,
+                    activo_id,
+                    activo_codigo,
+                    activo_nombre,
+                    planes,
+                    por_revisar,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - puestos
+    operationId: postPosiciones
+    summary: Añadir un puesto
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              funcion:
+                type: string
+              requisitos:
+                type: string
+            required: [codigo, nombre]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/posiciones/maquina/{id}:
+  get:
+    tags:
+      - puestos
+    operationId: getPosicionesMaquinaById
+    summary: Los puestos en los que ha estado una máquina
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  desde:
+                    type: string
+                  hasta:
+                    type: [string, 'null']
+                required: [id, codigo, nombre, desde, hasta]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/posiciones/{id}:
+  get:
+    tags:
+      - puestos
+    operationId: getPosicionesById
+    summary: Un puesto, sus máquinas, lo que les pasó en él y sus planes
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puesto:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    codigo:
+                      type: string
+                    nombre:
+                      type: string
+                    ubicacion_id:
+                      type: [integer, 'null']
+                    funcion:
+                      type: string
+                    requisitos:
+                      type: string
+                    ubicacion:
+                      type: [string, 'null']
+                    activo:
+                      type: integer
+                      enum: [0, 1]
+                    ocupado:
+                      type: integer
+                      enum: [0, 1]
+                    desde:
+                      type: [string, 'null']
+                    activo_id:
+                      type: [integer, 'null']
+                    activo_codigo:
+                      type: [string, 'null']
+                    activo_nombre:
+                      type: [string, 'null']
+                    planes:
+                      type: integer
+                    por_revisar:
+                      type: integer
+                  required:
+                    [
+                      id,
+                      codigo,
+                      nombre,
+                      ubicacion_id,
+                      funcion,
+                      requisitos,
+                      ubicacion,
+                      activo,
+                      ocupado,
+                      desde,
+                      activo_id,
+                      activo_codigo,
+                      activo_nombre,
+                      planes,
+                      por_revisar,
+                    ]
+                ocupaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      activo_id:
+                        type: integer
+                      activo_codigo:
+                        type: string
+                      activo_nombre:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                      motivo_salida:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                      persona:
+                        type: [string, 'null']
+                    required:
+                      [
+                        id,
+                        activo_id,
+                        activo_codigo,
+                        activo_nombre,
+                        desde,
+                        hasta,
+                        motivo,
+                        motivo_salida,
+                        orden_id,
+                        persona,
+                      ]
+                ordenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [correctiva, preventiva, mejora]
+                      estado:
+                        type: string
+                        enum: [aviso, pendiente, asignada, en_curso, en_espera, terminada, cerrada, cancelada]
+                      creada:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, tipo, estado, creada, activo_codigo]
+                planes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo:
+                        type: integer
+                        enum: [0, 1]
+                      por_revisar:
+                        type: integer
+                        enum: [0, 1]
+                      anterior:
+                        type: [string, 'null']
+                      horas_llevaba:
+                        type: [number, 'null']
+                      ultima_fecha:
+                        type: string
+                      frecuencia_tipo:
+                        type: string
+                        enum: [dias, meses, horas]
+                      cada_horas:
+                        type: [number, 'null']
+                    required:
+                      [
+                        id,
+                        titulo,
+                        activo,
+                        por_revisar,
+                        anterior,
+                        horas_llevaba,
+                        ultima_fecha,
+                        frecuencia_tipo,
+                        cada_horas,
+                      ]
+              required: [puesto, ocupaciones, ordenes, planes]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - puestos
+    operationId: putPosicionesById
+    summary: Cambiar un puesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              ubicacion_id:
+                type: [integer, 'null']
+              funcion:
+                type: string
+              requisitos:
+                type: string
+              activo:
+                type: boolean
+            required: [codigo, nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/posiciones/{id}/cambio:
+  post:
+    tags:
+      - puestos
+    operationId: postPosicionesByIdCambio
+    summary: Poner una máquina, cambiarla por otra o dejar el puesto vacío
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              activo_id:
+                type: [integer, 'null']
+              motivo:
+                type: string
+              cuando:
+                type: [string, 'null']
+              orden_id:
+                type: [integer, 'null']
+              cumple:
+                type: boolean
+            required: [activo_id, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/posiciones/{id}/planes/{plan}:
+  post:
+    tags:
+      - puestos
+    operationId: postPosicionesByIdPlanesByPlan
+    summary: Decir si un plan del puesto vale para la máquina nueva
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: plan
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              decision:
+                type: string
+                enum: [sigue, empieza, no_vale]
+              comentario:
+                type: string
+            required: [decision]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

@@ -15,12 +15,13 @@ const NOMBRES: Record<string, string> = {
   fija: 'Fecha fija',
   antelacion_dias: 'Días de antelación',
   margen_dias: 'Días de margen',
+  posicion_id: 'Si se queda en el puesto',
   emision: 'Cómo salen sus órdenes',
   origen: 'De dónde sale',
   evita: 'Qué evita',
 };
 /** Estos se dicen sin sus valores: son textos largos o números internos. */
-const SIN_VALOR = new Set(['instrucciones', 'gama_id', 'proveedor_id', 'coste_servicio']);
+const SIN_VALOR = new Set(['instrucciones', 'gama_id', 'proveedor_id', 'coste_servicio', 'posicion_id']);
 
 type Plan = Record<string, unknown>;
 const UNIDADES: Record<string, string> = { dias: 'días', horas: 'horas de uso' };

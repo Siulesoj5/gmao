@@ -32,6 +32,7 @@ const SINONIMOS: Partial<Record<Ruta, string>> = {
   '/paradas': 'gantt camino crítico ruta cpm pert campaña revisión general ventana fases hitos',
   '/plan': 'semana calendario carga programar reparto',
   '/procedimientos': 'instrucciones checklist pasos',
+  '/activos/puestos': 'posición funcional sitio que ocupa cada máquina cambiar sustituir instalar',
   '/inventarios': 'inventario físico recuento comprobar máquinas etiquetas qr',
   '/normas': 'normativa real decreto reglamento iso une requisitos legislación cumplimiento versión',
   '/documentos': 'manuales planos esquemas certificados documentación instrucciones',
