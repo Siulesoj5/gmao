@@ -93,3 +93,14 @@ export const columnasVisibles = (
 /** ¿Puede ver la persona esta tabla? Por su permiso y porque el módulo esté activado. */
 export const visible = (t: TablaDatos, u: Pick<SessionUser, 'permisos' | 'modulos'>): boolean =>
   u.permisos.includes(t.permiso) && (!t.modulo || u.modulos[t.modulo]);
+
+/** D1 no admite expresiones de más de 100 niveles, y cada «||» seguido añade uno: se unen por grupos. */
+export const SEGUIDAS = 10;
+
+/** Une textos para buscar en todos a la vez, con un separador que nadie escribe. */
+export function juntar(sql: readonly string[]): string {
+  if (sql.length <= SEGUIDAS) return sql.join(' || char(31) || ') || "''";
+  const grupos: string[] = [];
+  for (let i = 0; i < sql.length; i += SEGUIDAS) grupos.push(`(${juntar(sql.slice(i, i + SEGUIDAS))})`);
+  return juntar(grupos);
+}
