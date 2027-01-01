@@ -9,6 +9,7 @@ import { cierres } from './cierres.ts';
 import { excesos } from './disponible.ts';
 import { gastoDelAnio } from './gasto.ts';
 import { costeParadas } from './paradas.ts';
+import { reparto } from './reparto.ts';
 import { trabajos } from './trabajos.ts';
 import { unidades } from './unidades.ts';
 import { presupuestos, presupuestosDe, totalPresupuesto } from './presupuestos.ts';
@@ -26,6 +27,7 @@ costes.route('/', cierres);
 costes.route('/', excesos);
 costes.route('/', costeParadas);
 costes.route('/', presupuestos);
+costes.route('/', reparto);
 costes.route('/', trabajos);
 costes.route('/', unidades);
 
@@ -40,7 +42,12 @@ costes.get('/', async (c) => {
   const total = totalPresupuesto(pres, (p) => p.importe);
 
   const gasto = await gastoDelAnio(db, c.get('user'), anio);
-  const { meses, activos, tipos, general, recuperado, sinMaquina, cuotas } = gasto;
+  const { meses, activos, tipos, general, recuperado, sinMaquina, cuotas, centros } = gasto;
+  const nombres = new Map(
+    (
+      await db.prepare('SELECT codigo, nombre FROM centros_coste').all<{ codigo: string; nombre: string }>()
+    ).results.map((x) => [x.codigo, x.nombre]),
+  );
   const redondear = <T extends Partidas>(o: T): T => ({
     ...o,
     mano_obra: r2(o.mano_obra),
@@ -76,6 +83,13 @@ costes.get('/', async (c) => {
     por_mes: meses.map((m) => ({ ...redondear(m), presupuesto: presupuestoMensual(total) })),
     por_maquina: [...activos.values()]
       .map((a) => ({ ...redondear(a), presupuesto: porMaquina.get(a.activo_id) ?? null }))
+      .sort((x, y) => y.total - x.total),
+    por_centro: [...centros]
+      .map(([codigo, t]) => ({
+        codigo,
+        nombre: codigo === null ? null : (nombres.get(codigo) ?? codigo),
+        total: r2(t),
+      }))
       .sort((x, y) => y.total - x.total),
     por_tipo: {
       correctiva: redondear(tipos.correctiva),

@@ -182,6 +182,8 @@ describe('apartados generados', () => {
         'contadores',
         'contador_lecturas',
         'punto_limites',
+        'orden_repartos',
+        'orden_reparto_partes',
         'plan_contadores',
         'diagnosticos',
         'diagnostico_medidas',

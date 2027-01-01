@@ -144,6 +144,19 @@
                       - total
                       - mes
                       - presupuesto
+                por_centro:
+                  description: Lo gastado por centro de coste. Sin código, lo que no es de ninguno
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      codigo:
+                        type: [string, 'null']
+                      nombre:
+                        type: [string, 'null']
+                      total:
+                        type: number
+                    required: [codigo, nombre, total]
                 por_maquina:
                   type: array
                   items:
@@ -278,6 +291,7 @@
                 - disponible
                 - faltan_datos
                 - por_mes
+                - por_centro
                 - por_maquina
                 - por_tipo
       default:
@@ -1069,5 +1083,96 @@
                 ok:
                   type: boolean
               required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/ordenes/{id}/reparto:
+  get:
+    tags:
+      - costes
+    operationId: getCostesOrdenesByIdReparto
+    summary: Lo que cuesta una orden y cómo se reparte
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                coste:
+                  type: number
+                motivo:
+                  type: [string, 'null']
+                usuario:
+                  type: [string, 'null']
+                creado:
+                  type: [string, 'null']
+                partes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      activo_id:
+                        type: [integer, 'null']
+                      centro_coste:
+                        type: [string, 'null']
+                      nombre:
+                        type: string
+                      pct:
+                        type: number
+                      importe:
+                        type: number
+                    required: [activo_id, centro_coste, nombre, pct, importe]
+                puede_repartir:
+                  type: boolean
+              required: [coste, motivo, usuario, creado, partes, puede_repartir]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - costes
+    operationId: putCostesOrdenesByIdReparto
+    summary: Repartir el coste de una orden entre máquinas o centros de coste
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              partes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    activo_id:
+                      type: [integer, 'null']
+                    centro_coste:
+                      type: [string, 'null']
+                    pct:
+                      type: number
+                  required: [pct]
+              motivo:
+                type: string
+            required: [partes, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml

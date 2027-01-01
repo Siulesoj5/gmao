@@ -152,6 +152,7 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0145](0145-contadores.md) | Cada máquina cuenta también kilómetros, ciclos o piezas, y un plan puede tocar al llegar a ellos |
 | [0146](0146-pedir-a-otros.md) | Desde una no conformidad se pide parar, apartar o revisar a quien le toca, y consta lo que contesta |
 | [0147](0147-limites-y-medidas-de-hoja.md) | Cada medida se juzga con los límites de su día, y se traen medidas de una hoja sin repetirlas |
+| [0148](0148-reparto-de-costes.md) | El coste de una orden se puede repartir entre máquinas o centros de coste sin cambiar el total |
 | [0200](0200-correspondencias-de-importacion.md) | Correspondencias de columnas y valores para migrar desde otro programa, también por la API        |
 | [0201](0201-soporte-con-escritura-autorizada.md) | El soporte solo cambia lo que la organización le autoriza de forma expresa en cada acceso |
 | [0202](0202-personalizacion-por-niveles.md) | Cada organización, unidad y perfil quita pantallas del menú y elige con cuál se entra; solo presentación |
