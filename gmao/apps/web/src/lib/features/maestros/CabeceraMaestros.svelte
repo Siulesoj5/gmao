@@ -14,7 +14,7 @@
     ...(sesion.puede('maestros.gestionar')
       ? [{ valor: 'codigos', nombre: 'Códigos', icono: 'hash', href: resolve('/maestros/codigos') } as const]
       : []),
-    ...(sesion.puede('activos.editar') || sesion.puede('almacen.gestionar')
+    ...((['activos.editar', 'almacen.gestionar', 'preventivo.gestionar'] as const).some((p) => sesion.puede(p))
       ? [
           {
             valor: 'importar',

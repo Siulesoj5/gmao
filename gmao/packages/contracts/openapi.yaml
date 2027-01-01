@@ -817,6 +817,8 @@ paths:
     $ref: ./paths/importar.yaml#/~1api~1importar~1activos
   /api/importar/repuestos:
     $ref: ./paths/importar.yaml#/~1api~1importar~1repuestos
+  /api/importar/planes:
+    $ref: ./paths/importar.yaml#/~1api~1importar~1planes
   /api/importar/historial:
     $ref: ./paths/importar.yaml#/~1api~1importar~1historial
   /api/importar/correspondencias:

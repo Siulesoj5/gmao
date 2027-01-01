@@ -8077,7 +8077,7 @@ const REGISTROS: Record<string, TablaDatos> = {
     filtro: (u) => `x.organizacion_id = ${orgDe(u)}`,
     columnas: [
       sello('Fecha', 'x.creada'),
-      opcion('Tipo', 'x.tipo', { activos: 'Máquinas', repuestos: 'Repuestos' }),
+      opcion('Tipo', 'x.tipo', { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' }),
       texto('Archivo', 'x.archivo'),
       num('Filas', 'x.filas'),
       num('Creadas', 'x.creadas'),
@@ -8105,7 +8105,7 @@ const REGISTROS: Record<string, TablaDatos> = {
     filtro: (u) => `x.organizacion_id = ${orgDe(u)}`,
     columnas: [
       texto('Nombre', 'x.nombre'),
-      opcion('Tipo', 'x.tipo', { activos: 'Máquinas', repuestos: 'Repuestos' }),
+      opcion('Tipo', 'x.tipo', { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' }),
       texto('Origen', 'x.origen'),
       texto('Columnas', 'x.columnas'),
       texto('Valores', 'x.valores'),

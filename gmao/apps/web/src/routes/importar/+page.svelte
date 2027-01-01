@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { api, mensajeDeError, type Respuesta } from '#lib/api/client.ts';
   import EditorCorrespondencia from '#lib/features/importar/EditorCorrespondencia.svelte';
   import CabeceraMaestros from '#lib/features/maestros/CabeceraMaestros.svelte';
@@ -11,13 +12,13 @@
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
   /**
-   * Cargar muchas máquinas o repuestos de una vez desde Excel (.xlsx) o CSV. Primero se simula: se comprueba todo y se
+   * Cargar muchas máquinas, repuestos o planes de mantenimiento de una vez desde Excel (.xlsx) o CSV. Primero se simula: se comprueba todo y se
    * enseña el informe previo fila a fila, con la clase de cada problema (dato, duplicado o valor que no existe). Solo
    * si no hay ninguno se crean (o todas o ninguna), y después se concilia: se vuelve a buscar cada ficha creada. Las columnas de desplegable
    * (ubicación, clase, familia, proveedor) tienen que existir ya: así la carga no inventa ubicaciones nuevas.
    */
   const sesion = leerSesion();
-  type Tipo = 'activos' | 'repuestos';
+  type Tipo = 'activos' | 'repuestos' | 'planes';
   const PLANTILLAS: Record<
     Tipo,
     { columnas: string[]; ejemplo: (string | number)[]; fechas: string[]; nombre: string }
@@ -96,8 +97,73 @@
       ],
       fechas: [],
     },
+    planes: {
+      nombre: 'planes de mantenimiento',
+      columnas: [
+        'maquina',
+        'titulo',
+        'cada',
+        'unidad',
+        'instrucciones',
+        'especialidad',
+        'gama',
+        'tipo_inspeccion',
+        'proveedor',
+        'coste_servicio',
+        'ultima_fecha',
+        'ultimas_horas',
+        'cada_horas',
+        'fija',
+        'antelacion_dias',
+        'margen_dias',
+        'origen',
+        'evita',
+      ],
+      ejemplo: [
+        'TOR-02',
+        'Engrase de guías',
+        3,
+        'meses',
+        'Limpiar y engrasar con grasa NLGI 2',
+        'Lubricación',
+        '',
+        '',
+        '',
+        '',
+        '2026-11-15',
+        '',
+        '',
+        'no',
+        7,
+        10,
+        'fabricante',
+        'Desgaste de las guías',
+      ],
+      fechas: ['ultima_fecha'],
+    },
   };
   /** Títulos habituales en una hoja hecha a mano → campo. */
+  const ALIAS_PLANES: Record<string, string> = {
+    codigo: 'maquina',
+    codigo_de_maquina: 'maquina',
+    activo: 'maquina',
+    equipo: 'maquina',
+    plan: 'titulo',
+    tarea: 'titulo',
+    trabajo: 'titulo',
+    nombre: 'titulo',
+    frecuencia: 'cada',
+    periodicidad: 'cada',
+    cada_cuanto: 'cada',
+    descripcion: 'instrucciones',
+    que_hay_que_hacer: 'instrucciones',
+    inspeccion: 'tipo_inspeccion',
+    ultima_vez: 'ultima_fecha',
+    horas_de_la_ultima_vez: 'ultimas_horas',
+    fecha_fija: 'fija',
+    antelacion: 'antelacion_dias',
+    margen: 'margen_dias',
+  };
   const ALIAS: Record<string, string> = {
     codigo_de_maquina: 'codigo',
     maquina: 'nombre',
@@ -119,8 +185,15 @@
     minimo: 'stock_minimo',
     maximo: 'stock_maximo',
   };
-  const puede = (t: Tipo) => sesion.puede(t === 'activos' ? 'activos.editar' : 'almacen.gestionar');
-  let tipo = $state<Tipo>(puede('activos') ? 'activos' : 'repuestos');
+  const PERMISO = {
+    activos: 'activos.editar',
+    repuestos: 'almacen.gestionar',
+    planes: 'preventivo.gestionar',
+  } as const;
+  const puede = (t: Tipo) => sesion.puede(PERMISO[t]) && (t !== 'planes' || sesion.tieneModulo('preventivo'));
+  const todos: Tipo[] = ['activos', 'repuestos', 'planes'];
+  const pedido = todos.find((t) => t === page.url.searchParams.get('que') && puede(t));
+  let tipo = $state<Tipo>(pedido ?? todos.find(puede) ?? 'activos');
   /** La hoja tal como se ha leído: la primera fila son los títulos. */
   let crudas = $state<Celda[][]>([]);
   let archivo = $state('');
@@ -141,7 +214,7 @@
       .filter(([, campo]) => PLANTILLAS[tipo].fechas.includes(campo))
       .map(([columna]) => columna),
   ]);
-  const filas = $derived(aObjetos(crudas, elegida ? {} : ALIAS, fechas));
+  const filas = $derived(aObjetos(crudas, elegida ? {} : tipo === 'planes' ? ALIAS_PLANES : ALIAS, fechas));
   const titulos = $derived((crudas[0] ?? []).map((t) => String(t ?? '').trim()).filter(Boolean));
   async function leerCorrespondencias() {
     correspondencias = await api('GET', '/api/importar/correspondencias').catch(() => []);
@@ -170,6 +243,7 @@
 
   function enviar(validar: boolean) {
     const body = { filas, validar, archivo, ...(elegida ? { correspondencia_id: elegida.id } : {}) };
+    if (tipo === 'planes') return api('POST', '/api/importar/planes', { body });
     return tipo === 'activos'
       ? api('POST', '/api/importar/activos', { body })
       : api('POST', '/api/importar/repuestos', { body });
@@ -220,8 +294,14 @@
     [
       { valor: 'activos', nombre: 'Máquinas', icono: 'activos' },
       { valor: 'repuestos', nombre: 'Repuestos', icono: 'repuestos' },
-    ].filter((t) => puede(t.valor as Tipo)) as { valor: Tipo; nombre: string; icono: 'activos' | 'repuestos' }[],
+      { valor: 'planes', nombre: 'Planes de mantenimiento', icono: 'planes' },
+    ].filter((t) => puede(t.valor as Tipo)) as {
+      valor: Tipo;
+      nombre: string;
+      icono: 'activos' | 'repuestos' | 'planes';
+    }[],
   );
+  const NOMBRES: Record<Tipo, string> = { activos: 'Máquinas', repuestos: 'Repuestos', planes: 'Planes' };
   /** En qué paso va: 1 elegir qué, 2 subir, 3 revisar, 4 cargado. */
   const paso = $derived(resultado && filas.length ? 3 : resultado?.creadas ? 4 : 2);
   function descargarErrores() {
@@ -309,6 +389,10 @@
         {#if tipo === 'activos'}
           La clase de equipo es obligatoria. Ella y la ubicación tienen que existir ya (la ubicación vale con su nombre
           o con la ruta, «Nave 1 › Torneado»).
+        {:else if tipo === 'planes'}
+          Una fila por plan. La máquina va por su código o su nombre y tiene que existir ya, igual que la gama, la
+          especialidad, la inspección y el proveedor. Cada cuánto toca se escribe con número y unidad (3 y meses) o
+          junto: «3 meses», «semanal», «500 horas». Sin última vez, cuenta desde hoy.
         {:else}
           La familia y el proveedor tienen que existir ya (por nombre o por código). En «critico» vale sí / no.
         {/if}
@@ -336,8 +420,8 @@
       </p>
     {:else}
       <p>
-        <Icono nombre="check" tamano={15} /> Conciliado: las {conciliada.esperadas} fichas de «{conciliada.archivo}»
-        están creadas.
+        <Icono nombre="check" tamano={15} /> Conciliado: lo de «{conciliada.archivo}» está creado ({conciliada.esperadas}
+        de {conciliada.esperadas}).
       </p>
     {/if}
   </div>
@@ -441,7 +525,7 @@
           {#each lista as i (i.id)}
             <tr>
               <td class="muted">{fechaHora(i.creada)}</td>
-              <td>{i.tipo === 'activos' ? 'Máquinas' : 'Repuestos'}</td>
+              <td>{NOMBRES[i.tipo]}</td>
               <td>
                 {i.archivo || '—'}{#if i.correspondencia}<span class="muted"> · con «{i.correspondencia}»</span>{/if}
               </td>
@@ -551,10 +635,8 @@
     margin-top: 12px;
   }
   .error-fila {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
+    display: block;
+    min-width: 220px;
   }
   .pie {
     margin-top: 14px;

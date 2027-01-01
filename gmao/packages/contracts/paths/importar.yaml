@@ -1,4 +1,4 @@
-# importar: Cargar máquinas y repuestos desde una hoja de cálculo
+# importar: Cargar máquinas, repuestos y planes desde una hoja de cálculo
 # Contrato OpenAPI 3.1. Ver packages/contracts/README.md.
 /api/importar/activos:
   post:
@@ -90,6 +90,51 @@
               $ref: ../components/schemas/ResultadoImportacion.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/importar/planes:
+  post:
+    tags:
+      - importar
+    operationId: postImportarPlanes
+    summary: Cargar planes de mantenimiento
+    description: 'Columnas: maquina, titulo, cada, unidad, instrucciones, especialidad, gama, tipo_inspeccion, proveedor, coste_servicio, ultima_fecha, ultimas_horas, cada_horas, fija, antelacion_dias, margen_dias, origen, evita. Cada cuánto se escribe con número y unidad (3 y meses) o junto («3 meses», «semanal»). Si los cambios de los planes se aprueban, los nuevos quedan parados hasta que se aprueben. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filas:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type:
+                      - string
+                      - number
+                      - boolean
+                      - 'null'
+              validar:
+                type: boolean
+                description: Solo comprobar, sin crear nada
+              archivo:
+                type: string
+                maxLength: 200
+                description: Nombre del archivo, para reconocer la carga en el historial
+              correspondencia_id:
+                type: integer
+                description: 'Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen'
+            required:
+              - filas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/ResultadoImportacion.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/importar/historial:
   get:
     tags:
@@ -113,6 +158,7 @@
                     enum:
                       - activos
                       - repuestos
+                      - planes
                   archivo:
                     type: string
                   filas:
@@ -170,6 +216,7 @@
                     enum:
                       - activos
                       - repuestos
+                      - planes
                   nombre:
                     type: string
                     maxLength: 80
@@ -241,6 +288,7 @@
                 enum:
                   - activos
                   - repuestos
+                  - planes
               nombre:
                 type: string
                 maxLength: 80

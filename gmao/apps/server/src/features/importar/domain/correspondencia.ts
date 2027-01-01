@@ -1,4 +1,5 @@
 import { fail } from '../../../shared/errors.ts';
+import type { Permiso } from '../../usuarios/domain/roles.ts';
 import { normalizar } from '../../maestros/domain/normalizar.ts';
 
 /**
@@ -8,7 +9,15 @@ import { normalizar } from '../../maestros/domain/normalizar.ts';
  * para la pantalla y para un programa que llame a la API con sus filas tal cual.
  */
 
-export type TipoCarga = 'activos' | 'repuestos';
+export const TIPOS_CARGA = ['activos', 'repuestos', 'planes'] as const;
+export type TipoCarga = (typeof TIPOS_CARGA)[number];
+
+/** Cómo se llama cada carga, con qué permiso se hace y de qué módulo es. */
+export const CARGAS = {
+  activos: { nombre: 'máquinas', permiso: 'activos.editar', modulo: 'activos' },
+  repuestos: { nombre: 'repuestos', permiso: 'almacen.gestionar', modulo: 'almacen' },
+  planes: { nombre: 'planes de mantenimiento', permiso: 'preventivo.gestionar', modulo: 'preventivo' },
+} as const satisfies Record<TipoCarga, { nombre: string; permiso: Permiso; modulo: string }>;
 
 /** Los campos de cada carga: los mismos títulos que la plantilla. */
 export const CAMPOS: Record<TipoCarga, readonly string[]> = {
@@ -46,6 +55,26 @@ export const CAMPOS: Record<TipoCarga, readonly string[]> = {
     'punto_pedido',
     'critico',
     'notas',
+  ],
+  planes: [
+    'maquina',
+    'titulo',
+    'cada',
+    'unidad',
+    'instrucciones',
+    'especialidad',
+    'gama',
+    'tipo_inspeccion',
+    'proveedor',
+    'coste_servicio',
+    'ultima_fecha',
+    'ultimas_horas',
+    'cada_horas',
+    'fija',
+    'antelacion_dias',
+    'margen_dias',
+    'origen',
+    'evita',
   ],
 };
 

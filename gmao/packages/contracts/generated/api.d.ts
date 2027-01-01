@@ -5569,6 +5569,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/importar/planes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cargar planes de mantenimiento
+         * @description Columnas: maquina, titulo, cada, unidad, instrucciones, especialidad, gama, tipo_inspeccion, proveedor, coste_servicio, ultima_fecha, ultimas_horas, cada_horas, fija, antelacion_dias, margen_dias, origen, evita. Cada cuánto se escribe con número y unidad (3 y meses) o junto («3 meses», «semanal»). Si los cambios de los planes se aprueban, los nuevos quedan parados hasta que se aprueben. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
+         */
+        post: operations["postImportarPlanes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/importar/repuestos": {
         parameters: {
             query?: never;
@@ -29231,7 +29251,7 @@ export interface operations {
                         /** @description De dónde vienen los datos, para reconocerla */
                         origen: string;
                         /** @enum {string} */
-                        tipo: "activos" | "repuestos";
+                        tipo: "activos" | "repuestos" | "planes";
                         /** @description Cuántas cargas se han hecho con ella */
                         usada: number;
                         /** @description Campo → (valor de origen → valor de aquí) */
@@ -29269,7 +29289,7 @@ export interface operations {
                     /** @description De dónde vienen los datos, para reconocerla */
                     origen?: string;
                     /** @enum {string} */
-                    tipo: "activos" | "repuestos";
+                    tipo: "activos" | "repuestos" | "planes";
                     /** @description Campo → (valor de origen → valor de aquí) */
                     valores?: {
                         [key: string]: {
@@ -29393,8 +29413,43 @@ export interface operations {
                         filas: number;
                         id: number;
                         /** @enum {string} */
-                        tipo: "activos" | "repuestos";
+                        tipo: "activos" | "repuestos" | "planes";
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postImportarPlanes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Nombre del archivo, para reconocer la carga en el historial */
+                    archivo?: string;
+                    /** @description Una correspondencia guardada de la organización: las filas pueden venir con las columnas y los valores del programa de origen */
+                    correspondencia_id?: number;
+                    filas: {
+                        [key: string]: string | number | boolean | null;
+                    }[];
+                    /** @description Solo comprobar, sin crear nada */
+                    validar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoImportacion"];
                 };
             };
             default: components["responses"]["Error"];

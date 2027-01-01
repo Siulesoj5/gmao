@@ -77,7 +77,7 @@ export interface Pagina {
   nombre: string;
   permiso: Permiso | null;
   /** Otro permiso que también da acceso. */
-  tambien?: Permiso;
+  tambien?: Permiso | readonly Permiso[];
   /** El módulo que tiene que estar activado. */
   modulo?: Modulo;
 }
@@ -264,7 +264,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
           ruta: '/importar',
           nombre: 'Cargar desde Excel',
           permiso: 'activos.editar',
-          tambien: 'almacen.gestionar',
+          tambien: ['almacen.gestionar', 'preventivo.gestionar'],
         },
       ],
     },
@@ -284,7 +284,7 @@ export const BLOQUES: readonly (readonly Seccion[])[] = [
 ];
 
 const puedeVer = (p: Pagina, permisos: readonly string[], modulos?: readonly string[]) =>
-  (p.permiso === null || permisos.includes(p.permiso) || (p.tambien !== undefined && permisos.includes(p.tambien))) &&
+  (p.permiso === null || [p.permiso, p.tambien ?? []].flat().some((x) => permisos.includes(x))) &&
   (p.modulo === undefined || modulos === undefined || modulos.includes(p.modulo));
 
 /**
