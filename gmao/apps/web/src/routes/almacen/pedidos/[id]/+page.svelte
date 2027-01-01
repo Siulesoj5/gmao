@@ -2,6 +2,7 @@
   import NoEsSuSitio from '#lib/features/almacen/NoEsSuSitio.svelte';
   import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import LotesQueEntran from '#lib/features/almacen/LotesQueEntran.svelte';
+  import { enEnvases } from '#lib/features/almacen/compra.ts';
   import { type LoteQueEntra, loteVacio, paraEnviar } from '#lib/features/almacen/lotes.ts';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -174,7 +175,10 @@
                   </a>
                 {/if}
               </td>
-              <td class="num">{numero(l.cantidad)} {l.unidad}</td>
+              <td class="num">
+                {numero(l.cantidad)}
+                {l.unidad}{#if l.envase}<div class="muted">{enEnvases(l.cantidad, l.envase, l.por_envase)}</div>{/if}
+              </td>
               <td class="num" class:incompleta={l.recibida < l.cantidad && p.estado !== 'borrador'}>
                 {numero(l.recibida)}
                 {#if l.en_revision}
@@ -182,7 +186,11 @@
                 {/if}
                 {#if l.devuelta}<div class="muted">{numero(l.devuelta)} no se han quedado</div>{/if}
               </td>
-              <td class="num">{euros(l.precio)}</td>
+              <td class="num">
+                {euros(l.precio)}{#if l.envase && l.por_envase}<div class="muted">
+                    {euros(l.precio * l.por_envase)} cada {l.envase}
+                  </div>{/if}
+              </td>
               <td class="num">{euros(l.cantidad * l.precio)}</td>
               {#if recibiendo}
                 <td class="num">
@@ -193,6 +201,22 @@
                     aria-label="Cantidad que llega de {l.repuesto_codigo}"
                     bind:value={cantidades[l.id]}
                   />
+                  {#if l.envase && l.por_envase}
+                    {@const trae = l.por_envase}
+                    <label class="mirar">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        max="1000000"
+                        value={Math.round(((cantidades[l.id] ?? 0) / trae) * 100) / 100}
+                        aria-label="Llegan de {l.repuesto_codigo}, contado por {l.envase}"
+                        onchange={(e) =>
+                          (cantidades[l.id] = Math.round((Number(e.currentTarget.value) || 0) * trae * 1000) / 1000)}
+                      />{l.envase}
+                    </label>
+                    <div class="muted">{enEnvases(cantidades[l.id] ?? 0, l.envase, trae)}</div>
+                  {/if}
                   <label class="mirar">
                     <input type="checkbox" disabled={l.revisar === 1} bind:checked={revisar[l.id]} />Revisar
                   </label>
@@ -341,6 +365,13 @@
     display: flex;
     gap: 8px;
     align-items: center;
+  }
+  td.num {
+    white-space: nowrap;
+  }
+  td .mirar {
+    justify-content: flex-end;
+    margin-top: 6px;
   }
   td input[type='number'] {
     width: 90px;

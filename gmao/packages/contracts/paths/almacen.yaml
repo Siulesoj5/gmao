@@ -1192,6 +1192,11 @@
                           devuelta:
                             type: number
                             description: De lo recibido, lo devuelto o desechado que no se espera que repongan
+                          envase:
+                            type: string
+                          por_envase:
+                            type: [number, 'null']
+                            description: Cuántas unidades trae cada envase
                           en_revision:
                             type: number
                             description: De lo recibido, lo que falta por revisar
@@ -1215,6 +1220,8 @@
                           - precio
                           - recibida
                           - devuelta
+                          - envase
+                          - por_envase
                           - en_revision
                           - control
                           - revisar
@@ -2012,6 +2019,8 @@
                       type:
                         - integer
                         - 'null'
+                    envase:
+                      type: string
                     lote:
                       type: number
                       exclusiveMinimum: 0

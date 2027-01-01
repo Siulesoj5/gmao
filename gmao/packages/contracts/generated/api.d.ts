@@ -13830,6 +13830,8 @@ export interface components {
         OpcionCompra: {
             /** @description Porcentaje de pedidos de este proveedor que llegaron en fecha */
             a_tiempo_pct: number | null;
+            /** @description En qué lo vende, como caja o rollo. Vacío, suelto */
+            envase: string;
             habitual: boolean;
             id: number;
             lote: number;
@@ -18503,7 +18505,10 @@ export interface operations {
                             devuelta: number;
                             /** @description De lo recibido, lo que falta por revisar */
                             en_revision: number;
+                            envase: string;
                             id: number;
+                            /** @description Cuántas unidades trae cada envase */
+                            por_envase: number | null;
                             precio: number;
                             recibida: number;
                             repuesto: string;
@@ -20089,6 +20094,7 @@ export interface operations {
             content: {
                 "application/json": {
                     proveedores: {
+                        envase?: string;
                         habitual?: boolean;
                         lote?: number;
                         marca?: string;

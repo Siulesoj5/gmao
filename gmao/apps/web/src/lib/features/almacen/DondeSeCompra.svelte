@@ -3,6 +3,7 @@
   import { api, type Respuesta } from '#lib/api/client.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
+  import { comoSeVende } from './compra.ts';
   import { euros, fecha, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -27,6 +28,7 @@
     precio: number | null;
     plazo_dias: number | null;
     lote: number;
+    envase: string;
     habitual: boolean;
   };
 
@@ -52,6 +54,7 @@
       precio: o.precio,
       plazo_dias: o.plazo_propio,
       lote: o.lote,
+      envase: o.envase,
       habitual: o.habitual,
     }));
     if (!filas.length) anadir();
@@ -66,6 +69,7 @@
       precio: null,
       plazo_dias: null,
       lote: 1,
+      envase: '',
       habitual: !filas.length,
     });
   }
@@ -107,7 +111,9 @@
             <thead>
               <tr>
                 <th>Proveedor</th><th>Marca</th><th>Ref. del fabricante</th><th>Ref. del proveedor</th>
-                <th class="num">Precio (€)</th><th class="num">Plazo (días)</th><th class="num">Lote</th>
+                <th class="num">Precio (€)</th><th class="num">Plazo (días)</th><th>Lo vende en</th><th class="num">
+                  Lote
+                </th>
                 <th>Habitual</th><th></th>
               </tr>
             </thead>
@@ -159,6 +165,15 @@
                   </td>
                   <td>
                     <input
+                      aria-label="En qué lo vende la línea {i + 1}"
+                      placeholder="suelto"
+                      list="envases"
+                      maxlength="30"
+                      bind:value={f.envase}
+                    />
+                  </td>
+                  <td>
+                    <input
                       type="number"
                       min="0.001"
                       step="any"
@@ -189,9 +204,13 @@
             </tbody>
           </table>
         </div>
+        <datalist id="envases">
+          {#each ['caja', 'paquete', 'rollo', 'bidón', 'garrafa', 'bolsa', 'juego'] as x (x)}<option value={x}
+            ></option>{/each}
+        </datalist>
         <p class="muted nota">
-          Sin precio se usa el precio medio del repuesto; sin plazo, el pactado con el proveedor. El lote es la cantidad
-          en que lo venden: al pedir se redondea hacia arriba.
+          El precio es de una unidad, no de la caja. Sin precio se usa el precio medio del repuesto; sin plazo, el
+          pactado con el proveedor. El lote es la cantidad en que lo venden: al pedir se redondea hacia arriba.
         </p>
         {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
         <div class="fila">
@@ -225,7 +244,14 @@
                 <td class="ref">{[o.marca, o.referencia_fabricante].filter(Boolean).join(' · ') || '—'}</td>
                 <td class="num">{o.precio === null ? '—' : euros(o.precio)}</td>
                 <td class="num">{o.plazo_dias === null ? '—' : `${o.plazo_dias} d`}</td>
-                <td class="num">{o.lote === 1 ? '1' : `${numero(o.lote)} ${unidad}`}</td>
+                <td class="num">
+                  {comoSeVende(o.envase, o.lote) ??
+                    (o.lote === 1 ? '1' : `${numero(o.lote)} ${unidad}`)}{#if o.envase && o.precio}<br /><small
+                      class="muted"
+                    >
+                      {euros(o.precio * o.lote)} cada {o.envase}
+                    </small>{/if}
+                </td>
                 <td class="num muted">
                   {#if o.ultimo_precio === null}—{:else}{euros(o.ultimo_precio)}<br /><small>
                       {fecha(o.ultima_compra)}

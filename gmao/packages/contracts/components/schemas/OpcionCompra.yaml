@@ -30,6 +30,9 @@ properties:
       - integer
       - 'null'
     description: El apuntado en esta opción (null si se usa el del proveedor)
+  envase:
+    type: string
+    description: En qué lo vende, como caja o rollo. Vacío, suelto
   lote:
     type: number
   habitual:
@@ -58,6 +61,7 @@ required:
   - precio
   - plazo_dias
   - plazo_propio
+  - envase
   - lote
   - habitual
   - a_tiempo_pct
