@@ -7,7 +7,7 @@ import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts'
 import { sha256 } from '../../../shared/crypto.ts';
 import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalText, param, text } from '../../../shared/http.ts';
-import { filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
+import { daVisto, filtroDocumentos, veTodo } from '../../documentos/infra/acceso.ts';
 import { valeHoy } from '../../documentos/domain/documento.ts';
 import { buscarPapel } from '../../habilitaciones/infra/consultas.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
@@ -120,7 +120,7 @@ async function comprobarAcceso(c: Context<AppEnv>, entidad: Entidad, id: number,
     const r = await db
       .prepare(
         `SELECT r.estado FROM documento_revisiones r JOIN documentos d ON d.id = r.documento_id
-         WHERE r.id = ? AND ${filtroDocumentos(u)}${veTodo(u) ? '' : ` AND ${valeHoy('r')}`}`,
+         WHERE r.id = ? AND ${filtroDocumentos(u)}${veTodo(u) ? '' : ` AND (${valeHoy('r')} OR ${daVisto(u, 'r')})`}`,
       )
       .bind(id)
       .first<{ estado: string }>();

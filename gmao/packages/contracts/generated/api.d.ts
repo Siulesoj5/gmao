@@ -3500,6 +3500,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documentos/{id}/afecta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A qué afecta cambiar o retirar un documento */
+        get: operations["getDocumentosByIdAfecta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documentos/{id}/aprobar": {
         parameters: {
             query?: never;
@@ -3703,6 +3720,59 @@ export interface paths {
         /** Empezar otra revisión */
         post: operations["postDocumentosByIdRevisiones"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/{id}/vistos/{visto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dar el visto bueno o devolverlo para corregir */
+        post: operations["postDocumentosByIdVistosByVisto"];
+        /** Seguir sin el visto bueno de una persona */
+        delete: operations["deleteDocumentosByIdVistosByVisto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/exigencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué documentos no pueden faltar y en qué máquinas faltan */
+        get: operations["getDocumentosExigencias"];
+        put?: never;
+        /** Decir que un tipo de documento no puede faltar */
+        post: operations["postDocumentosExigencias"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documentos/exigencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dejar de pedir ese tipo de documento */
+        delete: operations["deleteDocumentosExigenciasById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -21351,6 +21421,8 @@ export interface operations {
                         } | null;
                         caduca: string | null;
                         codigo: string;
+                        /** @description Los códigos que tuvo antes, separados por espacios */
+                        codigos_antes: string;
                         critico: boolean;
                         fabricante: string;
                         general: boolean;
@@ -21360,6 +21432,8 @@ export interface operations {
                         para: string;
                         /** @description Le han pedido a esta persona que lo lea y no lo ha hecho */
                         por_leer: boolean;
+                        /** @description Le toca a esta persona dar su visto bueno */
+                        por_mirar: boolean;
                         referencia: string;
                         responsable: string | null;
                         revisar: string | null;
@@ -21449,6 +21523,7 @@ export interface operations {
                             nombre: string;
                         }[];
                         codigo: string;
+                        codigos_antes: string;
                         critico: boolean;
                         eventos: {
                             creado: string;
@@ -21457,13 +21532,15 @@ export interface operations {
                             numero: number | null;
                             persona: string | null;
                             /** @enum {string} */
-                            tipo: "enviada" | "devuelta" | "publicada" | "retirado" | "descartada";
+                            tipo: "enviada" | "devuelta" | "publicada" | "retirado" | "descartada" | "visto" | "sin_visto";
                         }[];
                         fabricante: string;
                         general: boolean;
                         id: number;
                         /** @enum {string} */
                         idioma: "es" | "ca" | "en" | "de" | "fr" | "it" | "pt" | "otro";
+                        /** @description El visto bueno que le toca dar ahora a esta persona */
+                        mi_visto: number | null;
                         /** @description Por qué esta persona no puede aprobar la revisión enviada; vacío si puede */
                         no_puede_aprobar: string;
                         palabras: string;
@@ -21500,6 +21577,13 @@ export interface operations {
                             vigor_desde: string | null;
                             /** @description El primer día en que ya no vale */
                             vigor_hasta: string | null;
+                            /** @description Quién tiene que dar su visto bueno y quién lo ha dado */
+                            vistos: {
+                                dado: string | null;
+                                id: number;
+                                persona: string;
+                                usuario_id: number;
+                            }[];
                         }[];
                         /** @enum {string} */
                         situacion: "vigente" | "caducado" | "programado" | "retirado" | "en_revision" | "borrador";
@@ -21557,6 +21641,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDocumentosByIdAfecta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        copias: number;
+                        maquinas: number;
+                        normas: number;
+                        ordenes: number;
+                        procesos: number;
+                    };
                 };
             };
             default: components["responses"]["Error"];
@@ -21806,6 +21919,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Uno detrás de otro, en el orden de la lista, y no todos a la vez */
+                    en_orden?: boolean;
+                    /** @description Quién tiene que dar su visto bueno antes de aprobarlo */
+                    revisores?: number[];
                     /** @description La que se estaba viendo */
                     version: number;
                 };
@@ -21978,6 +22095,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosByIdVistosByVisto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                visto: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bien: boolean;
+                    comentario?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDocumentosByIdVistosByVisto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                visto: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDocumentosExigencias: {
+        parameters: {
+            query?: {
+                activo_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clase: string | null;
+                        clase_id: number | null;
+                        faltan: {
+                            codigo: string;
+                            id: number;
+                            nombre: string;
+                        }[];
+                        id: number;
+                        maquinas: number;
+                        solo_criticas: boolean;
+                        /** @enum {string} */
+                        tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postDocumentosExigencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    clase_id?: number | null;
+                    solo_criticas?: boolean;
+                    /** @enum {string} */
+                    tipo: "manual" | "plano" | "esquema" | "ficha" | "certificado" | "instruccion" | "procedimiento" | "protocolo" | "software" | "registro" | "normativa" | "otro";
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDocumentosExigenciasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];

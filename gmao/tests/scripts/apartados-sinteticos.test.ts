@@ -239,7 +239,7 @@ describe('apartados generados', () => {
         'orden_documentos',
       ],
       ...['documentos', 'documento_ambitos', 'documento_revisiones', 'documento_eventos'],
-      ...['documento_lecturas', 'documento_copias'],
+      ...['documento_lecturas', 'documento_copias', 'documento_vistos', 'documento_exigencias'],
       // Sale de las tareas de cada hora.
       'tareas_ejecuciones',
       // Dura un día y sale de usar la aplicación.

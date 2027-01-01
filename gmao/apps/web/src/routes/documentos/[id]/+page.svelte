@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { api } from '#lib/api/client.ts';
+  import Afecta from '#lib/features/documentos/Afecta.svelte';
   import CompararRevisiones from '#lib/features/documentos/CompararRevisiones.svelte';
   import ContenidoRevision from '#lib/features/documentos/ContenidoRevision.svelte';
   import Distribucion from '#lib/features/documentos/Distribucion.svelte';
@@ -142,6 +143,7 @@
           </div>
         </form>
       {:else if panel === 'retirar'}
+        <Afecta {id} />
         <form class="formulario" onsubmit={(e) => retirar(e, d.version)}>
           <label class="campo">
             <span><Icono nombre="pencil" tamano={16} />Por qué</span><input
@@ -215,6 +217,12 @@
           <dt>Responsable</dt>
           <dd>{d.responsable ?? '—'}</dd>
         </div>
+        {#if d.codigos_antes}
+          <div>
+            <dt>Códigos que tuvo antes</dt>
+            <dd>{d.codigos_antes.split(' ').join(', ')}</dd>
+          </div>
+        {/if}
       </dl>
 
       {#if d.revisiones.length > 1}

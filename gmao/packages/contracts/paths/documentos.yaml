@@ -74,6 +74,12 @@
                   por_leer:
                     type: boolean
                     description: Le han pedido a esta persona que lo lea y no lo ha hecho
+                  por_mirar:
+                    type: boolean
+                    description: Le toca a esta persona dar su visto bueno
+                  codigos_antes:
+                    type: string
+                    description: Los códigos que tuvo antes, separados por espacios
                   vigente:
                     type:
                       - integer
@@ -116,6 +122,8 @@
                   - para
                   - situacion
                   - por_leer
+                  - por_mirar
+                  - codigos_antes
                   - vigente
                   - revisar
                   - caduca
@@ -280,6 +288,8 @@
                   type: string
                 palabras:
                   type: string
+                codigos_antes:
+                  type: string
                 general:
                   type: boolean
                 critico:
@@ -393,6 +403,21 @@
                       vale:
                         type: boolean
                         description: Es la que vale hoy
+                      vistos:
+                        description: Quién tiene que dar su visto bueno y quién lo ha dado
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            usuario_id:
+                              type: integer
+                            persona:
+                              type: string
+                            dado:
+                              type: [string, 'null']
+                          required: [id, usuario_id, persona, dado]
                       archivos:
                         type: array
                         items:
@@ -429,6 +454,7 @@
                       - publicada
                       - aprobada_por
                       - vale
+                      - vistos
                       - archivos
                 eventos:
                   type: array
@@ -449,6 +475,8 @@
                           - publicada
                           - retirado
                           - descartada
+                          - visto
+                          - sin_visto
                       motivo:
                         type: string
                       creado:
@@ -466,6 +494,9 @@
                       - persona
                 puede_editar:
                   type: boolean
+                mi_visto:
+                  type: [integer, 'null']
+                  description: El visto bueno que le toca dar ahora a esta persona
                 no_puede_aprobar:
                   type: string
                   description: Por qué esta persona no puede aprobar la revisión enviada; vacío si puede
@@ -479,6 +510,7 @@
                 - fabricante
                 - referencia
                 - palabras
+                - codigos_antes
                 - general
                 - critico
                 - responsable_id
@@ -492,6 +524,7 @@
                 - revisiones
                 - eventos
                 - puede_editar
+                - mi_visto
                 - no_puede_aprobar
       default:
         $ref: ../components/responses/Error.yaml
@@ -729,6 +762,14 @@
               version:
                 type: integer
                 description: La que se estaba viendo
+              revisores:
+                type: array
+                items:
+                  type: integer
+                description: Quién tiene que dar su visto bueno antes de aprobarlo
+              en_orden:
+                type: boolean
+                description: Uno detrás de otro, en el orden de la lista, y no todos a la vez
             required:
               - version
     responses:

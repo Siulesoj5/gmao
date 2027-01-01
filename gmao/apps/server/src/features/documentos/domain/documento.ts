@@ -24,7 +24,7 @@ export const IDIOMAS = ['es', 'ca', 'en', 'de', 'fr', 'it', 'pt', 'otro'] as con
 export type Idioma = (typeof IDIOMAS)[number];
 
 export type EstadoRevision = 'borrador' | 'en_revision' | 'publicada';
-export type TipoEvento = 'enviada' | 'devuelta' | 'publicada' | 'retirado' | 'descartada';
+export type TipoEvento = 'enviada' | 'devuelta' | 'publicada' | 'retirado' | 'descartada' | 'visto' | 'sin_visto';
 
 export interface Vigencia {
   estado: EstadoRevision;
