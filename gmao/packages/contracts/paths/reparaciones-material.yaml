@@ -1,0 +1,199 @@
+/api/almacen/reparaciones:
+  get:
+    tags:
+      - reparaciones-material
+    operationId: getAlmacenReparaciones
+    summary: Las piezas que se están arreglando y las últimas terminadas
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  repuesto_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  descripcion:
+                    type: string
+                  unidad:
+                    type: string
+                  control:
+                    type: string
+                    enum: [no, lote, serie]
+                  precio_nueva:
+                    type: number
+                  cantidad:
+                    type: number
+                  orden_id:
+                    type: [integer, 'null']
+                  orden:
+                    type: [string, 'null']
+                  que_le_pasa:
+                    type: string
+                  estado:
+                    type: string
+                    enum: [por_reparar, reparando, por_comprobar, apta, baja]
+                  proveedor_id:
+                    type: [integer, 'null']
+                  proveedor:
+                    type: [string, 'null']
+                  prevista:
+                    type: [string, 'null']
+                  coste:
+                    type: number
+                  aptas:
+                    type: [number, 'null']
+                  almacen:
+                    type: [string, 'null']
+                  creado:
+                    type: string
+                  pasos:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        paso:
+                          type: string
+                          enum: [apuntada, enviada, arreglada, comprobada, otra_vez, baja]
+                        texto:
+                          type: string
+                        usuario:
+                          type: [string, 'null']
+                        creado:
+                          type: string
+                      required: [paso, texto, usuario, creado]
+                required:
+                  [
+                    id,
+                    repuesto_id,
+                    codigo,
+                    descripcion,
+                    unidad,
+                    control,
+                    precio_nueva,
+                    cantidad,
+                    orden_id,
+                    orden,
+                    que_le_pasa,
+                    estado,
+                    proveedor_id,
+                    proveedor,
+                    prevista,
+                    coste,
+                    aptas,
+                    almacen,
+                    creado,
+                    pasos,
+                  ]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - reparaciones-material
+    operationId: postAlmacenReparaciones
+    summary: Apuntar una pieza que se puede arreglar
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              cantidad:
+                type: number
+              orden_id:
+                type: [integer, 'null']
+              que_le_pasa:
+                type: string
+              almacen_id:
+                type: [integer, 'null']
+              lote_id:
+                type: [integer, 'null']
+            required: [repuesto_id, cantidad, que_le_pasa]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/reparaciones/{id}/paso:
+  post:
+    tags:
+      - reparaciones-material
+    operationId: postAlmacenReparacionesByIdPaso
+    summary: Mandarla a arreglar, apuntar que está arreglada, comprobarla o tirarla
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accion:
+                type: string
+                enum: [enviar, arreglada, comprobar, tirar]
+              texto:
+                type: string
+              proveedor_id:
+                type: [integer, 'null']
+              prevista:
+                type: [string, 'null']
+              coste:
+                type: [number, 'null']
+              aptas:
+                type: number
+              almacen_id:
+                type: [integer, 'null']
+              resto:
+                type: string
+                enum: [otra_vez, tirar]
+              lotes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    codigo:
+                      type: string
+                    cantidad:
+                      type: number
+                    caduca:
+                      type: [string, 'null']
+                    certificado:
+                      type: string
+                  required: [codigo]
+            required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

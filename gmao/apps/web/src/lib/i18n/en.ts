@@ -70,6 +70,7 @@ export const EN: Readonly<Record<string, string>> = {
   Previsión: 'Forecast',
   'Solicitudes de compra': 'Purchase requests',
   'Material por revisar': 'Goods to inspect',
+  'Piezas por arreglar': 'Parts to repair',
   Recuentos: 'Stock counts',
   'Gasto y sobrantes': 'Spending and surplus',
   'Contratos y garantías': 'Contracts and warranties',

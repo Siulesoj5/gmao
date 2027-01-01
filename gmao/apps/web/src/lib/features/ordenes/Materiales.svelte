@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -104,6 +105,9 @@
     {#if materiales.some((m) => m.cantidad > 0)}
       <button class="btn sutil" type="button" onclick={() => abrir('devolver')}>Devolver lo que sobra</button>
     {/if}
+    <a class="btn sutil" href="{resolve('/almacen/reparaciones')}?orden={ordenId}">
+      La pieza quitada se puede arreglar
+    </a>
   </p>
   {#if abierto === 'sacar'}
     {#await datos then d}

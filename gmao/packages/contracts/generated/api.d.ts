@@ -1108,6 +1108,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/reparaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las piezas que se están arreglando y las últimas terminadas */
+        get: operations["getAlmacenReparaciones"];
+        put?: never;
+        /** Apuntar una pieza que se puede arreglar */
+        post: operations["postAlmacenReparaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/reparaciones/{id}/paso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandarla a arreglar, apuntar que está arreglada, comprobarla o tirarla */
+        post: operations["postAlmacenReparacionesByIdPaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/repuestos": {
         parameters: {
             query?: never;
@@ -14203,6 +14238,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenReparaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacen: string | null;
+                        aptas: number | null;
+                        cantidad: number;
+                        codigo: string;
+                        /** @enum {string} */
+                        control: "no" | "lote" | "serie";
+                        coste: number;
+                        creado: string;
+                        descripcion: string;
+                        /** @enum {string} */
+                        estado: "por_reparar" | "reparando" | "por_comprobar" | "apta" | "baja";
+                        id: number;
+                        orden: string | null;
+                        orden_id: number | null;
+                        pasos: {
+                            creado: string;
+                            /** @enum {string} */
+                            paso: "apuntada" | "enviada" | "arreglada" | "comprobada" | "otra_vez" | "baja";
+                            texto: string;
+                            usuario: string | null;
+                        }[];
+                        precio_nueva: number;
+                        prevista: string | null;
+                        proveedor: string | null;
+                        proveedor_id: number | null;
+                        que_le_pasa: string;
+                        repuesto_id: number;
+                        unidad: string;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenReparaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id?: number | null;
+                    cantidad: number;
+                    lote_id?: number | null;
+                    orden_id?: number | null;
+                    que_le_pasa: string;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenReparacionesByIdPaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    accion: "enviar" | "arreglada" | "comprobar" | "tirar";
+                    almacen_id?: number | null;
+                    aptas?: number;
+                    coste?: number | null;
+                    lotes?: {
+                        caduca?: string | null;
+                        cantidad?: number;
+                        certificado?: string;
+                        codigo: string;
+                    }[];
+                    prevista?: string | null;
+                    proveedor_id?: number | null;
+                    /** @enum {string} */
+                    resto?: "otra_vez" | "tirar";
+                    texto?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
                 };
             };
             default: components["responses"]["Error"];
