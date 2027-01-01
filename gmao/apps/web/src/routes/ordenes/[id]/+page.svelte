@@ -25,6 +25,7 @@
   import ServiciosOrden from '#lib/features/servicios/ServiciosOrden.svelte';
   import Cobertura from '#lib/features/ordenes/Cobertura.svelte';
   import FacturaOrden from '#lib/features/costes/FacturaOrden.svelte';
+  import InversionOrden from '#lib/features/costes/InversionOrden.svelte';
   import RepartoOrden from '#lib/features/costes/RepartoOrden.svelte';
   import PresupuestoDeOrden from '#lib/features/costes/PresupuestoDeOrden.svelte';
   import Externalizacion from '#lib/features/ordenes/Externalizacion.svelte';
@@ -283,6 +284,7 @@
       <PresupuestoDeOrden orden={o.id} />
       {#key o}<FacturaOrden orden={o.id} alCambiar={() => version++} />{/key}
       <RepartoOrden orden={o.id} maquina={o.activo_id} />
+      <InversionOrden orden={o.id} />
       <ServiciosOrden orden={o} alCambiar={() => version++} />
       <ControlesDe orden={o.id} cerrada={['terminada', 'cerrada', 'cancelada', 'rechazada'].includes(o.estado)} />
       <CalidadOrden orden={o.id} />

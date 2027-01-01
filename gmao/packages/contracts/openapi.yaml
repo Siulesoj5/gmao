@@ -777,6 +777,10 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos~1{id}~1factura
   /api/costes/ordenes/{id}/facturas:
     $ref: ./paths/costes.yaml#/~1api~1costes~1ordenes~1{id}~1facturas
+  /api/costes/ordenes/{id}/inversion:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1ordenes~1{id}~1inversion
+  /api/costes/ordenes/{id}/inversion/decidir:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1ordenes~1{id}~1inversion~1decidir
   /api/costes/cargos/{id}/anular:
     $ref: ./paths/costes.yaml#/~1api~1costes~1cargos~1{id}~1anular
   /api/costes/ordenes/{id}/reparto:

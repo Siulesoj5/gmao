@@ -36,6 +36,9 @@
                 recuperado:
                   type: number
                   description: Lo que ha vuelto en abonos y garantías. No está restado de lo gastado
+                inversion:
+                  type: number
+                  description: Qué parte de lo gastado se ha aceptado como inversión
                 por_confirmar:
                   type: number
                   description: Qué parte de lo gastado es una estimación, porque la factura no ha llegado
@@ -296,6 +299,7 @@
                 - cuotas
                 - recuperado
                 - por_confirmar
+                - inversion
                 - sin_maquina
                 - comprometido
                 - disponible
@@ -477,6 +481,8 @@
                   estimado:
                     type: boolean
                     description: El importe es una estimación, porque la factura no ha llegado
+                  inversion:
+                    type: boolean
                   importe_estimado:
                     type: [number, 'null']
                     description: Lo que se había estimado antes de la factura
@@ -505,6 +511,7 @@
                     anulado,
                     anulado_motivo,
                     estimado,
+                    inversion,
                     importe_estimado,
                     de_cargo_id,
                     de_cargo,
@@ -547,6 +554,8 @@
               documento:
                 type: string
               estimado:
+                type: boolean
+              inversion:
                 type: boolean
               de_cargo_id:
                 type: [integer, 'null']
@@ -683,6 +692,115 @@
           application/json:
             schema:
               $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/ordenes/{id}/inversion:
+  get:
+    tags:
+      - costes
+    operationId: getCostesOrdenesByIdInversion
+    summary: Si una orden cuenta como inversión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                puede_proponer:
+                  type: boolean
+                puede_decidir:
+                  type: boolean
+                inversion:
+                  type: [object, 'null']
+                  properties:
+                    estado:
+                      type: string
+                      enum: [propuesta, si, no]
+                    motivo:
+                      type: string
+                    propuesta:
+                      type: string
+                    propuesta_por:
+                      type: [string, 'null']
+                    respuesta:
+                      type: string
+                    decidida:
+                      type: [string, 'null']
+                    decidida_por:
+                      type: [string, 'null']
+                  required: [estado, motivo, propuesta, propuesta_por, respuesta, decidida, decidida_por]
+              required: [puede_proponer, puede_decidir, inversion]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - costes
+    operationId: postCostesOrdenesByIdInversion
+    summary: Proponer que una orden cuente como inversión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/ordenes/{id}/inversion/decidir:
+  post:
+    tags:
+      - costes
+    operationId: postCostesOrdenesByIdInversionDecidir
+    summary: Aceptar o no que una orden cuente como inversión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              si:
+                type: boolean
+              respuesta:
+                type: string
+            required: [si]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
 /api/costes/cargos/{id}/anular:

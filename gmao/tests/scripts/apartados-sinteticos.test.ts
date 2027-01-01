@@ -160,6 +160,7 @@ describe('apartados generados', () => {
         'presupuesto_meses',
         'gasto_excesos',
         'orden_facturas',
+        'orden_inversiones',
         'clases_hora',
         'tarifas_persona',
         'parada_tarifas',

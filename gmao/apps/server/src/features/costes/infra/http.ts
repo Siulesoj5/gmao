@@ -1,3 +1,4 @@
+import { inversion } from './inversion.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, orgDe } from '../../../shared/acceso.ts';
@@ -27,6 +28,7 @@ costes.route('/', cargos);
 costes.route('/', cierres);
 costes.route('/', excesos);
 costes.route('/', facturas);
+costes.route('/', inversion);
 costes.route('/', costeParadas);
 costes.route('/', presupuestos);
 costes.route('/', reparto);
@@ -75,6 +77,7 @@ costes.get('/', async (c) => {
     cuotas: r2(cuotas),
     recuperado: r2(recuperado),
     por_confirmar: r2(gasto.porConfirmar),
+    inversion: r2(gasto.inversion),
     sin_maquina: r2(sinMaquina),
     comprometido: pendiente,
     disponible: total > 0 ? r2(total - real + recuperado - pendiente.cuotas - pendiente.trabajos) : null,

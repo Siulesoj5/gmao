@@ -3508,6 +3508,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/ordenes/{id}/inversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si una orden cuenta como inversión */
+        get: operations["getCostesOrdenesByIdInversion"];
+        put?: never;
+        /** Proponer que una orden cuente como inversión */
+        post: operations["postCostesOrdenesByIdInversion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/ordenes/{id}/inversion/decidir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceptar o no que una orden cuente como inversión */
+        post: operations["postCostesOrdenesByIdInversionDecidir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/ordenes/{id}/reparto": {
         parameters: {
             query?: never;
@@ -23409,6 +23444,8 @@ export interface operations {
                             sin_tarifa: boolean;
                             titulo: string;
                         }[];
+                        /** @description Qué parte de lo gastado se ha aceptado como inversión */
+                        inversion: number;
                         /** @description Qué % del año toca cada mes. Null si es a partes iguales */
                         meses_pct: number[] | null;
                         /** @description Lo gastado por centro de coste. Sin código, lo que no es de ninguno */
@@ -23526,6 +23563,7 @@ export interface operations {
                         importe: number;
                         /** @description Lo que se había estimado antes de la factura */
                         importe_estimado: number | null;
+                        inversion: boolean;
                         orden_id: number | null;
                         /** @enum {string} */
                         partida: "materiales" | "externo";
@@ -23555,6 +23593,7 @@ export interface operations {
                     estimado?: boolean;
                     fecha: string;
                     importe: number;
+                    inversion?: boolean;
                     orden_id?: number | null;
                     /** @enum {string} */
                     partida: "materiales" | "externo";
@@ -23824,6 +23863,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Id"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesOrdenesByIdInversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inversion: {
+                            decidida: string | null;
+                            decidida_por: string | null;
+                            /** @enum {string} */
+                            estado: "propuesta" | "si" | "no";
+                            motivo: string;
+                            propuesta: string;
+                            propuesta_por: string | null;
+                            respuesta: string;
+                        } | null;
+                        puede_decidir: boolean;
+                        puede_proponer: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesOrdenesByIdInversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesOrdenesByIdInversionDecidir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    respuesta?: string;
+                    si: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];
