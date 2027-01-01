@@ -34,7 +34,7 @@ cargos.get('/cargos', async (c) => {
   const anio = Number(c.req.query('anio')) || new Date().getUTCFullYear();
   const { results } = await c.env.DB.prepare(
     `SELECT x.id, x.fecha, x.clase, x.partida, x.concepto, x.importe, x.activo_id, a.codigo AS activo_codigo, x.orden_id,
-       x.cobertura_id, x.documento, p.nombre AS creado_por, x.anulado, x.anulado_motivo, x.estimado, x.importe_estimado,
+       x.cobertura_id, x.documento, p.nombre AS creado_por, x.anulado, x.anulado_motivo, x.estimado, x.importe_estimado, x.inversion,
        x.de_cargo_id, d.concepto AS de_cargo,
        COALESCE((SELECT SUM(y.importe) FROM cargos y WHERE y.de_cargo_id = x.id AND y.anulado IS NULL), 0) AS devuelto
      FROM cargos x LEFT JOIN activos a ON a.id = x.activo_id LEFT JOIN usuarios p ON p.id = x.creado_por
@@ -42,10 +42,12 @@ cargos.get('/cargos', async (c) => {
      WHERE substr(x.fecha, 1, 4) = ? AND ${cargosVisibles(c.get('user'))} ORDER BY x.fecha DESC, x.id DESC LIMIT 1000`,
   )
     .bind(String(anio))
-    .all<Omit<OpResponse<'getCostesCargos'>[number], 'estimado'> & { estimado: number }>();
+    .all<
+      Omit<OpResponse<'getCostesCargos'>[number], 'estimado' | 'inversion'> & { estimado: number; inversion: number }
+    >();
   return reply<'getCostesCargos'>(
     c,
-    results.map((x) => ({ ...x, estimado: Boolean(x.estimado) })),
+    results.map((x) => ({ ...x, estimado: Boolean(x.estimado), inversion: Boolean(x.inversion) })),
   );
 });
 
@@ -90,6 +92,8 @@ cargos.post('/cargos', async (c) => {
   if (estimado && clase !== 'gasto') fail(400, 'Solo un gasto se apunta con un importe estimado');
   const importe =
     Math.round((optionalNumber(b.importe, 'Importe', 0.01, 100_000_000) ?? fail(400, 'Falta el importe')) * 100) / 100;
+  const esInversion = flag(b.inversion, false);
+  if (esInversion && clase !== 'gasto') fail(400, 'Solo un gasto puede ser una inversión');
   const de = optionalId(b.de_cargo_id, 'Gasto del que vuelve');
   if (de !== null && clase !== 'recuperacion') fail(400, 'Solo el dinero que vuelve es de otro gasto');
   const origen = de === null ? null : await buscarCargo(db, de, u);
@@ -137,11 +141,11 @@ cargos.post('/cargos', async (c) => {
     db
       .prepare(
         `INSERT INTO cargos (organizacion_id, fecha, clase, partida, concepto, importe, activo_id, orden_id, documento,
-           creado_por, estimado, de_cargo_id, cobertura_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           creado_por, estimado, de_cargo_id, cobertura_id, inversion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         ...[orgDe(u), fecha, clase, partida, concepto, importe, activo, orden],
-        ...[optionalText(b.documento, 80), u.id, estimado, de, origen?.cobertura_id ?? null],
+        ...[optionalText(b.documento, 80), u.id, estimado, de, origen?.cobertura_id ?? null, esInversion],
       ),
   ]);
   const id = r.at(-1)!.meta.last_row_id;

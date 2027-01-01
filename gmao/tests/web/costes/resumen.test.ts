@@ -25,6 +25,10 @@ describe('parte del año que ha pasado', () => {
     expect(previsionCierre(1000, 0)).toBeNull();
     // 1200 € son una cuota anual ya pagada: (3000 − 1200) / 0,5 = 3600, más 1200 pagados y 300 que faltan = 5100.
     expect(previsionCierre(3000, 0.5, { pagadas: 1200, faltan: 300 })).toBeCloseTo(5100, 6);
+    // Una inversión no se repite: (10 000 − 9000) / 0,5 = 2000, más 9000 = 11 000.
+    expect(previsionCierre(10_000, 0.5, { inversion: 9000 })).toBeCloseTo(11_000, 6);
+    // Con 15 días de enero todavía no se dice nada.
+    expect(previsionCierre(9000, 15 / 365)).toBeNull();
   });
 });
 

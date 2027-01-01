@@ -28,6 +28,7 @@
   let activo_id = $state(0);
   let documento = $state('');
   let estimado = $state(false);
+  let inversion = $state(false);
   /** Lo que vuelve es de este gasto: la máquina y la partida salen de él. */
   let de = $state<{ id: number; concepto: string; queda: number } | null>(null);
   const maquinas = $derived(nuevo ? api('GET', '/api/activos') : null);
@@ -50,6 +51,7 @@
   function limpiar() {
     [nuevo, concepto, importe, documento, activo_id, estimado, de] = [false, '', null, '', 0, false, null];
     clase = 'gasto';
+    inversion = false;
   }
 
   function vuelve(x: { id: number; concepto: string; importe: number; devuelto: number }) {
@@ -78,6 +80,7 @@
           ...{ activo_id: activo_id || null, documento: documento.trim() },
           ...{
             estimado: estimado && clase === 'gasto',
+            inversion: inversion && clase === 'gasto',
             de_cargo_id: clase === 'recuperacion' ? (de?.id ?? null) : null,
           },
         },
@@ -138,6 +141,7 @@
     </label>
     {#if clase === 'gasto'}
       <Interruptor texto="La factura todavía no ha llegado" bind:marcado={estimado} />
+      <Interruptor texto="Es una inversión, no un gasto del año" bind:marcado={inversion} />
     {/if}
     <label class="campo">
       <span><Icono nombre="calendar" tamano={16} />Fecha</span><CampoFecha required bind:value={dia} />
@@ -199,6 +203,7 @@
                       {[
                         x.anulado ? `Anulado: ${x.anulado_motivo}` : CLASES[x.clase],
                         x.de_cargo && `de «${x.de_cargo}»`,
+                        x.inversion && 'inversión',
                         x.documento && `factura ${x.documento}`,
                         x.importe_estimado !== null && `se habían calculado ${euros(x.importe_estimado)}`,
                         x.devuelto > 0 && `han vuelto ${euros(x.devuelto)}`,

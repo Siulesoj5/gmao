@@ -226,7 +226,11 @@
     {#snippet children(c)}
       {@const prevision =
         anio === Number(hoy.slice(0, 4))
-          ? previsionCierre(c.real, toca(c), { pagadas: c.cuotas, faltan: c.comprometido.cuotas })
+          ? previsionCierre(c.real, toca(c), {
+              pagadas: c.cuotas,
+              faltan: c.comprometido.cuotas,
+              inversion: c.inversion,
+            })
           : null}
       {@const tipos = [
         ['Correctivo', c.por_tipo.correctiva],
@@ -281,7 +285,7 @@
       </div>
 
       {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos + c.comprometido.por_aprobar}
-      {#if decidido || c.recuperado || c.por_confirmar || (c.disponible !== null && c.sin_maquina)}
+      {#if decidido || c.recuperado || c.por_confirmar || c.inversion || (c.disponible !== null && c.sin_maquina)}
         <section class="hoja">
           <h2 class="doc-seccion"><Icono nombre="wallet" tamano={17} />Lo que queda por gastar</h2>
           <table class="lineas">
@@ -303,6 +307,7 @@
                   {#if c.por_confirmar}
                     <span class="muted">({euros(c.por_confirmar)} son un cálculo, a falta de la factura)</span>
                   {/if}
+                  {#if c.inversion}<span class="muted">({euros(c.inversion)} son inversión)</span>{/if}
                 </td>
                 <td class="num">−{euros(c.real)}</td>
               </tr>

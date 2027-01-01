@@ -42,10 +42,15 @@ export function repartoComo(gastado: readonly number[]): number[] | null {
 /**
  * Lo que se habrá gastado al acabar el año si se sigue al mismo ritmo (lo gastado entre la parte del año que ha
  * pasado). Es una extrapolación lineal: no sabe de paradas grandes previstas. Las cuotas de los contratos no siguen
- * ese ritmo, porque ya se sabe cuántas quedan: se suman las pagadas y las que faltan. Sin año empezado, null.
+ * ese ritmo, porque ya se sabe cuántas quedan: se suman las pagadas y las que faltan. Las inversiones tampoco: se hacen
+ * una vez. En el primer mes, null: con unos pocos días, un solo gasto daría un disparate.
  */
-export const previsionCierre = (real: number, fraccion: number, cuotas = { pagadas: 0, faltan: 0 }): number | null =>
-  fraccion > 0 ? (real - cuotas.pagadas) / fraccion + cuotas.pagadas + cuotas.faltan : null;
+export const previsionCierre = (
+  real: number,
+  fraccion: number,
+  { pagadas = 0, faltan = 0, inversion = 0 }: { pagadas?: number; faltan?: number; inversion?: number } = {},
+): number | null =>
+  fraccion >= 1 / 12 ? (real - pagadas - inversion) / fraccion + pagadas + inversion + faltan : null;
 
 export const GRUPOS_PRESUPUESTO = [
   { clave: 'pasa', nombre: 'Se pasan del presupuesto', tono: 'alerta' },
