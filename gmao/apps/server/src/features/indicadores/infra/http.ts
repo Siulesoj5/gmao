@@ -1,10 +1,10 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { conPermiso, filtroActivos, orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
 import { auditar } from '../../../shared/auditoria.ts';
 import { type OpResponse, readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
-import { isoDate, nowStamp, oneOf, optionalNumber, text } from '../../../shared/http.ts';
+import { isoDate, nowStamp, oneOf, optionalId, optionalNumber, param, text } from '../../../shared/http.ts';
 import { sumarDias } from '../../preventivo/domain/vencimiento.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import type { Modulo } from '../../organizaciones/domain/herencia.ts';
@@ -46,7 +46,8 @@ function periodo(c: { req: { query(k: string): string | undefined } }) {
     : sumarDias(hasta, -365);
   if (desde > hasta) fail(400, 'La fecha «desde» va antes que «hasta»');
   const activoId = Number(c.req.query('activo_id')) || null;
-  return { desde, hasta, activoId };
+  const ubicacionId = Number(c.req.query('ubicacion_id')) || null;
+  return { desde, hasta, activoId, ubicacionId };
 }
 
 // Fallos del periodo: correctivas terminadas o cerradas, por la fecha en que se terminaron.
@@ -72,7 +73,14 @@ indicadores.get('/pareto', async (c) => {
   )
     .bind(p.desde, p.hasta, p.activoId, p.activoId)
     .all<{ clave: string; valor: number }>();
-  return reply<'getIndicadoresPareto'>(c, { ...p, dimension, medida, barras: pareto(results) });
+  return reply<'getIndicadoresPareto'>(c, {
+    desde: p.desde,
+    hasta: p.hasta,
+    activoId: p.activoId,
+    dimension,
+    medida,
+    barras: pareto(results),
+  });
 });
 
 indicadores.get('/resumen', async (c) => {
@@ -113,7 +121,7 @@ indicadores.get('/resumen', async (c) => {
     horasTrabajoTotal: trabajo?.total ?? 0,
   };
   return reply<'getIndicadoresResumen'>(c, {
-    ...p,
+    ...{ desde: p.desde, hasta: p.hasta, activoId: p.activoId },
     horas_funcionamiento: datos.horasFuncionamiento,
     fallos: datos.fallos,
     horas_parada: datos.horasParadaFallos,
@@ -163,6 +171,45 @@ indicadores.get('/disponibilidad', async (c) => {
   return reply<'getIndicadoresDisponibilidad'>(c, { desde, hasta, maquinas });
 });
 
+type Ubicacion = { id: number; padre_id: number | null; nombre: string };
+/** Lo que se mira: toda la organización, una máquina o un sitio con todo lo que hay dentro. */
+async function ambitoDe(c: Context<AppEnv>, activo: number | null, ubicacion: number | null) {
+  const u = c.get('user');
+  const db = c.env.DB;
+  const maquinas = filtroActivos(u);
+  const todo = { activo, maquinas, parte: false, cadena: [] as medidas.Dueno[] };
+  if (activo === null && ubicacion === null) return todo;
+  const [a, { results }] = await Promise.all([
+    activo === null
+      ? null
+      : db
+          .prepare(`SELECT a.codigo, a.ubicacion_id FROM activos a WHERE a.id = ? AND ${maquinas}`)
+          .bind(activo)
+          .first<{ codigo: string; ubicacion_id: number | null }>(),
+    db
+      .prepare('SELECT id, padre_id, nombre FROM ubicaciones WHERE organizacion_id = ? LIMIT 5000')
+      .bind(orgDe(u))
+      .all<Ubicacion>(),
+  ]);
+  const de = new Map(results.map((x) => [x.id, x]));
+  const arriba = (id: number | null): medidas.Dueno[] => {
+    const r: medidas.Dueno[] = [];
+    for (let x = de.get(id ?? 0); x && !r.some((y) => y.id === x!.id); x = de.get(x.padre_id ?? 0))
+      r.push({ tipo: 'ubicacion', id: x.id, nombre: x.nombre });
+    return r;
+  };
+  if (activo !== null) {
+    if (!a) fail(404, 'Esa máquina no existe');
+    return { ...todo, cadena: [{ tipo: 'activo' as const, id: activo, nombre: a.codigo }, ...arriba(a.ubicacion_id)] };
+  }
+  if (!de.has(ubicacion!)) fail(404, 'Ese sitio no existe');
+  const dentro = results.filter((x) => arriba(x.id).some((y) => y.id === ubicacion)).map((x) => x.id);
+  return {
+    ...{ activo: null, parte: true, cadena: arriba(ubicacion) },
+    maquinas: `${maquinas} AND a.ubicacion_id IN (${dentro.join(', ')})`,
+  };
+}
+
 /** Los que puede ver una persona, por su permiso y por lo que tiene contratado su organización. */
 export const visibles = (u: SessionUser): Definicion[] =>
   CATALOGO.filter((d) => tiene(u, d.permiso) && (d.modulo === null || u.modulos[d.modulo as Modulo]));
@@ -174,19 +221,34 @@ indicadores.get('/catalogo', async (c) => {
   const p = periodo(c);
   const dias = Math.round((Date.parse(p.hasta) - Date.parse(p.desde)) / 86_400_000);
   const antes = sumarDias(p.desde, -1);
-  const ambito = { activo: p.activoId, organizacion: orgDe(u), maquinas: filtroActivos(u), definiciones: visibles(u) };
-  const [ahora, previo, objetivos] = await Promise.all([
+  const { cadena, ...lugar } = await ambitoDe(c, p.activoId, p.ubicacionId);
+  const ambito = { ...lugar, organizacion: orgDe(u), definiciones: visibles(u) };
+  const [ahora, previo, objetivos, alertas] = await Promise.all([
     medidas.medir(db, { ...ambito, desde: p.desde, hasta: p.hasta }),
     medidas.medir(db, { ...ambito, desde: sumarDias(antes, -dias), hasta: antes }),
-    medidas.objetivosDe(db, orgDe(u), p.hasta),
+    medidas.objetivosDe(db, orgDe(u), p.hasta, cadena),
+    // Las alertas son de toda la organización: no salen al mirar una parte ni a quien solo ve algunas máquinas.
+    cadena.length || u.activos
+      ? []
+      : db
+          .prepare(
+            `SELECT x.id, x.indicador, x.desde_mes, x.meses, x.reconocida, x.nota, q.nombre AS usuario
+             FROM indicador_alertas x LEFT JOIN usuarios q ON q.id = x.reconocida_por_id
+             WHERE x.organizacion_id = ? AND x.hasta_mes IS NULL AND x.avisada IS NOT NULL`,
+          )
+          .bind(orgDe(u))
+          .all<NonNullable<OpResponse<'getIndicadoresCatalogo'>['lista'][number]['alerta']> & { indicador: string }>()
+          .then((r) => r.results),
   ]);
   return reply<'getIndicadoresCatalogo'>(c, {
     ...{ desde: p.desde, hasta: p.hasta, puede_cambiar: tiene(u, 'ordenes.planificar') },
     lista: ambito.definiciones.flatMap((d) => {
       const r = ahora.get(d.codigo);
       if (!r) return [];
-      // El objetivo de un recuento es el de toda la organización: no vale para una máquina suelta.
-      const objetivo = (d.cuenta === 'periodo' || p.activoId === null) && objetivos.get(d.codigo);
+      // El objetivo de un recuento es el de ese sitio entero: no vale para una parte.
+      const suyo = objetivos.get(d.codigo);
+      const objetivo = suyo && (d.cuenta === 'periodo' || suyo.de === null) ? suyo : null;
+      const al = alertas.find((x) => x.indicador === d.codigo);
       return [
         {
           ...{ codigo: d.codigo, version: d.version, nombre: d.nombre, familia: d.familia, unidad: d.unidad },
@@ -194,8 +256,14 @@ indicadores.get('/catalogo', async (c) => {
           ...{ norma: d.norma, decimales: d.decimales, con_objetivo: d.con_objetivo, por_maquina: d.por_maquina },
           ...r,
           anterior: previo.get(d.codigo)?.valor ?? null,
-          objetivo: objetivo || null,
-          cumple: cumple(d.sentido, r.valor, objetivo || null),
+          objetivo,
+          cumple: cumple(d.sentido, r.valor, objetivo),
+          alerta: al
+            ? {
+                ...{ id: al.id, desde_mes: al.desde_mes, meses: al.meses, reconocida: al.reconocida },
+                ...{ nota: al.nota, usuario: al.usuario },
+              }
+            : null,
         },
       ];
     }),
@@ -223,6 +291,13 @@ indicadores.put('/objetivos', async (c) => {
   const b = await readOpBody<'putIndicadoresObjetivos'>(c);
   const d = visibles(u).find((x) => x.codigo === b.indicador) ?? fail(400, 'Ese indicador no existe');
   if (!d.con_objetivo) fail(400, 'A ese indicador no se le puede poner un objetivo');
+  const activo = optionalId(b.activo_id, 'Máquina');
+  const ubicacion = optionalId(b.ubicacion_id, 'Sitio');
+  if (activo !== null && ubicacion !== null) fail(400, 'Elige una máquina o un sitio, no los dos');
+  const { cadena } = await ambitoDe(c, activo, ubicacion);
+  if (!cadena.length && u.activos) fail(403, 'Solo puedes poner objetivos a las máquinas que ves');
+  if (ubicacion !== null && u.activos) fail(403, 'Solo puedes poner objetivos a las máquinas que ves');
+  if (cadena.length && !d.por_maquina) fail(400, 'Ese indicador es de toda la organización');
   const tope = d.unidad === '%' ? 100 : 1e9;
   const meta = optionalNumber(b.meta, 'Objetivo', 0, tope);
   const limite = meta === null ? null : optionalNumber(b.limite, 'Límite', 0, tope);
@@ -230,17 +305,44 @@ indicadores.put('/objetivos', async (c) => {
     fail(400, d.sentido === 'sube' ? 'El límite va por debajo del objetivo' : 'El límite va por encima del objetivo');
   const desde = isoDate(b.desde) ?? fail(400, 'Falta desde cuándo vale');
   const motivo = text(b.motivo, 'el motivo', 300);
+  // Solo se avisa de los de toda la organización, que son los que se guardan al cerrar el mes.
+  const meses = cadena.length ? 1 : Math.trunc(optionalNumber(b.meses, 'Meses', 1, 12) ?? 1);
   await c.env.DB.prepare(
-    `INSERT INTO indicador_objetivos (organizacion_id, indicador, meta, limite, desde, motivo, usuario_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO indicador_objetivos
+       (organizacion_id, indicador, meta, limite, desde, motivo, usuario_id, activo_id, ubicacion_id, meses)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(orgDe(u), d.codigo, meta, limite, desde, motivo, u.id)
+    .bind(orgDe(u), d.codigo, meta, limite, desde, motivo, u.id, activo, ubicacion, meses)
     .run();
   await auditar(c, {
     ...{ accion: 'indicadores.objetivo', modulo: 'indicadores', objeto: `indicador:${d.codigo}`, motivo },
-    detalle: meta === null ? 'Sin objetivo' : `${meta} ${d.unidad} desde ${desde}`,
+    detalle: `${cadena[0] ? `${cadena[0].nombre}: ` : ''}${meta === null ? 'sin objetivo' : `${meta} ${d.unidad}`} desde ${desde}`,
   }).run();
   return reply<'putIndicadoresObjetivos'>(c, { ok: true });
+});
+
+/** Alguien dice que lo está mirando. La alerta sigue abierta hasta que el indicador vuelve a su objetivo. */
+indicadores.put('/alertas/:id', async (c) => {
+  requirePermiso(c, 'ordenes.planificar');
+  const u = c.get('user');
+  const id = param(c);
+  const { nota } = await readOpBody<'putIndicadoresAlertasById'>(c);
+  const x = await c.env.DB.prepare(
+    `SELECT indicador FROM indicador_alertas
+     WHERE id = ? AND organizacion_id = ? AND hasta_mes IS NULL AND avisada IS NOT NULL`,
+  )
+    .bind(id, orgDe(u))
+    .first<{ indicador: string }>();
+  const d = x && !u.activos && visibles(u).find((v) => v.codigo === x.indicador);
+  if (!d) fail(404, 'Esa alerta ya no está abierta');
+  const motivo = text(nota, 'qué se va a hacer', 300);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE indicador_alertas SET reconocida = ?, reconocida_por_id = ?, nota = ? WHERE id = ?').bind(
+      ...[nowStamp(), u.id, motivo, id],
+    ),
+    auditar(c, { accion: 'indicadores.alerta', modulo: 'indicadores', objeto: `indicador:${d.codigo}`, motivo }),
+  ]);
+  return reply<'putIndicadoresAlertasById'>(c, { ok: true });
 });
 
 type LineaDetalle = OpResponse<'getIndicadoresByCodigoDetalle'>[number];
@@ -276,8 +378,9 @@ indicadores.get('/:codigo/detalle', async (c) => {
   const d = visibles(u).find((x) => x.codigo === c.req.param('codigo')) ?? fail(404, 'Ese indicador no existe');
   if (!tiene(u, 'ordenes.ver_todas')) fail(403, 'No tienes permiso para ver las órdenes');
   const sql = DETALLE[d.codigo] ?? fail(404, 'Ese indicador no tiene lista');
+  const { maquinas } = await ambitoDe(c, p.activoId, p.ubicacionId);
   const { results } = await c.env.DB.prepare(
-    sql.replace('@maquinas', () => `${filtroActivos(u)} AND (?3 IS NULL OR a.id = ?3)`),
+    sql.replace('@maquinas', () => `${maquinas} AND (?3 IS NULL OR a.id = ?3)`),
   )
     .bind(p.desde, p.hasta, p.activoId)
     .all<LineaDetalle>();

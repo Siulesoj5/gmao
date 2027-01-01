@@ -220,6 +220,26 @@ export function cumple(
   return o.limite !== null && llega(o.limite) ? 'aviso' : 'mal';
 }
 
+/**
+ * Qué se hace con la alerta de un indicador al cerrar un mes. Se abre tras `hacenFalta` meses seguidos lejos de su
+ * objetivo y solo se cierra al volver a él: cerca del límite sigue abierta, para que no se abra y se cierre cada mes.
+ * Un mes que no se puede calcular no cuenta ni a favor ni en contra.
+ */
+export function seguirAlerta(
+  va: Cumple | null,
+  lleva: { meses: number; avisada: boolean } | null,
+  hacenFalta: number,
+): { meses: number; avisar: boolean } | 'cerrar' | 'olvidar' | 'igual' {
+  if (va === null) return 'igual';
+  if (va === 'mal') {
+    const meses = (lleva?.meses ?? 0) + 1;
+    return { meses, avisar: !lleva?.avisada && meses >= hacenFalta };
+  }
+  if (!lleva) return 'igual';
+  if (!lleva.avisada) return 'olvidar';
+  return va === 'bien' ? 'cerrar' : 'igual';
+}
+
 /** El valor de en medio de una lista ordenada; con dos en medio, su media. Null si está vacía. */
 export function percentil(ordenados: readonly number[], p: number): number | null {
   if (!ordenados.length) return null;

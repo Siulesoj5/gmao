@@ -255,6 +255,11 @@
         required: false
         schema:
           type: integer
+      - name: ubicacion_id
+        in: query
+        required: false
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto
@@ -330,6 +335,22 @@
                         oneOf:
                           - $ref: ../components/schemas/ObjetivoIndicador.yaml
                           - type: 'null'
+                      alerta:
+                        type: [object, 'null']
+                        properties:
+                          id:
+                            type: integer
+                          desde_mes:
+                            type: string
+                          meses:
+                            type: integer
+                          reconocida:
+                            type: [string, 'null']
+                          nota:
+                            type: string
+                          usuario:
+                            type: [string, 'null']
+                        required: [id, desde_mes, meses, reconocida, nota, usuario]
                     required:
                       [
                         codigo,
@@ -353,6 +374,7 @@
                         cumple,
                         componentes,
                         objetivo,
+                        alerta,
                       ]
               required: [desde, hasta, puede_cambiar, lista]
       default:
@@ -402,6 +424,12 @@
                 type: string
               motivo:
                 type: string
+              activo_id:
+                type: [integer, 'null']
+              ubicacion_id:
+                type: [integer, 'null']
+              meses:
+                type: [integer, 'null']
             required: [indicador, meta, desde, motivo]
     responses:
       '200':
@@ -576,6 +604,11 @@
         required: false
         schema:
           type: integer
+      - name: ubicacion_id
+        in: query
+        required: false
+        schema:
+          type: integer
     responses:
       '200':
         description: Correcto
@@ -694,6 +727,41 @@
               motivo:
                 type: string
             required: [regla, objeto_id]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/alertas/{id}:
+  put:
+    tags:
+      - indicadores
+    operationId: putIndicadoresAlertasById
+    summary: Decir que se está mirando un indicador lejos de su objetivo
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nota:
+                type: string
+            required: [nota]
     responses:
       '200':
         description: Correcto

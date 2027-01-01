@@ -17,7 +17,7 @@
     alCambiar,
   }: {
     x: Indicador;
-    query: { desde: string; hasta: string; activo_id?: number };
+    query: { desde: string; hasta: string; activo_id?: number | undefined; ubicacion_id?: number | undefined };
     puede: boolean;
     alCambiar: () => void;
   } = $props();
@@ -29,8 +29,12 @@
   const veOrdenes = leerSesion().puede('ordenes.ver_todas');
   let viendo = $state(false);
   let cambiando = $state(false);
+  const parte = $derived(!!query.activo_id || !!query.ubicacion_id);
   let meta = $state(untrack(() => x.objetivo?.meta ?? null));
   let limite = $state(untrack(() => x.objetivo?.limite ?? null));
+  let meses = $state(untrack(() => x.objetivo?.meses ?? 1));
+  let mirando = $state(false);
+  let nota = $state('');
   let desde = $state(`${fechaLocal().slice(0, 7)}-01`);
   let motivo = $state('');
   const form = new EstadoForm();
@@ -42,9 +46,20 @@
     e.preventDefault();
     void form.run(async () => {
       await api('PUT', '/api/indicadores/objetivos', {
-        body: { indicador: x.codigo, meta, limite: meta === null ? null : limite, desde, motivo: motivo.trim() },
+        body: {
+          ...{ indicador: x.codigo, meta, limite: meta === null ? null : limite, desde, motivo: motivo.trim(), meses },
+          ...{ activo_id: query.activo_id ?? null, ubicacion_id: query.ubicacion_id ?? null },
+        },
       });
       avisos.ok(meta === null ? 'Objetivo quitado' : 'Objetivo guardado');
+      alCambiar();
+    });
+  }
+  function mirar(e: SubmitEvent) {
+    e.preventDefault();
+    void form.run(async () => {
+      await api('PUT', '/api/indicadores/alertas/{id}', { params: { id: x.alerta!.id }, body: { nota: nota.trim() } });
+      avisos.ok('Apuntado');
       alCambiar();
     });
   }
@@ -52,6 +67,26 @@
 
 <div class="ficha">
   {#if x.nota}<p>{x.nota}.</p>{/if}
+  {#if x.alerta}
+    <p>
+      Lejos de su objetivo desde {x.alerta.desde_mes.slice(5)}/{x.alerta.desde_mes.slice(0, 4)}{x.alerta.meses > 1
+        ? `, ${x.alerta.meses} meses`
+        : ''}.
+      {#if x.alerta.reconocida}
+        Lo mira {x.alerta.usuario ?? 'alguien que ya no está'} desde el {fecha(x.alerta.reconocida)}: {x.alerta.nota}
+      {:else}Nadie ha dicho que lo esté mirando.{/if}
+    </p>
+    {#if mirando}
+      <form onsubmit={mirar}>
+        <label>Qué vas a hacer <input required maxlength="300" bind:value={nota} /></label>
+        {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+        <div class="fila">
+          <button class="btn primario" disabled={form.ocupado}>Guardar</button>
+          <button class="btn sutil" type="button" onclick={() => (mirando = false)}>Cancelar</button>
+        </div>
+      </form>
+    {/if}
+  {/if}
   <dl>
     <dt>Cómo se calcula</dt>
     <dd>{x.formula}</dd>
@@ -78,7 +113,9 @@
             ? ''
             : `; va mal ${x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} ${cifra(x.objetivo.limite, x)}`}
           <span class="muted">
-            {x.objetivo.desde > '2000-01-01' ? `Desde el ${fecha(x.objetivo.desde)}: ` : ''}{x.objetivo.motivo}
+            {x.objetivo.de ? `El de ${x.objetivo.de}. ` : ''}{x.objetivo.desde > '2000-01-01'
+              ? `Desde el ${fecha(x.objetivo.desde)}: `
+              : ''}{x.objetivo.motivo}
           </span>
         {:else}<span class="muted">Sin objetivo</span>{/if}
       </dd>
@@ -92,7 +129,12 @@
     {/if}
     {#if puede && x.con_objetivo && !cambiando}
       <button class="btn" type="button" onclick={() => (cambiando = true)}>
-        {x.objetivo ? 'Cambiar el objetivo' : 'Poner un objetivo'}
+        {x.objetivo && !x.objetivo.de ? 'Cambiar el objetivo' : parte ? 'Ponerle su objetivo' : 'Poner un objetivo'}
+      </button>
+    {/if}
+    {#if puede && x.alerta && !mirando}
+      <button class="btn" type="button" onclick={() => (mirando = true)}>
+        {x.alerta.reconocida ? 'Cambiar quién lo mira' : 'Lo miro yo'}
       </button>
     {/if}
   </div>
@@ -108,6 +150,12 @@
           Va mal {x.sentido === 'sube' ? 'por debajo de' : 'por encima de'} (opcional)
           <input type="number" step="any" min="0" bind:value={limite} />
         </label>
+        {#if !parte}
+          <label>
+            Avisar cuando lleve lejos estos meses seguidos
+            <input type="number" required min="1" max="12" step="1" bind:value={meses} />
+          </label>
+        {/if}
       {/if}
       <label>Desde el <CampoFecha required bind:value={desde} /></label>
       <label>Por qué <input required maxlength="300" bind:value={motivo} /></label>
@@ -139,6 +187,7 @@
 <style>
   .ficha {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     padding: 4px 4px 18px;
   }
@@ -163,6 +212,10 @@
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 12px;
     max-width: 860px;
+  }
+  form input {
+    width: 100%;
+    min-width: 0;
   }
   form .fila,
   form .error {

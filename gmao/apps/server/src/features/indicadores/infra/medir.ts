@@ -21,6 +21,8 @@ export interface Ambito {
   organizacion: number;
   /** Qué máquinas se ven, en SQL con el alias `a`. */
   maquinas: string;
+  /** ¿Es solo una parte de la organización? Entonces no cuenta lo que no es de ninguna máquina. */
+  parte?: boolean;
   /** Solo las definiciones que se pueden ver. */
   definiciones: readonly Definicion[];
 }
@@ -29,7 +31,7 @@ export interface Ambito {
 export async function medir(db: D1Database, x: Ambito): Promise<Map<string, Resultado>> {
   const org = Math.trunc(x.organizacion);
   const maquina = `${x.maquinas} AND (?3 IS NULL OR a.id = ?3)`;
-  const sinO = `x.organizacion_id = ${org} AND (x.activo_id IS NULL OR ${x.maquinas}) AND (?3 IS NULL OR x.activo_id = ?3)`;
+  const sinO = `x.organizacion_id = ${org} AND (${x.parte ? '0' : 'x.activo_id IS NULL'} OR ${x.maquinas}) AND (?3 IS NULL OR x.activo_id = ?3)`;
   const con = (sql: string) => db.prepare(sql).bind(x.desde, x.hasta, x.activo);
   const fila = `SELECT ?1 AS _1, ?2 AS _2, ?3 AS _3`;
   const [uso, paradas, trabajo, plazo, pendiente, plan, nc, ac, al] = await db.batch<Record<string, number>>([
@@ -141,31 +143,64 @@ export async function medir(db: D1Database, x: Ambito): Promise<Map<string, Resu
   };
   return new Map(
     x.definiciones
-      .filter((d) => x.activo === null || d.por_maquina)
+      .filter((d) => (x.activo === null && !x.parte) || d.por_maquina)
       .map((d) => [d.codigo, resultado(d, m[d.codigo]!)] as const),
   );
 }
 
+/** De quién puede ser un objetivo. */
+export interface Dueno {
+  tipo: 'activo' | 'ubicacion';
+  id: number;
+  nombre: string;
+}
 export interface Objetivo {
   indicador: string;
   meta: number;
   limite: number | null;
   desde: string;
   motivo: string;
+  meses: number;
+  /** De quién es, si no es de lo que se está mirando. */
+  de: string | null;
 }
-/** El objetivo de cada indicador que valía ese día. */
-export async function objetivosDe(db: D1Database, org: number, dia: string): Promise<Map<string, Objetivo>> {
+type Fila = Omit<Objetivo, 'meta' | 'de'> & {
+  meta: number | null;
+  activo_id: number | null;
+  ubicacion_id: number | null;
+};
+/**
+ * El objetivo de cada indicador que valía ese día. `cadena`: la máquina o el sitio que se mira y en los que está, del
+ * más cercano al más lejano. Vale el primero que tenga uno y, si no, el de la organización.
+ */
+export async function objetivosDe(
+  db: D1Database,
+  org: number,
+  dia: string,
+  cadena: readonly Dueno[] = [],
+): Promise<Map<string, Objetivo>> {
   const { results } = await db
     .prepare(
-      `SELECT indicador, meta, limite, desde, motivo FROM indicador_objetivos
+      `SELECT indicador, meta, limite, desde, motivo, meses, activo_id, ubicacion_id FROM indicador_objetivos
        WHERE organizacion_id = ? AND desde <= ? ORDER BY desde, id`,
     )
     .bind(org, dia)
-    .all<Omit<Objetivo, 'meta'> & { meta: number | null }>();
+    .all<Fila>();
   const m = new Map<string, Objetivo>();
-  for (const { meta, ...o } of results) {
-    if (meta === null) m.delete(o.indicador);
-    else m.set(o.indicador, { ...o, meta });
+  const nivel = (x: Fila) => {
+    if (x.activo_id === null && x.ubicacion_id === null) return cadena.length;
+    return cadena.findIndex((c) => c.id === (c.tipo === 'activo' ? x.activo_id : x.ubicacion_id));
+  };
+  // De lo más lejano a lo más cercano: lo cercano tapa lo lejano. Uno quitado deja ver el de más arriba.
+  for (let n = cadena.length; n >= 0; n--) {
+    const ultimos = new Map(results.filter((x) => nivel(x) === n).map((x) => [x.indicador, x]));
+    for (const x of ultimos.values()) {
+      if (x.meta === null) continue;
+      m.set(x.indicador, {
+        ...{ indicador: x.indicador, meta: x.meta, limite: x.limite, desde: x.desde, motivo: x.motivo, meses: x.meses },
+        de: n === 0 ? null : (cadena[n]?.nombre ?? 'toda la organización'),
+      });
+    }
   }
   return m;
 }

@@ -15,13 +15,17 @@
   const periodo = new Recordado<Periodo>('indicadores.periodo', '12m', Object.keys(PERIODOS) as Periodo[]);
   let desde = $state(rangoPeriodo('12m', hoy).desde);
   let hasta = $state(hoy);
-  let activo_id = $state(0);
+  /** Qué se mira: vacío, todo; «a» y su número, una máquina; «u», un sitio con lo que hay dentro. */
+  let donde = $state('');
+  const activo_id = $derived(donde.startsWith('a') ? Number(donde.slice(1)) : undefined);
+  const ubicacion_id = $derived(donde.startsWith('u') ? Number(donde.slice(1)) : undefined);
   let version = $state(0);
   let abierto = $state('');
   const rango = $derived(periodo.valor === 'otro' ? { desde, hasta } : rangoPeriodo(periodo.valor, hoy));
-  const query = $derived({ ...rango, activo_id: activo_id || undefined });
+  const query = $derived({ ...rango, activo_id, ubicacion_id });
   const datos = $derived((void version, api('GET', '/api/indicadores/catalogo', { query })));
   const activos = api('GET', '/api/activos');
+  const sitios = api('GET', '/api/ubicaciones').catch(() => []);
   const familias = (l: Lista) => [...new Set(l.map((x) => x.familia))];
 </script>
 
@@ -38,10 +42,19 @@
       <CampoFecha aria-label="Desde" bind:value={desde} />
       <CampoFecha aria-label="Hasta" bind:value={hasta} />
     {/if}
-    <select aria-label="Máquina" bind:value={activo_id}>
-      <option value={0}>Todas las máquinas</option>
+    <select aria-label="Máquina o sitio" bind:value={donde}>
+      <option value="">Todas las máquinas</option>
+      {#await sitios then l}
+        {#if l.length}
+          <optgroup label="Sitios">
+            {#each l.filter((x) => x.activo) as x (x.id)}<option value="u{x.id}">{x.ruta}</option>{/each}
+          </optgroup>
+        {/if}
+      {/await}
       {#await activos then l}
-        {#each l as a (a.id)}<option value={a.id}>{a.codigo} · {a.nombre}</option>{/each}
+        <optgroup label="Máquinas">
+          {#each l as a (a.id)}<option value="a{a.id}">{a.codigo} · {a.nombre}</option>{/each}
+        </optgroup>
       {/await}
     </select>
   {/snippet}
@@ -73,7 +86,10 @@
             </span>
           </button>
           {#if abierto === x.codigo}
-            <Ficha {x} {query} puede={d.puede_cambiar} alCambiar={() => version++} />
+            <!-- Con otros datos se empieza de nuevo: lo escrito para una máquina no puede acabar en otra. -->
+            {#key d}
+              <Ficha {x} {query} puede={d.puede_cambiar} alCambiar={() => version++} />
+            {/key}
           {/if}
         </div>
       {/each}

@@ -4804,6 +4804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indicadores/alertas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Decir que se está mirando un indicador lejos de su objetivo */
+        put: operations["putIndicadoresAlertasById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/indicadores/catalogo": {
         parameters: {
             query?: never;
@@ -11429,9 +11446,11 @@ export interface components {
             titulo: string;
         };
         ObjetivoIndicador: {
+            de: string | null;
             desde: string;
             indicador: string;
             limite: number | null;
+            meses: number;
             meta: number;
             motivo: string;
         };
@@ -25507,6 +25526,7 @@ export interface operations {
                 activo_id?: number;
                 desde?: string;
                 hasta?: string;
+                ubicacion_id?: number;
             };
             header?: never;
             path: {
@@ -25533,12 +25553,44 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    putIndicadoresAlertasById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    nota: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getIndicadoresCatalogo: {
         parameters: {
             query?: {
                 activo_id?: number;
                 desde?: string;
                 hasta?: string;
+                ubicacion_id?: number;
             };
             header?: never;
             path?: never;
@@ -25556,6 +25608,14 @@ export interface operations {
                         desde: string;
                         hasta: string;
                         lista: {
+                            alerta: {
+                                desde_mes: string;
+                                id: number;
+                                meses: number;
+                                nota: string;
+                                reconocida: string | null;
+                                usuario: string | null;
+                            } | null;
                             anterior: number | null;
                             codigo: string;
                             componentes: {
@@ -25821,11 +25881,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    activo_id?: number | null;
                     desde: string;
                     indicador: string;
                     limite?: number | null;
+                    meses?: number | null;
                     meta: number | null;
                     motivo: string;
+                    ubicacion_id?: number | null;
                 };
             };
         };
