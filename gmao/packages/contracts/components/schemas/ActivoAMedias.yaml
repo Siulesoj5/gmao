@@ -1,0 +1,4 @@
+# Los datos escritos de una ficha de máquina a medias. Los campos son los de ActivoEntrada, y puede faltar cualquiera.
+type: object
+additionalProperties:
+  type: [string, number, 'null']

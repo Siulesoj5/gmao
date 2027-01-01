@@ -147,6 +147,7 @@ describe('apartados generados', () => {
         'material_sucesos',
         'material_recuentos',
         'aviso_borradores',
+        'activo_borradores',
         'abc_calculos',
         'abc_lineas',
         'sobrantes',

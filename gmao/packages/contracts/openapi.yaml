@@ -367,6 +367,10 @@ paths:
     $ref: ./paths/ajustes.yaml#/~1api~1acerca
   /api/activos:
     $ref: ./paths/activos.yaml#/~1api~1activos
+  /api/activos/borradores:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1borradores
+  /api/activos/borradores/{borrador}:
+    $ref: ./paths/activos.yaml#/~1api~1activos~1borradores~1{borrador}
   /api/activos/codigo/{codigo}:
     $ref: ./paths/activos.yaml#/~1api~1activos~1codigo~1{codigo}
   /api/activos/fuera:

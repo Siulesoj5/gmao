@@ -38,6 +38,114 @@
               $ref: ../components/schemas/Id.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/borradores:
+  get:
+    tags:
+      - activos
+    operationId: getActivosBorradores
+    summary: Fichas de máquina a medias
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  quien:
+                    type: [string, 'null']
+                  cambiado:
+                    type: string
+                  version:
+                    type: integer
+                  datos:
+                    $ref: ../components/schemas/ActivoAMedias.yaml
+                required: [id, nombre, quien, cambiado, version, datos]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosBorradores
+    summary: Guardar una ficha de máquina a medias
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              datos:
+                $ref: ../components/schemas/ActivoAMedias.yaml
+            required: [datos]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Id.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/borradores/{borrador}:
+  put:
+    tags:
+      - activos
+    operationId: putActivosBorradoresByBorrador
+    summary: Cambiar una ficha a medias
+    parameters:
+      - name: borrador
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              datos:
+                $ref: ../components/schemas/ActivoAMedias.yaml
+              version:
+                type: integer
+            required: [datos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+  delete:
+    tags:
+      - activos
+    operationId: deleteActivosBorradoresByBorrador
+    summary: Borrar una ficha a medias
+    parameters:
+      - name: borrador
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
 /api/activos/codigo/{codigo}:
   get:
     tags:

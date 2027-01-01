@@ -3909,6 +3909,24 @@ const ORDENES: Record<string, TablaDatos> = {
     pantalla: '/ordenes',
     enlace: "'/ordenes/' || x.orden_id",
   },
+  activo_borradores: {
+    nombre: 'Máquinas a medias',
+    uso: 'Fichas empezadas que todavía no se han dado de alta.',
+    cubre: ['activo_borradores'],
+    permiso: 'activos.editar',
+    desde: 'activo_borradores x',
+    filtro: (u) => filtroOrg(u, 'x'),
+    columnas: [
+      texto('Máquina', 'x.nombre'),
+      persona('Quién la empezó', 'x.creado_por'),
+      sello('Empezada', 'x.creado'),
+      sello('Último cambio', 'x.cambiado'),
+      num('Versión', 'x.version'),
+    ],
+    orden: 'x.id DESC',
+    pantalla: '/activos',
+    enlace: "'/activos'",
+  },
   aviso_borradores: {
     nombre: 'Mis avisos a medias',
     uso: 'Lo que has guardado sin enviar. Solo lo ves tú.',
@@ -8110,6 +8128,7 @@ export const COLUMNAS_OCULTAS: Readonly<Record<string, Readonly<Record<string, s
   },
   calidad_auditorias: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   calidad_auditoria_puntos: { reservado: 'Con quién se habló: solo lo ve el equipo que audita, en su ficha' },
+  activo_borradores: { datos: 'Lo escrito a medias: se ve al seguir con la ficha' },
   no_conformidad_datos: { campo_id: 'Sale su nombre, el que tenía al rellenarlo' },
   no_conformidades: { organizacion_id: 'Solo salen las de la organización en la que se trabaja' },
   plan_versiones: {

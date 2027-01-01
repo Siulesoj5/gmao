@@ -16,6 +16,7 @@ import { cambiosDeFicha, fechaEfectiva, motivoDeCambio } from '../domain/vida.ts
 import { criticidad } from './criticidad.ts';
 import { enlaces } from './enlaces.ts';
 import { contadores } from './contadores.ts';
+import { borradores, datosDeBorrador } from './borradores.ts';
 import { salidas } from './salidas.ts';
 import { externos } from './externos.ts';
 import { piezas } from './piezas.ts';
@@ -43,6 +44,7 @@ import {
 /** Máquinas e instalaciones, y el registro de su uso. Se monta en /api/activos. */
 export const activos = new Hono<AppEnv>();
 activos.use('*', conPermiso('activos.ver'));
+activos.route('/borradores', borradores);
 activos.route('/', vida);
 activos.route('/', criticidad);
 activos.route('/', uso);
@@ -218,20 +220,27 @@ async function comprobar(
 
 activos.post('/', async (c) => {
   requirePermiso(c, 'activos.editar');
-  const f = comprobarEscritura(
-    'activos',
-    camposActivo(await readOpBody<'postActivos'>(c)),
-    null,
-    await limites(c.env.DB, c.get('user'), 'activos'),
-  );
-  await comprobar(c.env.DB, f, c.get('user'));
-  await comprobarCuotaAlta(c.env.DB, orgDe(c.get('user')), 'maquinas', nowStamp().slice(0, 10));
-  const fila = await c.env.DB.prepare(
-    `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
-     VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')}, ?) RETURNING id`,
-  )
-    .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), orgDe(c.get('user')))
-    .first<{ id: number }>();
+  const db = c.env.DB;
+  const u = c.get('user');
+  const b = await readOpBody<'postActivos'>(c);
+  const borrador = optionalId(b.borrador_id, 'Ficha a medias');
+  const antes = borrador === null ? null : await datosDeBorrador(db, orgDe(u), borrador);
+  const l = await limites(db, u, 'activos');
+  const f = comprobarEscritura('activos', camposActivo(b), antes, l);
+  if (borrador !== null && f.ubicacion_id === null && f.responsable_id === null)
+    fail(400, 'Di dónde está o quién la mantiene');
+  await comprobar(db, f, u);
+  await comprobarCuotaAlta(db, orgDe(u), 'maquinas', nowStamp().slice(0, 10));
+  const [alta] = await db.batch<{ id: number }>([
+    db
+      .prepare(
+        `INSERT INTO activos (${COLUMNAS_ACTIVO.join(', ')}, organizacion_id)
+         VALUES (${COLUMNAS_ACTIVO.map(() => '?').join(', ')}, ?) RETURNING id`,
+      )
+      .bind(...COLUMNAS_ACTIVO.map((k) => f[k]), orgDe(u)),
+    ...(borrador === null ? [] : [db.prepare('DELETE FROM activo_borradores WHERE id = ?').bind(borrador)]),
+  ]);
+  const fila = alta!.results[0];
   await sentenciaEvento(c, fila!.id, {
     tipo: 'alta',
     fecha: nowStamp().slice(0, 10),
