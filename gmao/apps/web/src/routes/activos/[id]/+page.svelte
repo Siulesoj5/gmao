@@ -25,6 +25,7 @@
   import DocumentosMaquina from '#lib/features/documentos/DocumentosMaquina.svelte';
   import PuestoMaquina from '#lib/features/activos/PuestoMaquina.svelte';
   import EnlacesMaquina from '#lib/features/activos/EnlacesMaquina.svelte';
+  import SalidasMaquina from '#lib/features/activos/SalidasMaquina.svelte';
   import NumerosMaquina from '#lib/features/activos/NumerosMaquina.svelte';
   import PiezasMaquina from '#lib/features/activos/PiezasMaquina.svelte';
   import TecnicaMaquina from '#lib/features/activos/TecnicaMaquina.svelte';
@@ -262,6 +263,7 @@
 
   <Cargando promesa={activo}>
     {#snippet children(a)}
+      <SalidasMaquina activo={a.id} baja={a.estado === 'baja'} puedeEditar={sesion.puede('activos.editar')} />
       <TecnicaMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <CriticidadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />
       <SeguridadMaquina activo={a} puedeEditar={sesion.puede('activos.editar')} alGuardar={() => version++} />

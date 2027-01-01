@@ -356,6 +356,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/activos/{id}/salidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si está fuera de su sitio y las veces que lo ha estado */
+        get: operations["getActivosByIdSalidas"];
+        put?: never;
+        /** Apuntar que sale de su sitio */
+        post: operations["postActivosByIdSalidas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/salidas/{salida}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cambiar cuándo vuelve */
+        put: operations["putActivosByIdSalidasBySalida"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/{id}/salidas/{salida}/vuelta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apuntar que ha vuelto */
+        post: operations["postActivosByIdSalidasBySalidaVuelta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activos/{id}/seguridad": {
         parameters: {
             query?: never;
@@ -460,6 +512,23 @@ export interface paths {
         };
         /** Un activo por su código (etiqueta QR) */
         get: operations["getActivosCodigoByCodigo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activos/fuera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las máquinas que no están en su sitio */
+        get: operations["getActivosFuera"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13528,6 +13597,148 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getActivosByIdSalidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        como_vuelve: "" | "bien" | "mal";
+                        donde: string;
+                        id: number;
+                        /** @enum {string} */
+                        motivo: "prestada" | "reparacion" | "almacen" | "traslado" | "obra" | "otro";
+                        nota: string;
+                        nota_vuelta: string;
+                        quien: string | null;
+                        salida: string;
+                        vuelta: string | null;
+                        vuelve: string | null;
+                    }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdSalidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    donde: string;
+                    /** @enum {string} */
+                    motivo: "prestada" | "reparacion" | "almacen" | "traslado" | "obra" | "otro";
+                    nota?: string;
+                    persona_id?: number | null;
+                    proveedor_id?: number | null;
+                    salida?: string;
+                    vuelve?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putActivosByIdSalidasBySalida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                salida: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                    vuelve: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postActivosByIdSalidasBySalidaVuelta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                salida: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    como: "bien" | "mal";
+                    nota?: string;
+                    vuelta?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     putActivosByIdSeguridad: {
         parameters: {
             query?: never;
@@ -13769,6 +13980,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Activo"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getActivosFuera: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        activo_id: number;
+                        codigo: string;
+                        donde: string;
+                        id: number;
+                        /** @enum {string} */
+                        motivo: "prestada" | "reparacion" | "almacen" | "traslado" | "obra" | "otro";
+                        nombre: string;
+                        quien: string | null;
+                        salida: string;
+                        vuelve: string | null;
+                    }[];
                 };
             };
             default: components["responses"]["Error"];

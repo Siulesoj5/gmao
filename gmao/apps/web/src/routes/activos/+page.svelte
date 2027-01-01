@@ -6,6 +6,7 @@
   import { api } from '#lib/api/client.ts';
   import AltaActivo from '#lib/features/activos/AltaActivo.svelte';
   import { ESTADOS_ACTIVO } from '#lib/features/activos/etiquetas.ts';
+  import MaquinasFuera from '#lib/features/activos/MaquinasFuera.svelte';
   import TarjetaMaquina from '#lib/features/activos/TarjetaMaquina.svelte';
   import { accionesMaquina } from '#lib/features/activos/acciones-maquina.ts';
   import { menuMaquina, type MaquinaMenu } from '#lib/features/activos/menu-maquina.ts';
@@ -124,6 +125,7 @@
       {/if}
     </div>
   </div>
+  <MaquinasFuera />
   <Cargando promesa={datos}>
     {#snippet children([lista, averias, paradas, porClase, disponibilidades])}
       {@const nParada = porCodigo(paradas)}

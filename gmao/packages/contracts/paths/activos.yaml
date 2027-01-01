@@ -1461,3 +1461,222 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/activos/fuera:
+  get:
+    tags:
+      - activos
+    operationId: getActivosFuera
+    summary: Las máquinas que no están en su sitio
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  activo_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  nombre:
+                    type: string
+                  motivo:
+                    type: string
+                    enum: [prestada, reparacion, almacen, traslado, obra, otro]
+                  donde:
+                    type: string
+                  quien:
+                    type: [string, 'null']
+                  salida:
+                    type: string
+                  vuelve:
+                    type: [string, 'null']
+                required: [id, activo_id, codigo, nombre, motivo, donde, quien, salida, vuelve]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/salidas:
+  get:
+    tags:
+      - activos
+    operationId: getActivosByIdSalidas
+    summary: Si está fuera de su sitio y las veces que lo ha estado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  motivo:
+                    type: string
+                    enum: [prestada, reparacion, almacen, traslado, obra, otro]
+                  donde:
+                    type: string
+                  quien:
+                    type: [string, 'null']
+                  salida:
+                    type: string
+                  vuelve:
+                    type: [string, 'null']
+                  nota:
+                    type: string
+                  vuelta:
+                    type: [string, 'null']
+                  como_vuelve:
+                    type: string
+                    enum: ['', bien, mal]
+                  nota_vuelta:
+                    type: string
+                required: [id, motivo, donde, quien, salida, vuelve, nota, vuelta, como_vuelve, nota_vuelta]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdSalidas
+    summary: Apuntar que sale de su sitio
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+                enum: [prestada, reparacion, almacen, traslado, obra, otro]
+              donde:
+                type: string
+              persona_id:
+                type: [integer, 'null']
+              proveedor_id:
+                type: [integer, 'null']
+              salida:
+                type: string
+              vuelve:
+                type: [string, 'null']
+              nota:
+                type: string
+            required: [motivo, donde]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/salidas/{salida}:
+  put:
+    tags:
+      - activos
+    operationId: putActivosByIdSalidasBySalida
+    summary: Cambiar cuándo vuelve
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: salida
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vuelve:
+                type: string
+              motivo:
+                type: string
+            required: [vuelve, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/activos/{id}/salidas/{salida}/vuelta:
+  post:
+    tags:
+      - activos
+    operationId: postActivosByIdSalidasBySalidaVuelta
+    summary: Apuntar que ha vuelto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: salida
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              como:
+                type: string
+                enum: [bien, mal]
+              vuelta:
+                type: string
+              nota:
+                type: string
+            required: [como]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

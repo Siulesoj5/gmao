@@ -9,6 +9,7 @@
   import QueSeNota from '#lib/features/ordenes/QueSeNota.svelte';
   import Respuesta from '#lib/features/ordenes/Respuesta.svelte';
   import Checklist from '#lib/features/ordenes/Checklist.svelte';
+  import MaquinaFuera from '#lib/features/activos/MaquinaFuera.svelte';
   import Condiciones from '#lib/features/ordenes/Condiciones.svelte';
   import DejarPendiente from '#lib/features/ordenes/DejarPendiente.svelte';
   import Cierre from '#lib/features/ordenes/Cierre.svelte';
@@ -248,6 +249,8 @@
         </div>
       {/if}
     </div>
+
+    {#if !['cerrada', 'cancelada'].includes(o.estado)}<MaquinaFuera activo={o.activo_id} />{/if}
 
     {#if o.condiciones.length}{#key o}<Condiciones orden={o} {planifica} alCambiar={() => version++} />{/key}{/if}
 
