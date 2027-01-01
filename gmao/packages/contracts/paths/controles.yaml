@@ -16,6 +16,8 @@
                 properties:
                   id:
                     type: integer
+                  referencia:
+                    type: string
                   plan_id:
                     type: integer
                   plan:
@@ -52,6 +54,7 @@
                 required:
                   [
                     id,
+                    referencia,
                     plan_id,
                     plan,
                     orden_id,
@@ -678,6 +681,8 @@
               properties:
                 id:
                   type: integer
+                referencia:
+                  type: string
                 plan_id:
                   type: integer
                 plan:
@@ -943,6 +948,7 @@
               required:
                 [
                   id,
+                  referencia,
                   plan_id,
                   plan,
                   orden_id,

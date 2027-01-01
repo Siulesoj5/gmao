@@ -45,7 +45,7 @@
                 <tr>
                   <td>
                     <a href={resolve('/controles/[id]', { id: String(x.id) })}>{x.plan}</a>
-                    <span class="sub">N.º {x.id} · {fecha(x.creado)}</span>
+                    <span class="sub">N.º {x.referencia} · {fecha(x.creado)}</span>
                   </td>
                   <td>{x.orden_id ? `Orden ${x.orden_id}, ${x.activo}` : `Pedido ${x.pedido_id}, ${x.repuesto}`}</td>
                   <td>

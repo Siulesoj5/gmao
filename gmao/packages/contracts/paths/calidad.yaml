@@ -129,6 +129,8 @@
                       type: [string, 'null']
                     duplicada_de:
                       type: [integer, 'null']
+                    duplicada_de_referencia:
+                      type: [string, 'null']
                     impacto_seguridad:
                       type: [string, 'null']
                       enum: ['no', poco, mucho, null]
@@ -387,6 +389,7 @@
                       analisis_id,
                       analisis,
                       duplicada_de,
+                      duplicada_de_referencia,
                       impacto_seguridad,
                       impacto_ambiente,
                       impacto_produccion,
@@ -972,6 +975,71 @@
               activo:
                 type: boolean
             required: [nombre]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/numeracion-calidad:
+  get:
+    tags:
+      - calidad
+    operationId: getNumeracionCalidad
+    summary: Cómo se numeran las no conformidades, las auditorías y los controles
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  clase:
+                    type: string
+                    enum: [no_conformidad, auditoria, control]
+                  prefijo:
+                    type: string
+                  con_anio:
+                    type: boolean
+                  cifras:
+                    type: integer
+                  siguiente:
+                    type: string
+                required: [clase, prefijo, con_anio, cifras, siguiente]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - calidad
+    operationId: putNumeracionCalidad
+    summary: Cambiar cómo se numeran desde ahora
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              clase:
+                type: string
+                enum: [no_conformidad, auditoria, control]
+              prefijo:
+                type: string
+              con_anio:
+                type: boolean
+              cifras:
+                type: integer
+            required: [clase]
     responses:
       '200':
         description: Correcto

@@ -72,7 +72,7 @@
                   <td>
                     <a href={resolve('/no-conformidades/[id]', { id: String(x.id) })}>{x.titulo}</a>
                     <span class="sub">
-                      N.º {x.id}{x.activo_codigo ? ` · ${x.activo_codigo}` : ''} · {fecha(x.detectada)}
+                      N.º {x.referencia}{x.activo_codigo ? ` · ${x.activo_codigo}` : ''} · {fecha(x.detectada)}
                       {#if x.estado !== 'abierta'}· {ESTADOS[x.estado].nombre}{/if}
                     </span>
                   </td>

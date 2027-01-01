@@ -11,6 +11,9 @@ enum:
   - ronda
   - persona
   - analisis
+  - no_conformidad
+  - auditoria
+  - control
   - sugerencia
   - documentacion
   - documento

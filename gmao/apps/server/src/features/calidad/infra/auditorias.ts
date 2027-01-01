@@ -63,7 +63,7 @@ type Guardada = Omit<Fila, 'puntos' | 'no_conformidades' | 'otros' | 'pendientes
   >;
 
 const hoy = () => nowStamp().slice(0, 10);
-const COLUMNAS = `x.id, x.titulo, x.tipo, x.riesgo, x.fecha, x.hasta, x.estado, x.auditor_id, a.nombre AS auditor,
+const COLUMNAS = `x.id, x.referencia, x.titulo, x.tipo, x.riesgo, x.fecha, x.hasta, x.estado, x.auditor_id, a.nombre AS auditor,
   x.responsable_id, r.nombre AS responsable, x.proveedor_id, p.nombre AS proveedor, x.entidad, x.repite_meses`;
 const DESDE = `calidad_auditorias x LEFT JOIN usuarios a ON a.id = x.auditor_id
   LEFT JOIN usuarios r ON r.id = x.responsable_id LEFT JOIN proveedores p ON p.id = x.proveedor_id`;
@@ -456,7 +456,7 @@ auditoriasCalidad.post('/:id/puntos/:punto/derivar', async (c) => {
   const responsable_id = optionalId(b.responsable_id, 'Responsable');
   await comprobarPersona(db, responsable_id, org);
   const fecha = optionalDate(b.fecha, 'Antes del');
-  const de = `Auditoría ${x.id}: ${x.titulo}`;
+  const de = `Auditoría ${x.referencia}: ${x.titulo}`;
   const campo = esNc ? 'no_conformidad_id' : 'accion_id';
   const tabla = esNc ? 'no_conformidades' : 'acciones';
   const res = await db.batch([

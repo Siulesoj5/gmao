@@ -89,7 +89,7 @@
           Ha salido: {RESULTADOS_CONTROL[x.resultado].nombre.toLowerCase()}
         </span>
       {/if}
-      N.º {x.id} ·
+      N.º {x.referencia} ·
       {#if x.orden_id}
         <a href={resolve('/ordenes/[id]', { id: String(x.orden_id) })}>Orden {x.orden_id}</a>, {x.activo}
       {:else}

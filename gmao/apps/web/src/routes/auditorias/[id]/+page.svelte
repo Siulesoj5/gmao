@@ -71,7 +71,7 @@
     <h1>{x.titulo}</h1>
     <p>
       <span class="chapa {ESTADOS_AUDITORIA[x.estado].tono}">{ESTADOS_AUDITORIA[x.estado].nombre}</span>
-      N.º {x.id} · {fecha(x.fecha)}{x.hasta ? ` a ${fecha(x.hasta)}` : ''}{x.repite_meses
+      N.º {x.referencia} · {fecha(x.fecha)}{x.hasta ? ` a ${fecha(x.hasta)}` : ''}{x.repite_meses
         ? ` · cada ${x.repite_meses} meses`
         : ''}
       {#if x.anterior_id}· <a href={resolve('/auditorias/[id]', { id: String(x.anterior_id) })}>ver la anterior</a>{/if}

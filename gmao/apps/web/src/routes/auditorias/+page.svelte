@@ -75,7 +75,7 @@
                     <td>
                       <a href={resolve('/auditorias/[id]', { id: String(x.id) })}>{x.titulo}</a>
                       <span class="sub">
-                        Riesgo {RIESGOS[x.riesgo].toLowerCase()}{x.proveedor || x.entidad
+                        N.º {x.referencia} · Riesgo {RIESGOS[x.riesgo].toLowerCase()}{x.proveedor || x.entidad
                           ? ` · ${x.proveedor ?? x.entidad}`
                           : ''}{x.repite_meses ? ` · cada ${x.repite_meses} meses` : ''}
                       </span>

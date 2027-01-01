@@ -16,6 +16,8 @@
                 properties:
                   id:
                     type: integer
+                  referencia:
+                    type: string
                   titulo:
                     type: string
                   tipo:
@@ -58,6 +60,7 @@
                 required:
                   [
                     id,
+                    referencia,
                     titulo,
                     tipo,
                     riesgo,
@@ -285,6 +288,8 @@
               properties:
                 id:
                   type: integer
+                referencia:
+                  type: string
                 titulo:
                   type: string
                 tipo:
@@ -449,6 +454,7 @@
               required:
                 [
                   id,
+                  referencia,
                   titulo,
                   tipo,
                   riesgo,
