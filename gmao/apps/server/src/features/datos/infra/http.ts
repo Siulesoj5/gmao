@@ -6,7 +6,7 @@ import { type OpResponse, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { optionalNumber, optionalText } from '../../../shared/http.ts';
 import { GRUPOS, TABLAS } from '../domain/definiciones.ts';
-import { columnasVisibles, visible } from '../domain/tabla.ts';
+import { columnasVisibles, juntar, visible } from '../domain/tabla.ts';
 
 /**
  * Los datos del programa vistos desde las tablas maestras: qué tablas puede ver la persona y sus filas, por páginas.
@@ -80,7 +80,7 @@ datos.get('/:tabla', async (c) => {
     .filter((x) => x.tipo === 'texto' || x.tipo === 'numero')
     .map((x) => `COALESCE(${x.sql}, '')`);
   const donde = `FROM ${t.desde} WHERE ${t.filtro(u)}${
-    buscar ? ` AND instr(lower(${buscable.join(' || char(31) || ')}), lower(?)) > 0` : ''
+    buscar ? ` AND instr(lower(${juntar(buscable)}), lower(?)) > 0` : ''
   }`;
   const binds = buscar ? [buscar] : [];
   const db = c.env.DB;
