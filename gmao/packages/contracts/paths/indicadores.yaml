@@ -287,6 +287,11 @@
                         type: string
                       familia:
                         type: string
+                      responsable:
+                        type: [string, 'null']
+                        description: Quién lo lleva, si es de los propios
+                      favorito:
+                        type: boolean
                       nivel:
                         type: string
                         enum: [operativo, tactico, estrategico]
@@ -356,6 +361,8 @@
                         required: [id, desde_mes, meses, reconocida, nota, usuario]
                     required:
                       [
+                        responsable,
+                        favorito,
                         codigo,
                         version,
                         nombre,
@@ -1143,6 +1150,37 @@
               motivo:
                 type: string
             required: [accion]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/indicadores/{codigo}/favorito:
+  put:
+    tags:
+      - indicadores
+    operationId: putIndicadoresByCodigoFavorito
+    summary: Poner o quitar un indicador de mis favoritos
+    parameters:
+      - name: codigo
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              favorito:
+                type: boolean
+            required: [favorito]
     responses:
       '200':
         description: Correcto

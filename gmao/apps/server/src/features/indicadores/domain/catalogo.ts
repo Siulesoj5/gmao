@@ -38,7 +38,7 @@ export interface Definicion {
   permiso: Permiso;
   modulo: string | null;
   /** Solo los propios: su cuenta y las cifras que usan o han usado, que dicen quién los puede ver. */
-  propia?: { arbol: Nodo; porcentaje: boolean; cifras: readonly ClaveCifra[] };
+  propia?: { arbol: Nodo; porcentaje: boolean; cifras: readonly ClaveCifra[]; responsable: string | null };
 }
 
 type Comun =

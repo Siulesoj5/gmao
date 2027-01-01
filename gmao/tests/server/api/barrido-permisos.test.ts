@@ -16,6 +16,7 @@ const PROPIAS: Record<string, string> = {
   'PUT /api/notificaciones/preferencias': 'Elegir qué avisos salen en la propia campana',
   'PUT /api/yo/preferencias': 'Las propias preferencias de pantalla',
   'DELETE /api/ver-como': 'Dejar de ver como otra persona (si no se estaba, no cambia nada)',
+  'PUT /api/indicadores/{codigo}/favorito': 'Marcar los propios indicadores favoritos',
   'PUT /api/mi-panel': 'Elegir el propio panel',
   'POST /api/mi-panel/vistas': 'Guardar un panel propio',
   'PUT /api/mi-panel/vistas/{id}': 'Cambiar un panel propio',

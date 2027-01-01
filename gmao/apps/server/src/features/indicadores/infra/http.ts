@@ -233,10 +233,15 @@ indicadores.get('/catalogo', async (c) => {
     todosLosVisibles(db, u),
   ]);
   const ambito = { ...lugar, organizacion: orgDe(u), definiciones };
-  const [ahora, previo, objetivos, alertas] = await Promise.all([
+  const [ahora, previo, objetivos, favoritos, alertas] = await Promise.all([
     medidas.medir(db, { ...ambito, desde: p.desde, hasta: p.hasta }),
     medidas.medir(db, { ...ambito, desde: sumarDias(antes, -dias), hasta: antes }),
     medidas.objetivosDe(db, orgDe(u), p.hasta, cadena),
+    db
+      .prepare('SELECT indicador FROM indicador_favoritos WHERE usuario_id = ? AND organizacion_id = ?')
+      .bind(u.id, orgDe(u))
+      .all<{ indicador: string }>()
+      .then((r) => new Set(r.results.map((x) => x.indicador))),
     // Las alertas son de toda la organización: no salen al mirar una parte ni a quien solo ve algunas máquinas.
     cadena.length || u.activos
       ? []
@@ -270,6 +275,7 @@ indicadores.get('/catalogo', async (c) => {
             con_objetivo: d.con_objetivo,
             por_maquina: d.por_maquina,
           },
+          ...{ responsable: d.propia?.responsable ?? null, favorito: favoritos.has(d.codigo) },
           ...r,
           anterior: previo.get(d.codigo)?.valor ?? null,
           objetivo,
@@ -284,6 +290,23 @@ indicadores.get('/catalogo', async (c) => {
       ];
     }),
   });
+});
+
+/** Mis favoritos: solo cambian en qué orden los veo yo. */
+indicadores.put('/:codigo/favorito', async (c) => {
+  const u = c.get('user');
+  const b = await readOpBody<'putIndicadoresByCodigoFavorito'>(c);
+  if (typeof b.favorito !== 'boolean') fail(400, 'Di si es favorito o no');
+  const codigo = c.req.param('codigo');
+  if (!(await todosLosVisibles(c.env.DB, u)).some((d) => d.codigo === codigo)) fail(404, 'Ese indicador no existe');
+  await c.env.DB.prepare(
+    b.favorito
+      ? 'INSERT OR IGNORE INTO indicador_favoritos (usuario_id, organizacion_id, indicador) VALUES (?, ?, ?)'
+      : 'DELETE FROM indicador_favoritos WHERE usuario_id = ? AND organizacion_id = ? AND indicador = ?',
+  )
+    .bind(u.id, orgDe(u), codigo)
+    .run();
+  return reply<'putIndicadoresByCodigoFavorito'>(c, { ok: true });
 });
 
 /** Los objetivos que valen un día (por defecto, hoy). */
