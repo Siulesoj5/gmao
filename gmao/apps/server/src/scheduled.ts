@@ -6,6 +6,7 @@ import { revisarObservabilidad } from './features/observabilidad/infra/http.ts';
 import { revisarVersion } from './features/version/infra/actualizaciones.ts';
 import { apuntarCuotas } from './features/costes/infra/cargos.ts';
 import { medirConsumos } from './features/derechos/infra/http.ts';
+import { prepararInformes } from './features/informes/infra/preparar.ts';
 import { cerrarMeses } from './features/indicadores/infra/cierres.ts';
 import { revisarAvisos } from './features/notificaciones/infra/revisar.ts';
 import { aplicarCambiosProgramados } from './features/organizaciones/infra/configuracion.ts';
@@ -44,6 +45,11 @@ export function trabajosProgramados(ahora: Date): Trabajo[] {
       run: (env) => aplicarCambiosProgramados(env.DB, hoy),
     },
     { id: 'indicadores', nombre: 'Cerrar los indicadores del mes', run: (env) => cerrarMeses(env.DB, hoy) },
+    {
+      id: 'informes',
+      nombre: 'Preparar los informes de los periodos acabados',
+      run: (env) => prepararInformes(env.DB, hoy),
+    },
     { id: 'consumos', nombre: 'Medir el consumo de las cuotas', run: (env) => medirConsumos(env.DB, hoy) },
     { id: 'copias', nombre: 'Revisar las copias de seguridad', run: (env) => revisarCopias(env.DB, ahora) },
     {

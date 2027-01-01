@@ -91,7 +91,7 @@ export async function medir(db: D1Database, x: Ambito): Promise<Map<string, Resu
       ],
     },
     disponibilidad: {
-      ...{ numerador: horas, denominador: horas + parada, por: 100, componentes: [cUso, cParada] },
+      ...{ numerador: horas, denominador: horas > 0 ? horas + parada : 0, por: 100, componentes: [cUso, cParada] },
       ...(duraciones.length ? { cobertura: cobParada } : {}),
     },
     tasa_fallos: { numerador: fallos, denominador: horas, por: 1000, componentes: [cFallos, cUso] },

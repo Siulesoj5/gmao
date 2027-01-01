@@ -7,8 +7,10 @@
   let {
     actual,
     herramientas,
-  }: { actual: 'indicadores' | 'catalogo' | 'analisis' | 'cierres' | 'datos' | 'informe'; herramientas?: Snippet } =
-    $props();
+  }: {
+    actual: 'indicadores' | 'catalogo' | 'analisis' | 'cierres' | 'datos' | 'informe' | 'informes';
+    herramientas?: Snippet;
+  } = $props();
   const pestanas = [
     { valor: 'indicadores', nombre: 'Indicadores', icono: 'gauge', href: resolve('/indicadores') },
     {
@@ -21,6 +23,7 @@
     { valor: 'cierres', nombre: 'Meses cerrados', icono: 'calendar-check', href: resolve('/indicadores/cierres') },
     { valor: 'datos', nombre: 'Datos por revisar', icono: 'list-checks', href: resolve('/indicadores/datos') },
     { valor: 'informe', nombre: 'Informe mensual', icono: 'file-text', href: resolve('/informe') },
+    { valor: 'informes', nombre: 'Informes a medida', icono: 'file-text', href: resolve('/informes') },
   ] as const;
 </script>
 

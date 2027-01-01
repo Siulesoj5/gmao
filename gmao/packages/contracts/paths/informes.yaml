@@ -1,0 +1,489 @@
+/api/informes:
+  get:
+    tags:
+      - informes
+    operationId: getInformes
+    summary: Las plantillas y los informes preparados
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plantillas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      periodo:
+                        type: string
+                        enum: [dia, semana, mes, trimestre, anio]
+                      apartados:
+                        type: array
+                        items:
+                          type: string
+                      introduccion:
+                        type: string
+                      sola:
+                        type: boolean
+                      destinatarios:
+                        type: array
+                        items:
+                          type: integer
+                      activa:
+                        type: boolean
+                      version:
+                        type: integer
+                    required: [id, nombre, periodo, apartados, introduccion, sola, destinatarios, activa, version]
+                informes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      plantilla_id:
+                        type: integer
+                      nombre:
+                        type: string
+                      desde:
+                        type: string
+                      hasta:
+                        type: string
+                      revision:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [borrador, revision, aprobado, sustituido]
+                      creado:
+                        type: string
+                    required: [id, plantilla_id, nombre, desde, hasta, revision, estado, creado]
+                apartados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [clave, nombre]
+                puede_gestionar:
+                  type: boolean
+              required: [plantillas, informes, apartados, puede_gestionar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - informes
+    operationId: postInformes
+    summary: Preparar el informe de un periodo que ya ha acabado
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              plantilla_id:
+                type: integer
+              dia:
+                type: [string, 'null']
+            required: [plantilla_id]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/plantillas:
+  post:
+    tags:
+      - informes
+    operationId: postInformesPlantillas
+    summary: Crear una plantilla de informe
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              periodo:
+                type: string
+                enum: [dia, semana, mes, trimestre, anio]
+              apartados:
+                type: array
+                items:
+                  type: string
+              introduccion:
+                type: string
+              sola:
+                type: boolean
+              destinatarios:
+                type: array
+                items:
+                  type: integer
+            required: [nombre, periodo, apartados]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/plantillas/{id}:
+  put:
+    tags:
+      - informes
+    operationId: putInformesPlantillasById
+    summary: Cambiar una plantilla de informe
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              nombre:
+                type: string
+              periodo:
+                type: string
+                enum: [dia, semana, mes, trimestre, anio]
+              apartados:
+                type: array
+                items:
+                  type: string
+              introduccion:
+                type: string
+              sola:
+                type: boolean
+              destinatarios:
+                type: array
+                items:
+                  type: integer
+              activa:
+                type: boolean
+            required: [nombre, periodo, apartados]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/{id}:
+  get:
+    tags:
+      - informes
+    operationId: getInformesById
+    summary: Un informe con sus cifras, comentarios y revisiones
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                informe:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    nombre:
+                      type: string
+                    desde:
+                      type: string
+                    hasta:
+                      type: string
+                    revision:
+                      type: integer
+                    motivo:
+                      type: string
+                    estado:
+                      type: string
+                      enum: [borrador, revision, aprobado, sustituido]
+                    introduccion:
+                      type: string
+                    conclusiones:
+                      type: string
+                    plantilla_version:
+                      type: integer
+                    creado:
+                      type: string
+                    prepara:
+                      type: [string, 'null']
+                    aprobado:
+                      type: [string, 'null']
+                    aprueba:
+                      type: [string, 'null']
+                    organizacion:
+                      type: string
+                  required:
+                    [
+                      id,
+                      nombre,
+                      desde,
+                      hasta,
+                      revision,
+                      motivo,
+                      estado,
+                      introduccion,
+                      conclusiones,
+                      plantilla_version,
+                      creado,
+                      prepara,
+                      aprobado,
+                      aprueba,
+                      organizacion,
+                    ]
+                apartados:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clave:
+                        type: string
+                      nombre:
+                        type: string
+                      nota:
+                        type: string
+                      columnas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            nombre:
+                              type: string
+                            numero:
+                              type: boolean
+                          required: [nombre, numero]
+                      filas:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            type: [string, number, 'null']
+                    required: [clave, nombre, nota, columnas, filas]
+                ocultos:
+                  type: integer
+                comentarios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      apartado:
+                        type: string
+                      texto:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required: [id, apartado, texto, usuario, creado]
+                revisiones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      revision:
+                        type: integer
+                      estado:
+                        type: string
+                        enum: [borrador, revision, aprobado, sustituido]
+                      motivo:
+                        type: string
+                    required: [id, revision, estado, motivo]
+                puede_gestionar:
+                  type: boolean
+              required: [informe, apartados, ocultos, comentarios, revisiones, puede_gestionar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - informes
+    operationId: putInformesById
+    summary: Escribir las conclusiones de un borrador
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              conclusiones:
+                type: string
+            required: [conclusiones]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/{id}/comentarios:
+  post:
+    tags:
+      - informes
+    operationId: postInformesByIdComentarios
+    summary: Comentar un apartado
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              apartado:
+                type: string
+              texto:
+                type: string
+            required: [apartado, texto]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/{id}/estado:
+  post:
+    tags:
+      - informes
+    operationId: postInformesByIdEstado
+    summary: Mandar a revisar, devolver o aprobar un informe
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              paso:
+                type: string
+                enum: [revisar, devolver, aprobar]
+              motivo:
+                type: string
+            required: [paso]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/informes/{id}/rectificar:
+  post:
+    tags:
+      - informes
+    operationId: postInformesByIdRectificar
+    summary: Volver a calcular un informe aprobado en otra revisión
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml

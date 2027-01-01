@@ -11,6 +11,7 @@
  *
  * Aquí «fallo» es una orden correctiva terminada o cerrada en el periodo, y el tiempo de funcionamiento son las horas
  * de uso registradas. Sin fallos o sin horas, MTBF y MTTR no se pueden calcular (null), no son infinito ni cero.
+ * Tampoco la disponibilidad sin horas: que nadie las haya apuntado no quiere decir que la máquina no funcionara.
  */
 
 export interface DatosPeriodo {
@@ -37,7 +38,7 @@ export function indicadores(d: DatosPeriodo): Indicadores {
   return {
     mtbf: d.fallos > 0 && d.horasFuncionamiento > 0 ? redondear(d.horasFuncionamiento / d.fallos, 1) : null,
     mttr: d.fallosConParada > 0 ? redondear(d.horasParadaFallos / d.fallosConParada, 2) : null,
-    disponibilidad: tiempoTotal > 0 ? redondear((100 * d.horasFuncionamiento) / tiempoTotal, 2) : null,
+    disponibilidad: d.horasFuncionamiento > 0 ? redondear((100 * d.horasFuncionamiento) / tiempoTotal, 2) : null,
     porcentaje_preventivo:
       d.horasTrabajoTotal > 0 ? redondear((100 * d.horasTrabajoPreventivo) / d.horasTrabajoTotal, 1) : null,
   };

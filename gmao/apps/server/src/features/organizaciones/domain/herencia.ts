@@ -256,7 +256,7 @@ export const MODULOS = {
     ],
     requiere: [],
   },
-  indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores'], requiere: [] },
+  indicadores: { nombre: 'Indicadores', rutas: ['/api/indicadores', '/api/informes'], requiere: [] },
   sugerencias: { nombre: 'Buzón de sugerencias', rutas: ['/api/sugerencias'], requiere: [] },
 } as const satisfies Record<string, { nombre: string; rutas: readonly string[]; requiere: readonly string[] }>;
 export type Modulo = keyof typeof MODULOS;

@@ -44,6 +44,7 @@ import { valoraciones } from './features/proveedores/infra/valoraciones.ts';
 import { posiciones } from './features/posiciones/infra/http.ts';
 import { ubicaciones } from './features/ubicaciones/infra/http.ts';
 import { acerca, ajustes } from './features/ajustes/infra/http.ts';
+import { informes } from './features/informes/infra/http.ts';
 import { indicadores } from './features/indicadores/infra/http.ts';
 import { servicios } from './features/servicios/infra/http.ts';
 import { externos } from './features/servicios/infra/pendientes.ts';
@@ -148,6 +149,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/planes', planes);
   app.route('/api/puntos', puntos);
   app.route('/api/indicadores', indicadores);
+  app.route('/api/informes', informes);
   app.route('/api/maestros', renombresMaestros);
   app.route('/api/maestros', gobiernoMaestros);
   app.route('/api/maestros', maestros);
