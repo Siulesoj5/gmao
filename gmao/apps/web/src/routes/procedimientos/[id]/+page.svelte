@@ -36,6 +36,9 @@
   type Gama = Awaited<typeof gama>;
   /** «0 – 0,02 mm», «≤ 55 °C», «≥ 5,5 bar». */
   function rango(t: Gama['tareas'][number]): string {
+    return [limites(t), t.exige_aparato ? 'diciendo con qué aparato' : ''].filter(Boolean).join(', ');
+  }
+  function limites(t: Gama['tareas'][number]): string {
     const u = t.unidad ? ` ${t.unidad}` : '';
     if (t.minimo !== null && t.maximo !== null) return `${numero(t.minimo)} – ${numero(t.maximo)}${u}`;
     if (t.maximo !== null) return `≤ ${numero(t.maximo)}${u}`;

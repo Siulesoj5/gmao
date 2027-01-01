@@ -38,24 +38,36 @@ export async function calibracionesQueVencen(db: D1Database, limite: string, org
   return results;
 }
 
-/** Falla si con ese aparato no se podía medir ese día esa magnitud. */
+/**
+ * Si una medida está en duda: se tomó con un aparato que luego se vio que medía mal, no se ha dado por buena y no se ha
+ * vuelto a hacer. `de` es la columna de la medida y `id`, su número.
+ */
+export const enDudaSql = (de: 'lectura_id' | 'tarea_id' | 'medida_id', id: string): string =>
+  `(SELECT (y.evaluacion IS NULL OR y.evaluacion <> 'vale') AND y.repetida IS NULL FROM instrumento_impactos y
+     JOIN instrumento_actuaciones z ON z.id = y.actuacion_id
+     WHERE y.${de} = ${id} AND z.anulada IS NULL ORDER BY y.id DESC LIMIT 1)`;
+
+/**
+ * Falla si con ese aparato no se podía medir ese día eso. Se pide por la magnitud o, donde solo se sabe la unidad (el
+ * checklist de una orden), por la unidad.
+ */
 export async function comprobarParaMedir(
   db: D1Database,
   id: number | null,
   org: number,
-  magnitud: string,
+  que: string | { unidad: string },
   dia: string,
 ): Promise<void> {
   if (id === null) return;
   const x =
     (await db
       .prepare(
-        `SELECT codigo, magnitud, estado, restriccion, error_maximo, regla FROM instrumentos
-         WHERE id = ? AND organizacion_id = ?`,
+        `SELECT i.codigo, i.magnitud, m.unidad, i.estado, i.restriccion, i.error_maximo, i.regla FROM instrumentos i
+         JOIN magnitudes m ON m.codigo = i.magnitud WHERE i.id = ? AND i.organizacion_id = ?`,
       )
       .bind(id, org)
-      .first<Aparato & { codigo: string; magnitud: string }>()) ?? fail(400, 'Ese aparato no existe');
-  if (x.magnitud !== magnitud) fail(400, `${x.codigo} no mide eso`);
+      .first<Aparato & { codigo: string; magnitud: string; unidad: string }>()) ?? fail(400, 'Ese aparato no existe');
+  if (typeof que === 'string' ? x.magnitud !== que : x.unidad !== que.unidad) fail(400, `${x.codigo} no mide eso`);
   const actos = await actuacionesVivas(db, org, id);
   const { aptitud: a, motivo } = aptitud(x, actos, dia);
   if (a !== 'apto' && a !== 'restringido') fail(400, `Con ${x.codigo} no se puede medir: ${motivo.toLowerCase()}`);

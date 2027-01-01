@@ -16,7 +16,7 @@ import {
   text,
 } from '../../../shared/http.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
-import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
+import { comprobarParaMedir, enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarEspecialidad } from '../../maestros/infra/http.ts';
 import { estadoPunto, nivel, pasa, type Sentido, tendencia } from '../domain/condicion.ts';
 import { generarCondicionales, lecturasVigentes, lecturasVigentesDe } from './generar.ts';
@@ -82,9 +82,7 @@ puntos.get('/:id', async (c) => {
     db
       .prepare(
         `SELECT l.id, l.fecha, l.valor, l.comentario, u.nombre AS usuario, l.usuario_id, l.instrumento_id,
-           i.codigo AS instrumento, (SELECT y.evaluacion IS NULL OR y.evaluacion <> 'vale' FROM instrumento_impactos y
-             JOIN instrumento_actuaciones z ON z.id = y.actuacion_id
-             WHERE y.lectura_id = l.id AND z.anulada IS NULL ORDER BY y.id DESC LIMIT 1) AS en_duda
+           i.codigo AS instrumento, ${enDudaSql('lectura_id', 'l.id')} AS en_duda
          FROM lecturas l LEFT JOIN instrumentos i ON i.id = l.instrumento_id
          LEFT JOIN usuarios u ON u.id = l.usuario_id WHERE l.punto_id = ? ORDER BY l.fecha DESC, l.id DESC LIMIT 500`,
       )

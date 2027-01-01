@@ -54,9 +54,18 @@ gamas.get('/:id', async (c) => {
   if (!g) fail(404, 'Esa gama no existe');
   const [tareas, repuestos] = await Promise.all([
     db
-      .prepare('SELECT texto, tipo, unidad, minimo, maximo FROM gama_tareas WHERE gama_id = ? ORDER BY posicion')
+      .prepare(
+        'SELECT texto, tipo, unidad, minimo, maximo, exige_aparato FROM gama_tareas WHERE gama_id = ? ORDER BY posicion',
+      )
       .bind(id)
-      .all<{ texto: string; tipo: 'check' | 'medida'; unidad: string; minimo: number | null; maximo: number | null }>(),
+      .all<{
+        texto: string;
+        tipo: 'check' | 'medida';
+        unidad: string;
+        minimo: number | null;
+        maximo: number | null;
+        exige_aparato: 0 | 1;
+      }>(),
     db
       .prepare(
         `SELECT x.repuesto_id, r.codigo, r.descripcion, r.unidad, x.cantidad FROM gama_repuestos x
@@ -87,8 +96,11 @@ async function leerGama(
       unidad: tipo === 'medida' ? optionalText(t.unidad, 20) : '',
       minimo: tipo === 'medida' ? minimo : null,
       maximo: tipo === 'medida' ? maximo : null,
+      exige_aparato: tipo === 'medida' ? flag(t.exige_aparato, false) : 0,
     };
   });
+  const sin = tareas.findIndex((t) => t.exige_aparato && !t.unidad);
+  if (sin >= 0) fail(400, `Para pedir el aparato en la tarea ${sin + 1}, di en qué unidad se mide`);
   if (tareas.length > 100) fail(400, 'Como mucho, 100 tareas por gama');
   if (tareas.some((t) => t.unidad)) {
     const lista = await leerUnidades(db);
@@ -122,9 +134,10 @@ function sentenciasDetalle(db: D1Database, id: number, g: Awaited<ReturnType<typ
     ...g.tareas.map((t, i) =>
       db
         .prepare(
-          'INSERT INTO gama_tareas (gama_id, posicion, texto, tipo, unidad, minimo, maximo) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          `INSERT INTO gama_tareas (gama_id, posicion, texto, tipo, unidad, minimo, maximo, exige_aparato)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, i + 1, t.texto, t.tipo, t.unidad, t.minimo, t.maximo),
+        .bind(id, i + 1, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.exige_aparato),
     ),
     ...g.repuestos.map((r) =>
       db

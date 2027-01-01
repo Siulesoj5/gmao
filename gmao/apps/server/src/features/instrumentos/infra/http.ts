@@ -54,9 +54,10 @@ instrumentos.get('/', async (c) => {
     db
       .prepare(
         `SELECT ${COLUMNAS} FROM ${DESDE} WHERE i.organizacion_id = ?1 AND (?2 IS NULL OR i.magnitud = ?2)
+           AND (?3 IS NULL OR m.unidad = ?3)
          ORDER BY i.estado = 'retirado', i.codigo LIMIT 1000`,
       )
-      .bind(org, c.req.query('magnitud') || null)
+      .bind(org, c.req.query('magnitud') || null, c.req.query('unidad') || null)
       .all<Guardado>(),
     actuacionesVivas(db, org),
   ]);
@@ -99,13 +100,18 @@ instrumentos.get('/:id', async (c) => {
       .all<Omit<Ficha['actuaciones'][number]['resultados'][number], 'error'> & { actuacion_id: number }>(),
     db
       .prepare(
-        `SELECT y.id, l.fecha, l.valor, pm.id AS punto_id, pm.nombre AS punto, a.codigo AS activo, y.evaluacion, y.nota,
-           q.nombre AS usuario
+        `SELECT y.id, COALESCE(l.fecha, date(t.hecho), date(cm.creado)) AS fecha,
+           CASE WHEN y.repetida IS NULL THEN COALESCE(l.valor, t.valor, cm.valor) END AS valor, l.punto_id, t.orden_id,
+           cm.control_id, COALESCE(pm.nombre, t.texto, cp.nombre || ', pieza ' || cm.pieza) AS que,
+           a.codigo AS activo, y.evaluacion, y.nota, y.repetida, q.nombre AS usuario
          FROM instrumento_actuaciones z JOIN instrumento_impactos y ON y.actuacion_id = z.id
-         JOIN lecturas l ON l.id = y.lectura_id JOIN puntos_medida pm ON pm.id = l.punto_id
-         JOIN activos a ON a.id = pm.activo_id LEFT JOIN usuarios q ON q.id = y.usuario_id
-         WHERE z.instrumento_id = ? AND z.anulada IS NULL AND ${filtroActivos(u)}
-         ORDER BY y.evaluacion IS NOT NULL, l.fecha DESC LIMIT 500`,
+         LEFT JOIN lecturas l ON l.id = y.lectura_id LEFT JOIN puntos_medida pm ON pm.id = l.punto_id
+         LEFT JOIN orden_tareas t ON t.id = y.tarea_id
+         LEFT JOIN control_medidas cm ON cm.id = y.medida_id LEFT JOIN controles k ON k.id = cm.control_id
+         LEFT JOIN control_planes cp ON cp.id = k.plan_id LEFT JOIN ordenes o ON o.id = COALESCE(t.orden_id, k.orden_id)
+         LEFT JOIN activos a ON a.id = COALESCE(pm.activo_id, o.activo_id) LEFT JOIN usuarios q ON q.id = y.usuario_id
+         WHERE z.instrumento_id = ? AND z.anulada IS NULL AND (k.revision_id IS NOT NULL OR ${filtroActivos(u)})
+         ORDER BY y.evaluacion IS NOT NULL OR y.repetida IS NOT NULL, fecha DESC, y.id DESC LIMIT 500`,
       )
       .bind(x.id)
       .all<Ficha['impactos'][number]>(),
@@ -215,7 +221,9 @@ instrumentos.put('/:id', async (c) => {
   if (f.magnitud !== x.magnitud) {
     const usado = await c.env.DB.prepare(
       `SELECT 1 FROM instrumento_actuaciones WHERE instrumento_id = ?1
-       UNION ALL SELECT 1 FROM lecturas WHERE instrumento_id = ?1 LIMIT 1`,
+       UNION ALL SELECT 1 FROM lecturas WHERE instrumento_id = ?1
+       UNION ALL SELECT 1 FROM orden_tareas WHERE instrumento_id = ?1
+       UNION ALL SELECT 1 FROM control_medidas WHERE instrumento_id = ?1 LIMIT 1`,
     )
       .bind(x.id)
       .first();
@@ -334,14 +342,9 @@ instrumentos.post('/:id/actuaciones', async (c) => {
         )
         .bind(id, p.momento, p.referencia, p.indicacion, p.incertidumbre, p.factor_k),
     ),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO instrumento_impactos (actuacion_id, lectura_id)
-         SELECT ?1, id FROM lecturas WHERE ?2 = 1 AND instrumento_id = ?3 AND fecha <= ?4 AND (?5 IS NULL OR fecha >= ?5)`,
-      )
-      .bind(id, mal ? 1 : 0, x.id, fecha, desde),
+    ...(mal ? dudosasDe(db, { actuacion: id, instrumento: x.id, desde, hasta: fecha }) : []),
   ]);
-  const dudosas = res.at(-1)!.meta.changes;
+  const dudosas = mal ? res.slice(resultados.length).reduce((n, r) => n + r.meta.changes, 0) : 0;
   if (mal)
     await db.batch(
       sentenciasNotificar(db, {
@@ -356,6 +359,30 @@ instrumentos.post('/:id/actuaciones', async (c) => {
   }).run();
   return reply<'postInstrumentosByIdActuaciones'>(c, { id, resultado, dudosas }, 201);
 });
+
+/** Deja en duda todo lo medido con el aparato en esos días: en los puntos de medida, en las órdenes y en los controles. */
+function dudosasDe(
+  db: D1Database,
+  d: { actuacion: number; instrumento: number; desde: string | null; hasta: string },
+): D1PreparedStatement[] {
+  const de = (columna: string, tabla: string, dia: string, vale = '1 = 1') =>
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO instrumento_impactos (actuacion_id, ${columna})
+         SELECT ?1, x.id FROM ${tabla} x
+         WHERE x.instrumento_id = ?2 AND ${dia} <= ?3 AND (?4 IS NULL OR ${dia} >= ?4) AND ${vale}`,
+      )
+      .bind(d.actuacion, d.instrumento, d.hasta, d.desde);
+  return [
+    de('lectura_id', 'lecturas', 'x.fecha'),
+    de('tarea_id', 'orden_tareas', 'date(x.hecho)', 'x.valor IS NOT NULL'),
+    // Lo que ya se corrigió no cuenta: vale la medida que la sustituye.
+    de(
+      ...(['medida_id', 'control_medidas', 'date(x.creado)'] as const),
+      'x.valor IS NOT NULL AND NOT EXISTS (SELECT 1 FROM control_medidas s WHERE s.sustituye_a = x.id)',
+    ),
+  ];
+}
 
 /** Una actuación mal apuntada no se borra: se anula con su motivo y deja de contar. */
 instrumentos.post('/:id/actuaciones/:actuacion/anular', async (c) => {

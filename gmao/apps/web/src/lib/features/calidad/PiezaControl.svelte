@@ -122,6 +122,7 @@
         {#if m}
           {loMedido(c, m)}
           <span class="chapa {RESULTADOS_CONTROL[m.resultado].tono}">{RESULTADOS_CONTROL[m.resultado].nombre}</span>
+          {#if m.en_duda}<span class="chapa alerta">En duda: el aparato no medía bien</span>{/if}
         {:else}<span class="muted">Sin medir</span>{/if}
         <div class="muted">
           {[

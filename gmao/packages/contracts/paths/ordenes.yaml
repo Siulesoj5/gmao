@@ -347,6 +347,15 @@
                             type:
                               - string
                               - 'null'
+                          exige_aparato:
+                            type: integer
+                            enum: [0, 1]
+                          instrumento_id:
+                            type: [integer, 'null']
+                          instrumento:
+                            type: [string, 'null']
+                          en_duda:
+                            type: [integer, 'null']
                           usuario_id:
                             type:
                               - integer
@@ -356,6 +365,10 @@
                               - string
                               - 'null'
                         required:
+                          - exige_aparato
+                          - instrumento_id
+                          - instrumento
+                          - en_duda
                           - id
                           - posicion
                           - texto
@@ -1178,6 +1191,8 @@
                 type:
                   - number
                   - 'null'
+              instrumento_id:
+                type: [integer, 'null']
               comentario:
                 type: string
     responses:

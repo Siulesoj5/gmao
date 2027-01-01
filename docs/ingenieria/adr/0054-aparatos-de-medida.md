@@ -32,5 +32,5 @@ concreto se usó en cada medida ni qué hacer si al calibrarlo salía que medía
 ## Consecuencias
 
 - La fecha de calibración del artículo sigue ahí para quien no lleve fichas.
-- El certificado se apunta con su número; el archivo todavía no se puede adjuntar a la calibración.
-- Las medidas hechas dentro de una orden no llevan aparato todavía.
+- El certificado se apunta con su número y su archivo se adjunta a la calibración.
+- Las medidas hechas dentro de una orden también pueden llevar aparato desde la [0143](0143-con-que-se-ha-medido.md).

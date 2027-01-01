@@ -47,6 +47,7 @@
         body: { motivo: m },
       }),
     );
+  const nombreDe = (i: Ficha['impactos'][number]) => [i.activo, i.que].filter(Boolean).join(' · ');
   const evaluar = (impacto: number, evaluacion: keyof typeof EVALUACION) =>
     pedir(`Medida en duda: ${EVALUACION[evaluacion].nombre.toLowerCase()}`, (nota) =>
       api('PUT', '/api/instrumentos/{id}/impactos/{impacto}', {
@@ -67,7 +68,7 @@
   <Cargando promesa={carga}>
     {#if ficha}
       {@const x = ficha}
-      {@const dudas = x.impactos.filter((i) => !i.evaluacion).length}
+      {@const dudas = x.impactos.filter((i) => !i.evaluacion && !i.repetida).length}
       <h1>{x.codigo} · {x.nombre}</h1>
       <p>
         <span class="chapa {APTITUD[x.aptitud].tono}">{APTITUD[x.aptitud].nombre}</span>
@@ -149,11 +150,21 @@
         </p>
         {#each x.impactos as i (i.id)}
           <div class="linea">
-            <a href={resolve('/preventivo/puntos/[id]', { id: String(i.punto_id) })}>{i.activo} · {i.punto}</a>
-            <span>{numero(i.valor)} {x.unidad}, el {fecha(i.fecha)}</span>
+            {#if i.orden_id}
+              <a href={resolve('/ordenes/[id]', { id: String(i.orden_id) })}>{nombreDe(i)}</a>
+              <span class="muted">Orden {i.orden_id}</span>
+            {:else if i.control_id}
+              <a href={resolve('/controles/[id]', { id: String(i.control_id) })}>{nombreDe(i)}</a>
+              <span class="muted">Control de calidad</span>
+            {:else}
+              <a href={resolve('/preventivo/puntos/[id]', { id: String(i.punto_id) })}>{nombreDe(i)}</a>
+            {/if}
+            {#if i.valor !== null}<span>{numero(i.valor)} {x.unidad}, el {fecha(i.fecha)}</span>{/if}
             {#if i.evaluacion}
               <span class="chapa {EVALUACION[i.evaluacion].tono}">{EVALUACION[i.evaluacion].nombre}</span>
               <span class="muted">{i.nota}{i.usuario ? ` (${i.usuario})` : ''}</span>
+            {:else if i.repetida}
+              <span class="chapa bien">Ya se ha vuelto a medir</span>
             {:else if x.puede_cambiar}
               <span class="fila">
                 {#each Object.entries(EVALUACION) as [v, e] (v)}

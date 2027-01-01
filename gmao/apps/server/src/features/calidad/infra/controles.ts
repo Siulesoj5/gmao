@@ -7,7 +7,7 @@ import { fail } from '../../../shared/errors.ts';
 import { nowStamp, oneOf, optionalId, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
 import { exigir } from '../../../shared/simultaneo.ts';
 import type { SessionUser } from '../../../shared/user.ts';
-import { comprobarParaMedir } from '../../instrumentos/infra/consultas.ts';
+import { comprobarParaMedir, enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { sentenciasNotificar } from '../../notificaciones/infra/notificar.ts';
 import { conAprobacion } from '../../preventivo/infra/versiones.ts';
 import {
@@ -550,7 +550,8 @@ const medidasDe = async (db: D1Database, id: number) =>
     await db
       .prepare(
         `SELECT m.id, m.pieza, m.clave, m.valor, m.texto, m.incertidumbre, m.instrumento_id, t.codigo AS instrumento,
-           m.resultado, m.motivo, m.sustituye_a, u.nombre AS usuario, m.creado
+           m.resultado, m.motivo, m.sustituye_a, u.nombre AS usuario, m.creado,
+           ${enDudaSql('medida_id', 'm.id')} AS en_duda
          FROM control_medidas m LEFT JOIN instrumentos t ON t.id = m.instrumento_id
          LEFT JOIN usuarios u ON u.id = m.usuario_id WHERE m.control_id = ? ORDER BY m.id`,
       )

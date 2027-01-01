@@ -2,6 +2,7 @@ import { filtroActivos } from '../../../shared/acceso.ts';
 import type { OpResponse } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
+import { enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
 import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { Cierre } from '../domain/cierre.ts';
@@ -229,7 +230,9 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
     db
       .prepare(
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.resultado, t.valor, t.comentario,
-           u.nombre AS usuario, t.usuario_id, t.hecho FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id
+           u.nombre AS usuario, t.usuario_id, t.hecho, t.exige_aparato, t.instrumento_id, i.codigo AS instrumento,
+           ${enDudaSql('tarea_id', 't.id')} AS en_duda
+         FROM orden_tareas t LEFT JOIN usuarios u ON u.id = t.usuario_id LEFT JOIN instrumentos i ON i.id = t.instrumento_id
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
