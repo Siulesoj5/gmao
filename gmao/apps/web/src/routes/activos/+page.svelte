@@ -49,6 +49,9 @@
   let clase = $state('');
   let zona = $state('');
   let verBaja = $state(false);
+  /** Las que llevo yo, por su mantenimiento o por su uso. */
+  let mias = $state(false);
+  const yo = sesion.yo?.id;
   const activos = api('GET', '/api/activos');
   const accMaquina = accionesMaquina();
   const permisosMaquina = {
@@ -100,7 +103,9 @@
         )
       : Promise.resolve({} as Record<number, number | null>),
   ]);
-  const coincide = (a: { codigo: string; nombre: string; ubicacion: string; clase: string | null; estado: string }) =>
+  const esMia = (a: Maquina) => a.responsable_id === yo || a.operativo_id === yo;
+  const coincide = (a: Maquina) =>
+    (!mias || esMia(a)) &&
     (verBaja || a.estado !== 'baja') &&
     (!clase || a.clase === clase) &&
     (!zona || a.ubicacion === zona || a.ubicacion.startsWith(`${zona} › `)) &&
@@ -144,6 +149,9 @@
           <option value="">Todas las zonas</option>
           {#each zonas as z (z)}<option value={z}>{z}</option>{/each}
         </select>
+        {#if mias || lista.some(esMia)}
+          <Interruptor bind:marcado={mias} texto="Las que llevo yo" borde />
+        {/if}
         <Interruptor bind:marcado={verBaja} texto="Ver de baja" borde />
         <FiltrosColumnas lista={columnas} filas={coinciden} enFila />
       </div>
@@ -216,7 +224,7 @@
 
       {#if visibles.length === 0}
         <p class="muted vacio">
-          No hay máquinas{buscar || clase || zona || columnas.filtradas.length ? ' que coincidan' : ' todavía'}.
+          No hay máquinas{buscar || clase || zona || mias || columnas.filtradas.length ? ' que coincidan' : ' todavía'}.
         </p>
       {:else if vista.valor === 'lista'}
         {#each porUbicacion(visibles) as g (g.ubicacion)}

@@ -16,12 +16,16 @@ const RUTAS = `WITH RECURSIVE ru (id, ruta) AS (
 const COLUMNAS = `a.id, a.codigo, a.nombre, a.clase_id, c.nombre AS clase, a.fabricante, a.modelo, a.anio, a.ubicacion_id,
   COALESCE(ru.ruta, '') AS ubicacion, a.criticidad, a.estado, a.horas_uso, a.notas, a.numero_serie,
   a.fecha_puesta_servicio, a.garantia_hasta, a.proveedor_id, pr.nombre AS proveedor, a.valor_reposicion,
-  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id, a.version, a.contador_desfase,
+  a.ciclo_ideal_s, a.consignacion, a.epis, a.padre_id, pa.codigo AS padre_codigo, a.centro_coste, a.modelo_id, a.version,
+  a.responsable_id, um.nombre AS responsable, a.operativo_id, uo.nombre AS operativo, a.titularidad, a.fecha_compra,
+  a.vendedor_id, pv.nombre AS vendedor, a.coste_compra, a.serie_motivo, a.contador_desfase,
   (SELECT e.nivel FROM criticidad_evaluaciones e WHERE e.activo_id = a.id ORDER BY e.id DESC LIMIT 1) AS criticidad_nivel,
   (SELECT COUNT(*) FROM ordenes o WHERE o.activo_id = a.id AND o.estado NOT IN ('cerrada', 'cancelada')) AS ordenes_abiertas`;
 
 const DESDE = `FROM activos a LEFT JOIN tax_clases c ON c.id = a.clase_id LEFT JOIN ru ON ru.id = a.ubicacion_id
-  LEFT JOIN proveedores pr ON pr.id = a.proveedor_id LEFT JOIN activos pa ON pa.id = a.padre_id`;
+  LEFT JOIN proveedores pr ON pr.id = a.proveedor_id LEFT JOIN activos pa ON pa.id = a.padre_id
+  LEFT JOIN usuarios um ON um.id = a.responsable_id LEFT JOIN usuarios uo ON uo.id = a.operativo_id
+  LEFT JOIN proveedores pv ON pv.id = a.vendedor_id`;
 
 export async function listarActivos(db: D1Database, u: Ambito): Promise<Activo[]> {
   const { results } = await db
@@ -103,6 +107,33 @@ export async function comprobarPadreActivo(db: D1Database, id: number, padre: nu
     if (n === id) fail(400, 'Una máquina no puede colgar de una de las suyas');
     vistos.add(n);
   }
+}
+
+/**
+ * Dos máquinas del mismo fabricante con el mismo número de serie suelen ser la misma apuntada dos veces. Puede ser
+ * correcto, pero entonces hay que decir por qué.
+ */
+export async function serieRepetida(
+  db: D1Database,
+  f: { numero_serie: string; fabricante: string; serie_motivo: string },
+  id: number,
+  u: Ambito,
+): Promise<void> {
+  if (!f.numero_serie) f.serie_motivo = '';
+  if (!f.numero_serie || f.serie_motivo) return;
+  const otra = await db
+    .prepare(
+      `SELECT a.codigo, ${filtroActivos(u)} AS visible FROM activos a
+       WHERE a.organizacion_id = ? AND a.numero_serie = ? AND lower(a.fabricante) = lower(?) AND a.id <> ?
+         AND a.estado <> 'baja' ORDER BY visible DESC LIMIT 1`,
+    )
+    .bind(orgDe(u), f.numero_serie, f.fabricante, id)
+    .first<{ codigo: string; visible: number }>();
+  if (otra)
+    fail(
+      409,
+      `${otra.visible ? otra.codigo : 'Otra máquina'} tiene el mismo número de serie. Si son dos máquinas distintas, di por qué`,
+    );
 }
 
 /** Existe y está en uso, o es el que ya tenía la máquina (`actual`) aunque se haya dado de baja. */

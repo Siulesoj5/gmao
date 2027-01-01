@@ -6,7 +6,7 @@
       - importar
     operationId: postImportarActivos
     summary: Cargar máquinas
-    description: 'Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
+    description: 'Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas, titularidad, fecha_compra, coste_compra, serie_motivo. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.'
     requestBody:
       required: true
       content:

@@ -253,6 +253,21 @@ ordenes.post('/', async (c) => {
           texto: `${riesgo ? 'Peligro. ' : ''}${activo.codigo}${parada ? ' parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
           enlace: enlace(id),
           salvo: u.id,
+          clave: `averia:${id}`,
+        })
+      : []),
+    // Quien la mantiene se entera de todas; quien responde de su uso, de las que la paran. Cada uno, una sola vez.
+    ...(tipo === 'correctiva'
+      ? sentenciasNotificar(db, {
+          para: [...new Set([activo.responsable_id, parada ? activo.operativo_id : null])].filter(
+            (x): x is number => x !== null && x !== asignado,
+          ),
+          organizacion: orgDe(u),
+          tipo: prioridad === 1 ? 'averia_urgente' : 'accion',
+          texto: `Avería en ${activo.codigo}${parada ? ', que está parada' : ''}: ${text(b.titulo, 'el título', 160)}`,
+          enlace: enlace(id),
+          salvo: u.id,
+          clave: `averia:${id}`,
         })
       : []),
     ...(asignado

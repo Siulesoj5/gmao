@@ -26,4 +26,11 @@ export const EVENTOS = {
   reactivacion: 'Vuelve al uso',
 } as const;
 
+export const TITULARIDADES = {
+  '': 'Sin decir',
+  propia: 'De la empresa',
+  alquilada: 'Alquilada',
+  leasing: 'En leasing',
+  cedida: 'Cedida',
+} as const;
 export const ESTADOS_ACTIVO = { servicio: 'En servicio', parada: 'Parada', baja: 'De baja' } as const;

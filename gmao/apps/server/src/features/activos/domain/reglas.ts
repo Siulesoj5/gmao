@@ -12,6 +12,8 @@ import {
 /** Reglas de los activos (máquinas e instalaciones), sin base de datos. */
 
 export const CRITICIDADES = ['A', 'B', 'C'] as const;
+/** De quién es la máquina: «» es que no se sabe o no se ha dicho. */
+export const TITULARIDADES = ['', 'propia', 'alquilada', 'leasing', 'cedida'] as const;
 export const ESTADOS_ACTIVO = ['servicio', 'parada', 'baja'] as const;
 
 /** Código en mayúsculas, sin espacios: es lo que va en la etiqueta QR de la máquina. */
@@ -54,6 +56,13 @@ const leerActivo = (b: Record<string, unknown>) => ({
   padre_id: optionalId(b.padre_id, 'Máquina de la que cuelga'),
   centro_coste: optionalText(b.centro_coste, 20) || null,
   modelo_id: optionalId(b.modelo_id, 'Modelo'),
+  responsable_id: optionalId(b.responsable_id, 'Quién la mantiene'),
+  operativo_id: optionalId(b.operativo_id, 'Quién responde de su uso'),
+  titularidad: oneOf(b.titularidad ?? '', TITULARIDADES, 'De quién es'),
+  fecha_compra: optionalDate(b.fecha_compra, 'Fecha de compra'),
+  vendedor_id: optionalId(b.vendedor_id, 'A quién se compró'),
+  coste_compra: optionalNumber(b.coste_compra, 'Lo que costó', 0, 100_000_000),
+  serie_motivo: optionalText(b.serie_motivo, 300),
 });
 
 /** Las columnas que se guardan, en el orden de INSERT y UPDATE. */
@@ -77,6 +86,13 @@ export const COLUMNAS_ACTIVO = [
   'padre_id',
   'centro_coste',
   'modelo_id',
+  'responsable_id',
+  'operativo_id',
+  'titularidad',
+  'fecha_compra',
+  'vendedor_id',
+  'coste_compra',
+  'serie_motivo',
 ] as const;
 
 /** Horas de uso de una sesión de trabajo: de 0,1 a 24 h. */

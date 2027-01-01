@@ -193,7 +193,8 @@ function nombreArchivo(v: unknown): string {
 
 /**
  * Columnas: codigo, nombre, clase (código o nombre de la clase de equipo), ubicacion (nombre o ruta), criticidad,
- * fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas.
+ * fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas,
+ * titularidad, fecha_compra, coste_compra, serie_motivo.
  */
 importar.post('/activos', async (c) => {
   requirePermiso(c, 'activos.editar');
@@ -206,6 +207,13 @@ importar.post('/activos', async (c) => {
     db.prepare('SELECT codigo FROM activos UNION SELECT codigo FROM activo_alias').all<{ codigo: string }>(),
   ]);
   const ocupados = new Set(existentes.results.map((a) => a.codigo.toUpperCase()));
+  const conSerie = await db
+    .prepare(
+      "SELECT fabricante, numero_serie FROM activos WHERE organizacion_id = ? AND numero_serie <> '' AND estado <> 'baja'",
+    )
+    .bind(orgDe(c.get('user')))
+    .all<{ fabricante: string; numero_serie: string }>();
+  const series = new Set(conSerie.results.map((a) => `${a.fabricante}|${a.numero_serie}`.toLowerCase()));
   // Un campo restringido (ADR 0031) solo se carga si se puede cambiar.
   const l = await limites(db, c.get('user'), 'activos');
   const { buenas, errores } = validarFilas(
@@ -227,12 +235,22 @@ importar.post('/activos', async (c) => {
           padre_id: null,
           centro_coste: null,
           modelo_id: null,
+          coste_compra: numeroCelda(f.coste_compra),
+          ...{ responsable_id: null, operativo_id: null, vendedor_id: null },
+          titularidad: typeof f.titularidad === 'string' ? f.titularidad.trim().toLowerCase() : '',
         }),
         null,
         l,
       );
       if (a.clase_id === null) throw new ApiException(400, 'Falta la clase de equipo');
       if (ocupados.has(a.codigo)) throw new ApiException(409, `Ya hay una máquina con el código ${a.codigo}`);
+      const serie = `${a.fabricante}|${a.numero_serie}`.toLowerCase();
+      if (a.numero_serie && !a.serie_motivo && series.has(serie))
+        throw new ApiException(
+          409,
+          'Otra máquina tiene el mismo número de serie: si son dos distintas, di por qué en serie_motivo',
+        );
+      if (a.numero_serie) series.add(serie);
       return a;
     },
     (a) => a.codigo,

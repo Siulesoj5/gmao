@@ -5198,7 +5198,7 @@ export interface paths {
         put?: never;
         /**
          * Cargar máquinas
-         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
+         * @description Columnas: codigo, nombre, clase, ubicacion, criticidad, fabricante, modelo, anio, numero_serie, fecha_puesta_servicio, valor_reposicion, ciclo_ideal_s, notas, titularidad, fecha_compra, coste_compra, serie_motivo. Con validar es una simulación que solo da el informe previo; sin él, o entran todas o ninguna, y se concilia. Con correspondencia_id, las filas se pasan antes por esa correspondencia.
          */
         post: operations["postImportarActivos"];
         delete?: never;
@@ -12181,6 +12181,7 @@ export interface components {
             consignacion: string;
             /** @description Horas de la máquina menos lo que marca su cuentahoras: no es 0 si se lo han cambiado */
             contador_desfase: number;
+            coste_compra: number | null;
             /** @enum {string} */
             criticidad: "A" | "B" | "C";
             /**
@@ -12192,6 +12193,8 @@ export interface components {
             /** @enum {string} */
             estado: "servicio" | "parada" | "baja";
             fabricante: string;
+            /** Format: date */
+            fecha_compra: string | null;
             /** Format: date */
             fecha_puesta_servicio: string | null;
             /** Format: date */
@@ -12206,17 +12209,29 @@ export interface components {
             notas: string;
             /** @description Solo en el GMAO del taller; nunca se envía a la base global */
             numero_serie: string;
+            operativo: string | null;
+            /** @description Quién responde de su uso */
+            operativo_id: number | null;
             ordenes_abiertas: number;
             padre_codigo: string | null;
             padre_id: number | null;
             proveedor: string | null;
             /** @description Servicio técnico habitual */
             proveedor_id: number | null;
+            responsable: string | null;
+            /** @description Quién responde de su mantenimiento */
+            responsable_id: number | null;
+            /** @description Por qué tiene el mismo número de serie que otra, si es correcto */
+            serie_motivo: string;
+            /** @enum {string} */
+            titularidad: "" | "propia" | "alquilada" | "leasing" | "cedida";
             /** @description Ruta completa de la ubicación («Nave 1 › Torneado») */
             ubicacion: string;
             ubicacion_id: number | null;
             /** @description Euros que costaría una nueva equivalente */
             valor_reposicion: number | null;
+            vendedor: string | null;
+            vendedor_id: number | null;
             /** @description Sube con cada cambio de la ficha */
             version: number;
         };
@@ -12228,6 +12243,7 @@ export interface components {
             /** @description Obligatoria al dar de alta. Solo puede faltar al cambiar una máquina de antes que no la tenía */
             clase_id?: number | null;
             codigo: string;
+            coste_compra?: number | null;
             /** @enum {string} */
             criticidad?: "A" | "B" | "C";
             /** @enum {string} */
@@ -12238,6 +12254,8 @@ export interface components {
              * @description Al cambiar: cuándo pasó; hoy si no se dice
              */
             fecha_cambio?: string;
+            /** Format: date */
+            fecha_compra?: string | null;
             /** Format: date */
             fecha_puesta_servicio?: string | null;
             /** Format: date */
@@ -12251,13 +12269,22 @@ export interface components {
             notas?: string;
             /** @description Solo en el GMAO del taller; nunca se envía a la base global */
             numero_serie?: string;
+            /** @description Quién responde de su uso */
+            operativo_id?: number | null;
             /** @description La máquina de la que cuelga (árbol de activos) */
             padre_id?: number | null;
             /** @description Servicio técnico habitual */
             proveedor_id?: number | null;
+            /** @description Quién responde de su mantenimiento */
+            responsable_id?: number | null;
+            /** @description Por qué tiene el mismo número de serie que otra, si es correcto */
+            serie_motivo?: string;
+            /** @enum {string} */
+            titularidad?: "" | "propia" | "alquilada" | "leasing" | "cedida";
             ubicacion_id?: number | null;
             /** @description Euros que costaría una nueva equivalente */
             valor_reposicion?: number | null;
+            vendedor_id?: number | null;
             /** @description Al cambiar: la versión que se estaba viendo. Si ya no es esa, no se guarda */
             version?: number;
         };

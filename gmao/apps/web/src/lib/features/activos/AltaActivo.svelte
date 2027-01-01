@@ -15,7 +15,7 @@
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { normalizar } from '#lib/ui/texto.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { CRITICIDADES, ESTADOS_ACTIVO } from './etiquetas.ts';
+  import { CRITICIDADES, ESTADOS_ACTIVO, TITULARIDADES } from './etiquetas.ts';
   import { restricciones } from '#lib/features/restricciones/mias.svelte.ts';
 
   /**
@@ -49,6 +49,14 @@
   let notas = $state(a?.notas ?? '');
   let padre_id = $state(a?.padre_id ?? 0);
   let centro_coste = $state(a?.centro_coste ?? '');
+  let responsable_id = $state(a?.responsable_id ?? 0);
+  let operativo_id = $state(a?.operativo_id ?? 0);
+  let titularidad = $state<keyof typeof TITULARIDADES>(a?.titularidad ?? '');
+  let fecha_compra = $state(a?.fecha_compra ?? '');
+  let vendedor_id = $state(a?.vendedor_id ?? 0);
+  let coste_compra = $state<number | null>(a?.coste_compra ?? null);
+  let serie_motivo = $state(a?.serie_motivo ?? '');
+  const personas = api('GET', '/api/asignables').catch(() => []);
   let motivo = $state('');
   /** Trasladarla o cambiarle el código queda en su historial, con el porqué. */
   const pideMotivo = $derived(
@@ -98,6 +106,17 @@
     valor_reposicion ??= m.valor_reposicion;
   }
   const otras = $derived(maquinas.filter((x) => x.id !== a?.id));
+  /** Otra del mismo fabricante con el mismo número: suele ser la misma apuntada dos veces. */
+  const gemela = $derived(
+    numero_serie.trim()
+      ? otras.find(
+          (x) =>
+            x.estado !== 'baja' &&
+            x.numero_serie === numero_serie.trim() &&
+            x.fabricante.toLowerCase() === fabricante.trim().toLowerCase(),
+        )
+      : undefined,
+  );
   const ANIO_MAX = new Date().getFullYear() + 1;
 
   const cuerpo = () => ({
@@ -120,6 +139,9 @@
     notas,
     padre_id: padre_id || null,
     centro_coste: centro_coste || null,
+    ...{ responsable_id: responsable_id || null, operativo_id: operativo_id || null, titularidad },
+    ...{ fecha_compra: fecha_compra || null, vendedor_id: vendedor_id || null, coste_compra: coste_compra ?? null },
+    serie_motivo: serie_motivo.trim(),
   });
   /** Lo que había al abrir el formulario, para poder deshacer. */
   const antes = cuerpo();
@@ -237,9 +259,49 @@
       bind:value={numero_serie}
     />
   </label>
+  {#if gemela || serie_motivo || form.error.includes('mismo número de serie')}
+    <label class="campo">
+      <span><Icono nombre="circle-alert" tamano={16} />Por qué es el mismo número</span>
+      <input
+        maxlength="300"
+        required={!!gemela}
+        placeholder="Si son dos máquinas distintas"
+        bind:value={serie_motivo}
+      />
+      {#if gemela}<small class="muted">{gemela.codigo} · {gemela.nombre} tiene ese número de serie.</small>{/if}
+    </label>
+  {/if}
   <h2 class="doc-seccion">
     <Icono nombre="receipt-euro" tamano={17} />Compra y uso <span class="n">se puede rellenar más tarde</span>
   </h2>
+  <label class="campo">
+    <span><Icono nombre="key-round" tamano={16} />De quién es</span>
+    <select bind:value={titularidad}>
+      {#each Object.entries(TITULARIDADES) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+    </select>
+  </label>
+  <label class="campo">
+    <span><Icono nombre="calendar" tamano={16} />Comprada el</span><CampoFecha bind:value={fecha_compra} />
+  </label>
+  {#if sesion.puede('proveedores.ver')}
+    <label class="campo">
+      <span><Icono nombre="externos" tamano={16} />A quién se compró</span>
+      <SelectorProveedor vacio="Sin decir" bind:valor={vendedor_id} />
+    </label>
+  {/if}
+  <label class="campo">
+    <span><Icono nombre="euro" tamano={16} />Lo que costó (€)</span>
+    <input
+      placeholder={restricciones.oculto('activos', 'coste_compra') ? 'Restringido' : 'Añadir'}
+      type="number"
+      max="100000000"
+      min="0"
+      step="0.01"
+      disabled={restricciones.fijo('activos', 'coste_compra')}
+      title={restricciones.fijo('activos', 'coste_compra') ? 'Restringido en esta organización' : undefined}
+      bind:value={coste_compra}
+    />
+  </label>
   <label class="campo">
     <span><Icono nombre="circle-play" tamano={16} />Puesta en servicio</span><CampoFecha
       bind:value={fecha_puesta_servicio}
@@ -284,6 +346,30 @@
         <select bind:value={padre_id}>
           <option value={0}>Ninguna: está suelta</option>
           {#each otras as x (x.id)}<option value={x.id}>{x.codigo} · {x.nombre}</option>{/each}
+        </select>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="wrench" tamano={16} />Quién la mantiene</span>
+        <select bind:value={responsable_id}>
+          <option value={0}>Nadie en concreto</option>
+          {#await personas then l}
+            {#if a?.responsable_id && !l.some((p) => p.id === a.responsable_id)}<option value={a.responsable_id}>
+                {a.responsable}
+              </option>{/if}
+            {#each l as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+          {/await}
+        </select>
+      </label>
+      <label class="campo">
+        <span><Icono nombre="user" tamano={16} />Quién responde de su uso</span>
+        <select bind:value={operativo_id}>
+          <option value={0}>Nadie en concreto</option>
+          {#await personas then l}
+            {#if a?.operativo_id && !l.some((p) => p.id === a.operativo_id)}<option value={a.operativo_id}>
+                {a.operativo}
+              </option>{/if}
+            {#each l as p (p.id)}<option value={p.id}>{p.nombre}</option>{/each}
+          {/await}
         </select>
       </label>
       <label class="campo">

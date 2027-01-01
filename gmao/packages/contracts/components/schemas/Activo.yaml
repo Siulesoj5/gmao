@@ -117,6 +117,31 @@ properties:
   contador_desfase:
     type: number
     description: 'Horas de la máquina menos lo que marca su cuentahoras: no es 0 si se lo han cambiado'
+  responsable_id:
+    type: [integer, 'null']
+    description: Quién responde de su mantenimiento
+  operativo_id:
+    type: [integer, 'null']
+    description: Quién responde de su uso
+  titularidad:
+    type: string
+    enum: ['', propia, alquilada, leasing, cedida]
+  fecha_compra:
+    type: [string, 'null']
+    format: date
+  vendedor_id:
+    type: [integer, 'null']
+  coste_compra:
+    type: [number, 'null']
+  serie_motivo:
+    type: string
+    description: Por qué tiene el mismo número de serie que otra, si es correcto
+  responsable:
+    type: [string, 'null']
+  operativo:
+    type: [string, 'null']
+  vendedor:
+    type: [string, 'null']
   version:
     type: integer
     description: Sube con cada cambio de la ficha
@@ -152,3 +177,13 @@ required:
   - version
   - criticidad_nivel
   - contador_desfase
+  - responsable_id
+  - responsable
+  - operativo_id
+  - operativo
+  - titularidad
+  - fecha_compra
+  - vendedor_id
+  - vendedor
+  - coste_compra
+  - serie_motivo
