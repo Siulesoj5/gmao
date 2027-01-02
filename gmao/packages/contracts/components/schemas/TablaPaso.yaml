@@ -1,0 +1,37 @@
+type: [object, 'null']
+description: La tabla que se rellena en un paso de tipo tabla. Sin puntos, las filas las pone quien la rellena
+properties:
+  columnas:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          description: No cambia al mover la columna ni al cambiarle el nombre
+          type: integer
+        texto:
+          type: string
+        tipo:
+          type: string
+          enum: [numero, bien, texto]
+        unidad:
+          type: string
+        minimo:
+          type: [number, 'null']
+        maximo:
+          type: [number, 'null']
+      required: [id, texto, tipo, unidad, minimo, maximo]
+  puntos:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+        texto:
+          type: string
+      required: [id, texto]
+  ultimo:
+    description: El número más alto que se ha dado en la tabla
+    type: integer
+required: [columnas, puntos, ultimo]

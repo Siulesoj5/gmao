@@ -167,6 +167,7 @@ describe('apartados generados', () => {
         'presupuesto_aprobaciones',
         'presupuesto_cambios',
         'presupuesto_imprevistos',
+        'orden_tarea_casillas',
         'presupuesto_liberaciones',
         'presupuesto_arrastres',
         'presupuesto_meses',

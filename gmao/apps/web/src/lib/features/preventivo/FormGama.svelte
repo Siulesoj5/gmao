@@ -14,7 +14,17 @@
   import CampoCodigo from '#lib/ui/CampoCodigo.svelte';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { aCuerpo, deGama, paraProbar, type PasoForm, pasoVacio, salidas, TIPOS_PASO } from './pasos-gama.ts';
+  import EditorTabla from './EditorTabla.svelte';
+  import {
+    aCuerpo,
+    columnaVacia,
+    deGama,
+    paraProbar,
+    type PasoForm,
+    pasoVacio,
+    salidas,
+    TIPOS_PASO,
+  } from './pasos-gama.ts';
 
   /**
    * Crear o cambiar una gama de mantenimiento: el procedimiento de un trabajo, con su checklist (comprobaciones y
@@ -73,6 +83,7 @@
         { texto: '', mal: false },
         { texto: '', mal: false },
       ];
+    if (t.tipo === 'tabla') t.tabla ??= { columnas: [columnaVacia()], puntos: [], ultimo: 0 };
   }
   /** De qué otros pasos puede depender: los de antes en los que no se escribe. */
   const anteriores = (i: number) =>
@@ -86,6 +97,7 @@
       t.ayuda && 'con ayuda',
       t.opcional && 'se puede dejar',
       t.exige_foto && 'pide foto',
+      t.tipo === 'firma' && t.firma_otro && 'firma otra persona',
       t.si !== null && 'solo sale a veces',
     ]
       .filter(Boolean)
@@ -221,6 +233,7 @@
               </button>
             </div>
           {/if}
+          {#if t.tabla && t.tipo === 'tabla'}<EditorTabla bind:tabla={t.tabla} paso={i + 1} />{/if}
           <details class="mas">
             <summary>Más sobre este paso{resumen(t) ? `: ${resumen(t)}` : ''}</summary>
             <div class="detalle">
@@ -261,6 +274,9 @@
                 <textarea rows="2" maxlength="500" bind:value={t.ayuda}></textarea>
               </label>
               <Interruptor texto="Pedir una foto" bind:marcado={t.exige_foto} />
+              {#if t.tipo === 'firma'}
+                <Interruptor texto="No lo firma quien hace el trabajo" bind:marcado={t.firma_otro} />
+              {/if}
               <Interruptor texto="Se puede terminar sin hacerlo" bind:marcado={t.opcional} />
             </div>
           </details>

@@ -25,6 +25,7 @@ describe('pasos de una gama', () => {
       ...p,
       ...{ posicion: i + 1, exige_aparato: 0 as const, opcional: 0 as const, opciones: [] },
       exige_foto: p.exige_foto ? (1 as const) : (0 as const),
+      ...{ firma_otro: 0 as const, tabla: null },
     }));
     expect(aCuerpo(deGama(guardado))).toEqual(c);
   });
@@ -56,5 +57,33 @@ describe('pasos de una gama', () => {
     contestar(1, { respuesta: 'Bien' });
     expect(salen()).toEqual([1]);
     expect(queToca(pasos).descartados.map((p) => p.posicion)).toEqual([2, 3]);
+  });
+
+  it('la tabla se prueba como la contará el servidor: a medias no está hecha y fuera de los límites está mal', () => {
+    const columna = { unidad: '°C', minimo: null, maximo: null };
+    const tabla = {
+      columnas: [
+        { ...columna, id: 7, texto: 'Temperatura', tipo: 'numero' as const, maximo: 80 },
+        { ...columna, id: null, texto: 'Notas', tipo: 'texto' as const },
+        { ...columna, id: null, texto: ' ', tipo: 'texto' as const },
+      ],
+      puntos: [
+        { id: null, texto: 'Delante' },
+        { id: null, texto: 'Detrás' },
+      ],
+      ultimo: 9,
+    };
+    const [p] = paraProbar([paso(1, { tipo: 'tabla', tabla })]);
+    expect(p!.tabla).toMatchObject({ columnas: [{ id: 7 }, { id: 10 }], puntos: [{ id: 11 }, { id: 12 }] });
+    const con = (...valores: number[]) =>
+      contestado(p!, {
+        filas: valores.map((valor, i) => ({ fila: 11 + i, punto: 'x', casillas: [{ columna: 7, valor }] })),
+      }).resultado;
+    expect([con(), con(20), con(20, 80), con(20, 80.1)]).toEqual(['', '', 'ok', 'mal']);
+    expect(contestado(p!, { resultado: 'na' }).resultado).toBe('na');
+    // Lo de otro tipo no se guarda si al final no es una tabla.
+    expect(aCuerpo([paso(1, { tipo: 'check', tabla, firma_otro: true })])[0]).toMatchObject({
+      ...{ tabla: null, firma_otro: false },
+    });
   });
 });

@@ -1,0 +1,25 @@
+type: object
+description: Una fila de la tabla de un paso
+properties:
+  fila:
+    description: El número del punto. En las tablas de filas libres, el que le toca
+    type: [integer, 'null']
+  punto:
+    type: string
+  casillas:
+    type: array
+    items:
+      type: object
+      properties:
+        columna:
+          type: integer
+        valor:
+          type: [number, 'null']
+        texto:
+          description: Lo escrito, o Bien o Mal
+          type: string
+        mal:
+          type: integer
+          enum: [0, 1]
+      required: [columna]
+required: [fila, punto, casillas]

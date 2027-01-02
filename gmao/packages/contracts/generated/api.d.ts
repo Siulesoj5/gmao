@@ -9459,6 +9459,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ordenes/{id}/tareas/{tarea}/firma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Firmar un paso de la orden, o quitar la firma propia */
+        post: operations["postOrdenesByIdTareasByTareaFirma"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ordenes/{id}/tareas/{tarea}/queda": {
         parameters: {
             query?: never;
@@ -14167,6 +14184,20 @@ export interface components {
          * @enum {string}
          */
         EstadoSegundoFactor: "no_usa" | "por_configurar" | "pendiente" | "activo";
+        /** @description Una fila de la tabla de un paso */
+        FilaPaso: {
+            casillas: {
+                columna: number;
+                /** @enum {integer} */
+                mal?: 0 | 1;
+                /** @description Lo escrito, o Bien o Mal */
+                texto?: string;
+                valor?: number | null;
+            }[];
+            /** @description El número del punto. En las tablas de filas libres, el que le toca */
+            fila: number | null;
+            punto: string;
+        };
         /** @description Respuesta de las rutas que crean algo: su id. */
         Id: {
             id: number;
@@ -14490,6 +14521,11 @@ export interface components {
             exige_aparato: 0 | 1;
             /** @enum {integer} */
             exige_foto: 0 | 1;
+            /**
+             * @description No firma quien hace el trabajo
+             * @enum {integer}
+             */
+            firma_otro: 0 | 1;
             maximo: number | null;
             minimo: number | null;
             /**
@@ -14511,9 +14547,10 @@ export interface components {
             si_es: string;
             /** @description El paso solo toca si en este otro, anterior, ha salido lo que dice si_es */
             si_paso: number | null;
+            tabla: components["schemas"]["TablaPaso"];
             texto: string;
             /** @enum {string} */
-            tipo: "check" | "medida" | "opcion" | "texto" | "fecha";
+            tipo: "check" | "medida" | "opcion" | "texto" | "fecha" | "archivo" | "firma" | "tabla";
             unidad: string;
         };
         /** @description Un paso de una gama, para guardarlo */
@@ -14523,6 +14560,8 @@ export interface components {
             ayuda?: string;
             exige_aparato?: boolean | number;
             exige_foto?: boolean | number;
+            /** @description No firma quien hace el trabajo */
+            firma_otro?: boolean | number;
             maximo?: number | null;
             minimo?: number | null;
             /** @description Se puede terminar sin hacerlo */
@@ -14537,9 +14576,10 @@ export interface components {
             si_es?: string;
             /** @description El paso solo toca si en este otro, anterior, ha salido lo que dice si_es */
             si_paso?: number | null;
+            tabla?: components["schemas"]["TablaPasoEntrada"];
             texto: string;
             /** @enum {string} */
-            tipo?: "check" | "medida" | "opcion" | "texto" | "fecha";
+            tipo?: "check" | "medida" | "opcion" | "texto" | "fecha" | "archivo" | "firma" | "tabla";
             unidad?: string;
         };
         /**
@@ -14972,6 +15012,43 @@ export interface components {
          * @enum {string}
          */
         Rol: "administrador" | "responsable" | "tecnico" | "operador" | "consulta" | "soporte" | "plataforma";
+        /** @description La tabla que se rellena en un paso de tipo tabla. Sin puntos, las filas las pone quien la rellena */
+        TablaPaso: {
+            columnas: {
+                /** @description No cambia al mover la columna ni al cambiarle el nombre */
+                id: number;
+                maximo: number | null;
+                minimo: number | null;
+                texto: string;
+                /** @enum {string} */
+                tipo: "numero" | "bien" | "texto";
+                unidad: string;
+            }[];
+            puntos: {
+                id: number;
+                texto: string;
+            }[];
+            /** @description El número más alto que se ha dado en la tabla */
+            ultimo: number;
+        } | null;
+        /** @description La tabla de un paso, para guardarla */
+        TablaPasoEntrada: {
+            columnas?: {
+                /** @description En una nueva no se manda */
+                id?: number | null;
+                maximo?: number | null;
+                minimo?: number | null;
+                texto: string;
+                /** @enum {string} */
+                tipo?: "numero" | "bien" | "texto";
+                unidad?: string;
+            }[];
+            puntos?: {
+                id?: number | null;
+                texto: string;
+            }[];
+            ultimo?: number;
+        } | null;
         TiempoProveedor: {
             /** @description Sin lo que ha esperado por culpa nuestra */
             cuentan: number;
@@ -39258,6 +39335,8 @@ export interface operations {
                         };
                         tareas: {
                             apartado: string;
+                            /** @description Cuántos archivos tiene, fotos incluidas */
+                            archivos: number;
                             ayuda: string;
                             comentario: string;
                             en_duda: number | null;
@@ -39265,6 +39344,9 @@ export interface operations {
                             exige_aparato: 0 | 1;
                             /** @enum {integer} */
                             exige_foto: 0 | 1;
+                            filas: components["schemas"]["FilaPaso"][];
+                            /** @enum {integer} */
+                            firma_otro: 0 | 1;
                             fotos: number;
                             hecho: string | null;
                             id: number;
@@ -39294,9 +39376,10 @@ export interface operations {
                             resultado: "" | "ok" | "mal" | "na";
                             si_es: string;
                             si_paso: number | null;
+                            tabla: components["schemas"]["TablaPaso"];
                             texto: string;
                             /** @enum {string} */
-                            tipo: "check" | "medida" | "opcion" | "texto" | "fecha";
+                            tipo: "check" | "medida" | "opcion" | "texto" | "fecha" | "archivo" | "firma" | "tabla";
                             unidad: string;
                             usuario: string | null;
                             usuario_id: number | null;
@@ -41261,6 +41344,8 @@ export interface operations {
             content: {
                 "application/json": {
                     comentario?: string;
+                    /** @description En los de tabla. Se puede guardar a medias */
+                    filas?: components["schemas"]["FilaPaso"][];
                     instrumento_id?: number | null;
                     /** @description Lo elegido, lo escrito o la fecha, según el tipo de paso */
                     respuesta?: string;
@@ -41282,6 +41367,41 @@ export interface operations {
                         ok: true;
                         /** @enum {string} */
                         resultado: "" | "ok" | "mal" | "na";
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postOrdenesByIdTareasByTareaFirma: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                tarea: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    conforme?: boolean;
+                    /** @description Qué no está bien. Hace falta si no está conforme */
+                    nota?: string;
+                    quitar?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

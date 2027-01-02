@@ -39,7 +39,7 @@
   function rango(t: Gama['tareas'][number]): string {
     return [limites(t), t.exige_aparato ? 'diciendo con qué aparato' : ''].filter(Boolean).join(', ');
   }
-  function limites(t: Gama['tareas'][number]): string {
+  function limites(t: Pick<Gama['tareas'][number], 'unidad' | 'minimo' | 'maximo'>): string {
     const u = t.unidad ? ` ${t.unidad}` : '';
     if (t.minimo !== null && t.maximo !== null) return `${numero(t.minimo)} – ${numero(t.maximo)}${u}`;
     if (t.maximo !== null) return `≤ ${numero(t.maximo)}${u}`;
@@ -49,7 +49,12 @@
 
   /** «Solo si en el paso 2 sale «Mal» · Pide foto». */
   const notas = (t: Gama['tareas'][number]) =>
-    [condicionEnTexto(t), t.exige_foto && 'Pide una foto', t.opcional && 'Se puede terminar sin hacerlo']
+    [
+      condicionEnTexto(t),
+      t.exige_foto && 'Pide una foto',
+      t.firma_otro && 'No lo firma quien hace el trabajo',
+      t.opcional && 'Se puede terminar sin hacerlo',
+    ]
       .filter(Boolean)
       .join(' · ');
 
@@ -140,8 +145,35 @@
                   <span class="rango">{rango(t) || '—'}</span>
                 {:else if t.tipo === 'opcion'}
                   <span class="lista-opciones">{t.opciones.map((o) => o.texto).join(' / ')}</span>
-                {:else if t.tipo !== 'check'}
-                  <span class="escribir">{t.tipo === 'fecha' ? 'Fecha' : 'Se escribe'}</span>
+                {:else if t.tipo !== 'check' && t.tipo !== 'tabla'}
+                  <span class="escribir">
+                    {{ fecha: 'Fecha', texto: 'Se escribe', archivo: 'Archivo', firma: 'Firma' }[t.tipo]}
+                  </span>
+                {/if}
+                {#if t.tabla}
+                  <div class="tabla-ancha rellenar">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{t.tabla.puntos.length ? 'Punto' : 'De qué'}</th>
+                          {#each t.tabla.columnas as c (c.id)}
+                            <th>
+                              {c.texto}
+                              {#if limites(c)}<span class="nota">{limites(c)}</span>{/if}
+                            </th>
+                          {/each}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {#each t.tabla.puntos.length ? t.tabla.puntos : [1, 2, 3].map( (id) => ({ id, texto: '' }) ) as p (p.id)}
+                          <tr>
+                            <td>{p.texto}&nbsp;</td>
+                            {#each t.tabla.columnas as c (c.id)}<td></td>{/each}
+                          </tr>
+                        {/each}
+                      </tbody>
+                    </table>
+                  </div>
                 {/if}
               </li>
             {:else}
@@ -222,12 +254,16 @@
 </Cargando>
 
 <style>
+  .rellenar {
+    flex: 1 1 100%;
+  }
   .pasos {
     list-style: none;
     padding: 0;
     margin: 0;
   }
   .pasos li {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 12px;
