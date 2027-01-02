@@ -1,3 +1,4 @@
+import { guardadoParaImprevistos, imprevistos } from './imprevistos.ts';
 import { inversion } from './inversion.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
@@ -35,6 +36,7 @@ costes.route('/', comunes);
 costes.route('/', excesos);
 costes.route('/', facturas);
 costes.route('/', finDeAnio);
+costes.route('/', imprevistos);
 costes.route('/', inversion);
 costes.route('/', costeMaquinas);
 costes.route('/', costeParadas);
@@ -79,7 +81,9 @@ costes.get('/', async (c) => {
     por_aprobar,
   } = await comprometido(...([db, c.get('user'), anio, new Date().toISOString().slice(0, 10)] as const));
   const pendiente = { cuotas: faltan, trabajos, por_aprobar };
+  const guardado = total > 0 ? await guardadoParaImprevistos(db, orgDe(c.get('user')), anio) : 0;
   return reply<'getCostes'>(c, {
+    guardado,
     anio,
     presupuesto: r2(total),
     presupuesto_inicial: r2(totalPresupuesto(pres, (p) => p.inicial)),
@@ -90,7 +94,7 @@ costes.get('/', async (c) => {
     inversion: r2(gasto.inversion),
     sin_maquina: r2(sinMaquina),
     comprometido: pendiente,
-    disponible: total > 0 ? r2(total - real + recuperado - pendiente.cuotas - pendiente.trabajos) : null,
+    disponible: total > 0 ? r2(total - real + recuperado - pendiente.cuotas - pendiente.trabajos - guardado) : null,
     faltan_datos: await faltanDatos(c, anio),
     desviacion_pct: desviacion(real, total),
     despues_de_cerrar: gasto.despues,

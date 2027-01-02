@@ -217,3 +217,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0210](0210-consigna-por-pagar.md) | De la consigna se lleva la cuenta de lo gastado y por pagar; no crea gastos nuevos |
 | [0211](0211-material-protegido.md) | Lo protegido de un repuesto no se gasta ni se reserva sin un permiso con motivo y fecha |
 | [0212](0212-con-cuanto-se-acabara-el-anio.md) | La previsión del año suma lo gastado, lo decidido y lo que se calcula que falta, por separado |
+| [0213](0213-imprevistos-y-cambio-de-anio.md) | Una parte del presupuesto se guarda para imprevistos, y lo que sobra pasa al año siguiente si alguien lo decide |

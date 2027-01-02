@@ -21,6 +21,8 @@
             schema:
               type: object
               properties:
+                guardado:
+                  type: number
                 anio:
                   type: integer
                 presupuesto:
@@ -288,6 +290,7 @@
                     - mejora
                     - general
               required:
+                - guardado
                 - meses_pct
                 - presupuesto_inicial
                 - despues_de_cerrar
@@ -2385,5 +2388,256 @@
                   sin_precio,
                   sin_fecha,
                 ]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/imprevistos:
+  get:
+    tags:
+      - costes
+    operationId: getCostesImprevistos
+    summary: Lo guardado para imprevistos y lo que viene del año anterior
+    parameters:
+      - name: anio
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                guardado:
+                  type: [object, 'null']
+                  properties:
+                    importe:
+                      type: number
+                    dos_personas:
+                      type: boolean
+                    motivo:
+                      type: string
+                    usuario:
+                      type: [string, 'null']
+                    cambiado:
+                      type: string
+                    soltado:
+                      type: number
+                    libre:
+                      type: number
+                  required: [importe, dos_personas, motivo, usuario, cambiado, soltado, libre]
+                liberaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      maquina:
+                        type: [string, 'null']
+                      importe:
+                        type: number
+                      motivo:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [pedida, vale, rechazada]
+                      pedido_por_id:
+                        type: [integer, 'null']
+                      pedido_por:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      decidido_por:
+                        type: [string, 'null']
+                      decidido:
+                        type: [string, 'null']
+                      respuesta:
+                        type: string
+                    required:
+                      [
+                        id,
+                        maquina,
+                        importe,
+                        motivo,
+                        estado,
+                        pedido_por_id,
+                        pedido_por,
+                        creado,
+                        decidido_por,
+                        decidido,
+                        respuesta,
+                      ]
+                pasado:
+                  type: [object, 'null']
+                  properties:
+                    importe:
+                      type: number
+                    sobraba:
+                      type: number
+                    encargado:
+                      type: number
+                    motivo:
+                      type: string
+                    usuario:
+                      type: [string, 'null']
+                    creado:
+                      type: string
+                  required: [importe, sobraba, encargado, motivo, usuario, creado]
+                por_pasar:
+                  type: [object, 'null']
+                  properties:
+                    sobro:
+                      type: number
+                    encargado:
+                      type: number
+                    todo:
+                      type: boolean
+                    como_mucho:
+                      type: number
+                  required: [sobro, encargado, todo, como_mucho]
+              required: [guardado, liberaciones, pasado, por_pasar]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - costes
+    operationId: putCostesImprevistos
+    summary: Cambia cuánto se guarda para imprevistos en un año
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              importe:
+                type: number
+              dos_personas:
+                type: boolean
+              motivo:
+                type: string
+            required: [anio, importe, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/imprevistos/liberaciones:
+  post:
+    tags:
+      - costes
+    operationId: postCostesImprevistosLiberaciones
+    summary: Pide o suelta dinero de lo guardado para imprevistos
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              anio:
+                type: integer
+              activo_id:
+                type: [integer, 'null']
+              importe:
+                type: number
+              motivo:
+                type: string
+            required: [anio, importe, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                vale:
+                  type: boolean
+              required: [id, vale]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/imprevistos/liberaciones/{id}/decision:
+  post:
+    tags:
+      - costes
+    operationId: postCostesImprevistosLiberacionesByIdDecision
+    summary: Acepta o no lo que se ha pedido de los imprevistos
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vale:
+                type: boolean
+              respuesta:
+                type: string
+            required: [vale]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/costes/arrastre:
+  post:
+    tags:
+      - costes
+    operationId: postCostesArrastre
+    summary: Pasa al año siguiente parte de lo que sobró del presupuesto
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              de_anio:
+                type: integer
+              importe:
+                type: number
+              motivo:
+                type: string
+            required: [de_anio, importe, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
       default:
         $ref: ../components/responses/Error.yaml

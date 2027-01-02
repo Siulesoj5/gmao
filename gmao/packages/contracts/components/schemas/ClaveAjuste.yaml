@@ -6,6 +6,7 @@ enum:
   - umbral_aprobacion_gasto
   - umbral_aprobacion_compra
   - parar_sin_presupuesto
+  - pasar_todo_lo_que_sobra
   - validar_otra_persona
   - validar_con_peligro
   - sugerencias_anonimas

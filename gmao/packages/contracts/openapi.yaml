@@ -1043,6 +1043,14 @@ paths:
     $ref: ./paths/costes.yaml#/~1api~1costes~1comunes
   /api/costes/fin-de-anio:
     $ref: ./paths/costes.yaml#/~1api~1costes~1fin-de-anio
+  /api/costes/imprevistos:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1imprevistos
+  /api/costes/imprevistos/liberaciones:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1imprevistos~1liberaciones
+  /api/costes/imprevistos/liberaciones/{id}/decision:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1imprevistos~1liberaciones~1{id}~1decision
+  /api/costes/arrastre:
+    $ref: ./paths/costes.yaml#/~1api~1costes~1arrastre
   /api/costes/prevision:
     $ref: ./paths/costes.yaml#/~1api~1costes~1prevision
   /api/costes/prevision/{id}:

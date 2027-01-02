@@ -11,6 +11,7 @@ import { ajustesDe } from '../../organizaciones/infra/ajustes.ts';
 import { cabe } from '../domain/disponible.ts';
 import { comprometido } from './cargos.ts';
 import { gastoDelAnio } from './gasto.ts';
+import { guardadoParaImprevistos } from './imprevistos.ts';
 import { presupuestosDe, totalPresupuesto } from './presupuestos.ts';
 
 /**
@@ -30,14 +31,19 @@ export async function disponiblePara(
   const suyo = lineas.find((l) => l.activo_id === o.activo_id)?.importe ?? 0;
   const total = totalPresupuesto(lineas, (l) => l.importe);
   if (!total && !suyo) return { anio, ...cabe([], 0) };
-  const [gasto, pendiente] = await Promise.all([gastoDelAnio(db, u, anio), comprometido(db, u, anio, hoy, o.id)]);
+  const [gasto, pendiente, guardado] = await Promise.all([
+    gastoDelAnio(db, u, anio),
+    comprometido(db, u, anio, hoy, o.id),
+    guardadoParaImprevistos(db, org, anio),
+  ]);
   const maquina = gasto.activos.get(o.activo_id);
   return {
     anio,
     ...cabe(
       [
         {
-          ...{ maquina: null, presupuesto: total },
+          // Lo guardado para imprevistos no se gasta hasta que se suelta.
+          ...{ maquina: null, presupuesto: total - guardado },
           gastado: gasto.meses.reduce((s, m) => s + m.total, 0) + gasto.despues - gasto.recuperado,
           comprometido: pendiente.cuotas + pendiente.trabajos,
         },
