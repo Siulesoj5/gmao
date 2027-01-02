@@ -3536,3 +3536,138 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/consigna:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenConsigna
+    summary: Lo gastado del material en consigna que falta por pagar, y lo ya pagado
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                almacenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      propietario:
+                        type: string
+                      lineas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            repuesto_id:
+                              type: integer
+                            codigo:
+                              type: string
+                            descripcion:
+                              type: string
+                            unidad:
+                              type: string
+                            cantidad:
+                              type: number
+                            precio:
+                              type: number
+                            ultimo:
+                              type: integer
+                            desde:
+                              type: string
+                          required: [repuesto_id, codigo, descripcion, unidad, cantidad, precio, ultimo, desde]
+                    required: [id, nombre, propietario, lineas]
+                hechas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      proveedor:
+                        type: string
+                      importe:
+                        type: number
+                      documento:
+                        type: string
+                      notas:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      lineas:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            codigo:
+                              type: string
+                            unidad:
+                              type: string
+                            cantidad:
+                              type: number
+                            precio:
+                              type: number
+                          required: [codigo, unidad, cantidad, precio]
+                    required: [id, almacen_id, almacen, proveedor, importe, documento, notas, usuario, creado, lineas]
+              required: [almacenes, hechas]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenConsigna
+    summary: Da por acordado el pago de lo gastado de un almacén en consigna
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              documento:
+                type: string
+              notas:
+                type: string
+              lineas:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    repuesto_id:
+                      type: integer
+                    cantidad:
+                      type: number
+                    precio:
+                      type: number
+                  required: [repuesto_id, cantidad, precio]
+            required: [almacen_id, documento, lineas]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                importe:
+                  type: number
+              required: [id, importe]
+      default:
+        $ref: ../components/responses/Error.yaml

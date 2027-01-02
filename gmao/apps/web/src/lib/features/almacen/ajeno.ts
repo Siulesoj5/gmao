@@ -33,3 +33,7 @@ export const loQueDeja = (a: Articulo): string =>
         : a.dejan > 0
           ? `Se pueden gastar ${numero(a.dejan)}`
           : 'Permiso gastado';
+
+/** Cada línea se redondea al céntimo y luego se suma, igual que al guardarlo. */
+export const totalDe = (lineas: readonly { cantidad: number; precio: number }[]): number =>
+  Math.round(lineas.reduce((s, l) => s + Math.round(l.cantidad * l.precio * 100) / 100, 0) * 100) / 100;
