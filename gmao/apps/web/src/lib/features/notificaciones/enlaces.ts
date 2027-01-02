@@ -45,6 +45,7 @@ const PAGINAS = [
     '/almacen/cuentas',
     '/almacen/importancia',
     '/almacen/ajeno',
+    '/almacen/protegido',
     '/almacen/revisiones',
     '/competencias',
     '/configuracion',

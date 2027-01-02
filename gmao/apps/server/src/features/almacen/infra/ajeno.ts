@@ -93,6 +93,34 @@ export async function permisoDeUso(
   };
 }
 
+/** Lo que hay de otras empresas y hoy no se podría gastar en esa máquina: no se cuenta con ello para reservar. */
+export async function ajenoSinPermiso(
+  db: D1Database,
+  org: number,
+  x: { repuesto: number; activo: number | null },
+): Promise<number> {
+  const { results: hay } = await db
+    .prepare(
+      `SELECT al.id, e.cantidad FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
+       WHERE e.repuesto_id = ? AND al.organizacion_id = ? AND al.tipo = 'terceros' AND e.cantidad > 0`,
+    )
+    .bind(x.repuesto, org)
+    .all<{ id: number; cantidad: number }>();
+  if (!hay.length) return 0;
+  const { results } = await db
+    .prepare(`${PERMISOS} WHERE x.almacen_id IN (SELECT value FROM json_each(?)) AND x.retirado IS NULL`)
+    .bind(JSON.stringify(hay.map((h) => h.id)))
+    .all<Permiso>();
+  const hoy = await hoyEn(db, org);
+  return hay.reduce((suma, h) => {
+    const valen = sirven(
+      results.filter((p) => p.almacen_id === h.id),
+      ...([x.repuesto, x.activo, hoy] as const),
+    );
+    return suma + Math.max(0, h.cantidad - (valen.length ? (loQueDejan(valen) ?? Infinity) : 0));
+  }, 0);
+}
+
 ajeno.get('/ajeno', async (c) => {
   const db = c.env.DB;
   const u = c.get('user');
@@ -287,6 +315,20 @@ ajeno.post('/ajeno/cambios', async (c) => {
       ...{ repuesto_id: r.id, almacen_id, tipo: 'traslado', cantidad: n, precio, usuario_id: u.id, lote_id },
       comentario: `${texto}. ${documento}`,
     });
+  // Lo protegido no se pasa a otra empresa: antes hay que dejar de protegerlo.
+  if (destino.tipo === 'terceros') {
+    const sobra = await db
+      .prepare(
+        `SELECT (SELECT COALESCE(SUM(e.cantidad), 0) FROM existencias e JOIN almacenes al ON al.id = e.almacen_id
+           WHERE e.repuesto_id = x.repuesto_id AND al.organizacion_id = x.organizacion_id AND al.tipo <> 'terceros')
+           - x.cantidad AS n
+         FROM material_protegido x WHERE x.organizacion_id = ? AND x.repuesto_id = ? AND x.retirado IS NULL`,
+      )
+      .bind(org, r.id)
+      .first<number>('n');
+    if (sobra !== null && cantidad > sobra)
+      fail(409, 'Parte está protegida: cambia antes lo protegido en «Material protegido»');
+  }
   const propio = destino.tipo === 'propio';
   const nuestras = propio
     ? ((await db

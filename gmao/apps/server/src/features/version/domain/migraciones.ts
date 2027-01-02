@@ -195,4 +195,5 @@ export const MIGRACIONES = [
   '0353_codigos_de_repuesto.sql',
   '0354_material_de_otros.sql',
   '0355_consigna_por_pagar.sql',
+  '0356_material_protegido.sql',
 ] as const;

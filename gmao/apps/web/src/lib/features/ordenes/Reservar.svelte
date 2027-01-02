@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import { api, type Esquema, mensajeDeError } from '#lib/api/client.ts';
+  import PedirProtegido from '#lib/features/almacen/PedirProtegido.svelte';
   import SelectorRepuesto from '#lib/features/almacen/SelectorRepuesto.svelte';
   import { avisos } from '#lib/ui/toast.svelte.ts';
 
@@ -16,12 +17,15 @@
     .catch(() => undefined);
   let repuesto = $state(0);
   let cantidad = $state(1);
+  /** Lo último que no se ha podido reservar: si es por estar protegido, se ofrece pedir permiso. */
+  let fallo = $state.raw<{ repuesto: number; cantidad: number } | null>(null);
 
   async function reservar() {
     const params = { id: ordenId };
     const repuesto_id = repuesto;
     const antes = reservas.find((r) => r.repuesto_id === repuesto_id)?.cantidad;
     const recargar = alCambiar;
+    fallo = null;
     try {
       await api('POST', '/api/ordenes/{id}/reservas', { params, body: { repuesto_id, cantidad } });
       avisos.hecho(
@@ -36,6 +40,7 @@
       recargar();
     } catch (e) {
       avisos.error(mensajeDeError(e));
+      fallo = { repuesto: repuesto_id, cantidad };
     }
   }
 </script>
@@ -63,3 +68,6 @@
     Reservar
   </button>
 </div>
+{#if fallo}
+  {#key fallo}<PedirProtegido repuestoId={fallo.repuesto} {ordenId} sacar={fallo.cantidad} />{/key}
+{/if}

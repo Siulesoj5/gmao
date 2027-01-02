@@ -3671,3 +3671,318 @@
               required: [id, importe]
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/protegido:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenProtegido
+    summary: Lo que no se puede gastar sin permiso, cómo está y quién lo ha pedido
+    parameters:
+      - name: repuesto_id
+        in: query
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                articulos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      motivo:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      hay:
+                        type: number
+                      protegida:
+                        type: number
+                      dos_personas:
+                        type: boolean
+                      libre:
+                        type: number
+                      con_permiso:
+                        type: number
+                      reservado:
+                        type: number
+                      comprometido:
+                        type: number
+                      falta:
+                        type: number
+                      avisos:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      [
+                        id,
+                        codigo,
+                        descripcion,
+                        unidad,
+                        motivo,
+                        usuario,
+                        creado,
+                        hay,
+                        protegida,
+                        dos_personas,
+                        libre,
+                        con_permiso,
+                        reservado,
+                        comprometido,
+                        falta,
+                        avisos,
+                      ]
+                autorizaciones:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto_id:
+                        type: integer
+                      repuesto:
+                        type: string
+                      unidad:
+                        type: string
+                      orden_id:
+                        type: [integer, 'null']
+                      orden:
+                        type: [string, 'null']
+                      maquina:
+                        type: [string, 'null']
+                      cantidad:
+                        type: number
+                      usado:
+                        type: number
+                      hasta:
+                        type: string
+                      motivo:
+                        type: string
+                      estado:
+                        type: string
+                        enum: [pedida, vale, rechazada, retirada]
+                      pedido_por_id:
+                        type: [integer, 'null']
+                      pedido_por:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      decidido_por_id:
+                        type: [integer, 'null']
+                      decidido_por:
+                        type: [string, 'null']
+                      decidido:
+                        type: [string, 'null']
+                      respuesta:
+                        type: string
+                    required:
+                      [
+                        id,
+                        repuesto_id,
+                        repuesto,
+                        unidad,
+                        orden_id,
+                        orden,
+                        maquina,
+                        cantidad,
+                        usado,
+                        hasta,
+                        motivo,
+                        estado,
+                        pedido_por_id,
+                        pedido_por,
+                        creado,
+                        decidido_por_id,
+                        decidido_por,
+                        decidido,
+                        respuesta,
+                      ]
+                antes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      repuesto:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      motivo:
+                        type: string
+                      creado:
+                        type: string
+                      retirado:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                    required: [id, repuesto, unidad, cantidad, motivo, creado, retirado, usuario]
+              required: [hoy, articulos, autorizaciones, antes]
+      default:
+        $ref: ../components/responses/Error.yaml
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenProtegido
+    summary: Protege una cantidad de un repuesto, la cambia o deja de protegerlo
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              cantidad:
+                type: number
+              dos_personas:
+                type: boolean
+              motivo:
+                type: string
+            required: [repuesto_id, cantidad, motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/protegido/autorizaciones:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenProtegidoAutorizaciones
+    summary: Pide o da permiso para gastar material protegido
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              orden_id:
+                type: [integer, 'null']
+              cantidad:
+                type: number
+              hasta:
+                type: string
+              motivo:
+                type: string
+            required: [repuesto_id, cantidad, hasta, motivo]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                vale:
+                  type: boolean
+              required: [id, vale]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/protegido/autorizaciones/{id}/decision:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenProtegidoAutorizacionesByIdDecision
+    summary: Da por bueno o no un permiso pedido para material protegido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              vale:
+                type: boolean
+              respuesta:
+                type: string
+            required: [vale]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/protegido/autorizaciones/{id}/retirar:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenProtegidoAutorizacionesByIdRetirar
+    summary: Retira un permiso para gastar material protegido
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
+      default:
+        $ref: ../components/responses/Error.yaml

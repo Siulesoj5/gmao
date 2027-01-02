@@ -49,6 +49,7 @@ export const RUTAS_MENU = [
   '/almacen/analisis',
   '/almacen/importancia',
   '/almacen/ajeno',
+  '/almacen/protegido',
   '/almacen/cuadro',
   '/proveedores',
   '/produccion',

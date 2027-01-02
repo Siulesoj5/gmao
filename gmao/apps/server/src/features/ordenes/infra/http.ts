@@ -1,4 +1,4 @@
-import { permisoDeUso } from '../../almacen/infra/ajeno.ts';
+import { permisosDeReserva, permisosDeSalida, vuelveALoProtegido } from '../../almacen/infra/protegido.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
@@ -44,7 +44,7 @@ import {
   faltaAprobarGasto,
 } from '../domain/externos.ts';
 import { loteQueSale, porQueEseLote } from '../../almacen/infra/lotes.ts';
-import { disponibleEnOrganizacion, estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
+import { estadoRepuesto, sentenciasMovimiento } from '../../almacen/infra/stock.ts';
 import { avisoStockBajo } from '../../almacen/infra/avisos.ts';
 import { buscarActivo } from '../../activos/infra/d1-repo.ts';
 import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
@@ -940,22 +940,27 @@ ordenes.post('/:id/materiales', async (c) => {
   let precio = r.precio;
   let lote_id = optionalId(b.lote_id, 'Lote');
   let salta = '';
-  let uso: Awaited<ReturnType<typeof permisoDeUso>> = { permiso_id: null, comprobar: [] };
+  let uso: Pick<Parameters<typeof sentenciasMovimiento>[1], 'permiso_id' | 'autorizacion_id' | 'protegida'> = {};
+  let comprobar: D1PreparedStatement[] = [];
   if (b.devolver) {
     const usada = (await materiales(db, o.id)).find(
       (m) => m.repuesto_id === r.id && m.almacen_id === almacenId && m.lote_id === lote_id,
     );
     if (!usada || usada.cantidad < cantidad) fail(400, 'No se puede devolver más de lo que se sacó para esta orden');
     precio = Math.round((usada.coste / usada.cantidad) * 10_000) / 10_000;
+    uso = await vuelveALoProtegido(db, o.id, r.id, cantidad);
   } else if (r.enAlmacen < cantidad) {
     fail(409, `No hay bastantes existencias en ese almacén (quedan ${r.enAlmacen})`);
   } else {
     lote_id = await loteQueSale(db, orgDe(u), r, almacenId, b.lote_id, cantidad, true);
     salta = await porQueEseLote(db, lote_id, almacenId, b.motivo_lote);
-    uso = await permisoDeUso(db, orgDe(u), { almacen: almacenId, repuesto: r.id, cantidad, activo: o.activo_id });
+    const s = await permisosDeSalida(db, orgDe(u), {
+      ...{ almacen: almacenId, repuesto: r.id, cantidad, persona: u.id, orden: o },
+    });
+    [uso, comprobar] = [s.movimiento, s.comprobar];
   }
   await db.batch([
-    ...uso.comprobar,
+    ...comprobar,
     // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
     b.devolver
       ? exigir(
@@ -982,7 +987,7 @@ ordenes.post('/:id/materiales', async (c) => {
       cantidad: b.devolver ? cantidad : -cantidad,
       precio,
       lote_id,
-      permiso_id: uso.permiso_id,
+      ...uso,
       orden_id: o.id,
       usuario_id: u.id,
       comentario: [optionalText(b.comentario, 300), salta].filter(Boolean).join('. '),
@@ -1216,16 +1221,17 @@ ordenes.post('/:id/reservas', async (c) => {
   const b = await readOpBody<'postOrdenesByIdReservas'>(c);
   const repuesto = optionalId(b.repuesto_id, 'Repuesto') ?? fail(400, 'Falta el repuesto');
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 100_000) ?? fail(400, 'Falta la cantidad');
-  const disponible = await disponibleEnOrganizacion(db, repuesto, orgDe(u), o.id);
-  if (disponible < cantidad) fail(409, `No hay bastante disponible para reservar (quedan ${disponible})`);
-  await db
-    .prepare(
-      `INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad, reservado_por) VALUES (?, ?, ?, ?)
+  const comprobar = await permisosDeReserva(db, orgDe(u), { repuesto, cantidad, persona: u.id, orden: o });
+  await db.batch([
+    ...comprobar,
+    db
+      .prepare(
+        `INSERT INTO orden_reservas (orden_id, repuesto_id, cantidad, reservado_por) VALUES (?, ?, ?, ?)
        ON CONFLICT (orden_id, repuesto_id) DO UPDATE SET cantidad = excluded.cantidad,
          reservado_por = excluded.reservado_por`,
-    )
-    .bind(o.id, repuesto, cantidad, u.id)
-    .run();
+      )
+      .bind(o.id, repuesto, cantidad, u.id),
+  ]);
   return reply<'postOrdenesByIdReservas'>(c, { ok: true }, 201);
 });
 

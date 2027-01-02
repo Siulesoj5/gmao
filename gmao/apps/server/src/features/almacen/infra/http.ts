@@ -46,6 +46,7 @@ import {
   puntoEfectivo,
 } from '../domain/valoracion.ts';
 import { ajeno } from './ajeno.ts';
+import { protegido } from './protegido.ts';
 import { consigna } from './consigna.ts';
 import { codigos, comprobarCodigoUsado, guardarCodigoAnterior } from './codigos.ts';
 import { importancia } from './importancia.ts';
@@ -107,6 +108,7 @@ almacen.route('/', precios);
 almacen.route('/', importancia);
 almacen.route('/', codigos);
 almacen.route('/', ajeno);
+almacen.route('/', protegido);
 almacen.route('/', consigna);
 
 // ─── Almacenes (tabla maestra) ───

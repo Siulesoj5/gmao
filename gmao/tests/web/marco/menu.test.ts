@@ -93,6 +93,7 @@ describe('menú según los permisos', () => {
       'Gasto y sobrantes',
       'Los más importantes',
       'Material de otros',
+      'Material protegido',
       'Proveedores',
       'Contratos y garantías',
       'Costes y presupuesto',

@@ -1,4 +1,4 @@
-import { permisoDeUso } from '../../almacen/infra/ajeno.ts';
+import { permisosDeSalida } from '../../almacen/infra/protegido.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requirePermiso, tiene } from '../../../shared/acceso.ts';
@@ -221,7 +221,7 @@ maletines.post('/:id/meter', async (c) => {
     if (r.enAlmacen < cantidad) fail(409, `En ese almacén quedan ${r.enAlmacen}`);
     const lote_id = await loteQueSale(db, org, r, almacen_id, b.lote_id, cantidad, true);
     const salta = await porQueEseLote(db, lote_id, almacen_id, b.motivo_lote);
-    const uso = await permisoDeUso(db, org, { almacen: almacen_id, repuesto: r.id, cantidad });
+    const uso = await permisosDeSalida(db, org, { almacen: almacen_id, repuesto: r.id, cantidad, persona: u.id });
     sentencias = [
       ...uso.comprobar,
       exigir(
@@ -231,7 +231,7 @@ maletines.post('/:id/meter', async (c) => {
       ),
       ...sentenciasMovimiento(db, {
         ...{ repuesto_id: r.id, almacen_id, cantidad: -cantidad, precio: r.precio, usuario_id: u.id, lote_id },
-        permiso_id: uso.permiso_id,
+        ...uso.movimiento,
         ...{ tipo: 'salida', comentario: [`Para el maletín ${m.nombre}`, salta].filter(Boolean).join('. ') },
       }),
       db

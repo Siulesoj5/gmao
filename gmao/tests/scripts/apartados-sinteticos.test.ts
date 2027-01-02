@@ -70,6 +70,7 @@ describe('apartados generados', () => {
       ...['invitaciones', 'credenciales_tecnicas', 'delegaciones'],
       ...['repuesto_proveedores', 'repuesto_equivalentes', 'repuesto_fusiones', 'precios_de_compra'],
       ...['repuesto_importancias', 'repuesto_codigos'],
+      ...['material_protegido', 'autorizaciones_protegido'],
       ...['permisos_material', 'cambios_de_dueno', 'liquidaciones_consigna', 'liquidacion_lineas'],
       ...['modelos_maquina', 'modelo_repuestos', 'modelo_planes', 'componentes', 'datos_rodamiento', 'datos_husillo'],
       ...['configuracion_versiones', 'configuracion_cambios', 'plantillas_configuracion'],

@@ -1704,6 +1704,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/protegido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que no se puede gastar sin permiso, cómo está y quién lo ha pedido */
+        get: operations["getAlmacenProtegido"];
+        put?: never;
+        /** Protege una cantidad de un repuesto, la cambia o deja de protegerlo */
+        post: operations["postAlmacenProtegido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/protegido/autorizaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pide o da permiso para gastar material protegido */
+        post: operations["postAlmacenProtegidoAutorizaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/protegido/autorizaciones/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Da por bueno o no un permiso pedido para material protegido */
+        post: operations["postAlmacenProtegidoAutorizacionesByIdDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/protegido/autorizaciones/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retira un permiso para gastar material protegido */
+        post: operations["postAlmacenProtegidoAutorizacionesByIdRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/recuentos": {
         parameters: {
             query?: never;
@@ -19431,6 +19500,210 @@ export interface operations {
                         ok: true;
                         /** @description Cuántas líneas se han quedado por revisar */
                         por_revisar: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenProtegido: {
+        parameters: {
+            query?: {
+                repuesto_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        antes: {
+                            cantidad: number;
+                            creado: string;
+                            id: number;
+                            motivo: string;
+                            repuesto: string;
+                            retirado: string;
+                            unidad: string;
+                            usuario: string | null;
+                        }[];
+                        articulos: {
+                            avisos: string[];
+                            codigo: string;
+                            comprometido: number;
+                            con_permiso: number;
+                            creado: string;
+                            descripcion: string;
+                            dos_personas: boolean;
+                            falta: number;
+                            hay: number;
+                            id: number;
+                            libre: number;
+                            motivo: string;
+                            protegida: number;
+                            reservado: number;
+                            unidad: string;
+                            usuario: string | null;
+                        }[];
+                        autorizaciones: {
+                            cantidad: number;
+                            creado: string;
+                            decidido: string | null;
+                            decidido_por: string | null;
+                            decidido_por_id: number | null;
+                            /** @enum {string} */
+                            estado: "pedida" | "vale" | "rechazada" | "retirada";
+                            hasta: string;
+                            id: number;
+                            maquina: string | null;
+                            motivo: string;
+                            orden: string | null;
+                            orden_id: number | null;
+                            pedido_por: string | null;
+                            pedido_por_id: number | null;
+                            repuesto: string;
+                            repuesto_id: number;
+                            respuesta: string;
+                            unidad: string;
+                            usado: number;
+                        }[];
+                        hoy: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenProtegido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cantidad: number;
+                    dos_personas?: boolean;
+                    motivo: string;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenProtegidoAutorizaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cantidad: number;
+                    hasta: string;
+                    motivo: string;
+                    orden_id?: number | null;
+                    repuesto_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        vale: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenProtegidoAutorizacionesByIdDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    respuesta?: string;
+                    vale: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenProtegidoAutorizacionesByIdRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
