@@ -1,5 +1,5 @@
 /**
- * Cuentas de la pantalla de costes: cuánto del año ha pasado, la previsión al cierre, cómo va cada máquina frente a
+ * Cuentas de la pantalla de costes: cuánto del año ha pasado, cómo va cada máquina frente a
  * su presupuesto y la propuesta de presupuesto para el año que viene. Los importes los da el servidor (órdenes
  * terminadas en el año: mano de obra, repuestos, otros materiales y servicios externos, UNE-EN 15341:2019, E3).
  */
@@ -38,19 +38,6 @@ export function repartoComo(gastado: readonly number[]): number[] | null {
   decimas[decimas.indexOf(Math.max(...decimas))]! += 1000 - decimas.reduce((s, x) => s + x, 0);
   return decimas.map((x) => x / 10);
 }
-
-/**
- * Lo que se habrá gastado al acabar el año si se sigue al mismo ritmo (lo gastado entre la parte del año que ha
- * pasado). Es una extrapolación lineal: no sabe de paradas grandes previstas. Las cuotas de los contratos no siguen
- * ese ritmo, porque ya se sabe cuántas quedan: se suman las pagadas y las que faltan. Las inversiones tampoco: se hacen
- * una vez. En el primer mes, null: con unos pocos días, un solo gasto daría un disparate.
- */
-export const previsionCierre = (
-  real: number,
-  fraccion: number,
-  { pagadas = 0, faltan = 0, inversion = 0 }: { pagadas?: number; faltan?: number; inversion?: number } = {},
-): number | null =>
-  fraccion >= 1 / 12 ? (real - pagadas - inversion) / fraccion + pagadas + inversion + faltan : null;
 
 export const GRUPOS_PRESUPUESTO = [
   { clave: 'pasa', nombre: 'Se pasan del presupuesto', tono: 'alerta' },

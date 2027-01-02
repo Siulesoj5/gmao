@@ -289,7 +289,14 @@ export async function comprometido(
   anio: number,
   hoy: string,
   salvo = 0,
-): Promise<{ cuotas: number; trabajos: number; por_aprobar: number; porMaquina: Map<number, number> }> {
+): Promise<{
+  cuotas: number;
+  trabajos: number;
+  por_aprobar: number;
+  porMaquina: Map<number, number>;
+  porTipo: Record<'correctiva' | 'preventiva' | 'mejora', number>;
+}> {
+  const porTipo = { correctiva: 0, preventiva: 0, mejora: 0 };
   const porMaquina = new Map<number, number>();
   const sumar = (activo: number, n: number) => porMaquina.set(activo, (porMaquina.get(activo) ?? 0) + n);
   let cuotas = 0;
@@ -319,7 +326,7 @@ export async function comprometido(
     const umbral = Number((await ajustesDe(db, orgDe(u))).umbral_aprobacion_gasto) || 0;
     const { results } = await db
       .prepare(
-        `SELECT o.activo_id, o.ejecucion, o.presupuesto_externo, o.gasto_aprobado FROM ordenes o
+        `SELECT o.activo_id, o.tipo, o.ejecucion, o.presupuesto_externo, o.gasto_aprobado FROM ordenes o
            JOIN activos a ON a.id = o.activo_id
          WHERE o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera') AND o.ejecucion <> 'interna'
            AND o.presupuesto_externo > 0 AND o.gasto_rechazado IS NULL AND o.id <> ? AND ${filtroActivos(u)}`,
@@ -327,6 +334,7 @@ export async function comprometido(
       .bind(salvo)
       .all<{
         activo_id: number;
+        tipo: keyof typeof porTipo;
         ejecucion: 'externa' | 'mixta';
         presupuesto_externo: number;
         gasto_aprobado: string | null;
@@ -335,12 +343,13 @@ export async function comprometido(
       if (faltaAprobarGasto(o, umbral)) por_aprobar += o.presupuesto_externo;
       else {
         trabajos += o.presupuesto_externo;
+        porTipo[o.tipo] += o.presupuesto_externo;
         sumar(o.activo_id, o.presupuesto_externo);
       }
     }
   }
   const r2 = (n: number) => Math.round(n * 100) / 100;
-  return { cuotas: r2(cuotas), trabajos: r2(trabajos), por_aprobar: r2(por_aprobar), porMaquina };
+  return { cuotas: r2(cuotas), trabajos: r2(trabajos), por_aprobar: r2(por_aprobar), porMaquina, porTipo };
 }
 
 /** Las órdenes terminadas ese año a las que les falta algún dato, así que cuestan más de lo que parece. */

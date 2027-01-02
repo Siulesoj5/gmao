@@ -4186,6 +4186,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/fin-de-anio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Con cuánto se acabará el año y de dónde sale */
+        get: operations["getCostesFinDeAnio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/maquinas": {
         parameters: {
             query?: never;
@@ -27066,6 +27083,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesFinDeAnio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anio: number;
+                        averias: number | null;
+                        cuotas: number;
+                        encargos: number;
+                        gastado: number;
+                        hoy: string;
+                        mejoras: number | null;
+                        mirados: number[];
+                        otros: number | null;
+                        por_aprobar: number;
+                        presupuesto: number | null;
+                        preventivo: number;
+                        sin_fecha: {
+                            activo_codigo: string;
+                            id: number;
+                            titulo: string;
+                        }[];
+                        sin_precio: {
+                            activo_codigo: string;
+                            id: number;
+                            titulo: string;
+                        }[];
+                        total: number | null;
+                    };
                 };
             };
             default: components["responses"]["Error"];

@@ -296,3 +296,36 @@ export async function preventivoPorAnios(db: D1Database, u: SessionUser, anios: 
     sin_fecha: con.filter((x) => !x.dias).map((x) => corto(x.p)),
   };
 }
+
+/**
+ * Lo que costará el preventivo que falta este año: lo que está en marcha y lo que tocará. Las órdenes con presupuesto de un
+ * proveedor no se cuentan aquí, porque ya se cuentan como encargos.
+ */
+export async function preventivoHastaFin(db: D1Database, u: SessionUser, hoy: string) {
+  const [{ planes }, { results: enMarcha }] = await Promise.all([
+    leerPlanes(db, u, COLUMNAS, DESDE),
+    db
+      .prepare(
+        `SELECT o.plan_id, o.ejecucion <> 'interna' AND COALESCE(o.presupuesto_externo, 0) > 0 AS encargo
+         FROM ordenes o JOIN activos a ON a.id = o.activo_id
+         WHERE o.plan_id IS NOT NULL AND o.estado IN ('pendiente', 'asignada', 'en_curso', 'en_espera')
+           AND ${filtroActivos(u)}`,
+      )
+      .all<{ plan_id: number; encargo: number }>(),
+  ]);
+  const { tocan, sin_uso } = repartir(planes, hoy, `${hoy.slice(0, 4)}-12-31`, []);
+  const conOrden = new Set(enMarcha.map((o) => o.plan_id));
+  const cadaVez = new Map(planes.map((p) => [p.id, p.cada_vez.total]));
+  const quedan = tocan
+    .map(({ p, dias }) => ({ p, veces: dias.length - (conOrden.has(p.id) ? 1 : 0) }))
+    .filter((x) => x.veces > 0);
+  const corto = ({ id, titulo, activo_codigo }: ConCoste) => ({ id, titulo, activo_codigo });
+  return {
+    total: suma([
+      ...enMarcha.map((o) => (o.encargo ? 0 : (cadaVez.get(o.plan_id) ?? 0))),
+      ...quedan.map((x) => x.veces * x.p.cada_vez.total),
+    ]),
+    sin_precio: quedan.filter((x) => x.p.cada_vez.falta.length).map((x) => corto(x.p)),
+    sin_fecha: sin_uso.map(corto),
+  };
+}
