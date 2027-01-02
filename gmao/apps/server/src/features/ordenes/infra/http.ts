@@ -1,3 +1,4 @@
+import { permisoDeUso } from '../../almacen/infra/ajeno.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso, tiene } from '../../../shared/acceso.ts';
@@ -939,6 +940,7 @@ ordenes.post('/:id/materiales', async (c) => {
   let precio = r.precio;
   let lote_id = optionalId(b.lote_id, 'Lote');
   let salta = '';
+  let uso: Awaited<ReturnType<typeof permisoDeUso>> = { permiso_id: null, comprobar: [] };
   if (b.devolver) {
     const usada = (await materiales(db, o.id)).find(
       (m) => m.repuesto_id === r.id && m.almacen_id === almacenId && m.lote_id === lote_id,
@@ -950,8 +952,10 @@ ordenes.post('/:id/materiales', async (c) => {
   } else {
     lote_id = await loteQueSale(db, orgDe(u), r, almacenId, b.lote_id, cantidad, true);
     salta = await porQueEseLote(db, lote_id, almacenId, b.motivo_lote);
+    uso = await permisoDeUso(db, orgDe(u), { almacen: almacenId, repuesto: r.id, cantidad, activo: o.activo_id });
   }
   await db.batch([
+    ...uso.comprobar,
     // Que no se saque (ni se devuelva) dos veces lo mismo si llegan dos peticiones a la vez.
     b.devolver
       ? exigir(
@@ -978,6 +982,7 @@ ordenes.post('/:id/materiales', async (c) => {
       cantidad: b.devolver ? cantidad : -cantidad,
       precio,
       lote_id,
+      permiso_id: uso.permiso_id,
       orden_id: o.id,
       usuario_id: u.id,
       comentario: [optionalText(b.comentario, 300), salta].filter(Boolean).join('. '),

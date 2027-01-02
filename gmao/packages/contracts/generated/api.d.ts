@@ -1045,6 +1045,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/ajeno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El material de otras empresas, lo que dejan gastar y lo que ha cambiado de dueño */
+        get: operations["getAlmacenAjeno"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/ajeno/cambios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasa material de un dueño a otro */
+        post: operations["postAlmacenAjenoCambios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/ajeno/permisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apunta un permiso para gastar material de otra empresa */
+        post: operations["postAlmacenAjenoPermisos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/almacen/ajeno/permisos/{id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** El permiso deja de valer */
+        post: operations["postAlmacenAjenoPermisosByIdRetirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/almacenes": {
         parameters: {
             query?: never;
@@ -17405,6 +17473,188 @@ export interface operations {
                         trato: "preferente" | "alternativo" | "excluido" | null;
                         ultimo: string | null;
                     }[];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenAjeno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacenes: {
+                            articulos: {
+                                cantidad: number;
+                                codigo: string;
+                                /** @enum {string} */
+                                control: "no" | "lote" | "serie";
+                                dejan: number | null;
+                                descripcion: string;
+                                id: number;
+                                /** @enum {string} */
+                                permiso: "no_hace_falta" | "hay" | "falta";
+                                unidad: string;
+                            }[];
+                            id: number;
+                            nombre: string;
+                            propietario: string | null;
+                            propietario_id: number | null;
+                            /** @enum {string} */
+                            tipo: "consigna" | "terceros";
+                        }[];
+                        cambios: {
+                            a: string | null;
+                            cantidad: number;
+                            /** @enum {string} */
+                            causa: "compra" | "venta" | "cesion" | "fin_contrato" | "otra";
+                            codigo: string;
+                            creado: string;
+                            de: string | null;
+                            documento: string;
+                            id: number;
+                            notas: string;
+                            precio: number;
+                            repuesto_id: number;
+                            unidad: string;
+                            usuario: string | null;
+                        }[];
+                        hoy: string;
+                        permisos: {
+                            activo_id: number | null;
+                            almacen_id: number;
+                            cantidad: number | null;
+                            cobertura_id: number | null;
+                            condiciones: string;
+                            contrato: string | null;
+                            creado: string;
+                            desde: string;
+                            documento: string;
+                            hasta: string | null;
+                            id: number;
+                            maquina: string | null;
+                            motivo: string;
+                            repuesto: string | null;
+                            repuesto_id: number | null;
+                            retirado: string | null;
+                            usado: number;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenAjenoCambios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a_id: number;
+                    cantidad: number;
+                    /** @enum {string} */
+                    causa: "compra" | "venta" | "cesion" | "fin_contrato" | "otra";
+                    de_id: number;
+                    documento: string;
+                    lote_id?: number | null;
+                    notas?: string;
+                    precio: number;
+                    repuesto_id: number;
+                    sitio_motivo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenAjenoPermisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    almacen_id: number;
+                    cantidad?: number | null;
+                    cobertura_id?: number | null;
+                    condiciones?: string;
+                    desde: string;
+                    documento: string;
+                    hasta?: string | null;
+                    repuesto_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenAjenoPermisosByIdRetirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             default: components["responses"]["Error"];

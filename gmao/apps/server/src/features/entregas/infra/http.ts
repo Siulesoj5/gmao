@@ -1,3 +1,4 @@
+import { permisoDeUso } from '../../almacen/infra/ajeno.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requirePermiso } from '../../../shared/acceso.ts';
@@ -154,6 +155,7 @@ entregas.post('/', async (c) => {
     if (r.enAlmacen < cantidad) fail(409, `En ese almacén quedan ${r.enAlmacen}`);
     const lote = await loteQueSale(db, org, r, almacen_id, b.lote_id, cantidad, true);
     const salta = await porQueEseLote(db, lote, almacen_id, b.motivo_lote);
+    const uso = await permisoDeUso(db, org, { almacen: almacen_id, repuesto: id, cantidad });
     const x = (await db
       .prepare(
         `SELECT r.descripcion, r.vida_meses, (SELECT caduca FROM lotes WHERE id = ?) AS caduca FROM repuestos r
@@ -164,6 +166,7 @@ entregas.post('/', async (c) => {
     Object.assign(f, { repuesto: id, lote, cantidad, nombre: x.descripcion });
     f.cambiar = modo === 'gasto' ? null : cuandoCambiar(dia, x.vida_meses, x.caduca);
     antes.push(
+      ...uso.comprobar,
       exigir(
         db,
         'COALESCE((SELECT cantidad FROM existencias WHERE repuesto_id = ? AND almacen_id = ?), 0) >= ?',
@@ -172,6 +175,7 @@ entregas.post('/', async (c) => {
       ...sentenciasMovimiento(db, {
         ...{ repuesto_id: id, almacen_id, cantidad: -cantidad, precio: r.precio, usuario_id: u.id, lote_id: lote },
         ...{
+          permiso_id: uso.permiso_id,
           tipo: modo === 'prestamo' ? 'prestamo' : 'salida',
           comentario: ['Entregado a una persona', salta].filter(Boolean).join('. '),
         },
