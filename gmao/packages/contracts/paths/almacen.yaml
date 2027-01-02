@@ -3030,3 +3030,219 @@
               required: [nivel]
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/leer:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenLeer
+    summary: De quién es un código leído o escrito
+    parameters:
+      - name: codigo
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repuestos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      activo:
+                        type: boolean
+                      por:
+                        type: string
+                        enum: [codigo, barras, proveedor, antiguo, radio, otro, referencia, lote]
+                    required: [id, codigo, descripcion, activo, por]
+                huecos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      almacen_id:
+                        type: integer
+                      almacen:
+                        type: string
+                      hueco:
+                        type: string
+                    required: [almacen_id, almacen, hueco]
+                maquinas:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      nombre:
+                        type: string
+                    required: [id, codigo, nombre]
+              required: [repuestos, huecos, maquinas]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/huecos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenHuecos
+    summary: Los huecos en uso de cada almacén
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  almacen_id:
+                    type: integer
+                  almacen:
+                    type: string
+                  hueco:
+                    type: string
+                  repuestos:
+                    type: integer
+                required: [almacen_id, almacen, hueco, repuestos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/huecos/contenido:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenHuecosContenido
+    summary: Lo que hay en un hueco
+    parameters:
+      - name: almacen_id
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: hueco
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                almacen:
+                  type: string
+                hueco:
+                  type: string
+                repuestos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      descripcion:
+                        type: string
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                    required: [id, codigo, descripcion, unidad, cantidad]
+              required: [almacen, hueco, repuestos]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/repuestos/{id}/codigos:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenRepuestosByIdCodigos
+    summary: Los otros códigos del repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  codigo:
+                    type: string
+                  tipo:
+                    type: string
+                    enum: [barras, proveedor, antiguo, radio, otro]
+                  nota:
+                    type: string
+                  creado:
+                    type: string
+                  usuario:
+                    type: [string, 'null']
+                required: [codigo, tipo, nota, creado, usuario]
+      default:
+        $ref: ../components/responses/Error.yaml
+  put:
+    tags:
+      - almacen
+    operationId: putAlmacenRepuestosByIdCodigos
+    summary: Guarda los otros códigos del repuesto
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              codigos:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    codigo:
+                      type: string
+                    tipo:
+                      type: string
+                      enum: [barras, proveedor, antiguo, radio, otro]
+                    nota:
+                      type: string
+                  required: [codigo, tipo]
+            required: [codigos]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

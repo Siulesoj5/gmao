@@ -252,7 +252,11 @@
         aria-label="Buscar"
         bind:value={buscar}
       />
-      {#if pestana.valor === 'repuestos'}<a class="btn" href={resolve('/almacen/familias')}>Comparar</a>{/if}
+      {#if pestana.valor === 'repuestos'}
+        <a class="btn" href={resolve('/almacen/leer')}>Leer un código</a>
+        <a class="btn" href={resolve('/almacen/etiquetas')}>Etiquetas</a>
+        <a class="btn" href={resolve('/almacen/familias')}>Comparar</a>
+      {/if}
       {#if gestiona && pestana.valor === 'repuestos'}
         <a class="btn" href={resolve('/almacen/repetidos')}>Repetidos</a>
         <button class="btn primario" type="button" onclick={() => alta.abrir()}>

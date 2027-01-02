@@ -45,6 +45,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { codigos, comprobarCodigoUsado, guardarCodigoAnterior } from './codigos.ts';
 import { importancia } from './importancia.ts';
 import { precios, sentenciaPrecios } from './precios.ts';
 import { cuentas } from './cuentas.ts';
@@ -102,6 +103,7 @@ almacen.route('/', sitio);
 almacen.route('/', cuentas);
 almacen.route('/', precios);
 almacen.route('/', importancia);
+almacen.route('/', codigos);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -451,6 +453,7 @@ almacen.post('/repuestos', async (c) => {
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ?').bind(f.codigo).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
+  if (b.codigo) await comprobarCodigoUsado(c.env.DB, f.codigo);
   await referenciaLibre(c.env.DB, f);
   // Un código automático no dice nada de la pieza: solo se compara el que se ha escrito.
   const motivo = await comprobarParecidos(c.env.DB, b.codigo ? f : { ...f, codigo: '' }, b.parecido_motivo);
@@ -472,12 +475,15 @@ almacen.put('/repuestos/:id', async (c) => {
   requireCatalogoComun(c);
   const id = param(c);
   const actual =
-    (await c.env.DB.prepare('SELECT unidad FROM repuestos WHERE id = ?').bind(id).first<{ unidad: string }>()) ??
-    fail(404, 'Ese repuesto no existe');
+    (await c.env.DB.prepare('SELECT unidad, codigo FROM repuestos WHERE id = ?')
+      .bind(id)
+      .first<{ unidad: string; codigo: string }>()) ?? fail(404, 'Ese repuesto no existe');
   const f = await camposRepuesto(c.env.DB, await readOpBody<'putAlmacenRepuestosById'>(c), actual.unidad);
   if (await c.env.DB.prepare('SELECT 1 FROM repuestos WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
     fail(409, `Ya hay un repuesto con el código ${f.codigo}`);
   }
+  const otroCodigo = f.codigo !== actual.codigo;
+  if (otroCodigo) await comprobarCodigoUsado(c.env.DB, f.codigo, id);
   await referenciaLibre(c.env.DB, f, id);
   if (f.activo) await sinJuntar(c.env.DB, id);
   const r = await c.env.DB.prepare(
@@ -486,6 +492,7 @@ almacen.put('/repuestos/:id', async (c) => {
     .bind(...CAMPOS_REPUESTO.map((k) => f[k]), id)
     .run();
   if (!r.meta.changes) fail(404, 'Ese repuesto no existe');
+  if (otroCodigo) await guardarCodigoAnterior(c.env.DB, id, actual.codigo, c.get('user').id).run();
   await sincronizarHabitual(c.env.DB, id, f);
   return reply<'putAlmacenRepuestosById'>(c, { ok: true });
 });

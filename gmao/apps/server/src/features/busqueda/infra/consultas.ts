@@ -112,6 +112,7 @@ export function fuentesPara(u: SessionUser): Partial<Record<TipoResultado, Fuent
       otros: [
         "COALESCE(fa.nombre, '')",
         'r.referencia_proveedor',
+        "COALESCE((SELECT group_concat(k.codigo, ' ') FROM repuesto_codigos k WHERE k.repuesto_id = r.id), '')",
         sqlNombresMarca('r.fabricante'),
         `COALESCE(${sqlSinonimos('familias', 'r.familia')}, '')`,
       ],

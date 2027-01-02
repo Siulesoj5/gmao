@@ -463,6 +463,14 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1importancia~1aplicar
   /api/almacen/repuestos/{id}/importancia:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1importancia
+  /api/almacen/leer:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1leer
+  /api/almacen/huecos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1huecos
+  /api/almacen/huecos/contenido:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1huecos~1contenido
+  /api/almacen/repuestos/{id}/codigos:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1repuestos~1{id}~1codigos
   /api/almacen/reparaciones:
     $ref: ./paths/reparaciones-material.yaml#/~1api~1almacen~1reparaciones
   /api/almacen/reparaciones/{id}/paso:

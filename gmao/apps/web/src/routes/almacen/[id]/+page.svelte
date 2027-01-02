@@ -16,6 +16,7 @@
   import DondeSeCompra from '#lib/features/almacen/DondeSeCompra.svelte';
   import Equivalentes from '#lib/features/almacen/Equivalentes.svelte';
   import FormRepuesto from '#lib/features/almacen/FormRepuesto.svelte';
+  import OtrosCodigos from '#lib/features/almacen/OtrosCodigos.svelte';
   import Prevision from '#lib/features/almacen/Prevision.svelte';
   import GraficoExistencias from '#lib/features/almacen/GraficoExistencias.svelte';
   import NuevoPedido from '#lib/features/almacen/NuevoPedido.svelte';
@@ -266,6 +267,14 @@
                 <button class="btn" class:primario={r.a_pedir} type="button" onclick={() => (pidiendo = true)}>
                   <Icono nombre="shopping-cart" tamano={15} />Pedir{r.a_pedir ? ` ${numero(r.cantidad_sugerida)}` : ''}
                 </button>
+                <a
+                  class="btn sutil"
+                  href="{resolve('/almacen/etiquetas')}?repuesto={r.id}"
+                  aria-label="Etiqueta"
+                  title="Etiqueta"
+                >
+                  <Icono nombre="printer" tamano={15} />
+                </a>
                 <button
                   class="btn sutil"
                   type="button"
@@ -626,6 +635,7 @@
 
           {#key r}<ComoSeGuarda id={r.id} unidad={r.unidad} {gestiona} />{/key}
 
+          <OtrosCodigos repuestoId={r.id} puedeCambiar={gestiona} />
           <h2 class="doc-seccion"><Icono nombre="warehouse" tamano={17} />Dónde está</h2>
           <ul class="propiedades lista">
             {#each r.por_almacen as a (a.almacen_id)}
