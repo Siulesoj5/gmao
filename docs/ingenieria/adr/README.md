@@ -215,3 +215,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0208](0208-codigos-y-etiquetas-del-almacen.md) | Otros códigos por repuesto, lectura de códigos y etiquetas con QR para repuestos y huecos |
 | [0209](0209-material-de-otros.md) | Lo de terceros solo se gasta con permiso de su dueño; cambiar de dueño es un paso aparte |
 | [0210](0210-consigna-por-pagar.md) | De la consigna se lleva la cuenta de lo gastado y por pagar; no crea gastos nuevos |
+| [0211](0211-material-protegido.md) | Lo protegido de un repuesto no se gasta ni se reserva sin un permiso con motivo y fecha |

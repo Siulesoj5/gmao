@@ -1,3 +1,4 @@
+import { permisosDeReserva } from '../../almacen/infra/protegido.ts';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requireModulo, requirePermiso } from '../../../shared/acceso.ts';
@@ -79,7 +80,9 @@ equivalentesDeOrden.post('/:id/equivalentes', async (c) => {
   if (b.condiciones !== e.condiciones) fail(409, 'Han cambiado las condiciones: léelas otra vez');
   await sinJuntar(db, por);
   if (e.disponible < pide - 0.0001) fail(409, `No hay bastante de ${e.codigo} (quedan ${String(e.disponible)})`);
+  const comprobar = await permisosDeReserva(db, org, { repuesto: por, cantidad: pide, persona: u.id, orden: o });
   await db.batch([
+    ...comprobar,
     exigir(
       db,
       '(SELECT cantidad FROM orden_reservas WHERE orden_id = ? AND repuesto_id = ?) = ?',

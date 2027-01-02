@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import PedirProtegido from '#lib/features/almacen/PedirProtegido.svelte';
   import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import { cantidadDe } from '#lib/ui/valores-campo.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -164,6 +165,11 @@
             </label>
           </div>
           {#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+          {#if form.error && repuesto_id}
+            {#key `${repuesto_id}-${cantidad}`}
+              <PedirProtegido repuestoId={repuesto_id} {ordenId} sacar={cantidad ?? 1} />
+            {/key}
+          {/if}
           <div class="fila">
             <button class="btn primario" disabled={form.ocupado || !repuesto_id || !almacen_id}>Sacar</button>
             <button class="btn sutil" type="button" onclick={() => (abierto = null)}>Cancelar</button>

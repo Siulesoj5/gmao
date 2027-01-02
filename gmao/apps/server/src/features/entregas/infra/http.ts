@@ -1,4 +1,4 @@
-import { permisoDeUso } from '../../almacen/infra/ajeno.ts';
+import { permisosDeSalida } from '../../almacen/infra/protegido.ts';
 import { type Context, Hono } from 'hono';
 import type { AppEnv } from '../../../env.ts';
 import { orgDe, requirePermiso } from '../../../shared/acceso.ts';
@@ -155,7 +155,7 @@ entregas.post('/', async (c) => {
     if (r.enAlmacen < cantidad) fail(409, `En ese almacén quedan ${r.enAlmacen}`);
     const lote = await loteQueSale(db, org, r, almacen_id, b.lote_id, cantidad, true);
     const salta = await porQueEseLote(db, lote, almacen_id, b.motivo_lote);
-    const uso = await permisoDeUso(db, org, { almacen: almacen_id, repuesto: id, cantidad });
+    const uso = await permisosDeSalida(db, org, { almacen: almacen_id, repuesto: id, cantidad, persona: u.id });
     const x = (await db
       .prepare(
         `SELECT r.descripcion, r.vida_meses, (SELECT caduca FROM lotes WHERE id = ?) AS caduca FROM repuestos r
@@ -175,7 +175,7 @@ entregas.post('/', async (c) => {
       ...sentenciasMovimiento(db, {
         ...{ repuesto_id: id, almacen_id, cantidad: -cantidad, precio: r.precio, usuario_id: u.id, lote_id: lote },
         ...{
-          permiso_id: uso.permiso_id,
+          ...uso.movimiento,
           tipo: modo === 'prestamo' ? 'prestamo' : 'salida',
           comentario: ['Entregado a una persona', salta].filter(Boolean).join('. '),
         },

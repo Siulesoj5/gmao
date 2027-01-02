@@ -473,6 +473,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'repuesto.equivalente': 'Propuso, dio por bueno o quitó un repuesto equivalente',
   'orden.equivalente': 'Cambió un repuesto de una orden por otro equivalente',
   'almacen.consigna': 'Dio por pagado lo gastado de un almacén en consigna',
+  'almacen.proteger': 'Cambió lo que no se puede gastar de un repuesto sin permiso',
+  'almacen.autorizar': 'Pidió, dio o retiró un permiso para gastar material protegido',
   'almacen.permiso': 'Apuntó o retiró un permiso para gastar material de otra empresa',
   'almacen.dueno': 'Cambió material de dueño',
   'repuesto.codigos': 'Cambió los otros códigos de un repuesto',

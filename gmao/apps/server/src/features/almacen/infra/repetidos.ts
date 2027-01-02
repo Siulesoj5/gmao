@@ -303,6 +303,16 @@ repetidos.post('/repetidos/juntar', async (c) => {
     guardarVersion(db, suyas, { desde: nowStamp().slice(0, 10), motivo: nota, usuario: u.id }),
     ...unir(db, 'repuesto_codigos', queda, quita),
     a('UPDATE permisos_material SET repuesto_id = ?1 WHERE repuesto_id = ?2'),
+    // Lo que había se junta, así que lo protegido también se suma.
+    a(`UPDATE material_protegido AS q SET cantidad = round(cantidad + (SELECT cantidad FROM material_protegido x
+         WHERE x.repuesto_id = ?2 AND x.organizacion_id = q.organizacion_id AND x.retirado IS NULL), 4)
+       WHERE repuesto_id = ?1 AND retirado IS NULL AND EXISTS (SELECT 1 FROM material_protegido x
+         WHERE x.repuesto_id = ?2 AND x.organizacion_id = q.organizacion_id AND x.retirado IS NULL)`),
+    a(`UPDATE material_protegido AS q SET retirado = datetime('now') WHERE repuesto_id = ?2 AND retirado IS NULL
+       AND EXISTS (SELECT 1 FROM material_protegido x
+         WHERE x.repuesto_id = ?1 AND x.organizacion_id = q.organizacion_id AND x.retirado IS NULL)`),
+    a('UPDATE material_protegido SET repuesto_id = ?1 WHERE repuesto_id = ?2'),
+    a('UPDATE autorizaciones_protegido SET repuesto_id = ?1 WHERE repuesto_id = ?2'),
     a('UPDATE repuesto_importancias SET repuesto_id = ?1 WHERE repuesto_id = ?2'),
     ...unir(db, 'gama_repuestos', queda, quita),
     ...unir(db, 'modelo_repuestos', queda, quita),
