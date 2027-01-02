@@ -8,13 +8,13 @@
   import PresupuestoAprobado from '#lib/features/costes/PresupuestoAprobado.svelte';
   import RepartoMeses from '#lib/features/costes/RepartoMeses.svelte';
   import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
+  import FinDeAnio from '#lib/features/costes/FinDeAnio.svelte';
   import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
     fraccionPrevista,
     GRUPOS_PRESUPUESTO,
     grupoPresupuesto,
-    previsionCierre,
     propuesta,
   } from '#lib/features/costes/resumen.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
@@ -67,6 +67,12 @@
     void version;
     return api('GET', '/api/costes', { query: { anio } });
   });
+  /** Solo el año en curso se acaba de gastar. */
+  const acabara = $derived.by(() => {
+    void version;
+    return anio === Number(hoy.slice(0, 4)) ? api('GET', '/api/costes/fin-de-anio') : Promise.resolve(null);
+  });
+  const resumen = $derived(Promise.all([costes, acabara]));
   const anterior = $derived(api('GET', '/api/costes', { query: { anio: anio - 1 } }));
   const NOMBRES = [
     'enero',
@@ -222,16 +228,9 @@
 {/snippet}
 
 {#if pestana.valor === 'resumen'}
-  <Cargando promesa={costes}>
-    {#snippet children(c)}
-      {@const prevision =
-        anio === Number(hoy.slice(0, 4))
-          ? previsionCierre(c.real, toca(c), {
-              pagadas: c.cuotas,
-              faltan: c.comprometido.cuotas,
-              inversion: c.inversion,
-            })
-          : null}
+  <Cargando promesa={resumen}>
+    {#snippet children([c, fin])}
+      {@const prevision = fin?.total ?? null}
       {@const tipos = [
         ['Correctivo', c.por_tipo.correctiva],
         ['Preventivo', c.por_tipo.preventiva],
@@ -341,6 +340,7 @@
           </table>
         </section>
       {/if}
+      {#if fin}<FinDeAnio d={fin} />{/if}
       {#if c.faltan_datos.length}
         <details class="hoja faltan">
           <summary>
@@ -446,8 +446,7 @@
       <MesesCerrados costes={c} nombres={NOMBRES} {mesActual} {gestiona} alCambiar={() => version++} />
       <p class="muted nota">
         Cuentan las órdenes terminadas, en el mes en que se terminaron, y los gastos sin orden, en el de su fecha. El
-        presupuesto de cada mes es {c.meses_pct ? 'el que dice su reparto' : 'el anual entre 12'}. La previsión al
-        cierre sigue el ritmo de gasto de lo que va de año, más las cuotas que faltan.
+        presupuesto de cada mes es {c.meses_pct ? 'el que dice su reparto' : 'el anual entre 12'}.
       </p>
     {/snippet}
   </Cargando>

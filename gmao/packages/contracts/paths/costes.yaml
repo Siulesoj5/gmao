@@ -2301,3 +2301,89 @@
               required: [id]
       default:
         $ref: ../components/responses/Error.yaml
+/api/costes/fin-de-anio:
+  get:
+    tags:
+      - costes
+    operationId: getCostesFinDeAnio
+    summary: Con cuánto se acabará el año y de dónde sale
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                anio:
+                  type: integer
+                gastado:
+                  type: number
+                cuotas:
+                  type: number
+                encargos:
+                  type: number
+                preventivo:
+                  type: number
+                averias:
+                  type: [number, 'null']
+                mejoras:
+                  type: [number, 'null']
+                otros:
+                  type: [number, 'null']
+                total:
+                  type: [number, 'null']
+                por_aprobar:
+                  type: number
+                presupuesto:
+                  type: [number, 'null']
+                mirados:
+                  type: array
+                  items:
+                    type: integer
+                sin_precio:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, activo_codigo]
+                sin_fecha:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      titulo:
+                        type: string
+                      activo_codigo:
+                        type: string
+                    required: [id, titulo, activo_codigo]
+              required:
+                [
+                  hoy,
+                  anio,
+                  gastado,
+                  cuotas,
+                  encargos,
+                  preventivo,
+                  averias,
+                  mejoras,
+                  otros,
+                  total,
+                  por_aprobar,
+                  presupuesto,
+                  mirados,
+                  sin_precio,
+                  sin_fecha,
+                ]
+      default:
+        $ref: ../components/responses/Error.yaml
