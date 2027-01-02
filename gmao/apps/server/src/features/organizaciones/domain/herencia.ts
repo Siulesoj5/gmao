@@ -98,6 +98,14 @@ export const AJUSTES = {
     riesgo: 'alto',
     defecto: '0',
   },
+  pasar_todo_lo_que_sobra: {
+    nombre: 'Se puede pasar al año siguiente todo lo que sobra del presupuesto',
+    ayuda: 'Si no, solo lo que ya estaba encargado a un proveedor y no ha terminado.',
+    tipo: 'si_no',
+    categoria: 'funcional',
+    riesgo: 'alto',
+    defecto: '0',
+  },
   validar_otra_persona: {
     nombre: 'El trabajo de una orden lo valida alguien que no ha trabajado en ella',
     tipo: 'si_no',

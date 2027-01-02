@@ -4014,6 +4014,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/costes/arrastre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pasa al año siguiente parte de lo que sobró del presupuesto */
+        post: operations["postCostesArrastre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/costes/cargos": {
         parameters: {
             query?: never;
@@ -4197,6 +4214,58 @@ export interface paths {
         get: operations["getCostesFinDeAnio"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/imprevistos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo guardado para imprevistos y lo que viene del año anterior */
+        get: operations["getCostesImprevistos"];
+        /** Cambia cuánto se guarda para imprevistos en un año */
+        put: operations["putCostesImprevistos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/imprevistos/liberaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pide o suelta dinero de lo guardado para imprevistos */
+        post: operations["postCostesImprevistosLiberaciones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/costes/imprevistos/liberaciones/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acepta o no lo que se ha pedido de los imprevistos */
+        post: operations["postCostesImprevistosLiberacionesByIdDecision"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13847,7 +13916,7 @@ export interface components {
          * @description Ajustes que se ponen por organización (ver features/organizaciones/domain/herencia.ts).
          * @enum {string}
          */
-        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "validar_otra_persona" | "validar_con_peligro" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "preventivo_solo" | "preventivo_tope" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
+        ClaveAjuste: "moneda" | "dias_aviso_caducidad" | "hueco_urgencias" | "umbral_aprobacion_gasto" | "umbral_aprobacion_compra" | "parar_sin_presupuesto" | "pasar_todo_lo_que_sobra" | "validar_otra_persona" | "validar_con_peligro" | "sugerencias_anonimas" | "dias_escalar_calidad" | "riesgo_calidad_medio" | "riesgo_calidad_alto" | "umbral_doble_aprobacion" | "preventivo_solo" | "preventivo_tope" | "aprobar_planes" | "aprobar_cambios_de_riesgo" | "segundo_factor_para_todos" | "minutos_inactividad";
         Cobertura: {
             /** @enum {string} */
             clase: "contrato" | "garantia";
@@ -26589,6 +26658,7 @@ export interface operations {
                             sin_tarifa: boolean;
                             titulo: string;
                         }[];
+                        guardado: number;
                         /** @description Qué parte de lo gastado se ha aceptado como inversión */
                         inversion: number;
                         /** @description Qué % del año toca cada mes. Null si es a partes iguales */
@@ -26662,6 +26732,37 @@ export interface operations {
                         recuperado: number;
                         /** @description Lo gastado que no es de ninguna máquina concreta */
                         sin_maquina: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesArrastre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    de_anio: number;
+                    importe: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -27127,6 +27228,164 @@ export interface operations {
                             titulo: string;
                         }[];
                         total: number | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getCostesImprevistos: {
+        parameters: {
+            query?: {
+                anio?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        guardado: {
+                            cambiado: string;
+                            dos_personas: boolean;
+                            importe: number;
+                            libre: number;
+                            motivo: string;
+                            soltado: number;
+                            usuario: string | null;
+                        } | null;
+                        liberaciones: {
+                            creado: string;
+                            decidido: string | null;
+                            decidido_por: string | null;
+                            /** @enum {string} */
+                            estado: "pedida" | "vale" | "rechazada";
+                            id: number;
+                            importe: number;
+                            maquina: string | null;
+                            motivo: string;
+                            pedido_por: string | null;
+                            pedido_por_id: number | null;
+                            respuesta: string;
+                        }[];
+                        pasado: {
+                            creado: string;
+                            encargado: number;
+                            importe: number;
+                            motivo: string;
+                            sobraba: number;
+                            usuario: string | null;
+                        } | null;
+                        por_pasar: {
+                            como_mucho: number;
+                            encargado: number;
+                            sobro: number;
+                            todo: boolean;
+                        } | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putCostesImprevistos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    anio: number;
+                    dos_personas?: boolean;
+                    importe: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesImprevistosLiberaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    activo_id?: number | null;
+                    anio: number;
+                    importe: number;
+                    motivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        vale: boolean;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postCostesImprevistosLiberacionesByIdDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    respuesta?: string;
+                    vale: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };

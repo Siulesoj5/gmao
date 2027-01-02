@@ -49,8 +49,8 @@ export async function repartoDe(db: D1Database, org: number, anio: number): Prom
   return results.length === 12 ? results.map((x) => x.pct) : null;
 }
 
-const leerAnio = (v: unknown) => optionalNumber(v, 'Año', 2000, 2100) ?? fail(400, 'Falta el año');
-const aprobado = async (db: D1Database, org: number, anio: number) =>
+export const leerAnio = (v: unknown) => optionalNumber(v, 'Año', 2000, 2100) ?? fail(400, 'Falta el año');
+export const aprobado = async (db: D1Database, org: number, anio: number) =>
   Boolean(
     await db
       .prepare('SELECT 1 FROM presupuesto_aprobaciones WHERE organizacion_id = ? AND anio = ?')
@@ -59,7 +59,7 @@ const aprobado = async (db: D1Database, org: number, anio: number) =>
   );
 const IMPORTE = `COALESCE((SELECT importe FROM presupuestos WHERE organizacion_id = ? AND anio = ?
   AND COALESCE(activo_id, 0) = ?), 0)`;
-const importeDe = async (db: D1Database, org: number, anio: number, activo: number | null) =>
+export const importeDe = async (db: D1Database, org: number, anio: number, activo: number | null) =>
   (await db
     .prepare(`SELECT ${IMPORTE} AS importe`)
     .bind(org, anio, activo ?? 0)
@@ -287,3 +287,23 @@ presupuestos.post('/presupuestos/traspaso', async (c) => {
   ]);
   return reply<'postCostesPresupuestosTraspaso'>(c, { ok: true });
 });
+
+/** Deja un presupuesto en otro importe. Si el del año ya está aprobado, queda apuntado el cambio con su motivo. */
+export async function sentenciasPonerPresupuesto(
+  db: D1Database,
+  x: { org: number; anio: number; activo: number | null; suma: number; motivo: string; quien: number },
+): Promise<D1PreparedStatement[]> {
+  const antes = await importeDe(db, x.org, x.anio, x.activo);
+  const despues = Math.round((antes + x.suma) * 100) / 100;
+  return [
+    ...((await aprobado(db, x.org, x.anio))
+      ? sentenciasCambio(db, { ...x, antes, despues })
+      : [exigir(db, `${IMPORTE} = ?`, x.org, x.anio, x.activo ?? 0, antes)]),
+    db
+      .prepare(
+        `INSERT INTO presupuestos (organizacion_id, anio, activo_id, importe) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (organizacion_id, anio, COALESCE(activo_id, 0)) DO UPDATE SET importe = excluded.importe`,
+      )
+      .bind(x.org, x.anio, x.activo, despues),
+  ];
+}

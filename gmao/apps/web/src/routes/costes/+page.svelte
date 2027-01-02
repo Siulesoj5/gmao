@@ -9,6 +9,7 @@
   import RepartoMeses from '#lib/features/costes/RepartoMeses.svelte';
   import SinPresupuesto from '#lib/features/costes/SinPresupuesto.svelte';
   import FinDeAnio from '#lib/features/costes/FinDeAnio.svelte';
+  import Imprevistos from '#lib/features/costes/Imprevistos.svelte';
   import GastosSueltos from '#lib/features/costes/GastosSueltos.svelte';
   import {
     fraccionAnio,
@@ -284,7 +285,7 @@
       </div>
 
       {@const decidido = c.comprometido.cuotas + c.comprometido.trabajos + c.comprometido.por_aprobar}
-      {#if decidido || c.recuperado || c.por_confirmar || c.inversion || (c.disponible !== null && c.sin_maquina)}
+      {#if decidido || c.guardado || c.recuperado || c.por_confirmar || c.inversion || (c.disponible !== null && c.sin_maquina)}
         <section class="hoja">
           <h2 class="doc-seccion"><Icono nombre="wallet" tamano={17} />Lo que queda por gastar</h2>
           <table class="lineas">
@@ -324,6 +325,9 @@
                   <td class="num">−{euros(c.comprometido.trabajos)}</td>
                 </tr>
               {/if}
+              {#if c.guardado}
+                <tr><td>Guardado para imprevistos</td><td class="num">−{euros(c.guardado)}</td></tr>
+              {/if}
               {#if c.disponible !== null}
                 <tr>
                   <td><b>{c.disponible < 0 ? 'Falta' : 'Queda libre'}</b></td>
@@ -341,6 +345,7 @@
         </section>
       {/if}
       {#if fin}<FinDeAnio d={fin} />{/if}
+      <Imprevistos {anio} {gestiona} alCambiar={() => version++} />
       {#if c.faltan_datos.length}
         <details class="hoja faltan">
           <summary>
