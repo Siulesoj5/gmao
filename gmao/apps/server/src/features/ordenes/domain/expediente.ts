@@ -95,6 +95,24 @@ export const APARTADOS: readonly Apartado[] = [
     ],
   },
   {
+    ...{ clave: 'tablas', nombre: 'Lo medido en cada punto' },
+    sql: `SELECT x.fila, x.punto, x.columna, x.nombre, x.unidad, x.minimo, x.maximo, x.valor, x.texto, x.mal,
+        t.posicion, t.texto AS v_paso, CASE x.mal WHEN 1 THEN 'Mal' ELSE 'Bien' END AS v_resultado
+      FROM orden_tareas t JOIN orden_tarea_casillas x ON x.tarea_id = t.id WHERE t.orden_id = ?1
+      ORDER BY t.posicion, x.id`,
+    columnas: [
+      ['Paso', 'v_paso'],
+      ['Punto', 'punto'],
+      ['Qué', 'nombre'],
+      ['Medida', 'valor', 'numero'],
+      ['Mínimo', 'minimo', 'numero'],
+      ['Máximo', 'maximo', 'numero'],
+      ['Unidad', 'unidad'],
+      ['Respuesta', 'texto'],
+      ['Resultado', 'v_resultado'],
+    ],
+  },
+  {
     ...{ clave: 'documentos', nombre: 'Documentos con los que se hizo' },
     sql: `SELECT x.revision_id, r.numero, r.manifiesto, d.codigo AS v_codigo, d.titulo AS v_titulo
       FROM orden_documentos x JOIN documento_revisiones r ON r.id = x.revision_id

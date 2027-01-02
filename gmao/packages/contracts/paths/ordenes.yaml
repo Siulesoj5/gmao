@@ -317,7 +317,7 @@
                             type: string
                           tipo:
                             type: string
-                            enum: [check, medida, opcion, texto, fecha]
+                            enum: [check, medida, opcion, texto, fecha, archivo, firma, tabla]
                           unidad:
                             type: string
                           minimo:
@@ -366,6 +366,18 @@
                                   type: integer
                                   enum: [0, 1]
                               required: [texto, mal]
+                          firma_otro:
+                            type: integer
+                            enum: [0, 1]
+                          tabla:
+                            $ref: ../components/schemas/TablaPaso.yaml
+                          filas:
+                            type: array
+                            items:
+                              $ref: ../components/schemas/FilaPaso.yaml
+                          archivos:
+                            description: Cuántos archivos tiene, fotos incluidas
+                            type: integer
                           si_paso:
                             type: [integer, 'null']
                           si_es:
@@ -408,6 +420,10 @@
                           - opcional
                           - exige_foto
                           - opciones
+                          - firma_otro
+                          - tabla
+                          - filas
+                          - archivos
                           - si_paso
                           - si_es
                           - respuesta
@@ -1343,6 +1359,11 @@
               respuesta:
                 description: Lo elegido, lo escrito o la fecha, según el tipo de paso
                 type: string
+              filas:
+                description: En los de tabla. Se puede guardar a medias
+                type: array
+                items:
+                  $ref: ../components/schemas/FilaPaso.yaml
               comentario:
                 type: string
     responses:
@@ -3291,6 +3312,50 @@
                 id:
                   type: integer
               required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/ordenes/{id}/tareas/{tarea}/firma:
+  post:
+    tags:
+      - ordenes
+    operationId: postOrdenesByIdTareasByTareaFirma
+    summary: Firmar un paso de la orden, o quitar la firma propia
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: tarea
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              conforme:
+                type: boolean
+              nota:
+                description: Qué no está bien. Hace falta si no está conforme
+                type: string
+              quitar:
+                type: boolean
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok:
+                  type: boolean
+              required: [ok]
       default:
         $ref: ../components/responses/Error.yaml
 /api/ordenes/{id}/tareas/{tarea}/queda:

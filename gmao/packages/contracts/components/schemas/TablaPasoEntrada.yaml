@@ -1,0 +1,35 @@
+type: [object, 'null']
+description: La tabla de un paso, para guardarla
+properties:
+  columnas:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          description: En una nueva no se manda
+          type: [integer, 'null']
+        texto:
+          type: string
+        tipo:
+          type: string
+          enum: [numero, bien, texto]
+        unidad:
+          type: string
+        minimo:
+          type: [number, 'null']
+        maximo:
+          type: [number, 'null']
+      required: [texto]
+  puntos:
+    type: array
+    items:
+      type: object
+      properties:
+        id:
+          type: [integer, 'null']
+        texto:
+          type: string
+      required: [texto]
+  ultimo:
+    type: integer

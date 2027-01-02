@@ -4,12 +4,14 @@ import { correccionesDe } from '../../../shared/correcciones.ts';
 import { fail } from '../../../shared/errors.ts';
 import type { SessionUser } from '../../../shared/user.ts';
 import { leerOpciones } from '../../gamas/domain/pasos.ts';
+import { leerTabla } from '../../gamas/domain/tabla.ts';
 import { enDudaSql } from '../../instrumentos/infra/consultas.ts';
 import { comprobarHabilitado } from '../../habilitaciones/infra/comprobar.ts';
 import { VENCE } from '../../atencion/infra/plazos.ts';
 import type { Cierre } from '../domain/cierre.ts';
 import type { Estado } from '../domain/estados.ts';
-import { FOTOS_PASO } from './pasos.ts';
+import { casillasDe, enFilas } from './casillas.ts';
+import { ARCHIVOS_PASO, FOTOS_PASO } from './pasos.ts';
 
 export type FilaOrden = OpResponse<'getOrdenes'>[number];
 
@@ -229,11 +231,12 @@ export async function esAyudante(db: D1Database, ordenId: number, usuarioId: num
 /** Lo que acompaña a la orden en su ficha: checklist, partes de horas, ayudantes, reservas y la seguridad. */
 export async function detalleOrden(db: D1Database, o: FilaOrden) {
   type D = OpResponse<'getOrdenesById'>;
-  const [tareas, partes, ayudantes, reservas, riesgos, activo, correcciones] = await Promise.all([
+  const [tareas, partes, ayudantes, reservas, riesgos, activo, correcciones, casillas] = await Promise.all([
     db
       .prepare(
         `SELECT t.id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.apartado, t.ayuda, t.opcional,
-           t.exige_foto, t.opciones, t.si_paso, t.si_es, t.respuesta, ${FOTOS_PASO} AS fotos, t.resultado, t.valor, t.comentario,
+           t.exige_foto, t.opciones, t.si_paso, t.si_es, t.respuesta, ${FOTOS_PASO} AS fotos,
+           ${ARCHIVOS_PASO} AS archivos, t.firma_otro, t.tabla, t.resultado, t.valor, t.comentario,
            u.nombre AS usuario, t.usuario_id, t.hecho, t.exige_aparato, t.instrumento_id, i.codigo AS instrumento,
            t.queda, t.queda_nota, t.queda_orden_id, q.nombre AS queda_usuario,
            ${enDudaSql('tarea_id', 't.id')} AS en_duda
@@ -242,7 +245,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
          WHERE t.orden_id = ? ORDER BY t.posicion, t.id`,
       )
       .bind(o.id)
-      .all<Omit<D['tareas'][number], 'opciones'> & { opciones: string }>(),
+      .all<Omit<D['tareas'][number], 'opciones' | 'tabla' | 'filas'> & { opciones: string; tabla: string }>(),
     db
       .prepare(
         `SELECT p.id, p.usuario_id, u.nombre AS usuario, p.fecha, p.horas, p.comentario, p.aprobado,
@@ -281,6 +284,7 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .bind(o.activo_id)
       .first<{ consignacion: string; epis: string }>(),
     correccionesDe(db, 'orden_id', o.id),
+    casillasDe(db, o.id),
   ]);
   const quien = (col: 'permiso_autorizado_por' | 'seguridad_confirmada_por') =>
     db
@@ -289,7 +293,12 @@ export async function detalleOrden(db: D1Database, o: FilaOrden) {
       .first<{ id: number; nombre: string }>();
   const [confirmo, autorizo] = await Promise.all([quien('seguridad_confirmada_por'), quien('permiso_autorizado_por')]);
   return {
-    tareas: tareas.results.map((t) => ({ ...t, opciones: leerOpciones(t.opciones) })),
+    tareas: tareas.results.map((t) => ({
+      ...t,
+      opciones: leerOpciones(t.opciones),
+      tabla: leerTabla(t.tabla),
+      filas: enFilas(casillas, t.id),
+    })),
     partes: partes.results,
     correcciones,
     ayudantes: ayudantes.results,

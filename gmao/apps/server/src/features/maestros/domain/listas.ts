@@ -114,6 +114,8 @@ export const LISTAS = {
     usos: [
       'SELECT COUNT(*) FROM repuestos WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
       'SELECT COUNT(*) FROM gama_tareas WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
+      `SELECT COUNT(DISTINCT g.id) FROM gama_tareas g INDEXED BY gama_tareas_tabla, json_each(g.tabla, '$.columnas') k
+       WHERE g.tabla > '' AND json_extract(k.value, '$.unidad') = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)`,
       'SELECT COUNT(*) FROM unidades_obra WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
       'SELECT COUNT(*) FROM unidad_obra_recursos WHERE unidad = (SELECT n.simbolo FROM unidades n WHERE n.codigo = ?)',
     ],

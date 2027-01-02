@@ -1,13 +1,17 @@
 import { fail } from '../../../shared/errors.ts';
 import { flag, oneOf, optionalInteger, optionalNumber, optionalText, text } from '../../../shared/http.ts';
+import { comprobarTabla } from './tabla.ts';
 
-/** Qué se contesta en cada paso: marcar bien o mal, medir, elegir de una lista, escribir o poner una fecha. */
-export const TIPOS_PASO = ['check', 'medida', 'opcion', 'texto', 'fecha'] as const;
+/**
+ * Qué se contesta en cada paso: marcar bien o mal, medir, elegir de una lista, escribir, poner una fecha, dejar un
+ * archivo, firmar o rellenar una tabla.
+ */
+export const TIPOS_PASO = ['check', 'medida', 'opcion', 'texto', 'fecha', 'archivo', 'firma', 'tabla'] as const;
 export type TipoPaso = (typeof TIPOS_PASO)[number];
 
 /** Lo que un paso de la orden copia de la gama, además de cuándo toca (`si_paso` y `si_es`). */
 export const COLUMNAS_PASO =
-  'posicion, texto, tipo, unidad, minimo, maximo, exige_aparato, apartado, ayuda, opcional, exige_foto, opciones';
+  'posicion, texto, tipo, unidad, minimo, maximo, exige_aparato, apartado, ayuda, opcional, exige_foto, opciones, firma_otro, tabla';
 
 export interface Opcion {
   texto: string;
@@ -57,6 +61,12 @@ function leerListaOpciones(v: unknown, n: number): Opcion[] {
   return opciones;
 }
 
+/** Qué puede salir en los que no son de elegir: un archivo no está mal, y una firma no se salta. */
+const SALE: Record<Exclude<TipoPaso, 'opcion' | 'texto' | 'fecha'>, string[]> = {
+  ...{ check: ['ok', 'mal', 'na'], medida: ['ok', 'mal', 'na'], tabla: ['ok', 'mal', 'na'] },
+  ...{ archivo: ['ok', 'na'], firma: ['ok', 'mal'] },
+};
+
 /** Los pasos de una gama, tal como llegan del formulario, ya comprobados. Falta ver si la unidad está en su tabla. */
 export function leerPasos(v: unknown) {
   const lista = (Array.isArray(v) ? v : []) as Record<string, unknown>[];
@@ -85,6 +95,8 @@ export function leerPasos(v: unknown) {
       opcional: flag(t.opcional, false),
       exige_foto: flag(t.exige_foto, false),
       opciones: tipo === 'opcion' ? leerListaOpciones(t.opciones, n) : [],
+      firma_otro: tipo === 'firma' ? flag(t.firma_otro, false) : 0,
+      tabla: tipo === 'tabla' ? comprobarTabla(t.tabla, n) : null,
       si_paso,
       si_es: si_paso === null ? '' : optionalText(t.si_es, 80),
     };
@@ -95,7 +107,7 @@ export function leerPasos(v: unknown) {
     const de = pasos[p.si_paso - 1]!;
     if (de.tipo === 'texto' || de.tipo === 'fecha')
       fail(400, `La tarea ${p.posicion} no puede depender de una en la que se escribe`);
-    const valen = de.tipo === 'opcion' ? [...de.opciones.map((o) => o.texto), 'na'] : ['ok', 'mal', 'na'];
+    const valen = de.tipo === 'opcion' ? [...de.opciones.map((o) => o.texto), 'na'] : SALE[de.tipo];
     if (!valen.includes(p.si_es))
       fail(400, `Di qué tiene que salir en la tarea ${p.si_paso} para que toque la ${p.posicion}`);
   }

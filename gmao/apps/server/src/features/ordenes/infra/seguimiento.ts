@@ -12,7 +12,7 @@ import type { Estado } from '../domain/estados.ts';
 import { puedeVer } from './acceso.ts';
 import { laboralesDe, sentenciasCrearOrden } from './crear.ts';
 import { apunteHistorial, buscarOrden } from './d1-repo.ts';
-import { pasosDe, sentenciaNoTocan } from './pasos.ts';
+import { pasosDe, sentenciasNoTocan } from './pasos.ts';
 
 /**
  * Lo que rodea al trabajo de una orden: cuándo ha estado parado y por qué, con qué documentos se hizo y qué orden termina
@@ -114,7 +114,7 @@ seguimiento.post('/:id/continuacion', async (c) => {
            hecho = datetime('now') WHERE id IN (SELECT value FROM json_each(?)) AND resultado = ''`,
       )
       .bind(u.id, JSON.stringify(quedan)),
-    sentenciaNoTocan(db, pasos, u.id),
+    ...sentenciasNoTocan(db, pasos, u.id),
     apunteHistorial(
       db,
       o.id,

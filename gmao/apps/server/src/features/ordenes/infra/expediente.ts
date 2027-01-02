@@ -53,12 +53,14 @@ expediente.get('/:id/expediente', async (c) => {
   // Mientras está abierta otra vez, cambiar es lo normal.
   const vale = sello && o.estado === 'cerrada' && sello.version === VERSION ? sello : null;
   const entonces = (vale ? JSON.parse(vale.huellas) : {}) as Record<string, string>;
+  // Un apartado que no existía al cerrarla estaba vacío.
+  const vacio = await huellaDe([]);
   return reply<'getOrdenesByIdExpediente'>(c, {
     ...{ id: o.id, titulo: o.titulo, tipo: o.tipo, estado: o.estado },
     sello: vale && { creado: vale.creado, usuario: vale.usuario },
     apartados: APARTADOS.flatMap((a, i) => {
       const suyas = filas[i]!;
-      const cambiado = vale !== null && entonces[a.clave] !== huellas[i];
+      const cambiado = vale !== null && (entonces[a.clave] ?? vacio) !== huellas[i];
       // Quien no ve los documentos sabe que los hay, pero no cuáles.
       const oculto = a.clave === 'documentos' && !tiene(u, 'documentos.ver') && suyas.length > 0;
       if (!suyas.length && !cambiado) return [];

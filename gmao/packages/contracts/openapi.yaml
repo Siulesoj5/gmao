@@ -1201,6 +1201,8 @@ paths:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1frenos~1{freno}~1resolver
   /api/ordenes/{id}/planificacion:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1planificacion
+  /api/ordenes/{id}/tareas/{tarea}/firma:
+    $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}~1firma
   /api/ordenes/{id}/tareas/{tarea}/queda:
     $ref: ./paths/ordenes.yaml#/~1api~1ordenes~1{id}~1tareas~1{tarea}~1queda
   /api/ordenes/{id}/tareas/{tarea}:

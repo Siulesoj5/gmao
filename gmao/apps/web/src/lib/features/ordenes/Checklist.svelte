@@ -6,13 +6,16 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import SelectorInstrumento from '#lib/features/instrumentos/SelectorInstrumento.svelte';
+  import { ACEPTA_TODO } from '#lib/features/adjuntos/elegidos.ts';
   import { subirArchivo } from '#lib/features/adjuntos/subir.ts';
   import Icono from '#lib/features/marco/Icono.svelte';
   import { conFicha } from '#lib/features/usuarios/ficha-breve.svelte.ts';
   import { EstadoForm } from '#lib/ui/form.svelte.ts';
-  import { fecha, numero } from '#lib/ui/formato.ts';
+  import { fecha, fechaHora, numero } from '#lib/ui/formato.ts';
   import { avisos } from '#lib/ui/toast.svelte.ts';
-  import { type Contestacion, type Paso, queToca } from './pasos.ts';
+  import { type Contestacion, limites, type Paso, queToca } from './pasos.ts';
+  import { aGuardar, type Fila, filasDe } from './tabla.ts';
+  import TablaPaso from './TablaPaso.svelte';
 
   type Tarea = Paso;
 
@@ -28,6 +31,7 @@
     alCambiar,
     alProbar,
     decide = false,
+    firma,
   }: {
     ordenId: number;
     tareas: Tarea[];
@@ -35,6 +39,8 @@
     alCambiar: () => void;
     /** Puede decir qué se hace con lo que ha salido mal. */
     decide?: boolean;
+    /** Puede firmar. `trabaja`: es quien hace el trabajo, que no firma los pasos que tiene que firmar otra persona. */
+    firma?: { yo: number; trabaja: boolean };
     alProbar?: (t: Tarea, c: Contestacion) => void;
   } = $props();
   const pasos = $derived(queToca(tareas));
@@ -68,6 +74,30 @@
     });
   }
 
+  // Las tablas que se están rellenando. Lo demás, como está guardado.
+  const tablas = $state<Record<number, Fila[]>>({});
+  const enTabla = (t: Tarea) => tablas[t.id] ?? filasDe(t);
+  const igual = (t: Tarea) => JSON.stringify(aGuardar(enTabla(t))) === JSON.stringify(aGuardar(t.filas));
+
+  let negando = $state<number | null>(null);
+  let queFalla = $state('');
+  const puedeFirmar = (t: Tarea) => Boolean(alProbar || (firma && !(t.firma_otro && firma.trabaja)));
+  function firmar(t: Tarea, body: { conforme?: boolean; nota?: string; quitar?: boolean }) {
+    const nota = body.nota?.trim() ?? '';
+    [negando, queFalla] = [null, ''];
+    if (alProbar) return alProbar(t, body.quitar ? { resultado: '' } : { resultado: body.conforme ? 'ok' : 'mal' });
+    const recargar = alCambiar;
+    void form.run(async () => {
+      await api('POST', '/api/ordenes/{id}/tareas/{tarea}/firma', {
+        params: { id: ordenId, tarea: t.id },
+        body: { ...body, nota },
+      });
+      avisos.ok(body.quitar ? 'Firma quitada' : 'Firmado');
+      recargar();
+    });
+  }
+
+  /** Una foto del paso o, en los que piden un archivo, el archivo, que ya lo deja hecho. */
   function foto(t: Tarea, e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const archivo = input.files?.[0];
@@ -76,7 +106,12 @@
     const recargar = alCambiar;
     void form.run(async () => {
       await subirArchivo('orden', ordenId, archivo, t.id);
-      avisos.ok('Foto añadida');
+      if (t.tipo === 'archivo' && t.resultado !== 'ok')
+        await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', {
+          params: { id: ordenId, tarea: t.id },
+          body: { resultado: 'ok' },
+        });
+      avisos.ok(t.tipo === 'archivo' ? 'Archivo añadido' : 'Foto añadida');
       recargar();
     });
   }
@@ -87,30 +122,29 @@
     const antes = {
       ...{ resultado: t.resultado, valor: t.valor, respuesta: t.respuesta },
       instrumento_id: t.instrumento_id,
+      filas: aGuardar(t.filas),
     };
     const recargar = alCambiar;
     void form.run(async () => {
       const r = await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body });
       avisos.hecho(
-        r.resultado ? `Tarea marcada: ${ETIQUETA[r.resultado].toLowerCase()}` : 'Tarea sin marcar',
+        r.resultado
+          ? `Tarea marcada: ${ETIQUETA[r.resultado].toLowerCase()}`
+          : body.filas?.length
+            ? 'Guardado. Falta acabar la tabla'
+            : 'Tarea sin marcar',
         async () => {
           await api('PUT', '/api/ordenes/{id}/tareas/{tarea}', { params, body: antes });
           delete valores[t.id];
           delete escritos[t.id];
+          delete tablas[t.id];
         },
         recargar,
       );
+      delete tablas[t.id];
       recargar();
     });
   }
-  const limites = (t: Tarea) =>
-    t.minimo !== null && t.maximo !== null
-      ? `${numero(t.minimo)}–${numero(t.maximo)} ${t.unidad}`
-      : t.minimo !== null
-        ? `≥ ${numero(t.minimo)} ${t.unidad}`
-        : t.maximo !== null
-          ? `≤ ${numero(t.maximo)} ${t.unidad}`
-          : t.unidad;
   const hechas = $derived(pasos.tocan.filter((t) => t.resultado).length);
 </script>
 
@@ -143,7 +177,7 @@
           {#if t.tipo === 'medida'}<span class="muted"> · {limites(t)}</span>{/if}
           {#if t.opcional}<span class="muted"> · si se puede</span>{/if}
           {#if t.ayuda}<div class="muted pequeno ayuda">{t.ayuda}</div>{/if}
-          {#if t.resultado && t.usuario}<div class="muted pequeno">
+          {#if t.resultado && t.usuario && t.tipo !== 'firma'}<div class="muted pequeno">
               <span {...conFicha(t.usuario_id, t.usuario)}>{t.usuario}</span>{t.instrumento
                 ? `, con ${t.instrumento}`
                 : ''}
@@ -155,7 +189,7 @@
               Hay que decir con qué aparato se mide.
             </div>{/if}
         </div>
-        {#if t.exige_foto || t.fotos}
+        {#if t.tipo !== 'archivo' && (t.exige_foto || t.fotos)}
           {#if editable && !alProbar}
             <label class="btn sutil" class:falta={t.exige_foto && !t.fotos}>
               <Icono nombre="camera" tamano={15} />{t.fotos
@@ -223,6 +257,121 @@
             {/if}
             {@render noAplica(t)}
           </span>
+        {:else if t.tipo === 'archivo'}
+          <span class="fila">
+            {#if t.archivos}<span class="muted pequeno">
+                {t.archivos === 1 ? '1 archivo' : `${t.archivos} archivos`}, abajo en «Fotos y documentos»
+              </span>{/if}
+            {#if editable && alProbar}
+              <button
+                class="btn"
+                type="button"
+                onclick={() => marcar(t, { resultado: t.resultado === 'ok' ? '' : 'ok' })}
+              >
+                {t.resultado === 'ok' ? 'Quitar el archivo' : 'Dejar un archivo'}
+              </button>
+            {:else if editable}
+              <label class="btn" class:falta={!t.archivos && t.resultado === 'ok'}>
+                <Icono nombre="file-text" tamano={15} />{t.archivos ? 'Añadir otro' : 'Dejar el archivo'}
+                <input
+                  type="file"
+                  accept={ACEPTA_TODO}
+                  hidden
+                  disabled={form.ocupado}
+                  aria-label={`Archivo de «${t.texto}»`}
+                  onchange={(e) => foto(t, e)}
+                />
+              </label>
+              {#if t.archivos && t.resultado !== 'ok'}
+                <button
+                  class="btn"
+                  type="button"
+                  disabled={form.ocupado}
+                  onclick={() => marcar(t, { resultado: 'ok' })}
+                >
+                  Ya está
+                </button>
+              {/if}
+            {/if}
+            {@render noAplica(t)}
+          </span>
+        {:else if t.tipo === 'firma'}
+          <span class="fila">
+            {#if t.resultado === 'ok' || t.resultado === 'mal'}
+              <span>
+                <strong class="ayuda">{t.respuesta || (t.resultado === 'ok' ? 'Conforme' : 'No conforme')}</strong>
+                {#if t.usuario}<span class="muted pequeno">
+                    {t.usuario}{t.hecho ? `, ${fechaHora(t.hecho)}` : ''}
+                  </span>{/if}
+              </span>
+              {#if alProbar || (firma && t.usuario_id === firma.yo)}
+                <button
+                  class="btn sutil"
+                  type="button"
+                  disabled={form.ocupado}
+                  onclick={() => firmar(t, { quitar: true })}
+                >
+                  Quitar la firma
+                </button>
+              {/if}
+            {:else if !puedeFirmar(t)}
+              <span class="muted pequeno">
+                {firma?.trabaja || editable ? 'Lo firma otra persona, no quien hace el trabajo' : 'Sin firmar'}
+              </span>
+            {:else if negando === t.id}
+              <input
+                class="porque"
+                maxlength="500"
+                placeholder="Qué no está bien"
+                aria-label="Qué no está bien"
+                bind:value={queFalla}
+              />
+              <button
+                class="btn primario"
+                type="button"
+                disabled={form.ocupado || !queFalla.trim()}
+                onclick={() => firmar(t, { conforme: false, nota: queFalla })}
+              >
+                Firmar
+              </button>
+              <button class="btn sutil" type="button" onclick={() => (negando = null)}>Cancelar</button>
+            {:else}
+              <button class="btn" type="button" disabled={form.ocupado} onclick={() => firmar(t, { conforme: true })}>
+                <Icono nombre="pencil" tamano={15} />Firmar que está bien
+              </button>
+              <button class="btn sutil" type="button" onclick={() => ([negando, queFalla] = [t.id, ''])}>
+                No está bien
+              </button>
+            {/if}
+          </span>
+        {:else if t.tipo === 'tabla' && t.tabla}
+          <div class="rellena">
+            {#if t.resultado !== 'na' && (editable || t.filas.length)}
+              <TablaPaso
+                tabla={t.tabla}
+                filas={enTabla(t)}
+                titulo={t.texto}
+                {editable}
+                alCambiar={(f) => (tablas[t.id] = f)}
+              />
+            {/if}
+            <span class="fila">
+              {#if editable && t.resultado !== 'na'}
+                <button
+                  class="btn"
+                  type="button"
+                  disabled={form.ocupado || igual(t)}
+                  onclick={() => marcar(t, { filas: aGuardar(enTabla(t)) })}
+                >
+                  Guardar la tabla
+                </button>
+              {/if}
+              {#if t.resultado === 'ok' || t.resultado === 'mal'}
+                <span class="chapa {t.resultado === 'mal' ? 'alerta' : 'bien'}">{ETIQUETA[t.resultado]}</span>
+              {:else if t.filas.length}<span class="chapa aviso">Sin acabar</span>{/if}
+              {@render noAplica(t)}
+            </span>
+          </div>
         {:else if t.tipo === 'medida'}
           <span class="fila">
             {#if editable}
@@ -383,6 +532,12 @@
     align-items: center;
     gap: 8px;
     font-size: 13.5px;
+  }
+  .rellena {
+    flex: 1 1 100%;
+    min-width: 0;
+    display: grid;
+    gap: 8px;
   }
   .porque {
     flex: 1 1 220px;

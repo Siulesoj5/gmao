@@ -43,7 +43,7 @@ interface TareaLimites {
 /**
  * El resultado de una tarea del checklist y lo que se ha escrito en ella. En una de medida con valor, lo decide el valor:
  * fuera de [mínimo, máximo] es «mal», dentro es «ok» (un límite que falta no cuenta). En una de elegir, la opción. Lo
- * escrito y las fechas valen siempre. Sin nada de eso, vale lo que se marque. '' la deja sin hacer.
+ * escrito y las fechas valen siempre. Las tablas van aparte (`leerFilas`) y las firmas también (`firma.ts`). Sin nada de eso, vale lo que se marque. '' la deja sin hacer.
  */
 export function resultadoTarea(
   t: TareaLimites,
@@ -64,10 +64,12 @@ export function resultadoTarea(
     const elegida = t.opciones?.find((o) => o.texto === respuesta) ?? fail(400, 'Esa opción no está en la lista');
     return { resultado: elegida.mal ? 'mal' : 'ok', respuesta };
   }
+  if (t.tipo === 'firma') fail(400, 'Ese paso se firma');
   if (marcado === '' || marcado === undefined || marcado === null) return solo('');
   if (typeof marcado !== 'string' || !(RESULTADOS_TAREA as readonly string[]).includes(marcado))
     fail(400, 'Resultado no válido');
   if (t.tipo === 'medida' && marcado === 'ok') fail(400, 'En una tarea de medida, escribe el valor');
-  if (seEscribe && marcado !== 'na') fail(400, 'Falta contestar la tarea');
+  if ((seEscribe || t.tipo === 'tabla') && marcado !== 'na') fail(400, 'Falta contestar la tarea');
+  if (t.tipo === 'archivo' && marcado === 'mal') fail(400, 'En ese paso se deja un archivo');
   return solo(marcado as ResultadoTarea);
 }

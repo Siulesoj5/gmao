@@ -5,6 +5,7 @@ import { readOpBody, reply } from '../../../shared/contract.ts';
 import { fail } from '../../../shared/errors.ts';
 import { codigoMaestro, flag, optionalNumber, optionalText, param, text } from '../../../shared/http.ts';
 import { COLUMNAS_PASO, leerOpciones, leerPasos, type TipoPaso } from '../domain/pasos.ts';
+import { leerTabla } from '../domain/tabla.ts';
 import { comprobarEspecialidad, elegirUnidad, leerUnidades } from '../../maestros/infra/http.ts';
 
 /**
@@ -70,6 +71,8 @@ gamas.get('/:id', async (c) => {
         opcional: 0 | 1;
         exige_foto: 0 | 1;
         opciones: string;
+        firma_otro: 0 | 1;
+        tabla: string;
         si_paso: number | null;
         si_es: string;
       }>(),
@@ -83,7 +86,7 @@ gamas.get('/:id', async (c) => {
   ]);
   return reply<'getGamasById'>(c, {
     ...g,
-    tareas: tareas.results.map((t) => ({ ...t, opciones: leerOpciones(t.opciones) })),
+    tareas: tareas.results.map((t) => ({ ...t, opciones: leerOpciones(t.opciones), tabla: leerTabla(t.tabla) })),
     repuestos: repuestos.results,
   });
 });
@@ -96,9 +99,10 @@ async function leerGama(
   especialidad?: string,
 ) {
   const tareas = leerPasos(b.tareas);
-  if (tareas.some((t) => t.unidad)) {
+  const medidos = tareas.flatMap((t) => [t, ...(t.tabla?.columnas ?? [])]);
+  if (medidos.some((t) => t.unidad)) {
     const lista = await leerUnidades(db);
-    for (const t of tareas) t.unidad = elegirUnidad(lista, t.unidad, unidades);
+    for (const t of medidos) t.unidad = elegirUnidad(lista, t.unidad, unidades);
   }
   const repuestos = (Array.isArray(b.repuestos) ? b.repuestos : []).map((r: Record<string, unknown>) => ({
     repuesto_id: Number(r.repuesto_id),
@@ -129,11 +133,12 @@ function sentenciasDetalle(db: D1Database, id: number, g: Awaited<ReturnType<typ
       db
         .prepare(
           `INSERT INTO gama_tareas (gama_id, ${COLUMNAS_PASO}, si_paso, si_es)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           ...[id, t.posicion, t.texto, t.tipo, t.unidad, t.minimo, t.maximo, t.exige_aparato, t.apartado, t.ayuda],
-          ...[t.opcional, t.exige_foto, JSON.stringify(t.opciones), t.si_paso, t.si_es],
+          ...[t.opcional, t.exige_foto, JSON.stringify(t.opciones), t.firma_otro],
+          ...[t.tabla ? JSON.stringify(t.tabla) : '', t.si_paso, t.si_es],
         ),
     ),
     ...g.repuestos.map((r) =>
@@ -169,7 +174,11 @@ gamas.put('/:id', async (c) => {
   const db = c.env.DB;
   const id = param(c);
   const { results: anteriores } = await db
-    .prepare('SELECT DISTINCT unidad FROM gama_tareas WHERE gama_id = ?')
+    .prepare(
+      `SELECT unidad FROM gama_tareas WHERE gama_id = ?1 UNION
+       SELECT json_extract(c.value, '$.unidad') FROM gama_tareas t, json_each(t.tabla, '$.columnas') c
+       WHERE t.gama_id = ?1 AND t.tabla <> ''`,
+    )
     .bind(id)
     .all<{ unidad: string }>();
   const antes = await db

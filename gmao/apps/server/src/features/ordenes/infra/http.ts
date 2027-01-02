@@ -65,6 +65,7 @@ import {
   RESULTADOS_INSPECCION,
   resultadoTarea,
 } from '../domain/trabajo.ts';
+import { leerFilas } from '../domain/tabla.ts';
 import { prioridad as rutasPrioridad, quien, sentenciasPrioridad, topeDe } from './prioridad.ts';
 import { pausan, politicaDe } from '../../atencion/infra/http.ts';
 import { conTope } from '../../atencion/domain/politica.ts';
@@ -73,7 +74,9 @@ import { expediente, sellar } from './expediente.ts';
 import { fechas, leerMotivo, sentenciasCambioFecha } from './fechas.ts';
 import { comprobarControlesDeOrden } from '../../calidad/infra/controles.ts';
 import { borradores, sentenciaQuitarBorrador } from './borradores.ts';
-import { exigirPasosHechos, pasosDe, sentenciaNoTocan } from './pasos.ts';
+import { sentenciasCasillas } from './casillas.ts';
+import { firma } from './firma.ts';
+import { exigirPasosHechos, pasosDe, sentenciaQuitarFirmas, sentenciasNoTocan } from './pasos.ts';
 import { exigirDecidido, queda as loQueQueda } from './queda.ts';
 import { etiquetas } from './etiquetas.ts';
 import { importarAvisos } from './importar.ts';
@@ -111,6 +114,7 @@ ordenes.route('/', conversacion);
 ordenes.route('/', respuesta);
 ordenes.route('/', vinculos);
 ordenes.route('/', loQueQueda);
+ordenes.route('/', firma);
 ordenes.route('/', condiciones);
 ordenes.route('/', fechas);
 ordenes.route('/', expediente);
@@ -468,7 +472,7 @@ ordenes.post('/:id/acciones', async (c) => {
   if (accion === 'terminar') {
     const pasos = await pasosDe(db, o.id);
     exigirPasosHechos(pasos);
-    stmts.push(sentenciaNoTocan(db, pasos, u.id));
+    stmts.push(...sentenciasNoTocan(db, pasos, u.id));
     if (u.modulos.mejora) await comprobarControlesDeOrden(db, o.id);
     const partes = await db
       .prepare('SELECT COUNT(*) AS n, SUM(horas) AS horas FROM orden_partes WHERE orden_id = ?')
@@ -894,9 +898,13 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
   if (!t) fail(404, 'Esa tarea no existe');
   const b = await readOpBody<'putOrdenesByIdTareasByTarea'>(c);
   const valor = optionalNumber(b.valor, 'Valor', -1e9, 1e9);
-  const { resultado, respuesta: escrito } = resultadoTarea(t, b.resultado, valor, b.respuesta);
-  if (resultado && !queToca(pasos).tocan.includes(t))
+  const rellena = t.tabla && b.resultado !== 'na' ? leerFilas(t.tabla, b.filas) : null;
+  const { resultado, respuesta: escrito } = rellena
+    ? { resultado: rellena.resultado, respuesta: '' }
+    : resultadoTarea(t, b.resultado, valor, b.respuesta);
+  if ((resultado || rellena?.casillas.length) && !queToca(pasos).tocan.includes(t))
     fail(409, 'Con lo que se ha contestado antes, esa tarea no hay que hacerla');
+  if (t.tipo === 'archivo' && resultado === 'ok' && !t.archivos) fail(409, 'Falta el archivo');
   const medido = t.tipo === 'medida' && valor !== null;
   const instrumento_id = medido ? optionalId(b.instrumento_id, 'Con qué se ha medido') : null;
   if (medido && t.exige_aparato && instrumento_id === null && u.modulos.mejora)
@@ -912,6 +920,8 @@ ordenes.put('/:id/tareas/:tarea', async (c) => {
         ...[resultado, valor, optionalText(b.comentario, 500), resultado ? u.id : null, resultado ? nowStamp() : null],
         ...[instrumento_id, escrito, resultado, t.id],
       ),
+    ...(t.tabla ? sentenciasCasillas(db, t.id, rellena?.casillas ?? []) : []),
+    sentenciaQuitarFirmas(db, o.id, t.posicion),
     // Si la de antes estaba en duda, la duda no pasa a la nueva.
     db
       .prepare('UPDATE instrumento_impactos SET repetida = ? WHERE tarea_id = ? AND repetida IS NULL')

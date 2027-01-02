@@ -52,7 +52,14 @@ queda.post('/:id/tareas/:tarea/queda', async (c) => {
   if (que === 'asi' && !nota) fail(400, 'Di por qué se deja así');
 
   const nueva = que === 'orden' ? '(SELECT MAX(id) FROM ordenes)' : 'NULL';
-  const visto = t.valor !== null ? `${String(t.valor).replace('.', ',')} ${t.unidad}`.trim() : t.respuesta;
+  const malas = await db
+    .prepare(
+      `SELECT group_concat(punto || ', ' || nombre || ': ' || COALESCE(replace(valor, '.', ',') || ' ' || unidad, texto), '; ') AS malas
+       FROM orden_tarea_casillas WHERE tarea_id = ? AND mal = 1`,
+    )
+    .bind(t.id)
+    .first<string>('malas');
+  const visto = malas ?? (t.valor !== null ? `${String(t.valor).replace('.', ',')} ${t.unidad}`.trim() : t.respuesta);
   const crear =
     que === 'orden'
       ? sentenciasCrearOrden(

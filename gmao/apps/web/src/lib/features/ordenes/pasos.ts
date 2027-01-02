@@ -1,4 +1,6 @@
 import type { Respuesta } from '#lib/api/client.ts';
+import { numero } from '#lib/ui/formato.ts';
+import { type Fila, resultadoTabla } from './tabla.ts';
 
 export type Paso = Respuesta<'/api/ordenes/{id}'>['tareas'][number];
 
@@ -8,7 +10,19 @@ export interface Contestacion {
   valor?: number | null;
   respuesta?: string;
   instrumento_id?: number | null;
+  filas?: Fila[];
 }
+
+/** «2–5 mm», «≤ 80 °C» o solo la unidad. */
+export const limites = (t: { minimo: number | null; maximo: number | null; unidad: string }): string =>
+  (t.minimo !== null && t.maximo !== null
+    ? `${numero(t.minimo)}–${numero(t.maximo)} ${t.unidad}`
+    : t.minimo !== null
+      ? `≥ ${numero(t.minimo)} ${t.unidad}`
+      : t.maximo !== null
+        ? `≤ ${numero(t.maximo)} ${t.unidad}`
+        : t.unidad
+  ).trim();
 
 type Contestado = Pick<Paso, 'posicion' | 'tipo' | 'si_paso' | 'si_es' | 'resultado' | 'respuesta'>;
 const haSalido = (p: Contestado) => (p.tipo === 'opcion' && p.resultado !== 'na' ? p.respuesta : p.resultado);
@@ -35,7 +49,9 @@ export function contestado(t: Paso, c: Contestacion): Paso {
   if (t.tipo === 'medida' && valor !== null)
     resultado = (t.minimo !== null && valor < t.minimo) || (t.maximo !== null && valor > t.maximo) ? 'mal' : 'ok';
   else if (respuesta) resultado = t.opciones.find((o) => o.texto === respuesta)?.mal ? 'mal' : 'ok';
-  return { ...t, resultado, valor, respuesta };
+  const filas = resultado === 'na' ? [] : (c.filas ?? []);
+  if (t.tabla && resultado !== 'na') resultado = resultadoTabla(t.tabla, filas);
+  return { ...t, resultado, valor, respuesta, filas };
 }
 
 /** «Si en el paso 2 sale Mal». */
