@@ -479,6 +479,8 @@ paths:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1ajeno~1permisos~1{id}~1retirar
   /api/almacen/ajeno/cambios:
     $ref: ./paths/almacen.yaml#/~1api~1almacen~1ajeno~1cambios
+  /api/almacen/consigna:
+    $ref: ./paths/almacen.yaml#/~1api~1almacen~1consigna
   /api/almacen/reparaciones:
     $ref: ./paths/reparaciones-material.yaml#/~1api~1almacen~1reparaciones
   /api/almacen/reparaciones/{id}/paso:

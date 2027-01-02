@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { api } from '#lib/api/client.ts';
   import { type Articulo, CAUSAS, type Datos, estadoPermiso, loQueDeja } from '#lib/features/almacen/ajeno.ts';
+  import Consigna from '#lib/features/almacen/Consigna.svelte';
   import ElegirLote from '#lib/features/almacen/ElegirLote.svelte';
   import { leerSesion } from '#lib/features/sesion/contexto.ts';
   import CampoFecha from '#lib/ui/CampoFecha.svelte';
@@ -303,6 +304,7 @@
     {:else}
       <p>No se guarda nada de otras empresas. Los almacenes de terceros y en consigna se ponen en Maestros.</p>
     {/each}
+    <Consigna {gestiona} />
     {#if d.cambios.length}
       <h2>Ha cambiado de dueño</h2>
       <ul>

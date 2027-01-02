@@ -1224,6 +1224,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/almacen/consigna": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo gastado del material en consigna que falta por pagar, y lo ya pagado */
+        get: operations["getAlmacenConsigna"];
+        put?: never;
+        /** Da por acordado el pago de lo gastado de un almacén en consigna */
+        post: operations["postAlmacenConsigna"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/almacen/cuadro": {
         parameters: {
             query?: never;
@@ -18046,6 +18064,97 @@ export interface operations {
                             proveedor: string;
                             proveedor_id: number;
                         }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getAlmacenConsigna: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correcto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        almacenes: {
+                            id: number;
+                            lineas: {
+                                cantidad: number;
+                                codigo: string;
+                                descripcion: string;
+                                desde: string;
+                                precio: number;
+                                repuesto_id: number;
+                                ultimo: number;
+                                unidad: string;
+                            }[];
+                            nombre: string;
+                            propietario: string;
+                        }[];
+                        hechas: {
+                            almacen: string;
+                            almacen_id: number;
+                            creado: string;
+                            documento: string;
+                            id: number;
+                            importe: number;
+                            lineas: {
+                                cantidad: number;
+                                codigo: string;
+                                precio: number;
+                                unidad: string;
+                            }[];
+                            notas: string;
+                            proveedor: string;
+                            usuario: string | null;
+                        }[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    postAlmacenConsigna: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    almacen_id: number;
+                    documento: string;
+                    lineas: {
+                        cantidad: number;
+                        precio: number;
+                        repuesto_id: number;
+                    }[];
+                    notas?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        importe: number;
                     };
                 };
             };
