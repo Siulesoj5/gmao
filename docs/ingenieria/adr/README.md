@@ -213,3 +213,4 @@ Cada decisión que cuesta deshacer se apunta aquí, con su contexto y las altern
 | [0206](0206-gastos-de-todas.md) | Los gastos sin máquina se reparten entre todas según una regla; cada reparto se guarda |
 | [0207](0207-importancia-de-repuestos.md) | La importancia de un repuesto se mira en cada máquina; la ficha solo la cambia una persona |
 | [0208](0208-codigos-y-etiquetas-del-almacen.md) | Otros códigos por repuesto, lectura de códigos y etiquetas con QR para repuestos y huecos |
+| [0209](0209-material-de-otros.md) | Lo de terceros solo se gasta con permiso de su dueño; cambiar de dueño es un paso aparte |

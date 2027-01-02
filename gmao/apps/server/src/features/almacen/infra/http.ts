@@ -45,6 +45,7 @@ import {
   puntoDePedido,
   puntoEfectivo,
 } from '../domain/valoracion.ts';
+import { ajeno } from './ajeno.ts';
 import { codigos, comprobarCodigoUsado, guardarCodigoAnterior } from './codigos.ts';
 import { importancia } from './importancia.ts';
 import { precios, sentenciaPrecios } from './precios.ts';
@@ -104,6 +105,7 @@ almacen.route('/', cuentas);
 almacen.route('/', precios);
 almacen.route('/', importancia);
 almacen.route('/', codigos);
+almacen.route('/', ajeno);
 
 // ─── Almacenes (tabla maestra) ───
 
@@ -177,6 +179,18 @@ almacen.put('/almacenes/:id', async (c) => {
   if (await c.env.DB.prepare('SELECT 1 FROM almacenes WHERE codigo = ? AND id != ?').bind(f.codigo, id).first()) {
     fail(409, `Ya hay un almacén con el código ${f.codigo}`);
   }
+  // Cambiar el dueño del almacén sería cambiar el de todo lo que guarda sin dejar constancia.
+  const otroDueno = await c.env.DB.prepare(
+    `SELECT 1 FROM almacenes a WHERE a.id = ? AND a.organizacion_id = ? AND (a.tipo <> ? OR a.propietario_id IS NOT ?)
+       AND EXISTS (SELECT 1 FROM existencias e WHERE e.almacen_id = a.id AND e.cantidad <> 0)`,
+  )
+    .bind(id, org, f.tipo, f.propietario_id)
+    .first();
+  if (otroDueno)
+    fail(
+      409,
+      'Guarda material: para cambiar de quién es, pásalo antes a un almacén del nuevo dueño en «Material de otros»',
+    );
   const r = await c.env.DB.prepare(
     `UPDATE almacenes SET codigo = ?, nombre = ?, ubicacion_id = ?, activo = ?, tipo = ?, propietario_id = ?,
        temp_min = ?, temp_max = ?, peligros = ? WHERE id = ? AND organizacion_id = ?`,

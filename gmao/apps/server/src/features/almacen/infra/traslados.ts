@@ -41,7 +41,7 @@ traslados.post('/traslados', async (c) => {
   if (!destino.activo) fail(409, 'El almacén de destino está dado de baja');
   // Mover algo de sitio no cambia de quién es.
   if (origen.tipo !== destino.tipo || origen.propietario_id !== destino.propietario_id)
-    fail(409, 'Los dos almacenes no son del mismo dueño: un traslado no cambia de quién es el material');
+    fail(409, 'Los dos almacenes no son del mismo dueño: cámbialo de dueño en «Material de otros»');
   const cantidad = optionalNumber(b.cantidad, 'Cantidad', 0.001, 1_000_000) ?? fail(400, 'Falta la cantidad');
   if (cantidad > r.enAlmacen) fail(409, `En ${origen.nombre} solo hay ${r.enAlmacen}`);
   const lote_id = await loteQueSale(db, orgDe(u), r, de, b.lote_id, cantidad, false);

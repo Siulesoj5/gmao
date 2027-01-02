@@ -13,6 +13,7 @@ import { avisosDeSalidas } from '../../activos/infra/salidas.ts';
 import { avisosDeMaletines } from '../../maletines/infra/avisos.ts';
 import { avisosDeCompetencias } from '../../competencias/infra/avisos.ts';
 import { avisosDeCiclo } from '../../almacen/infra/ciclo.ts';
+import { avisosDePermisos } from '../../almacen/infra/ajeno.ts';
 import { avisosDeImportancia } from '../../almacen/infra/importancia.ts';
 import { avisosDeCuentas } from '../../almacen/infra/cuentas.ts';
 import { revisarInventarios } from '../../almacen/infra/inventarios.ts';
@@ -408,6 +409,7 @@ export async function revisarAvisos(db: D1Database, hoy: string): Promise<number
     ...(await avisosDeCiclo(db, hoy)),
     ...(await avisosDeCuentas(db)),
     ...(await avisosDeImportancia(db, hoy)),
+    ...(await avisosDePermisos(db, hoy)),
     ...(await avisosDeCompetencias(db, hoy)),
     ...(await avisosDeHabilitaciones(db, hoy)),
     ...(await avisosDeNormas(db, hoy)),

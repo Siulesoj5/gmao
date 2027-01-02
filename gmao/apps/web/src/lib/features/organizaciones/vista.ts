@@ -472,6 +472,8 @@ export const ACCIONES_AUDITORIA: Record<string, string> = {
   'repuesto.caracteristicas': 'Cambió las características de un repuesto',
   'repuesto.equivalente': 'Propuso, dio por bueno o quitó un repuesto equivalente',
   'orden.equivalente': 'Cambió un repuesto de una orden por otro equivalente',
+  'almacen.permiso': 'Apuntó o retiró un permiso para gastar material de otra empresa',
+  'almacen.dueno': 'Cambió material de dueño',
   'repuesto.codigos': 'Cambió los otros códigos de un repuesto',
   'repuesto.importancia': 'Dijo cuánto importa un repuesto en una máquina',
   'repuesto.juntar': 'Juntó dos repuestos repetidos',

@@ -82,6 +82,7 @@ export const CA: Readonly<Record<string, string>> = {
   Recuentos: 'Recomptes',
   'Cuentas del almacén': 'Comptes del magatzem',
   'Cómo va el almacén': 'Com va el magatzem',
+  'Material de otros': 'Material d’altres',
   'Los más importantes': 'Els més importants',
   'Gasto y sobrantes': 'Despesa i sobrants',
   'Contratos y garantías': 'Contractes i garanties',

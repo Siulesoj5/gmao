@@ -26,6 +26,8 @@ export interface Movimiento {
   lote_id?: number | null;
   /** En una entrada, cuánto entra de cada lote: suman `cantidad`. */
   lotes?: EntradaLote[];
+  /** El permiso con el que sale lo que es de otra empresa (`permisoDeUso`). */
+  permiso_id?: number | null;
 }
 
 export interface EstadoRepuesto {
@@ -99,7 +101,10 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
     db
       .prepare(
         `INSERT INTO movimientos (repuesto_id, almacen_id, tipo, cantidad, precio, orden_id, pedido_id, usuario_id,
-           comentario, corrige_id, lote_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           comentario, corrige_id, lote_id, permiso_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, COALESCE(?12, CASE WHEN ?4 > 0 AND ?3 IN ('devolucion', 'prestamo')
+           THEN (SELECT permiso_id FROM movimientos WHERE repuesto_id = ?1 AND almacen_id = ?2 AND orden_id IS ?6
+             AND permiso_id IS NOT NULL AND cantidad < 0 ORDER BY id DESC LIMIT 1) END))`,
       )
       .bind(
         m.repuesto_id,
@@ -113,6 +118,7 @@ export function sentenciasMovimiento(db: D1Database, m: Movimiento): D1PreparedS
         m.comentario ?? '',
         m.corrige_id ?? null,
         m.lote_id ?? null,
+        m.permiso_id ?? null,
       ),
     sumar(db, m),
     ...(m.cantidad < 0 ? [lotesCuadran(db, m.repuesto_id, m.almacen_id)] : []),

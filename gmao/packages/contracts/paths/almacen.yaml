@@ -3246,3 +3246,293 @@
               $ref: ../components/schemas/Ok.yaml
       default:
         $ref: ../components/responses/Error.yaml
+/api/almacen/ajeno:
+  get:
+    tags:
+      - almacen
+    operationId: getAlmacenAjeno
+    summary: El material de otras empresas, lo que dejan gastar y lo que ha cambiado de dueño
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hoy:
+                  type: string
+                almacenes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      tipo:
+                        type: string
+                        enum: [consigna, terceros]
+                      propietario_id:
+                        type: [integer, 'null']
+                      propietario:
+                        type: [string, 'null']
+                      articulos:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            codigo:
+                              type: string
+                            descripcion:
+                              type: string
+                            unidad:
+                              type: string
+                            control:
+                              type: string
+                              enum: [no, lote, serie]
+                            cantidad:
+                              type: number
+                            permiso:
+                              type: string
+                              enum: [no_hace_falta, hay, falta]
+                            dejan:
+                              type: [number, 'null']
+                          required: [id, codigo, descripcion, unidad, control, cantidad, permiso, dejan]
+                    required: [id, nombre, tipo, propietario_id, propietario, articulos]
+                permisos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      almacen_id:
+                        type: integer
+                      repuesto_id:
+                        type: [integer, 'null']
+                      repuesto:
+                        type: [string, 'null']
+                      activo_id:
+                        type: [integer, 'null']
+                      maquina:
+                        type: [string, 'null']
+                      cobertura_id:
+                        type: [integer, 'null']
+                      contrato:
+                        type: [string, 'null']
+                      cantidad:
+                        type: [number, 'null']
+                      usado:
+                        type: number
+                      desde:
+                        type: string
+                      hasta:
+                        type: [string, 'null']
+                      documento:
+                        type: string
+                      condiciones:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                      retirado:
+                        type: [string, 'null']
+                      motivo:
+                        type: string
+                    required:
+                      [
+                        id,
+                        almacen_id,
+                        repuesto_id,
+                        repuesto,
+                        activo_id,
+                        maquina,
+                        cobertura_id,
+                        contrato,
+                        cantidad,
+                        usado,
+                        desde,
+                        hasta,
+                        documento,
+                        condiciones,
+                        usuario,
+                        creado,
+                        retirado,
+                        motivo,
+                      ]
+                cambios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      codigo:
+                        type: string
+                      repuesto_id:
+                        type: integer
+                      unidad:
+                        type: string
+                      cantidad:
+                        type: number
+                      precio:
+                        type: number
+                      de:
+                        type: [string, 'null']
+                      a:
+                        type: [string, 'null']
+                      causa:
+                        type: string
+                        enum: [compra, venta, cesion, fin_contrato, otra]
+                      documento:
+                        type: string
+                      notas:
+                        type: string
+                      usuario:
+                        type: [string, 'null']
+                      creado:
+                        type: string
+                    required:
+                      [
+                        id,
+                        codigo,
+                        repuesto_id,
+                        unidad,
+                        cantidad,
+                        precio,
+                        de,
+                        a,
+                        causa,
+                        documento,
+                        notas,
+                        usuario,
+                        creado,
+                      ]
+              required: [hoy, almacenes, permisos, cambios]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/ajeno/permisos:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenAjenoPermisos
+    summary: Apunta un permiso para gastar material de otra empresa
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              almacen_id:
+                type: integer
+              repuesto_id:
+                type: [integer, 'null']
+              activo_id:
+                type: [integer, 'null']
+              cobertura_id:
+                type: [integer, 'null']
+              cantidad:
+                type: [number, 'null']
+              desde:
+                type: string
+              hasta:
+                type: [string, 'null']
+              documento:
+                type: string
+              condiciones:
+                type: string
+            required: [almacen_id, desde, documento]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+              required: [id]
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/ajeno/permisos/{id}/retirar:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenAjenoPermisosByIdRetirar
+    summary: El permiso deja de valer
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              motivo:
+                type: string
+            required: [motivo]
+    responses:
+      '200':
+        description: Correcto
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml
+/api/almacen/ajeno/cambios:
+  post:
+    tags:
+      - almacen
+    operationId: postAlmacenAjenoCambios
+    summary: Pasa material de un dueño a otro
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              repuesto_id:
+                type: integer
+              de_id:
+                type: integer
+              a_id:
+                type: integer
+              cantidad:
+                type: number
+              precio:
+                type: number
+              causa:
+                type: string
+                enum: [compra, venta, cesion, fin_contrato, otra]
+              documento:
+                type: string
+              notas:
+                type: string
+              lote_id:
+                type: [integer, 'null']
+              sitio_motivo:
+                type: string
+            required: [repuesto_id, de_id, a_id, cantidad, precio, causa, documento]
+    responses:
+      '201':
+        description: Creado
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/Ok.yaml
+      default:
+        $ref: ../components/responses/Error.yaml

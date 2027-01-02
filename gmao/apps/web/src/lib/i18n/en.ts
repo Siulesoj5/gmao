@@ -82,6 +82,7 @@ export const EN: Readonly<Record<string, string>> = {
   Recuentos: 'Stock counts',
   'Cuentas del almacén': 'Stock reconciliation',
   'Cómo va el almacén': 'Warehouse at a glance',
+  'Material de otros': 'Third-party material',
   'Los más importantes': 'Most important parts',
   'Gasto y sobrantes': 'Spending and surplus',
   'Contratos y garantías': 'Contracts and warranties',
